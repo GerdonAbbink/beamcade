@@ -1,0 +1,26 @@
+rules_version = '2';
+// BeamCade online scores. Anyone can read the boards. You can only write your own score,
+// only when signed in, only a higher score than before, at most once a minute, and within sane limits.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function okScore(uid) {
+      let d = request.resource.data;
+      return request.auth != null && request.auth.uid == uid
+        && d.keys().hasOnly(['s', 'name', 'm', 'a', 't'])
+        && d.s is int && d.s > 0 && d.s <= 100000
+        && d.name is string && d.name.size() <= 20
+        && d.m is int && d.m >= 0 && d.m <= 6
+        && d.a is int && d.a >= 0 && d.a <= 9
+        && d.t == request.time
+        && (resource == null || (d.s > resource.data.s && request.time > resource.data.t + duration.value(60, 's')));
+    }
+    match /weeks/{week}/scores/{uid} {
+      allow read: if true;
+      allow create, update: if okScore(uid);
+    }
+    match /alltime/{uid} {
+      allow read: if true;
+      allow create, update: if okScore(uid);
+    }
+  }
+}

@@ -103,6 +103,7 @@ input[type=range]{width:55%;accent-color:var(--c);height:44px}
 .wnum{text-align:center;font-size:12px;opacity:.7;margin-top:5px}.wt.next .wnum{opacity:1;color:var(--c);font-weight:700}
 .nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.nav .btn{margin:0}
 #scores .seg{margin:0 auto 8px;width:max-content}#scores ol{list-style:none;margin:0 0 10px;padding:0;text-align:left}#scores li{display:grid;grid-template-columns:28px 90px 1fr;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;background:#ffffff0a;margin-bottom:4px}#scores li:first-child b{color:var(--p)}#scores li span{opacity:.6}#scores li small{opacity:.7;font-size:12px}.hsn{color:var(--p);font-weight:700}
+#scores .seg+.seg{margin-top:-2px}#scores li.me{outline:1px solid var(--c)}#acct{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;font-size:14px}#acct button{width:auto;margin:0;min-height:40px;padding:0 16px;font-size:15px}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pick button{min-height:64px;border:1px solid #ffffff33;border-radius:12px;background:#ffffff0d;cursor:pointer;text-align:left;padding:8px 12px}
 .pick button b{display:block;font-size:17px}.pick button span{font-size:13px;opacity:.75}
@@ -2391,6 +2392,7 @@ function endMatch() {
   const title = mode === 6 ? trainNote : mode === 5 ? raceNote : TM() ? (tops > 1 ? 'Draw' : b1 === top ? 'Your team wins' : TEAMN[tot.indexOf(top) + 1] + ' team wins') + ' ' + tot.join(' : ') : place === 1 ? (LS() ? 'Last beam standing!' : 'You win') : ['', '', '2nd place', '3rd place', '4th place', '5th place'][place];
   addBank(player.style);
   const hsNote = mode === 5 ? '' : addScore(player.style);
+  if (mode !== 5 && mode !== 6) fbSubmit(player.style);
   const xpNote = mode === 6 ? addXP(10 + train.hits * 3) : mode === 5 ? addXP(race.idx * 5 + (won ? 40 : 0)) : addXP(25 + player.score * 10 + Math.floor(player.style / 20) + (won ? 50 : 0) + effDiff() * 10);
   const wkNote = weekAdd(lastXP);
   if (won && effDiff() >= 1) chalAdd('win', 1);
@@ -2717,7 +2719,7 @@ $('shop').addEventListener('click', e => {
 // high score board: your best matches by style, this week and all time (kept in this browser)
 const ANAMES = ['Neon', 'Playroom', 'Battlefield', 'Rooftops'];
 const weekOf = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); };
-let hs = [], hsTab = 'week';
+let hs = [], hsTab = 'week', hsScope = 'mine';
 try { hs = JSON.parse(localStorage.getItem('beamcade-scores') || '[]'); } catch (e) {}
 function addScore(st) {
   if (st <= 0) return '';
@@ -2730,9 +2732,68 @@ function addScore(st) {
   try { localStorage.setItem('beamcade-scores', JSON.stringify(hs)); } catch (er) {}
   return ar === 1 && allList.length ? '<p class="hsn">New all-time high score!</p>' : wr <= 10 ? `<p class="hsn">#${wr} on this week's high score board</p>` : '';
 }
+// ---------- online high scores: Firebase (Google login + Firestore) ----------
+// Paste the web app config from the Firebase console here. Online scores only work on the game's own site (GitHub Pages), not inside the Claude viewer.
+const FB_CONFIG = null;
+const FB_V = '10.12.2', FB_MAX = 100000;
+const fb = {ok: false, user: null, err: '', mods: null, world: {}, loading: {}};
+const fbFramed = (() => { try { return window.top !== window; } catch (e) { return true; } })();
+async function fbInit() {
+  if (!FB_CONFIG || fbFramed || fb.mods) return;
+  try {
+    const u = 'https://www.gstatic.com/firebasejs/' + FB_V + '/';
+    const [app, auth, fs] = await Promise.all([import(u + 'firebase-app.js'), import(u + 'firebase-auth.js'), import(u + 'firebase-firestore.js')]);
+    const a = app.initializeApp(FB_CONFIG);
+    fb.mods = {auth, fs, A: auth.getAuth(a), D: fs.getFirestore(a)}; fb.ok = true;
+    auth.onAuthStateChanged(fb.mods.A, u => { fb.user = u; fb.world = {}; if (!$('pProfile').hidden) drawScores(); });
+  } catch (e) { fb.err = 'Online scores could not load.'; }
+}
+async function fbSignIn() {
+  if (!fb.ok) return; const {auth, A} = fb.mods, pv = new auth.GoogleAuthProvider();
+  try { await auth.signInWithPopup(A, pv); } catch (e) { if (/popup/.test(e.code || '')) try { await auth.signInWithRedirect(A, pv); } catch (er) {} else { fb.err = 'Sign in failed.'; drawScores(); } }
+}
+function fbSignOut() { if (fb.ok) fb.mods.auth.signOut(fb.mods.A); }
+const fbName = () => ((fb.user && fb.user.displayName) || 'Player').split(' ')[0].slice(0, 20);
+function acctHTML() {
+  if (fbFramed) return '<p class="note">World scores work on the game\'s own site: gerdonabbink.github.io/beamcade</p>';
+  if (!FB_CONFIG) return '<p class="note">World scores are not set up yet.</p>';
+  if (!fb.ok) return `<p class="note">${fb.err || 'Loading...'}</p>`;
+  return `<div id="acct">${fb.user ? `<span>Signed in as <b>${esc(fbName())}</b></span><button class="btn alt" id="fbOut">Sign out</button>` : '<button class="btn" id="fbIn">Sign in with Google</button><span class="note" style="margin:0">to put your scores on the board</span>'}</div>`;
+}
+function worldHTML() {
+  const L = fb.world[hsTab];
+  if (!fb.ok) return '';
+  if (!L) return '<p class="note">Loading...</p>';
+  if (!L.length) return '<p class="note">No world scores yet. Be the first!</p>';
+  const me = fb.user && fb.user.uid;
+  return `<ol>${L.map((x, i) => `<li class="${x.id === me ? 'me' : ''}"><span>${i + 1}</span><b>${x.s}</b><small>${esc(x.name || 'Player')} · ${(MODES[x.m] || ['?'])[0]} · ${ANAMES[x.a] || ''}</small></li>`).join('')}</ol>`;
+}
+async function worldLoad(force) {
+  if (!fb.ok || fb.loading[hsTab] || (fb.world[hsTab] && !force)) return;
+  const tab = hsTab, {fs, D} = fb.mods; fb.loading[tab] = true;
+  try {
+    const col = tab === 'week' ? fs.collection(D, 'weeks', String(weekOf(Date.now())), 'scores') : fs.collection(D, 'alltime');
+    const snap = await fs.getDocs(fs.query(col, fs.orderBy('s', 'desc'), fs.limit(10)));
+    fb.world[tab] = snap.docs.map(d => Object.assign({id: d.id}, d.data()));
+  } catch (e) { fb.world[tab] = []; fb.err = 'Could not load world scores.'; }
+  fb.loading[tab] = false;
+  if (!$('pProfile').hidden && hsScope === 'world' && hsTab === tab) drawScores();
+}
+// send a finished match's style; the server keeps only your best (week and all time)
+async function fbSubmit(st) {
+  if (!fb.ok || !fb.user || !(st > 0) || st > FB_MAX) return;
+  const {fs, D} = fb.mods, uid = fb.user.uid, data = {s: Math.floor(st), name: fbName(), m: mode, a: arena, t: fs.serverTimestamp()};
+  for (const ref of [fs.doc(D, 'weeks', String(weekOf(Date.now())), 'scores', uid), fs.doc(D, 'alltime', uid)]) {
+    try { const cur = await fs.getDoc(ref); if (!cur.exists() || cur.data().s < data.s) await fs.setDoc(ref, data); } catch (e) {}
+  }
+  fb.world = {};
+}
+fbInit();
 function drawScores() {
   const wk = weekOf(Date.now()), list = (hsTab === 'week' ? hs.filter(x => weekOf(x.t) === wk) : hs).slice().sort((a, b) => b.s - a.s).slice(0, 10);
-  $('scores').innerHTML = `<div class="seg" id="hsTab"><button data-v="week" class="${hsTab === 'week' ? 'on' : ''}">This week</button><button data-v="all" class="${hsTab === 'all' ? 'on' : ''}">All time</button></div>` +
+  const top = `<div class="seg" id="hsScope"><button data-v="mine" class="${hsScope === 'mine' ? 'on' : ''}">Mine</button><button data-v="world" class="${hsScope === 'world' ? 'on' : ''}">World</button></div><div class="seg" id="hsTab"><button data-v="week" class="${hsTab === 'week' ? 'on' : ''}">This week</button><button data-v="all" class="${hsTab === 'all' ? 'on' : ''}">All time</button></div>`;
+  if (hsScope === 'world') { $('scores').innerHTML = top + acctHTML() + worldHTML(); worldLoad(); return; }
+  $('scores').innerHTML = top +
     (list.length ? `<ol>${list.map((x, i) => `<li><span>${i + 1}</span><b>${x.s}</b><small>${(MODES[x.m] || ['?'])[0]} · ${ANAMES[x.a] || ''} · ${new Date(x.t).toLocaleDateString(undefined, {month: 'short', day: 'numeric'})}</small></li>`).join('')}</ol>` : '<p class="note">No scores yet. Finish a match to get on the board.</p>');
 }
 function drawProfile() {
@@ -2934,7 +2995,11 @@ function drawLooks() {
     '<p class="note" style="margin:0">Buy more in the Shop.</p>';
   requestAnimationFrame(() => showOn($('looks')));
 }
-$('scores').addEventListener('click', e => { const b = e.target.closest('#hsTab button'); if (!b) return; hsTab = b.dataset.v; drawScores(); });
+$('scores').addEventListener('click', e => {
+  if (e.target.closest('#fbIn')) { fbSignIn(); return; } if (e.target.closest('#fbOut')) { fbSignOut(); return; }
+  const sc = e.target.closest('#hsScope button'); if (sc) { hsScope = sc.dataset.v; drawScores(); return; }
+  const b = e.target.closest('#hsTab button'); if (!b) return; hsTab = b.dataset.v; drawScores();
+});
 $('looks').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
   const k = b.dataset.ck; lk[k] = +b.dataset.ci; saveShop(); applyLook(); chipState($('looks'), k, lk[k], false);
