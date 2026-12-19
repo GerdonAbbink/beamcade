@@ -18,6 +18,15 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if okScore(uid);
     }
+    // today's mutator: anyone can read; the first player of the day creates it (local day, so +-1 day from UTC), nobody can change it after
+    match /daily/{day} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['i', 't'])
+        && request.resource.data.i is int && request.resource.data.i >= 0 && request.resource.data.i <= 5
+        && request.resource.data.t == request.time
+        && day.matches('[0-9]+')
+        && math.abs(int(day) - math.floor(request.time.toMillis() / 86400000)) <= 1;
+    }
     match /alltime/{uid} {
       allow read: if true;
       allow create, update: if okScore(uid);
