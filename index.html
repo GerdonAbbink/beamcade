@@ -75,6 +75,16 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#ffffff44}
 #menu{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(#07040fe0,#07040fb0 45%,#07040fe8);overflow:auto;touch-action:pan-y}
 .card{width:min(440px,100%);text-align:center}
+.psec{text-align:left;margin:0 0 14px;padding:12px 14px;border:1px solid #ffffff1a;border-radius:14px;background:#0b0618aa}.psec>h3{margin:0 0 10px!important;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--c);opacity:.9}
+#xsRow{margin:8px 0 0}#secBadges details{margin:0}
+/* desktop profile: two columns (stats and scores left, looks right) in a wide card, so there is little scrolling */
+@media (min-width:900px) and (min-height:520px){
+.card.wide{width:min(1120px,94vw)}.card.wide .panel>.back,.card.wide .stick{width:min(440px,100%);margin-left:auto;margin-right:auto}
+#pProfile .pbody{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);column-gap:32px;align-items:start}
+#pProfile .pbody>*{grid-column:1}#pProfile .pbody>#secLooks{grid-column:2;grid-row:1/span 8}#secLooks #looks{margin-top:0}
+#looks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 22px;align-items:start}
+#looks .cat{margin:0 0 10px}#looks .cat .prev{aspect-ratio:4/1}
+}
 h1{margin:0;font-size:clamp(46px,11vw,78px);line-height:1;font-weight:700;color:#fff;text-shadow:0 0 26px var(--p),0 0 6px var(--p)}
 .tag{margin:8px 0 18px;font-size:19px;color:var(--c)}
 .btn{display:block;width:100%;min-height:56px;border:0;border-radius:12px;background:var(--c);color:#07040f;font-size:22px;font-weight:700;cursor:pointer;box-shadow:0 0 26px #22f0ff70}
@@ -302,11 +312,11 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
     </div>
     <div id="pProfile" class="panel" hidden>
       <div class="stick"><h2>Profile</h2></div>
-      <div id="prof"></div>
-      <div id="looks"></div>
-      <label class="row">Crosshair size <span class="val" id="xsv"></span><input id="xs" type="range" min="0.5" max="2" step="0.1" value="1"></label>
-      <h3>High scores</h3><div id="scores"></div>
-      <details id="badges"><summary></summary><ul></ul></details>
+      <section class="psec" id="secStats"><h3>Stats</h3><div id="prof"></div></section>
+      <section class="psec" id="secLooks"><h3>Looks</h3><div id="looks"></div>
+      <label class="row" id="xsRow">Crosshair size <span class="val" id="xsv"></span><input id="xs" type="range" min="0.5" max="2" step="0.1" value="1"></label></section>
+      <section class="psec" id="secScores"><h3>High scores</h3><div id="scores"></div></section>
+      <section class="psec" id="secBadges"><h3>Badges</h3><details id="badges"><summary></summary><ul></ul></details></section>
       <button class="btn alt back">Back</button>
     </div>
     <div id="pCustom" class="panel" hidden>
@@ -2276,7 +2286,7 @@ function resetMatch() {
   $('feed').innerHTML = ''; $('ann').innerHTML = '';
 }
 // one menu page at a time: main, mode picker, shop, profile, customize or settings
-function panel(id) { for (const p of document.querySelectorAll('#menu .panel')) p.hidden = p.id !== id; document.querySelector('#menu .card').classList.toggle('sub', id !== 'pMain'); document.querySelector('#menu .corner').hidden = id !== 'pMain'; for (const b of document.querySelectorAll('.pbody')) b.scrollTop = 0; if (id === 'pShop') { shopSel = {}; drawShop(); } if (id === 'pProfile') { drawProfile(); drawLooks(); } if (id === 'pMode') { drawModePick(); setQdiffUI(); } if (id === 'pWeek') drawWeek(true); if (id === 'pCustom' && wasQuick && !cust) { wasQuick = false; rebuild(); } $('menu').scrollTop = 0; }
+function panel(id) { for (const p of document.querySelectorAll('#menu .panel')) p.hidden = p.id !== id; document.querySelector('#menu .card').classList.toggle('sub', id !== 'pMain'); document.querySelector('#menu .card').classList.toggle('wide', id === 'pProfile'); document.querySelector('#menu .corner').hidden = id !== 'pMain'; for (const b of document.querySelectorAll('.pbody')) b.scrollTop = 0; if (id === 'pShop') { shopSel = {}; drawShop(); } if (id === 'pProfile') { drawProfile(); drawLooks(); } if (id === 'pMode') { drawModePick(); setQdiffUI(); } if (id === 'pWeek') drawWeek(true); if (id === 'pCustom' && wasQuick && !cust) { wasQuick = false; rebuild(); } $('menu').scrollTop = 0; }
 document.querySelector('#menu .corner').addEventListener('click', e => { const n = e.target.closest('[data-p]'); if (n) panel(n.dataset.p); });
 document.querySelector('#menu .card').addEventListener('click', e => {
   const n = e.target.closest('[data-p]'); if (n) { panel(n.dataset.p); return; }
@@ -2989,10 +2999,13 @@ function applyXs() { document.documentElement.style.setProperty('--xs', xs); $('
 $('xs').addEventListener('input', e => { xs = +e.target.value; try { localStorage.setItem('beamcade-xs', xs); } catch (er) {} applyXs(); });
 applyXs();
 // profile: pick from what you own
+const xsRowEl = $('xsRow'); // kept by reference: drawLooks rebuilds the looks list
 function drawLooks() {
   const mine = (k, list) => owned[k].slice().sort((a, b) => list[a][1] - list[b][1]);
   $('looks').innerHTML = CATS.map(([k, title, list]) => catHTML(k, title, list, mine(k, list), false, mine)).join('') +
     '<p class="note" style="margin:0">Buy more in the Shop.</p>';
+  // crosshair size lives in the crosshair section
+  const xc = $('looks').querySelector('.cat canvas.prev[data-k="xhair"]'); if (xc) xc.closest('.cat').appendChild(xsRowEl);
   requestAnimationFrame(() => showOn($('looks')));
 }
 $('scores').addEventListener('click', e => {
