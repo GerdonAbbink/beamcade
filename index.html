@@ -611,8 +611,54 @@ h1 span{color:var(--c)}
 #shopTabs,#setTabs,.shopcats,.settabs,.modechips{overflow:visible}
 .wtop{overflow:visible;padding:10px 8px;margin:-10px -8px}
 .mpmodes,.navrail,#shop,#trials{overflow:visible;padding:8px;margin:-8px}
-.panel .back{background:rgba(16,16,38,.95);border:1px solid rgba(255,255,255,.22);color:var(--ink);width:100%}
+.panel .back,
+.btn.alt.back{
+  width:100%;
+  background:rgba(255,42,133,.16);
+  color:var(--ink);
+  border:1px solid var(--p);
+  border-radius:2px 12px 2px 12px;
+  box-shadow:none;
+  font-weight:800;
+  letter-spacing:.08em;
+  text-transform:uppercase
+}
 .card.sub .panel.framed .back{width:100%;max-width:none}
+#setTabs .chip{
+  width:100%;
+  justify-content:flex-start;
+  min-height:48px;
+  padding:10px 14px;
+  border-radius:2px 12px 2px 12px;
+  background:rgba(16,16,38,.9);
+  border:1px solid rgba(255,255,255,.16);
+  font-weight:800;
+  letter-spacing:.08em;
+  text-transform:uppercase
+}
+#setTabs .chip.on{
+  background:var(--c);
+  color:var(--bg);
+  border-color:var(--c);
+  box-shadow:0 0 18px rgba(0,240,255,.35)
+}
+#dringBtn{
+  min-height:48px;
+  padding:0 16px;
+  border-radius:2px 12px 2px 12px;
+  border:1px solid var(--p);
+  background:rgba(255,42,133,.16);
+  color:var(--ink);
+  font-weight:800;
+  letter-spacing:.08em;
+  text-transform:uppercase
+}
+#dringBtn.on{
+  background:var(--c);
+  color:var(--bg);
+  border-color:var(--c)
+}
+#pSettings .seg{border:0;overflow:visible}
 #menu .card > h1, #menu .card > .tag {display:none}
 #pMain h1, #pMain .tag, #pMain .kicker {display:block}
 .card.nohead #pMain h1, .card.nohead #pMain .tag, .card.nohead #pMain .kicker {display:none}
@@ -645,6 +691,7 @@ h1 span{color:var(--c)}
   #trials{grid-template-columns:1fr}
   .setlayout{grid-template-columns:1fr}
   .settabs{flex-direction:row;overflow-x:auto;overflow-y:visible;flex-wrap:nowrap;padding:12px 10px;margin:-12px -10px}
+  #setTabs .chip{width:auto;justify-content:center}
   .mpmodes{grid-template-columns:repeat(2,minmax(0,1fr))}
   #podium{grid-template-columns:repeat(3,minmax(0,1fr))}
   .pod{padding:8px}
