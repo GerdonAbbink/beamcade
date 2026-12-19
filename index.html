@@ -103,7 +103,7 @@ input[type=range]{width:55%;accent-color:var(--c);height:44px}
 .wtrack{display:flex;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;padding:4px 2px 10px;scrollbar-width:thin;scrollbar-color:var(--p) transparent}
 .wt{flex:0 0 118px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:stretch}
 .wcard{margin:0 5px;height:132px;border:1px solid #ffffff2a;border-radius:14px;background:#ffffff0a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px;text-align:center;font-size:12.5px;line-height:1.2;position:relative}
-.wcard canvas{position:static;inset:auto;flex:none;width:96px;height:60px;display:block;border-radius:8px;background:#05020c}
+.wcard canvas{position:static;inset:auto;flex:none;width:110px;height:68px;display:block;background:none}
 @media (max-height:500px){#pWeek .pbody>.note{display:none}.wcard{height:96px}.wcard canvas{height:44px}.wtrack{padding-bottom:20px}.wtop{margin-bottom:2px}.wtop button{height:38px}.wbar{margin-top:8px}}
 .wcard b{font-size:20px;color:var(--p)}.wcard.item{border-color:#ffb02e88;background:#ffb02e12}
 .wt.got .wcard{opacity:.55}.wt.got .wcard::after{content:'\2713';position:absolute;top:4px;right:8px;color:var(--g,#c6ff3d);font-weight:700}
@@ -150,6 +150,8 @@ input[type=range]{width:55%;accent-color:var(--c);height:44px}
 .shopl canvas{position:static;inset:auto;display:block;width:72px;height:32px;flex:none;border-radius:6px;background:#0b0618}
 .shopl div{cursor:pointer}.shopl div.sel{border-color:var(--c)}
 .prev{position:static;inset:auto;height:auto;display:block;width:100%;aspect-ratio:3/1;border-radius:12px;border:1px solid #ffffff22;background:#0b0618}
+/* trail, gun, kill and dash previews are taller than beam and crosshair (G: easier to see) */
+.cat .prev.big,#looks .cat .prev.big{aspect-ratio:3/1}@media (max-width:599px){.cat .prev.big,#looks .cat .prev.big{aspect-ratio:3.5/1}}
 .lh{margin:14px 0 6px;font-size:15px;text-align:left}
 #xh,#dot,#hit{scale:var(--xs,1)}
 .shopl span{flex:1}.shopl small{opacity:.7}
@@ -305,7 +307,7 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
     </div>
     <div id="pWeek" class="panel" hidden>
       <div class="stick"><h2>Weekly track</h2><p class="bank" id="wkHead"></p></div>
-      <p class="note" style="margin-top:0">Earn track points by finishing matches (same as your XP). Each tier gives style or a shop item. Resets every Monday.</p>
+      <p class="note" style="margin-top:0">Earn track points by finishing matches (same as your XP). Each tier gives style or a weekly-only item you can't buy in the shop. Resets every Monday.</p>
       <div class="wtop"><button id="wkPrev" aria-label="Earlier tiers">&#8249;</button><span id="wkInfo"></span><button id="wkNext" aria-label="Later tiers">&#8250;</button></div>
       <div class="wtrack" id="wtrack"></div>
       <button class="btn alt back">Back</button>
@@ -2658,15 +2660,16 @@ function drawRank() {
 drawRank();
 
 // ---------- unlockable looks, paid for with banked style points ----------
-const BEAMS = [['Cyan', 0x22f0ff, 0], ['Lime', 0xc6ff3d, 10000], ['Orange', 0xff9a2e, 25000], ['Pink', 0xff2bd6, 50000], ['White', 0xffffff, 100000], ['Rainbow', 0x22f0ff, 400000], ['Red', 0xff3355, 35000], ['Violet', 0x9b6bff, 60000], ['Gold', 0xffc23d, 75000]];
+const BEAMS = [['Cyan', 0x22f0ff, 0], ['Lime', 0xc6ff3d, 10000], ['Orange', 0xff9a2e, 25000], ['Pink', 0xff2bd6, 50000], ['White', 0xffffff, 100000], ['Rainbow', 0x22f0ff, 400000], ['Red', 0xff3355, 35000], ['Violet', 0x9b6bff, 60000], ['Gold', 0xffc23d, 75000], ['Ice', 0x9fe8ff, -20000], ['Toxic', 0x5dff8a, -45000], ['Crimson', 0xc8102e, -100000], ['Plasma', 0xb44dff, -200000], ['Sunset', 0xff6a3d, -450000]];
+// a negative price = weekly track only: never sold in the shop, its size only sets which tier can give it
 const RB_I = 5; // the rainbow beam's place in the list (new colors go after it so bought items keep their place)
 const TRAILS = [['Sparks', 0], ['Tron', 80000]];
 const XHAIRS = [['Ring', 0], ['Dot', 8000], ['Cross', 20000], ['Diamond', 40000]];
-const TCOLS = [['Match beam', 0, null], ['White', 15000, 0xffffff], ['Gold', 30000, 0xffc23d], ['Lime', 30000, 0xc6ff3d], ['Pink', 30000, 0xff2bd6], ['Rainbow', 250000, 'rainbow']];
-const GUNS = [['Standard', 0, 0x241a40, 0x3a1d7a], ['Carbon', 20000, 0x151518, 0x26262e], ['Chrome', 60000, 0xd8deea, 0x3a4458], ['Neon pulse', 90000, 0x1a1030, 'beam'], ['Gold', 150000, 0xffc23d, 0x6a4400], ['Void', 300000, 0x050208, 0x5a00ff], ['Rainbow', 500000, 0xffffff, 'rainbow']];
+const TCOLS = [['Match beam', 0, null], ['White', 15000, 0xffffff], ['Gold', 30000, 0xffc23d], ['Lime', 30000, 0xc6ff3d], ['Pink', 30000, 0xff2bd6], ['Rainbow', 250000, 'rainbow'], ['Ice', -15000, 0x9fe8ff], ['Toxic', -40000, 0x5dff8a], ['Crimson', -80000, 0xc8102e]];
+const GUNS = [['Standard', 0, 0x241a40, 0x3a1d7a], ['Carbon', 20000, 0x151518, 0x26262e], ['Chrome', 60000, 0xd8deea, 0x3a4458], ['Neon pulse', 90000, 0x1a1030, 'beam'], ['Gold', 150000, 0xffc23d, 0x6a4400], ['Void', 300000, 0x050208, 0x5a00ff], ['Rainbow', 500000, 0xffffff, 'rainbow'], ['Ice', -60000, 0xbfe9ff, 0x2a8ab0], ['Toxic', -110000, 0x1a2a18, 0x39ff6a], ['Crimson', -180000, 0x2a0508, 0xff1a3a], ['Plasma', -400000, 0x120822, 0xb44dff]];
 const KFX = [['Burst', 0], ['Shatter', 30000], ['Firework', 70000], ['Vortex', 120000], ['Lightning', 200000], ['Confetti', 50000], ['Black hole', 250000]];
 const DFX = [['Sparks', 0], ['Shockwave', 25000], ['Afterimage', 60000], ['Rainbow burst', 150000]];
-const XCOLS = [['Match beam', 0, null], ['White', 5000, 0xffffff], ['Lime', 10000, 0xc6ff3d], ['Pink', 10000, 0xff2bd6], ['Orange', 10000, 0xff9a2e], ['Red', 15000, 0xff3355]];
+const XCOLS = [['Match beam', 0, null], ['White', 5000, 0xffffff], ['Lime', 10000, 0xc6ff3d], ['Pink', 10000, 0xff2bd6], ['Orange', 10000, 0xff9a2e], ['Red', 15000, 0xff3355], ['Ice', -8000, 0x9fe8ff], ['Toxic', -12000, 0x5dff8a], ['Gold', -25000, 0xffc23d]];
 // shop: each thing is bought once with banked style, then you pick it in your profile
 const CATS = [['beam', 'Beam colors', BEAMS.map(b => [b[0] + ' beam', b[2], b[1]])], ['trail', 'Speed trails', TRAILS.map(t => [t[0] + ' trail', t[1]])], ['tcol', 'Trail colors', TCOLS.map(t => [t[0] + (t[2] ? ' trail' : ''), t[1], t[2]])], ['xhair', 'Crosshairs', XHAIRS.map(x => [x[0] + ' crosshair', x[1]])], ['xcol', 'Crosshair colors', XCOLS.map(x => [x[0] + (x[2] ? ' crosshair' : ''), x[1], x[2]])], ['gun', 'Gun skins', GUNS.map(x => [x[0] + ' gun', x[1], x[2]])], ['kfx', 'Kill effects', KFX.map(x => [x[0] + (x[1] ? ' kill' : ''), x[1]])], ['dfx', 'Dash effects', DFX.map(x => [x[0] + ' dash', x[1]])]];
 let bank = 0, lk = {beam: 0, trail: 0, xhair: 0, tcol: 0, xcol: 0, gun: 0, kfx: 0, dfx: 0}, owned = null;
@@ -2674,7 +2677,7 @@ try { bank = +(localStorage.getItem('beamcade-bank') || 0); const l = JSON.parse
 // trails changed: Double was removed and Comet became Tron
 try { if (localStorage.getItem('beamcade-tv') !== '2') { if (owned && owned.trail) owned.trail = [...new Set(owned.trail.map(i => i === 2 ? 1 : i === 1 ? -1 : i).filter(i => i >= 0))]; lk.trail = lk.trail === 2 ? 1 : 0; if (owned) localStorage.setItem('beamcade-owned', JSON.stringify(owned)); localStorage.setItem('beamcade-look', JSON.stringify(lk)); localStorage.setItem('beamcade-tv', '2'); } } catch (e) {}
 // before the shop, things unlocked by themselves: keep everything that was already unlocked
-if (!owned) { owned = {}; for (const [k, , list] of CATS.filter(c => !['gun', 'kfx', 'dfx'].includes(c[0]))) owned[k] = list.map((x, i) => i).filter(i => list[i][1] <= bank); }
+if (!owned) { owned = {}; for (const [k, , list] of CATS.filter(c => !['gun', 'kfx', 'dfx'].includes(c[0]))) owned[k] = list.map((x, i) => i).filter(i => list[i][1] >= 0 && list[i][1] <= bank); }
 for (const [k] of CATS) { if (!owned[k] || !owned[k].includes(0)) owned[k] = [0, ...(owned[k] || [])]; if (!owned[k].includes(lk[k])) lk[k] = 0; }
 const saveShop = () => { try { localStorage.setItem('beamcade-owned', JSON.stringify(owned)); localStorage.setItem('beamcade-bank', bank); localStorage.setItem('beamcade-look', JSON.stringify(lk)); } catch (e) {} };
 const RBG = 'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)';
@@ -2693,7 +2696,7 @@ function catHTML(k, title, list, ids, shop, idsOf) {
   if (MERGE[k]) return '';
   let body = chipsHTML(k, list, ids, shop);
   if (SUB[k]) { const [k2, t2] = SUB[k], cl = CATS.find(c => c[0] === k2)[2]; title = t2; body = `<h4>Style</h4>${body}<h4>Color</h4>${chipsHTML(k2, cl, idsOf(k2, cl), shop)}`; }
-  return `<section class="cat" data-cat="${k}"><h3>${title}</h3><canvas class="prev" width="600" height="100" data-k="${k}"></canvas>` + (shop ? `<div class="buy"></div>` : '') + body + `</section>`;
+  return `<section class="cat" data-cat="${k}"><h3>${title}</h3><canvas class="prev${k === 'beam' || k === 'xhair' ? '' : ' big'}" width="600" height="100" data-k="${k}"></canvas>` + (shop ? `<div class="buy"></div>` : '') + body + `</section>`;
 }
 function drawBuy(k) {
   const list = CATS.find(c => c[0] === k)[2], sel = selOf(k, true), [n, cost] = list[sel], el = document.querySelector(`#shop .cat[data-cat="${MERGE[k] || k}"] .buy`);
@@ -2706,7 +2709,7 @@ function fitCv(cv) { const cw = cv.clientWidth, ch = cv.clientHeight; if (!cw ||
 function showOn(root) { for (const row of root.querySelectorAll('.chips')) { const on = row.querySelector('.chip.on'); if (on && row.scrollWidth > row.clientWidth) row.scrollLeft = Math.max(0, on.offsetLeft - row.offsetLeft - 8); } }
 function drawShop() {
   $('shopBank').textContent = bank + ' style to spend';
-  const all = (k, list) => list.map((x, i) => i).sort((a, b) => list[a][1] - list[b][1]);
+  const all = (k, list) => list.map((x, i) => i).filter(i => list[i][1] >= 0).sort((a, b) => list[a][1] - list[b][1]); // weekly track items are never for sale
   $('shop').innerHTML = CATS.map(([k, title, list]) => catHTML(k, title, list, all(k, list), true, all)).join('');
   CATS.forEach(([k]) => { if (!MERGE[k]) drawBuy(k); }); requestAnimationFrame(() => showOn($('shop')));
 }
@@ -2721,7 +2724,7 @@ $('shop').addEventListener('click', e => {
   const b = e.target.closest('button[data-k]');
   if (!b || b.disabled) return;
   const k = b.dataset.k, i = +b.dataset.i, cost = CATS.find(c => c[0] === k)[2][i][1];
-  if (cost > bank || owned[k].includes(i)) return;
+  if (cost < 0 || cost > bank || owned[k].includes(i)) return;
   bank -= cost; owned[k].push(i); lk[k] = i; saveShop(); applyLook();
   $('shopBank').textContent = bank + ' style to spend'; CATS.forEach(([kk]) => { if (!MERGE[kk]) drawBuy(kk); }); drawBuy(k); chipState($('shop'), k, i, true); drawLooks();
   announce('Bought: ' + CATS.find(c => c[0] === k)[2][i][0], 'g'); tone(600, 1400, .3, 'triangle', .15);
@@ -2822,6 +2825,7 @@ function applyLook() {
 function beamColor() { return BEAMS[lk.beam][1]; }
 function addBank(n) { bank += n; saveShop(); }
 // weekly unlock track: 15 tiers, points = XP from finished matches, resets Monday. Rewards are the same for everyone in a given week.
+// item tiers give weekly-only items (negative price), never shop items, so the track stays the only way to get them
 const WK_TIERS = 15, WK_STEP = 300, WK_ITEM = {3: [5000, 30000], 6: [25000, 70000], 9: [50000, 150000], 12: [90000, 260000], 15: [150000, 600000]};
 let wk = {w: 0, p: 0, got: []};
 try { const o = JSON.parse(localStorage.getItem('beamcade-week') || 'null'); if (o) wk = o; } catch (e) {}
@@ -2829,7 +2833,7 @@ function wkCheck() { const w = weekOf(Date.now()); if (wk.w !== w) wk = {w, p: 0
 function wkSave() { try { localStorage.setItem('beamcade-week', JSON.stringify(wk)); } catch (e) {} }
 function wkRewards(w) {
   let a = Math.floor(w / 864e5) * 2654435761 >>> 0; const rnd = () => { a = a + 0x6D2B79F5 >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const pool = []; for (const [k, , list] of CATS) list.forEach((x, i) => { if (x[1] > 0) pool.push([k, i, x[1], x[0]]); });
+  const pool = []; for (const [k, , list] of CATS) list.forEach((x, i) => { if (x[1] < 0) pool.push([k, i, -x[1], x[0]]); });
   const used = new Set(), out = [];
   for (let t = 1; t <= WK_TIERS; t++) {
     const rg = WK_ITEM[t];
@@ -2860,7 +2864,7 @@ function drawWeek(scroll) {
   $('wtrack').innerHTML = rws.map((rw, j) => {
     const t = j + 1, fill = Math.max(0, Math.min(1, (wk.p - j * WK_STEP) / WK_STEP)), cls = wk.got.includes(t) ? 'got' : t === tr + 1 ? 'next' : '';
     const own = rw.item && (owned[rw.k] || []).includes(rw.i) && !wk.got.includes(t);
-    const body = rw.item ? `<canvas data-k="${rw.k}" data-i="${rw.i}"></canvas><span>${esc(rw.name)}</span>${own ? '<small>Owned: gives style</small>' : ''}` : `<b>+${rw.style.toLocaleString()}</b><span>style</span>`;
+    const body = rw.item ? `<canvas data-k="${rw.k}" data-i="${rw.i}"></canvas><span>${esc(rw.name)}</span><small>${own ? 'Owned: gives style' : 'Weekly only'}</small>` : `<b>+${rw.style.toLocaleString()}</b><span>style</span>`;
     return `<div class="wt ${cls}"><div class="wcard${rw.item ? ' item' : ''}">${body}</div><div class="wbar"><i style="width:${fill * 100}%"></i></div><div class="wnum">Tier ${t}</div></div>`;
   }).join('');
   if (scroll) requestAnimationFrame(() => { const el = $('wtrack'), c = el.children[Math.max(0, tr - 1)]; if (c) el.scrollLeft = c.offsetLeft - el.offsetLeft; });
@@ -2887,29 +2891,29 @@ drawApp();
 // previews: a little picture of a beam, a speed trail and a crosshair, drawn on a canvas
 let xs = 1;
 try { xs = +(localStorage.getItem('beamcade-xs') || 1) || 1; } catch (e) {}
-function drawPrev(cv, L, only, t) {
+function drawPrev(cv, L, only, t, clear) {
   t = t || 0;
   const g = cv.getContext('2d'), w = cv.width, h = cv.height, css = c => '#' + c.toString(16).padStart(6, '0');
-  g.clearRect(0, 0, w, h); g.fillStyle = '#0b0618'; g.fillRect(0, 0, w, h);
+  g.clearRect(0, 0, w, h); if (!clear) { g.fillStyle = '#0b0618'; g.fillRect(0, 0, w, h); } // clear = no dark box (weekly track cards)
   if (!only) { g.strokeStyle = '#2c1b5e'; g.lineWidth = 1; for (let x = -((t * 60) % 30); x < w + 300; x += 30) { g.beginPath(); g.moveTo(x, h * .55); g.lineTo(x - (x - w / 2) * .6, h); g.stroke(); } for (let y = h * .55; y < h; y += 14) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } }
   const bcol = BEAMS[L.beam][1], rb = L.beam === RB_I;
   const cyc = 1.6, ph = (t % cyc) / cyc, shot = Math.max(0, 1 - ph / .4); // the beam fires at the start of every cycle and fades
   const paint = (x0, x1, a) => { if (!rb) return css(bcol); const gr = g.createLinearGradient(x0, 0, x1, 0); for (let i = 0; i <= 6; i++) gr.addColorStop(i / 6, `hsla(${i / 6 * 288},100%,60%,${a})`); return gr; };
   if (!only || only === 'beam') {
-    const y = only ? h / 2 : h * .3, x0 = only ? w * .08 : w * .06, x1 = only ? w * .92 : w * .8, k = .25 + .75 * shot;
+    const y = only ? h / 2 : h * .3, x0 = only ? w * .08 : w * .06, x1 = only ? w * .92 : w * .8, fd = Math.max(0, 1 - ph / .75), k = fd * fd; // pulse grows and fades fully out before the next shot
     g.lineCap = 'round';
-    for (const [lw, a] of [[(only ? h * .5 : 26) * (1 + (1 - shot) * .6), .18], [only ? h * .22 : 10, .7]]) { g.globalAlpha = (rb ? 1 : a) * k; g.strokeStyle = paint(x0, x1, a); g.lineWidth = lw; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); }
+    for (const [lw, a] of [[(only ? h * .5 : 26) * (1 + (1 - fd) * .6), .18], [only ? h * .22 : 10, .7]]) { g.globalAlpha = (rb ? 1 : a) * k; g.strokeStyle = paint(x0, x1, a); g.lineWidth = lw; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); }
     g.globalAlpha = k; g.strokeStyle = '#fff'; g.lineWidth = only ? 2 : 3; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); g.globalAlpha = 1;
   }
   if (!only || only === 'trail') {
     const tc = TCOLS[L.tcol][2], y0 = only ? h * .55 : h * .78, P = only ? 1.6 : 2.6, span = w * 1.1;
-    const at = tt => { const f = ((tt % P) + P) % P / P; return [-w * .05 + f * span, y0 + Math.sin(tt * 3) * (only ? 3 : 8), Math.floor(tt / P)]; };
+    const at = tt => { const f = ((tt % P) + P) % P / P; return [-w * .05 + f * span, y0 + Math.sin(tt * 3) * (only ? h * .05 : 8), Math.floor(tt / P)]; };
     const colAt = f => tc === 'rainbow' || (tc == null && rb) ? `hsl(${((f * 300 + t * 200) % 360) | 0},100%,60%)` : css(tc == null ? bcol : tc);
     const [rx, ry, lap] = at(t);
     if (L.trail === 1) {
       // Tron: one solid glowing ribbon
       const n = 40, len = .9;
-      for (const [lw, a] of [[only ? 9 : 22, .25], [only ? 3 : 7, 1]]) {
+      for (const [lw, a] of [[only ? h * .2 : 22, .25], [only ? h * .075 : 7, 1]]) {
         g.lineWidth = lw; g.lineCap = 'round';
         for (let i = 0; i < n; i++) {
           const a0 = i / n * len, a1 = (i + 1) / n * len, p0 = at(t - a0), p1 = at(t - a1);
@@ -2926,8 +2930,8 @@ function drawPrev(cv, L, only, t) {
         if (p[2] !== lap && age > .05) continue;
         for (let m = 0; m < 2; m++) {
           const sd = Math.sin((Math.round(te / dtE) * 2 + m) * 12.9898) * 43758.5453, rr = sd - Math.floor(sd), r2 = (sd * 7) - Math.floor(sd * 7);
-          const sc = only ? .35 : 1, x = p[0] - age * 60 * sc + (rr - .5) * 120 * age * sc, yy = p[1] - (40 + r2 * 60) * age * sc + 160 * age * age * sc;
-          g.globalAlpha = 1 - age / life; g.fillStyle = colAt(age / life); g.beginPath(); g.arc(x, yy, (only ? 1.6 : 3.5) * (1 - age / life * .5), 0, 7); g.fill();
+          const sc = only ? h / 140 : 1, x = p[0] - age * 60 * sc + (rr - .5) * 120 * age * sc, yy = p[1] - (40 + r2 * 60) * age * sc + 160 * age * age * sc;
+          g.globalAlpha = 1 - age / life; g.fillStyle = colAt(age / life); g.beginPath(); g.arc(x, yy, (only ? h * .06 : 3.5) * (1 - age / life * .5), 0, 7); g.fill();
         }
       }
     }
@@ -2946,30 +2950,31 @@ function drawPrev(cv, L, only, t) {
     g.restore();
   }
   if (only === 'dfx') {
-    const k = L.dfx || 0, x = w * (.15 + ph * .7), y = h * .6, base = css(bcol);
+    const k = L.dfx || 0, x = w * (.15 + ph * .7), y = h * .6, base = css(bcol), u = h / 60; // u: scale so the dash reads at any preview size
     const dot = (px, py, r, c, al) => { g.globalAlpha = Math.max(0, al); g.fillStyle = c; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill(); };
+    g.save(); g.translate(x, y); g.scale(u, u); g.translate(-x, -y);
     const q = Math.min(1, ph / .5);
     if (k === 0) for (let i = 0; i < 10; i++) dot(x - q * 30 - i * 3, y + (i % 3 - 1) * 5, 2, base, 1 - q);
     if (k === 1) { g.globalAlpha = 1 - q; g.strokeStyle = base; g.lineWidth = 2.5; g.beginPath(); g.ellipse(x - 10, y + 6, 4 + q * 40, 2 + q * 10, 0, 0, 7); g.stroke(); }
     if (k === 2) for (let j = 1; j <= 4; j++) { g.globalAlpha = (1 - q) * (.6 - j * .1); g.fillStyle = base; g.fillRect(x - j * 16 - 6, y - 14, 12, 22); }
     if (k === 3) for (let i = 0; i < 18; i++) dot(x - q * 50 * (i / 18 + .3), y + Math.sin(i * 2) * 8, 2.2, `hsl(${i / 18 * 360},100%,60%)`, 1 - q);
-    g.globalAlpha = 1; g.fillStyle = '#e6e0ff'; g.beginPath(); g.arc(x, y - 4, 7, 0, 7); g.fill();
+    g.globalAlpha = 1; g.fillStyle = '#e6e0ff'; g.beginPath(); g.arc(x, y - 4, 7, 0, 7); g.fill(); g.restore();
   }
   if (!only || only === 'kfx') {
     // the kill effect, popping where the beam lands
     const k = L.kfx || 0, cx = only ? w / 2 : w * .8, cy = only ? h * .62 : h * .3, a = ph, R = only ? h * .45 : h * .35, rnd = i => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); };
-    const dot = (x, y, r, c, al) => { g.globalAlpha = Math.max(0, al); g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+    const ds = only ? h / 55 : 1, dot = (x, y, r, c, al) => { g.globalAlpha = Math.max(0, al); g.fillStyle = c; g.beginPath(); g.arc(x, y, r * ds, 0, 7); g.fill(); }; // ds: bigger bits so the effect reads in small previews
     if (a < .7) {
       const f = a / .7, fade = 1 - f, vc = css(bcol);
       if (k === 0) for (let i = 0; i < 24; i++) { const an = rnd(i) * 6.283, d = f * R * (.4 + rnd(i + 9) * .6); dot(cx + Math.cos(an) * d, cy + Math.sin(an) * d * .8 + f * f * R * .4, 2.5, i % 3 ? vc : '#fff', fade); }
-      if (k === 1) for (let i = 0; i < 18; i++) { const an = Math.PI + rnd(i) * Math.PI, d = f * R * (.5 + rnd(i + 3) * .5); g.globalAlpha = fade; g.fillStyle = i % 3 ? vc : '#fff'; g.save(); g.translate(cx + Math.cos(an) * d, Math.min(cy + R * .5, cy + Math.sin(an) * d + f * f * R * 1.4)); g.rotate(f * 8 + i); g.fillRect(-3, -3, 6, 6); g.restore(); }
+      if (k === 1) for (let i = 0; i < 18; i++) { const an = Math.PI + rnd(i) * Math.PI, d = f * R * (.5 + rnd(i + 3) * .5); g.globalAlpha = fade; g.fillStyle = i % 3 ? vc : '#fff'; g.save(); g.translate(cx + Math.cos(an) * d, Math.min(cy + R * .5, cy + Math.sin(an) * d + f * f * R * 1.4)); g.rotate(f * 8 + i); g.fillRect(-3 * ds, -3 * ds, 6 * ds, 6 * ds); g.restore(); }
       if (k === 2) { if (f < .35) dot(cx, cy - f / .35 * R * .9, 3, '#fff', 1); else { const q = (f - .35) / .65, cs = ['#ff2bd6', '#ffd166', '#22f0ff', '#c6ff3d']; for (let i = 0; i < 30; i++) { const an = i / 30 * 6.283; dot(cx + Math.cos(an) * q * R * .8, cy - R * .9 + Math.sin(an) * q * R * .8 + q * q * R * .3, 2.5, cs[i % 4], 1 - q); } } }
       if (k === 3) for (let i = 0; i < 30; i++) { const an = i / 30 * 6.283 + f * 9, d = R * (1 - f) * .9; dot(cx + Math.cos(an) * d, cy + Math.sin(an) * d * .4 - f * R * .6, 2.5, i % 2 ? vc : '#9b6bff', fade); }
-      if (k === 5) { const cs = ['#ff2bd6', '#ffd166', '#22f0ff', '#c6ff3d', '#ff9a2e', '#9b6bff']; for (let i = 0; i < 26; i++) { const an = -Math.PI / 2 + (rnd(i) - .5) * 2.2, d = f * R * (.6 + rnd(i + 5) * .6); g.globalAlpha = fade; g.fillStyle = cs[i % 6]; g.fillRect(cx + Math.cos(an) * d - 2, cy + Math.sin(an) * d + f * f * R * 1.2 - 1, 4, 3); } }
+      if (k === 5) { const cs = ['#ff2bd6', '#ffd166', '#22f0ff', '#c6ff3d', '#ff9a2e', '#9b6bff']; for (let i = 0; i < 26; i++) { const an = -Math.PI / 2 + (rnd(i) - .5) * 2.2, d = f * R * (.6 + rnd(i + 5) * .6); g.globalAlpha = fade; g.fillStyle = cs[i % 6]; g.fillRect(cx + Math.cos(an) * d - 2 * ds, cy + Math.sin(an) * d + f * f * R * 1.2 - 1.5 * ds, 4 * ds, 3 * ds); } }
       if (k === 6) { if (f < .6) for (let i = 0; i < 24; i++) { const an = i / 24 * 6.283 + f * 4, d = R * (1 - f / .6); dot(cx + Math.cos(an) * d, cy + Math.sin(an) * d * .7, 2.5, i % 3 ? '#5a00ff' : '#fff', 1); } else { const q = (f - .6) / .4; dot(cx, cy, 4 + q * R * .5, '#9b6bff', 1 - q); } }
-      if (k === 4) { g.globalAlpha = fade; g.strokeStyle = '#cfe0ff'; g.lineWidth = 3; g.shadowColor = '#a0c8ff'; g.shadowBlur = 12; g.beginPath(); let x = cx, y = 0; g.moveTo(x, y); while (y < cy) { y += h * .08; x = cx + (rnd(y + Math.floor(t / cyc)) - .5) * 18; g.lineTo(x, Math.min(y, cy)); } g.stroke(); g.shadowBlur = 0; for (let i = 0; i < 14; i++) { const an = rnd(i) * 6.283; dot(cx + Math.cos(an) * f * R * .6, cy + Math.sin(an) * f * R * .4, 2, '#a0c8ff', fade); } }
+      if (k === 4) { g.globalAlpha = fade; g.strokeStyle = '#cfe0ff'; g.lineWidth = 3 * ds; g.shadowColor = '#a0c8ff'; g.shadowBlur = 12; g.beginPath(); let x = cx, y = 0; g.moveTo(x, y); while (y < cy) { y += h * .08; x = cx + (rnd(y + Math.floor(t / cyc)) - .5) * 18; g.lineTo(x, Math.min(y, cy)); } g.stroke(); g.shadowBlur = 0; for (let i = 0; i < 14; i++) { const an = rnd(i) * 6.283; dot(cx + Math.cos(an) * f * R * .6, cy + Math.sin(an) * f * R * .4, 2, '#a0c8ff', fade); } }
       g.globalAlpha = 1;
-    } else if (only) dot(cx, cy, 6, css(0xff2bd6), 1 - (1 - a) / .3 * 0);
+    } else if (only) dot(cx, cy, 6 / ds * 1.5, css(0xff2bd6), 1 - (1 - a) / .3 * 0);
     g.globalAlpha = 1;
   }
   if (!only || only === 'xhair') {
@@ -2990,7 +2995,7 @@ function prevLoop() {
   if ($('menu').hidden) return;
   const t = performance.now() / 1000;
   if (!$('pShop').hidden) for (const cv of $('shop').querySelectorAll('canvas.prev')) { const k = cv.dataset.k; fitCv(cv); drawPrev(cv, catL(k, true), ONLY[k], t); }
-  if (!$('pWeek').hidden) for (const cv of $('wtrack').querySelectorAll('canvas')) { const k = cv.dataset.k, i = +cv.dataset.i, L = Object.assign({}, lk, {xs: 1}); L[k] = i; fitCv(cv); drawPrev(cv, L, ONLY[k], t); }
+  if (!$('pWeek').hidden) for (const cv of $('wtrack').querySelectorAll('canvas')) { const k = cv.dataset.k, i = +cv.dataset.i, L = Object.assign({}, lk, {xs: 1}); L[k] = i; fitCv(cv); drawPrev(cv, L, ONLY[k], t, true); }
   if (!$('pProfile').hidden) for (const cv of $('looks').querySelectorAll('canvas.prev')) { const k = cv.dataset.k; fitCv(cv); drawPrev(cv, catL(k, false), ONLY[k], t); }
 }
 requestAnimationFrame(prevLoop);
@@ -3001,7 +3006,7 @@ applyXs();
 // profile: pick from what you own
 const xsRowEl = $('xsRow'); // kept by reference: drawLooks rebuilds the looks list
 function drawLooks() {
-  const mine = (k, list) => owned[k].slice().sort((a, b) => list[a][1] - list[b][1]);
+  const mine = (k, list) => owned[k].slice().sort((a, b) => Math.abs(list[a][1]) - Math.abs(list[b][1]));
   $('looks').innerHTML = CATS.map(([k, title, list]) => catHTML(k, title, list, mine(k, list), false, mine)).join('') +
     '<p class="note" style="margin:0">Buy more in the Shop.</p>';
   // crosshair size lives in the crosshair section
