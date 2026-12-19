@@ -316,6 +316,12 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
 /* match finished list */
 #result ol{max-width:380px}
 }
+/* force landscape (G, 2026-12-19): phones in portrait get a rotate screen, game pauses */
+#rotate{position:fixed;inset:0;z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0b0618;color:#e9e4ff;font:700 20px system-ui,sans-serif;text-align:center;padding:24px}
+#rotate .ph{width:54px;height:92px;border:4px solid #3df2ff;border-radius:10px;box-shadow:0 0 18px #3df2ff88;animation:rotph 2s ease-in-out infinite}
+#rotate small{font-weight:400;opacity:.7;font-size:14px}
+@keyframes rotph{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+@media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
 </style>
 </head>
 <body>
@@ -341,6 +347,7 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
   };
 })();
 </script>
+<div id="rotate"><div class="ph"></div>Turn your phone sideways<small>BeamCade plays in landscape</small></div>
 <canvas id="c"></canvas>
 
 <div id="hud" hidden>
@@ -2585,7 +2592,26 @@ const MUTS = [
   ['Big heads', () => { HITMUL = 1.7; }, 'Bigger targets, easier hits'], ['Super pads', () => { PADMUL = 1.35; }, 'Jump pads launch you much further'], ['Mega rail jumps', () => { RAILMUL = 1.8; }, 'Rail jumps blast you sky high']
 ];
 const dayNo = Math.floor(Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()) / 864e5);
-const mut = MUTS[(dayNo * 5 + 2) % MUTS.length];
+// today's mutator lives in Firestore (daily/<dayNo>) so every player gets the same one and G can change it in the console.
+// The first player of the day picks one at random and stores it; until the database answers we use the cached pick or the old formula.
+let mutIdx = (dayNo * 5 + 2) % MUTS.length;
+try { const c = JSON.parse(localStorage.getItem('beamcade-mut') || 'null'); if (c && c.d === dayNo && MUTS[c.i]) mutIdx = c.i; } catch (e) {}
+let mut = MUTS[mutIdx];
+function setMut(i) {
+  if (!MUTS[i]) return; mutIdx = i; mut = MUTS[i];
+  try { localStorage.setItem('beamcade-mut', JSON.stringify({d: dayNo, i})); } catch (e) {}
+  if (typeof drawMut === 'function' && $('mutName')) drawMut();
+}
+async function mutLoad() {
+  if (!fb.ok) return; const {fs, D} = fb.mods, ref = fs.doc(D, 'daily', String(dayNo));
+  try {
+    const d = await fs.getDoc(ref);
+    if (d.exists()) { setMut(d.data().i); return; }
+    const pick = Math.floor(Math.random() * MUTS.length);
+    try { await fs.setDoc(ref, {i: pick, t: fs.serverTimestamp()}); setMut(pick); }
+    catch (e) { const d2 = await fs.getDoc(ref); if (d2.exists()) setMut(d2.data().i); } // someone else picked first
+  } catch (e) {}
+}
 let mutOn = true, mutLive = false;
 function applyMut(on) {
   G = 24; MAXS = 9.5; GACC = 11; RECHARGE = 1.1; HITMUL = 1; PADMUL = 1; RAILMUL = 1;
@@ -2868,7 +2894,7 @@ async function fbInit() {
     const u = 'https://www.gstatic.com/firebasejs/' + FB_V + '/';
     const [app, auth, fs] = await Promise.all([import(u + 'firebase-app.js'), import(u + 'firebase-auth.js'), import(u + 'firebase-firestore.js')]);
     const a = app.initializeApp(FB_CONFIG);
-    fb.mods = {auth, fs, A: auth.getAuth(a), D: fs.getFirestore(a)}; fb.ok = true;
+    fb.mods = {auth, fs, A: auth.getAuth(a), D: fs.getFirestore(a)}; fb.ok = true; mutLoad();
     auth.onAuthStateChanged(fb.mods.A, u => { fb.user = u; fb.world = {}; if (!$('pProfile').hidden) drawScores(); });
   } catch (e) { fb.err = 'Online scores could not load.'; }
 }
@@ -3324,6 +3350,18 @@ requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
 window.__bc = {ents, player, get state() { return state; }, startMatch, fire, dirOf, keys};
 }
+</script>
+<script>
+// force landscape (G, 2026-12-19): lock where the browser allows it (installed app / fullscreen on Android); iOS can't lock, so the #rotate screen covers portrait and the match pauses
+(function () {
+  const mq = matchMedia('(orientation: portrait) and (pointer: coarse)');
+  const lock = () => { try { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => {}); } catch (e) {} };
+  const chk = () => { if (mq.matches && typeof pause === 'function') pause(); };
+  lock(); chk();
+  if (mq.addEventListener) mq.addEventListener('change', chk); else mq.addListener(chk);
+  addEventListener('touchend', lock, { passive: true });
+  document.addEventListener('fullscreenchange', lock);
+})();
 </script>
 </body>
 </html>
