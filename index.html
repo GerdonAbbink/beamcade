@@ -2734,7 +2734,7 @@ function addScore(st) {
 }
 // ---------- online high scores: Firebase (Google login + Firestore) ----------
 // Paste the web app config from the Firebase console here. Online scores only work on the game's own site (GitHub Pages), not inside the Claude viewer.
-const FB_CONFIG = null;
+const FB_CONFIG = {apiKey: "AIzaSyBySG2SyRZuvuRH2ieZ_YbBw9pb2nK2YRg", authDomain: "beamcade-valtrix.firebaseapp.com", projectId: "beamcade-valtrix", storageBucket: "beamcade-valtrix.firebasestorage.app", messagingSenderId: "861179222345", appId: "1:861179222345:web:4450e66bbba60f39f8a298", measurementId: "G-888KE7LCGE"}; // web config is public by design; the Firestore rules protect the data
 const FB_V = '10.12.2', FB_MAX = 100000;
 const fb = {ok: false, user: null, err: '', mods: null, world: {}, loading: {}};
 const fbFramed = (() => { try { return window.top !== window; } catch (e) { return true; } })();
