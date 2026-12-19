@@ -35,6 +35,7 @@
 .mut.loading{box-shadow:none;border-color:#ff9a2e77}
 @keyframes sklMove{0%{background-position:100% 0}100%{background-position:-50% 0}}
 @media (prefers-reduced-motion:reduce){#boot .bt,#boot .bb i,.skl{animation:none}#boot .bb i{width:100%;opacity:.6}}
+
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet"></noscript>
@@ -113,6 +114,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .hbtn{width:36px;height:32px;display:grid;place-items:center;border:1px solid #ffffff33;border-radius:10px;background:#ffffff0d;color:var(--ink);cursor:pointer;padding:0;flex:none}
 .hbtn:hover{border-color:var(--c);color:var(--c)}a.hbtn,.hbtn.shop{color:var(--p);border-color:#ff2bd666}.hbtn.shop:hover{color:#fff;border-color:var(--p);box-shadow:0 0 12px #ff2bd655}
 .iseg{display:flex;border:1px solid #ffffff2e;border-radius:10px;overflow:hidden;flex:none}.iseg button{width:34px;height:30px;display:grid;place-items:center;border:0;background:none;color:var(--ink);opacity:.6;cursor:pointer;padding:0}
+.iseg button:first-child{border-radius:9px 0 0 9px}.iseg button:last-child{border-radius:0 9px 9px 0}
 .iseg button+button{border-left:1px solid #ffffff1f}.iseg button:hover{opacity:1}.iseg button.on{background:var(--p);color:#07040f;opacity:1}
 #hsCap{margin:-4px 0 10px;font-size:12px;opacity:.65;text-transform:none;letter-spacing:0}
 h1{margin:0;font-size:clamp(46px,11vw,78px);line-height:1;font-weight:700;color:#fff;text-shadow:0 0 26px var(--p),0 0 6px var(--p)}
@@ -177,7 +179,7 @@ input[type=range]{width:55%;accent-color:var(--c);height:44px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 8px;margin:0 -2px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;scroll-snap-align:start;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid #ffffff33;border-radius:12px;background:#ffffff0d;color:var(--ink);white-space:nowrap;font:inherit;font-size:14px;cursor:pointer}
-.chip i{width:14px;height:14px;border-radius:50%;flex:none}
+.chip i{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(7,7,18,.55)}
 .chip small{opacity:.6;font-size:11px}.chip.own small{color:var(--c);opacity:1}
 .chip.on{border-color:var(--c);background:#22f0ff1a;font-weight:700}
 @media (pointer:fine) and (min-width:600px){.chips{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none}}
@@ -322,6 +324,415 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
 #rotate small{font-weight:400;opacity:.7;font-size:14px}
 @keyframes rotph{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
 @media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
+/* ===== BeamCade bold neon arcade UI (approved layout system) ===== */
+:root{
+  --bg:#070712;--bgDeep:#04040B;--panel:#101026;--panelHi:#181838;
+  --ink:#F4F7FF;--muted:#9BA3C7;--c:#00F0FF;--p:#FF2A85;--l:#D9FF00;--v:#8B5CF6;
+  --danger:#FF3B5C;--ok:#22FFA8;--border:rgba(0,240,255,.28);--borderM:rgba(255,42,133,.35);
+  color-scheme:dark
+}
+html,body{height:100%;height:100dvh;background:var(--bg);color:var(--ink)}
+#boot{background:radial-gradient(ellipse at 50% 38%,#181838 0%,#070712 70%);font-family:'Chakra Petch',system-ui,sans-serif}
+#boot .bt{text-shadow:0 0 26px var(--p),0 0 6px var(--p)}
+#boot .bg{color:var(--c)}
+#boot .bb i{background:linear-gradient(90deg,transparent,var(--c) 60%,#fff);box-shadow:0 0 12px var(--c)}
+#boot .br{background:var(--c);color:var(--bg);border-radius:2px 12px 2px 12px}
+
+/* tactile neon hover / press / focus — disabled never lifts or glows */
+#menu button,#hud button,#touch button,#photobar button,#shot button,#tabBoard button,#boot button{
+  transition:transform 90ms ease,box-shadow 110ms ease,filter 90ms ease,border-color 90ms ease,background-color 90ms ease,color 90ms ease;
+  cursor:pointer;-webkit-tap-highlight-color:transparent
+}
+#menu button:not(:disabled):hover,#hud button:not(:disabled):hover,#photobar button:not(:disabled):hover,#shot button:not(:disabled):hover,#tabBoard button:not(:disabled):hover{
+  position:relative;z-index:3;transform:translateY(-1.5px);filter:brightness(1.12) saturate(1.1);
+  box-shadow:0 0 18px rgba(0,240,255,.45),0 0 32px rgba(255,42,133,.18);border-color:var(--c)
+}
+#menu button:not(:disabled):active,#hud button:not(:disabled):active,#photobar button:not(:disabled):active,#shot button:not(:disabled):active,#tabBoard button:not(:disabled):active{
+  transform:translateY(2px) scale(.97);filter:brightness(1.3) contrast(1.1);
+  box-shadow:0 0 6px rgba(0,240,255,.8),inset 0 2px 8px rgba(0,0,0,.5);transition-duration:50ms
+}
+#menu button:focus-visible,#menu input:focus-visible,#menu a:focus-visible,#hud button:focus-visible,#tabBoard button:focus-visible,#photobar button:focus-visible{
+  outline:2px solid #00F0FF;outline-offset:3px
+}
+#menu button:disabled,#hud button:disabled{cursor:default;transform:none;filter:none;box-shadow:none}
+#menu input[type=text]{transition:box-shadow 100ms ease,border-color 100ms ease}
+#menu input[type=text]:hover,#menu input[type=text]:focus{border-color:var(--c);box-shadow:0 0 14px rgba(0,240,255,.4)}
+#menu input[type=range]{accent-color:var(--c);cursor:pointer;min-height:48px}
+.bc-hover-card{transition:transform 100ms ease,box-shadow 110ms ease,filter 90ms ease}
+.bc-hover-card:hover{transform:translateY(-2px);box-shadow:0 0 20px rgba(139,92,246,.4);filter:brightness(1.08)}
+.bc-hover-card:active{transform:translateY(1px) scale(.985)}
+
+/* glow breathing room: padding + matching negative margin, no clip-path on glowing controls */
+.glowpad{overflow:visible;padding:12px 10px;margin:-12px -10px}
+.seg,.iseg{overflow:visible;border-radius:10px}
+.chips{overflow-x:auto;overflow-y:visible;padding:12px 10px;margin:-6px -10px;-webkit-mask-image:none;mask-image:none}
+.wtrack{overflow-x:auto;overflow-y:visible;padding:12px 10px 16px;margin:-8px -10px}
+
+#menu{
+  display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr auto;
+  place-items:stretch;padding:0;overflow:hidden;
+  background:
+    radial-gradient(circle at 18% 12%,rgba(0,240,255,.14),transparent 42%),
+    radial-gradient(circle at 85% 85%,rgba(255,42,133,.14),transparent 45%),
+    linear-gradient(rgba(0,240,255,.045) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,240,255,.045) 1px,transparent 1px),
+    linear-gradient(#070712e8,#070712d0 45%,#04040bf0);
+  background-size:100% 100%,100% 100%,28px 28px,28px 28px,100% 100%;
+  touch-action:pan-y
+}
+#menu.pause,#menu.over{background:linear-gradient(180deg,rgba(7,7,18,.55),rgba(16,16,38,.88)),repeating-linear-gradient(90deg,rgba(0,240,255,.06) 0 1px,transparent 1px 40px)}
+#bcChrome{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:calc(8px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 8px calc(14px + env(safe-area-inset-left));
+  background:rgba(4,4,11,.92);border-bottom:1px solid var(--border);
+  font-size:11px;letter-spacing:.08em;z-index:4
+}
+#bcChrome .brand{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--c)}
+#bcChrome .dot{width:8px;height:8px;border-radius:99px;background:var(--c);box-shadow:0 0 10px var(--c)}
+#bcChrome .meta{display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums}
+#bcChrome .cr{color:var(--l);font-weight:800}
+#bcChrome .rk{color:var(--ink);background:rgba(0,240,255,.14);border:1px solid var(--border);padding:4px 10px;border-radius:99px;font-size:11px;min-height:32px}
+#bcChrome button[aria-label="Settings"]{display:inline-flex;align-items:center;justify-content:center}
+#bcChrome button[aria-label="Settings"] svg{display:block;width:18px;height:18px;flex:none}
+#bcRail{
+  display:none;flex-direction:column;gap:8px;padding:12px 10px 12px 0;overflow:visible
+}
+#bcDock{
+  display:grid;grid-template-columns:repeat(5,1fr);gap:4px;
+  padding:8px calc(8px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));
+  background:rgba(4,4,11,.96);border-top:1px solid var(--border);z-index:4
+}
+#bcDock button{
+  background:transparent;color:var(--muted);border:1px solid transparent;border-radius:8px;
+  min-height:48px;font-size:11px;font-weight:800;letter-spacing:.06em
+}
+#bcDock button.on{background:rgba(0,240,255,.16);color:var(--c);border-color:var(--c)}
+#menu .card{
+  width:min(1180px,100%);max-width:100%;margin:0 auto;padding:12px 16px 16px;
+  overflow:auto;align-self:stretch;justify-self:stretch;text-align:left
+}
+#menu .card.wide{width:min(1320px,100%)}
+.corner{display:none}
+h1{font-size:clamp(40px,8vw,72px);text-shadow:0 0 22px rgba(0,240,255,.45);letter-spacing:-.02em}
+h1 span{color:var(--c)}
+.tag{color:var(--l);font-weight:700;letter-spacing:.06em;margin:8px 0 12px}
+.kicker{font-size:10px;font-weight:800;letter-spacing:.2em;color:var(--p);margin:0 0 6px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto;
+  min-height:48px;border:0;border-radius:2px 12px 2px 12px;background:var(--c);color:var(--bg);
+  font-size:15px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+  box-shadow:0 0 22px rgba(0,240,255,.45);padding:10px 20px
+}
+.btn.alt{margin-top:0;min-height:48px;font-size:13px;background:rgba(255,42,133,.16);color:var(--ink);border:1px solid var(--p);box-shadow:none}
+.btn.volt{background:var(--l);color:var(--bg);box-shadow:0 0 18px rgba(217,255,0,.35)}
+.btn.danger{background:rgba(255,59,92,.18);color:var(--danger);border:1px solid var(--danger);box-shadow:none}
+.btn.ghost{background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,.22);box-shadow:none}
+.btn.full{width:100%}
+.keycap{font-size:10px;font-weight:800;padding:2px 6px;border-radius:4px;border:1px solid rgba(244,247,255,.28);color:var(--muted);background:rgba(255,255,255,.06)}
+.btn .keycap{color:var(--bg);border-color:rgba(0,0,0,.35)}
+.chip,.modechip{
+  background:rgba(16,16,38,.9);color:var(--ink);border:1px solid rgba(255,255,255,.16);
+  border-radius:2px 12px 2px 12px;padding:8px 12px;min-height:48px;font-size:11px;font-weight:800;
+  letter-spacing:.08em;text-transform:uppercase;white-space:nowrap
+}
+.chip.on,.modechip.on{
+  background:var(--c);color:var(--bg);border-color:var(--c);
+  box-shadow:0 0 18px rgba(0,240,255,.35)
+}
+.chip.on i,.modechip.on i{box-shadow:0 0 0 2px rgba(7,7,18,.85),0 0 0 3px rgba(255,255,255,.4)}
+.panel h2,.stick h2{color:#fff;text-shadow:0 0 14px var(--p);letter-spacing:.04em}
+.psec,.hero,.mpcard,.trial,.pod,.lobby,.setpane{
+  background:rgba(16,16,38,.88);border:1px solid var(--border);border-radius:10px
+}
+.hero{
+  background:linear-gradient(135deg,rgba(16,16,38,.95),rgba(10,10,28,.9) 65%,rgba(255,42,133,.14));
+  padding:16px;display:flex;flex-direction:column;gap:14px;position:relative
+}
+.hero .beamline{height:3px;width:100%;border-radius:99px;background:linear-gradient(90deg,var(--c),var(--p),var(--l));box-shadow:0 0 16px var(--c)}
+.homegrid{display:grid;grid-template-columns:1.35fr .65fr;gap:16px;align-items:stretch}
+.navrail{display:flex;flex-direction:column;gap:8px}
+.navrail button{
+  background:rgba(16,16,38,.9);border:1px solid rgba(255,255,255,.12);border-left:3px solid var(--c);
+  border-radius:8px;padding:10px 12px;min-height:48px;color:var(--ink);
+  display:flex;align-items:center;justify-content:space-between;text-align:left
+}
+.navrail button b{font-size:12px;letter-spacing:.06em}
+.navrail button small{font-size:10px;font-weight:800}
+.modechips,.shopcats,.settabs{display:flex;flex-wrap:wrap;gap:6px}
+.playrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#play{min-height:52px;font-size:16px;padding:12px 28px}
+#pwaPrompt{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 14px;border-radius:8px;background:rgba(139,92,246,.16);border:1px solid var(--v);margin-top:12px
+}
+#pwaPrompt[hidden]{display:none!important}
+.mut{border-color:var(--l);background:linear-gradient(90deg,rgba(217,255,0,.12),rgba(255,42,133,.12));box-shadow:0 0 18px rgba(217,255,0,.18)}
+.mut .ic{background:var(--l)}
+#rank{border-color:var(--border);background:rgba(16,16,38,.7)}
+#daily{border-color:rgba(217,255,0,.4)}
+.feat{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+  padding:14px;border:1px solid var(--p);border-radius:10px;
+  background:linear-gradient(120deg,rgba(255,42,133,.22),rgba(16,16,38,.95) 55%,rgba(0,240,255,.16));
+  margin-bottom:10px
+}
+.feat .eye{font-size:10px;font-weight:800;color:var(--l);letter-spacing:.14em}
+#shop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#shop .cat{
+  margin:0;padding:12px;border:1px solid var(--border);border-radius:10px;background:rgba(16,16,38,.88);
+  display:flex;flex-direction:column;gap:8px
+}
+#shop .cat h3{color:var(--c);letter-spacing:.08em;text-transform:uppercase;font-size:12px}
+.cat .prev{border-color:var(--border);background:#050510;box-shadow:0 0 14px rgba(0,240,255,.18)}
+.buy button{min-height:48px;border-radius:2px 12px 2px 12px;background:var(--p);color:var(--bg);font-weight:800}
+.buy button:disabled{background:rgba(255,255,255,.08);color:var(--muted)}
+.chip{border-radius:2px 12px 2px 12px}
+#looks .chip,#shop .chip{border-radius:999px;min-height:38px;padding:6px 12px}
+@media (pointer:coarse){#looks .chip,#shop .chip{min-height:48px;padding:8px 12px}}
+.wkhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+#wkReset{
+  font-variant-numeric:tabular-nums;font-size:11px;font-weight:800;color:var(--l);
+  padding:6px 10px;border-radius:6px;border:1px solid var(--l);background:rgba(217,255,0,.08)
+}
+.mile{padding:12px;margin:8px 0 12px}
+.mile .bar{width:100%;height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.mile .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--c),var(--p),var(--l));box-shadow:0 0 12px var(--c)}
+.milegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;font-size:10px}
+.milegrid div{text-align:center;padding:6px 4px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:var(--muted)}
+.milegrid div.got{background:rgba(0,240,255,.15);border-color:var(--c);color:var(--l)}
+#trials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.trial{padding:12px;display:flex;flex-direction:column;gap:8px}
+.trial .prog{height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.trial .prog i{display:block;height:100%;background:var(--c)}
+.trial.done{border-color:var(--l)}
+.trial.claimed{border-color:var(--ok)}
+.wcard{border-radius:10px;background:rgba(16,16,38,.9)}
+.wt.next .wcard{border-color:var(--c);box-shadow:0 0 14px rgba(0,240,255,.35)}
+.banner{
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:14px;
+  background:linear-gradient(100deg,rgba(0,240,255,.18),rgba(16,16,38,.95) 55%,rgba(139,92,246,.22));
+  border:1px solid var(--c);border-radius:10px;margin-bottom:12px
+}
+.banner .av{
+  width:48px;height:48px;border-radius:10px;display:grid;place-items:center;font-weight:900;color:var(--bg);
+  background:linear-gradient(135deg,var(--c),var(--p))
+}
+#prof .lv{margin-bottom:4px}
+#prof .tiles{
+  display:flex;flex-wrap:nowrap;align-items:stretch;gap:8px;
+  margin-top:12px;padding:10px 8px;overflow-x:auto;overflow-y:visible
+}
+#prof .tiles div{
+  flex:1 0 112px;min-width:112px;min-height:68px;padding:10px 8px;text-align:center;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:rgba(16,16,38,.88);border:1px solid var(--border);border-radius:10px
+}
+#prof .tiles b{font-size:20px;line-height:1.15}
+#prof .tiles small{display:block;margin-top:4px;white-space:nowrap;letter-spacing:.06em}
+#prof .tiles .bank{margin:0}
+#medalGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#medalGrid button{min-height:48px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--ink)}
+#medalGrid button.on{background:rgba(0,240,255,.16);border-color:var(--c)}
+#medalNote{font-size:12px;padding:8px 10px;border-radius:6px;background:rgba(4,4,11,.7);border-left:3px solid var(--c);color:var(--muted);margin-top:8px}
+#loadout{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;font-size:12px}
+#loadout div{background:rgba(255,255,255,.04);padding:8px;border-radius:6px}
+#loadout small{display:block;font-size:9px;color:var(--muted);letter-spacing:.08em}
+.setlayout{display:grid;grid-template-columns:200px 1fr;gap:14px}
+.settabs{flex-direction:column}
+.setpane{padding:14px;display:flex;flex-direction:column;gap:12px}
+.setpane h3{margin:0;color:var(--c);letter-spacing:.08em;font-size:14px}
+.setpane .pane{display:none}
+.setpane .pane.on{display:flex;flex-direction:column;gap:12px}
+#xhPrev{
+  height:120px;border-radius:10px;border:1px solid var(--border);
+  background:radial-gradient(circle,#181838 0%,#050510 100%);
+  display:flex;align-items:center;justify-content:center;position:relative
+}
+#xhPrev canvas{position:static;width:100%;height:100%}
+#pPause .pausebox{
+  width:min(480px,100%);margin:0 auto;padding:16px;border:1px solid var(--c);border-radius:12px;
+  background:rgba(16,16,38,.92);box-shadow:0 0 36px rgba(0,240,255,.22);display:flex;flex-direction:column;gap:12px
+}
+#pauseStats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+#pauseStats div{background:rgba(255,255,255,.05);padding:8px;border-radius:6px}
+#pauseStats b{display:block;font-size:16px;font-variant-numeric:tabular-nums}
+#pauseStats small{font-size:9px;color:var(--muted)}
+.mpmodes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.mpcard{padding:12px;text-align:left;color:var(--ink);cursor:pointer;min-height:72px}
+.mpcard.on{border-color:var(--c);background:rgba(0,240,255,.12)}
+.mpbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px;margin:10px 0}
+#lobbyCode{
+  background:var(--bgDeep);color:var(--l);border:1px solid var(--border);border-radius:6px;
+  padding:10px 12px;font-weight:800;letter-spacing:.08em;min-height:48px;width:min(220px,100%);text-transform:uppercase
+}
+.setlayout{grid-template-columns:minmax(180px,220px) minmax(0,1fr)}
+.setpane{min-width:0}
+#pSettings .row{flex-wrap:wrap}
+#mpNote{font-size:12px;color:var(--l);padding:8px 12px;border-radius:6px;background:rgba(217,255,0,.1);border:1px solid var(--l)}
+.lobby{padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+#podium{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 12px}
+.pod{padding:12px;text-align:center}
+.pod .aw{font-size:10px;font-weight:900;letter-spacing:.14em}
+#result{text-align:center}
+#result ol{max-width:520px}
+#tabBoard{
+  position:fixed;inset:0;z-index:6;display:grid;place-items:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  background:rgba(4,4,11,.55);pointer-events:none
+}
+#tabBoard[hidden]{display:none!important}
+#tabBoard .sheet{
+  width:min(920px,96vw);background:rgba(16,16,38,.94);border:1px solid var(--border);border-radius:12px;
+  box-shadow:0 0 36px rgba(0,240,255,.18);overflow:visible;padding:12px
+}
+#tabBoard table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
+#tabBoard th{color:var(--c);font-size:10px;letter-spacing:.08em;text-align:left;padding:8px}
+#tabBoard td{padding:8px;border-top:1px solid rgba(255,255,255,.06)}
+#tabBoard tr.me{background:rgba(0,240,255,.14);box-shadow:inset 3px 0 0 var(--l)}
+.card.sub .pbody{
+  padding:22px 18px 26px;margin:0 -8px;
+  overflow-x:visible;
+  -webkit-mask-image:none;mask-image:none
+}
+.corner{display:none!important}
+#bcChrome{width:100%;border-radius:0}
+#scoreLast table,#tabBoard table,#result table{width:100%;border-collapse:collapse;background:rgba(16,16,38,.92);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+#scoreLast th,#result th{color:var(--c);font-size:10px;letter-spacing:.08em;text-align:left;padding:8px}
+#scoreLast td,#result td{padding:8px;border-top:1px solid rgba(255,255,255,.06)}
+#scoreLast tr.me,#result tr.me{background:rgba(0,240,255,.14);box-shadow:inset 3px 0 0 var(--l)}
+#menu.over #pMain .hero > :not(.playrow),
+#menu.over #pMain .navrail,
+#menu.over #pMain #pwaPrompt,
+#menu.over #result ol{display:none}
+#menu.over .homegrid{grid-template-columns:1fr}
+#menu.over #pMain .hero{background:transparent;border:0;padding:0}
+#menu.over #pMain .playrow,#menu.over #play{width:100%}
+#menu.over #play{background:var(--l);color:var(--bg);border-radius:2px 12px 2px 12px}
+#menu.over #offlinePlay{display:none}
+#menu.over #result{width:min(980px,100%);margin:0 auto}
+#scoreRematch{width:100%}
+#pPause .playrow{display:grid;grid-template-columns:1fr 1fr;width:100%}
+#pPause .playrow .btn{width:100%}
+#menu.over #result,#menu.over #pMain{width:min(980px,100%);margin-left:auto;margin-right:auto}
+@media (max-height:519px){
+  #podium{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #pPause .pausebox{max-height:calc(100dvh - 72px);overflow:auto}
+}
+#shopTabs,#setTabs,.shopcats,.settabs,.modechips{overflow:visible}
+.wtop{overflow:visible;padding:10px 8px;margin:-10px -8px}
+.mpmodes,.navrail,#shop,#trials{overflow:visible;padding:8px;margin:-8px}
+.panel .back,
+.btn.alt.back{
+  width:100%;
+  background:rgba(255,42,133,.16);
+  color:var(--ink);
+  border:1px solid var(--p);
+  border-radius:2px 12px 2px 12px;
+  box-shadow:none;
+  font-weight:800;
+  letter-spacing:.08em;
+  text-transform:uppercase
+}
+.card.sub .panel.framed .back{width:100%;max-width:none}
+#setTabs .chip{
+  width:100%;
+  justify-content:flex-start;
+  min-height:48px;
+  padding:10px 14px;
+  border-radius:2px 12px 2px 12px;
+  background:rgba(16,16,38,.9);
+  border:1px solid rgba(255,255,255,.16);
+  font-weight:800;
+  letter-spacing:.08em;
+  text-transform:uppercase
+}
+#setTabs .chip.on{
+  background:var(--c);
+  color:var(--bg);
+  border-color:var(--c);
+  box-shadow:0 0 18px rgba(0,240,255,.35)
+}
+#dringBtn{
+  min-height:48px;
+  padding:0 16px;
+  border-radius:2px 12px 2px 12px;
+  border:1px solid var(--p);
+  background:rgba(255,42,133,.16);
+  color:var(--ink);
+  font-weight:800;
+  letter-spacing:.08em;
+  text-transform:uppercase
+}
+#dringBtn.on{
+  background:var(--c);
+  color:var(--bg);
+  border-color:var(--c)
+}
+#pSettings .seg{border:0;overflow:visible}
+#menu .card > h1, #menu .card > .tag {display:none}
+#pMain h1, #pMain .tag, #pMain .kicker {display:block}
+.card.nohead #pMain h1, .card.nohead #pMain .tag, .card.nohead #pMain .kicker {display:none}
+@media (min-width:1100px) and (min-height:600px){
+  #pSettings .pbody{display:block}
+  #shop{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+@media (min-width:900px) and (min-height:520px){
+  #bcDock{display:none}
+  .navrail{display:flex}
+  #pProfile .pbody > #profBanner,
+  #pProfile .pbody > #secStats{grid-column:1 / -1}
+  #pProfile .pbody > #profBanner{grid-row:1}
+  #pProfile .pbody > #secStats{grid-row:2}
+  #pProfile .pbody > #secMedals{grid-column:1;grid-row:3}
+  #pProfile .pbody > #secLoadout{grid-column:1;grid-row:4}
+  #pProfile .pbody > #secBadges{grid-column:1;grid-row:5}
+  #pProfile .pbody > #secLooks{grid-column:2;grid-row:3 / span 8}
+  #pProfile .pbody > #secScores{grid-column:3;grid-row:3 / span 8}
+  #prof .tiles div{flex:1 1 0;min-width:0}
+}
+@media (max-width:899px), (max-height:519px){
+  #prof .tiles small{font-size:9px;letter-spacing:.04em}
+}
+@media (max-width:899px), (max-height:519px){
+  .homegrid{grid-template-columns:1fr}
+  .navrail{display:none}
+  #shop{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #trials{grid-template-columns:1fr}
+  .setlayout{grid-template-columns:1fr}
+  .settabs{flex-direction:row;overflow-x:auto;overflow-y:visible;flex-wrap:nowrap;padding:12px 10px;margin:-12px -10px}
+  #setTabs .chip{width:auto;justify-content:center}
+  .mpmodes{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #podium{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pod{padding:8px}
+  .pod .aw{font-size:9px}
+  #play{width:100%;min-height:56px}
+  .playrow{flex-direction:column;align-items:stretch}
+  #pPause{display:flex;flex-direction:column;justify-content:flex-end}
+  #bcChrome .brand span:last-child{display:none}
+  #pMain .kicker,#pMain .note,#pMain .nav,#pMain #navWeek,#pMain .mut,#pMain #rank,#pMain #daily,#pMain #offlinePlay{display:none}
+  #pMain h1{font-size:clamp(28px,8vw,42px)}
+  #pMain .hero{padding:10px;gap:8px}
+  #pMain .tag{margin:4px 0 6px;font-size:14px}
+  #play{position:sticky;bottom:0;z-index:2}
+  #pPause .pausebox{padding:10px;gap:8px}
+  #pPause .note,#pPause .row{font-size:12px}
+  #pPause h2{font-size:20px}
+  .setlayout{grid-template-columns:1fr}
+}
+@media (pointer:coarse){
+  #menu button,.btn,.chip,.modechip,.navrail button,.mpcard{min-height:48px}
+  #bPause{width:48px;height:48px}
+}
+@media (prefers-reduced-motion:reduce){
+  #menu button,#hud button{transition:none}
+  #menu button:not(:disabled):hover{transform:none}
+}
+/* keep gameplay HUD readable on the new palette */
+#timer{text-shadow:0 0 12px var(--c)}
+#board,#feed li,#top,#meters{background:#04040bd0;border-color:var(--border)}
+#rotate{background:#070712}
+
+
 </style>
 </head>
 <body>
@@ -382,24 +793,57 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
 <div id="shot" hidden><div class="card"><img id="shotimg" alt="Your BeamCade picture"><p>Long-press the picture (phone) or right-click it (computer) to save it.</p><button class="btn alt" id="shotclose">Close</button></div></div>
 
 <div id="menu">
+  <header id="bcChrome">
+    <div class="brand"><span class="dot"></span><span>BEAMCADE</span><span id="bcScreen" style="color:var(--muted);font-weight:600"> // MAIN MENU</span></div>
+    <div class="meta">
+      <span class="cr" id="bcBank">0 STYLE</span>
+      <button type="button" class="rk" id="bcRank" data-p="pProfile">LEVEL 1</button>
+      <button type="button" class="rk" data-p="pSettings" aria-label="Settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
+  </header>
   <div class="corner">
     <button data-p="pProfile" aria-label="Profile" title="Profile"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
     <button data-p="pSettings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
   <div class="card">
-    <h1>BeamCade</h1>
-    <p class="tag">One beam. One hit. One more round.</p>
     <div id="result" hidden></div>
     <div id="pMain" class="panel">
-      <button class="btn" id="play">Play</button>
-      <button class="btn alt" id="restart" hidden>Restart match</button>
-      <button class="btn alt" id="photo" hidden>Photo mode</button>
-      <button class="btn alt" id="exitMatch" hidden>Exit match</button>
-      <div class="nav"><button class="btn alt" data-p="pShop">Shop</button><button class="btn alt" data-p="pCustom" id="navCustom">Customize</button></div>
-      <button class="btn alt wk-btn" data-p="pWeek" id="navWeek">Weekly track</button>
-      <div class="mut loading" id="mutName"><div class="ic skl"></div><div style="flex:1"><i class="skl" style="width:55%"></i><i class="skl big"></i><i class="skl" style="width:85%"></i></div></div>
-      <div id="rank"><i class="skl" style="width:45%"></i><i class="skl" style="height:8px"></i></div>
-      <p id="daily"><i class="skl" style="width:35%"></i><i class="skl" style="width:75%"></i></p>
+      <div class="homegrid">
+        <div class="hero">
+          <div class="beamline"></div>
+          <div>
+            <p class="kicker">SEASON 01 // INSTAGIB ARENA</p>
+            <h1>BEAM<span>CADE</span></h1>
+            <p class="tag">One beam. One hit. One more round.</p>
+            <p class="note" style="margin-top:0">Equal rail guns. Instant respawns. Win with strafe speed, jump pads, and trickshot aim.</p>
+          </div>
+          <div class="glowpad modechips" id="quickModes"></div>
+          <div class="playrow">
+            <button class="btn" id="play">Play</button>
+            <button class="btn alt" id="offlinePlay">Offline practice</button>
+          </div>
+          <div class="nav"><button class="btn alt" data-p="pShop">Shop</button><button class="btn alt" data-p="pCustom" id="navCustom">Customize</button></div>
+          <button class="btn alt wk-btn" data-p="pWeek" id="navWeek">Weekly track</button>
+          <div class="mut loading" id="mutName"><div class="ic skl"></div><div style="flex:1"><i class="skl" style="width:55%"></i><i class="skl big"></i><i class="skl" style="width:85%"></i></div></div>
+          <div id="rank"><i class="skl" style="width:45%"></i><i class="skl" style="height:8px"></i></div>
+          <p id="daily"><i class="skl" style="width:35%"></i><i class="skl" style="width:75%"></i></p>
+        </div>
+        <div class="navrail" id="navRail">
+          <button type="button" data-p="pMulti"><b>MULTIPLAYER</b><span><small style="color:var(--c)">LOCAL BOTS</small> <span class="keycap">1</span></span></button>
+          <button type="button" data-p="pWeek"><b>WEEKLY TRIALS</b><span><small style="color:var(--l)" id="railWeek">TRACK</small> <span class="keycap">2</span></span></button>
+          <button type="button" data-p="pShop"><b>NEON SHOP</b><span><small style="color:var(--p)">STYLE</small> <span class="keycap">3</span></span></button>
+          <button type="button" data-p="pProfile"><b>PROFILE &amp; MEDALS</b><span><small style="color:var(--v)" id="railRank">RANK</small> <span class="keycap">4</span></span></button>
+          <button type="button" data-p="pScore"><b>LAST SCOREBOARD</b><span><small style="color:var(--c)">ROUND</small> <span class="keycap">5</span></span></button>
+          <button type="button" data-p="pSettings"><b>SETTINGS &amp; PWA</b><span><small style="color:var(--muted)">TOUCH / PC</small> <span class="keycap">6</span></span></button>
+        </div>
+      </div>
+      <div id="pwaPrompt" hidden>
+        <div><strong style="color:var(--l)">INSTALL BEAMCADE APP (PWA)</strong> <span style="color:var(--muted)">— Fullscreen play, no address bar, offline bot arena.</span></div>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn" id="pwaInstall" style="background:var(--v);color:var(--ink)">Install</button>
+          <button type="button" class="btn ghost" id="pwaDismiss">Dismiss</button>
+        </div>
+      </div>
     </div>
     <div id="pMode" class="panel" hidden>
       <h2>Quick play</h2>
@@ -412,19 +856,26 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
       <div class="stick"><h2>Shop</h2>
       <p class="bank" id="shopBank"></p>
       </div>
+      <div class="feat" id="shopFeat"></div>
+      <div class="glowpad shopcats" id="shopTabs"></div>
       <div id="shop"></div>
       <button class="btn alt back">Back</button>
     </div>
     <div id="pWeek" class="panel" hidden>
-      <div class="stick"><h2>Weekly track</h2><p class="bank" id="wkHead"></p></div>
-      <p class="note" style="margin-top:0">Earn track points by finishing matches (same as your XP). Each tier gives style or a weekly-only item you can't buy in the shop. Resets every Monday.</p>
+      <div class="stick"><h2>Weekly trials</h2><p class="bank" id="wkHead"></p></div>
+      <div class="wkhead"><p class="note" style="margin:0">Earn track points by finishing matches (same as your XP). Each tier gives style or a weekly-only item you can't buy in the shop. Resets every Monday.</p><div id="wkReset">RESETS MONDAY</div></div>
+      <div class="psec mile" id="wkMile"></div>
       <div class="wtop"><button id="wkPrev" aria-label="Earlier tiers">&#8249;</button><span id="wkInfo"></span><button id="wkNext" aria-label="Later tiers">&#8250;</button></div>
       <div class="wtrack" id="wtrack"></div>
+      <div id="trials"></div>
       <button class="btn alt back">Back</button>
     </div>
     <div id="pProfile" class="panel" hidden>
       <div class="stick"><h2>Profile</h2></div>
+      <div class="banner" id="profBanner"></div>
       <section class="psec" id="secStats"><h3>Stats</h3><div id="prof"></div></section>
+      <section class="psec" id="secMedals"><h3>Medal showcase</h3><div id="medalGrid"></div><div id="medalNote"></div></section>
+      <section class="psec" id="secLoadout"><h3>Equipped loadout</h3><div id="loadout"></div></section>
       <section class="psec" id="secLooks"><h3 class="hrow"><span>Looks</span><button class="hbtn shop" data-p="pShop" data-from="pProfile" aria-label="Shop" title="Shop"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/></svg></button></h3><div id="looks"></div>
       <label class="row" id="xsRow">Crosshair size <span class="val" id="xsv"></span><input id="xs" type="range" min="0.5" max="2" step="0.1" value="1"></label></section>
       <section class="psec" id="secScores"><h3 class="hrow"><span>High scores</span><span class="iseg" id="hsScope" style="flex:none"><button data-v="mine" aria-label="My scores" title="My scores"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button><button data-v="world" aria-label="World scores" title="World scores"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 3.2 3 14.8 0 18c-3-3.2-3-14.8 0-18z"/></svg></button></span><span class="iseg" id="hsTab" style="flex:none"><button data-v="week" aria-label="This week" title="This week"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><button data-v="all" aria-label="All time" title="All time"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12c-2-2.7-3.6-4-5.5-4a4 4 0 0 0 0 8c1.9 0 3.5-1.3 5.5-4zm0 0c2 2.7 3.6 4 5.5 4a4 4 0 0 0 0-8c-1.9 0-3.5 1.3-5.5 4z"/></svg></button></span></h3><p id="hsCap"></p><div id="scores"></div></section>
@@ -448,20 +899,102 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
     </div>
     <div id="pSettings" class="panel" hidden>
       <h2>Settings</h2>
-      <label class="row">Sound <span class="val" id="volv"></span><input id="vol" type="range" min="0" max="100" step="5" value="80"></label>
-      <p class="note" style="margin-top:0">0 is off.</p>
-      <button class="btn alt" id="sndTest">Test sound</button>
-      <p class="note" id="sndNote" hidden></p>
-      <div class="row"><span>Dash ring around crosshair</span><div class="seg"><button id="dringBtn">Off</button></div></div>
-      <label class="row">Look speed <span class="val" id="sensv"></span><input id="sens" type="range" min="0.3" max="3" step="0.1" value="1"></label>
-      <div class="row" id="appRow"><span>Install as app</span><button class="btn alt" id="installBtn" style="width:auto;margin:0;padding:0 16px" hidden>Install</button></div>
-      <p class="note" id="appNote" style="margin-top:0"></p>
-      <ul class="help" id="help"></ul>
-      
+      <div class="setlayout">
+        <div class="glowpad settabs" id="setTabs">
+          <button type="button" class="chip on" data-tab="controls">Controls</button>
+          <button type="button" class="chip" data-tab="video">Video &amp; FX</button>
+          <button type="button" class="chip" data-tab="audio">Audio</button>
+          <button type="button" class="chip" data-tab="crosshair">Crosshair / HUD</button>
+          <button type="button" class="chip" data-tab="app">App / PWA</button>
+        </div>
+        <div class="setpane">
+          <div class="pane on" data-pane="controls">
+            <h3>CONTROLS</h3>
+            <label class="row">Look speed <span class="val" id="sensv"></span><input id="sens" type="range" min="0.3" max="3" step="0.1" value="1"></label>
+            <ul class="help" id="help"></ul>
+          </div>
+          <div class="pane" data-pane="video">
+            <h3>VIDEO &amp; FX</h3>
+            <div class="row"><span>Dash ring around crosshair</span><div class="seg"><button id="dringBtn">Off</button></div></div>
+            <p class="note" style="margin:0">Arena themes, night and weather stay in Customize so match setup stays in one place.</p>
+          </div>
+          <div class="pane" data-pane="audio">
+            <h3>AUDIO</h3>
+            <label class="row">Sound <span class="val" id="volv"></span><input id="vol" type="range" min="0" max="100" step="5" value="80"></label>
+            <p class="note" style="margin-top:0">0 is off. This slider controls music, announcer and effects together.</p>
+            <button class="btn alt" id="sndTest">Test sound</button>
+            <p class="note" id="sndNote" hidden></p>
+          </div>
+          <div class="pane" data-pane="crosshair">
+            <h3>CROSSHAIR / HUD</h3>
+            <p class="note" style="margin:0">Shape and color are equipped from owned looks. Size updates the live preview.</p>
+            <label class="row" id="xsRowSet">Crosshair size <span class="val" id="xsvSet"></span><input id="xsSet" type="range" min="0.5" max="2" step="0.1" value="1"></label>
+            <div id="xhPrev"><canvas id="xhPrevCv" width="240" height="120"></canvas></div>
+          </div>
+          <div class="pane" data-pane="app">
+            <h3>APP / PWA</h3>
+            <div class="row" id="appRow"><span>Install as app</span><button class="btn alt" id="installBtn" style="width:auto;margin:0;padding:0 16px" hidden>Install</button></div>
+            <p class="note" id="appNote" style="margin-top:0"></p>
+            <p class="note">Uses 100dvh, viewport-fit=cover, and safe-area insets so notches and browser bars never clip controls. BeamCade plays in landscape.</p>
+          </div>
+        </div>
+      </div>
+      <button class="btn alt back">Back</button>
+    </div>
+    <div id="pPause" class="panel" hidden>
+      <div class="pausebox">
+        <div style="text-align:center">
+          <div class="kicker" id="pauseBadge">PAUSED · OFFLINE BOT PRACTICE</div>
+          <h2 style="margin:4px 0 0">GAME PAUSED</h2>
+        </div>
+        <div id="pauseStats"></div>
+        <button class="btn full" id="pauseResume">Resume round <span class="keycap">ESC</span></button>
+        <div class="playrow">
+          <button class="btn volt" id="restart">Restart</button>
+          <button class="btn alt" id="photo">Photo mode</button>
+          <button class="btn alt" data-p="pSettings" data-from="pPause">Quick settings</button>
+          <button class="btn danger" id="exitMatch">Exit to menu</button>
+        </div>
+        <div class="row"><span>Bot skill</span><div class="seg" id="pdiff"><button data-d="0">Easy</button><button data-d="1">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
+        <div class="row"><span>Arena</span><div class="seg" id="parena"><button data-a="0">Neon</button><button data-a="1">Playroom</button><button data-a="2">Battlefield</button><button data-a="3">Rooftops</button></div></div>
+        <p class="note" style="margin:0">Arena and bot skill apply when you restart the round.</p>
+      </div>
+    </div>
+    <div id="pMulti" class="panel" hidden>
+      <div class="stick"><h2>Multiplayer</h2></div>
+      <p class="note" style="margin-top:0">This prototype runs local bot matches. Quick Match and private setup use the same arenas and modes as offline play. Live player lobbies are not connected yet.</p>
+      <div class="mpmodes" id="mpModes"></div>
+      <div class="psec mpbar">
+        <div class="playrow">
+          <button class="btn" id="mpQuick">Quick match</button>
+          <button type="button" class="chip" id="mpRegion">LOCAL · BOTS</button>
+        </div>
+        <div class="playrow">
+          <button class="btn alt" id="mpPrivate" data-p="pCustom">Create private lobby</button>
+          <input id="lobbyCode" type="text" maxlength="12" placeholder="ARCADE CODE" aria-label="Arcade lobby code">
+          <button class="btn alt" id="mpJoin">Join code</button>
+        </div>
+      </div>
+      <p id="mpNote" hidden></p>
+      <div id="mpLobbies"></div>
+      <button class="btn alt back">Back</button>
+    </div>
+    <div id="pScore" class="panel" hidden>
+      <div class="stick"><h2>Scoreboard</h2></div>
+      <div id="scoreLast"></div>
       <button class="btn alt back">Back</button>
     </div>
   </div>
+  <nav id="bcRail" hidden></nav>
+  <nav id="bcDock">
+    <button type="button" data-p="pMain" class="on">PLAY</button>
+    <button type="button" data-p="pMulti">MP</button>
+    <button type="button" data-p="pWeek">TRIALS</button>
+    <button type="button" data-p="pShop">SHOP</button>
+    <button type="button" data-p="pProfile">ME</button>
+  </nav>
 </div>
+<div id="tabBoard" hidden><div class="sheet"><div class="kicker">IN-MATCH SCOREBOARD · HOLD TAB</div><div id="tabBoardBody"></div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -2324,6 +2857,7 @@ function look(dx, dy, k) {
   player.pitch = Math.max(-1.5, Math.min(1.5, player.pitch));
 }
 addEventListener('keydown', e => {
+  if (e.code === 'Escape' && state === 'paused') { if ($('pauseResume')) $('pauseResume').click(); return; }
   if (e.code === 'Escape' && state === 'play' && !locked) { pause(); return; }
   if (e.code === 'Escape' && state === 'photo') { photoOff(); return; }
   if (state !== 'play' && state !== 'photo') return;
@@ -3482,6 +4016,290 @@ function frame(now) {
   }
   renderer.render(scene, camera);
 }
+
+// ---------- BeamCade neon arcade UI wiring (keeps existing gameplay, shop, weekly track, Firebase) ----------
+const SCREEN_LABEL = {pMain:'MAIN MENU',pMode:'QUICK PLAY',pShop:'SHOP',pWeek:'WEEKLY TRIALS',pProfile:'PROFILE',pSettings:'SETTINGS',pCustom:'CUSTOMIZE',pPause:'PAUSE',pMulti:'MULTIPLAYER',pScore:'SCOREBOARD'};
+let shopCat = 'all', lastRound = null, medalSel = 'first', pwaDismissed = false;
+try { pwaDismissed = localStorage.getItem('beamcade-pwa-hide') === '1'; } catch (e) {}
+const SHOP_TABS = [['all','All'],['beam','Beams'],['trail','Trails'],['xhair','Crosshairs'],['gun','Skins'],['kfx','Kill FX'],['dfx','Dash FX']];
+function rarityOf(cost) {
+  const n = Math.abs(cost);
+  if (n >= 200000) return ['Legendary', 'var(--l)'];
+  if (n >= 60000) return ['Epic', 'var(--p)'];
+  if (n >= 15000) return ['Rare', 'var(--c)'];
+  return ['Common', 'var(--v)'];
+}
+function drawChrome() {
+  if ($('bcBank')) $('bcBank').textContent = bank.toLocaleString() + ' STYLE';
+  if ($('bcRank')) $('bcRank').textContent = (rankOf(rk.lvl) + ' · LV ' + rk.lvl).toUpperCase();
+  if ($('railRank')) $('railRank').textContent = rankOf(rk.lvl).toUpperCase();
+  if ($('railWeek')) { wkCheck(); $('railWeek').textContent = 'TIER ' + wkTier(); }
+}
+function drawDock(id) {
+  for (const b of document.querySelectorAll('#bcDock [data-p]')) b.classList.toggle('on', b.dataset.p === id || (id === 'pMode' && b.dataset.p === 'pMain'));
+  if ($('bcScreen')) $('bcScreen').textContent = ' // ' + (SCREEN_LABEL[id] || 'MENU');
+}
+function drawQuickModes() {
+  const el = $('quickModes'); if (!el) return;
+  el.innerHTML = MODES.map(([n], i) => `<button type="button" class="modechip${i === mode ? ' on' : ''}" data-qm="${i}">${n}</button>`).join('');
+}
+$('quickModes') && $('quickModes').addEventListener('click', e => {
+  const b = e.target.closest('[data-qm]'); if (!b) return;
+  mode = +b.dataset.qm; setModeUI(); save(); drawQuickModes();
+});
+$('offlinePlay') && $('offlinePlay').addEventListener('click', () => { initAudio(); panel('pCustom'); });
+function drawPwaPrompt() {
+  const box = $('pwaPrompt'); if (!box) return;
+  const can = !standalone && !pwaDismissed && (!!instEv || isIOS);
+  box.hidden = !can;
+}
+$('pwaInstall') && $('pwaInstall').addEventListener('click', async () => {
+  if (instEv) { instEv.prompt(); try { await instEv.userChoice; } catch (e) {} instEv = null; drawApp(); }
+  else if (isIOS) $('pwaPrompt').querySelector('span').textContent = '— On iPhone: tap Share, then Add to Home Screen.';
+  drawPwaPrompt();
+});
+$('pwaDismiss') && $('pwaDismiss').addEventListener('click', () => { pwaDismissed = true; try { localStorage.setItem('beamcade-pwa-hide', '1'); } catch (e) {} drawPwaPrompt(); });
+
+const _drawApp = drawApp;
+drawApp = function () { _drawApp(); drawPwaPrompt(); };
+
+function drawShopTabs() {
+  const el = $('shopTabs'); if (!el) return;
+  el.innerHTML = SHOP_TABS.map(([id, n]) => `<button type="button" class="chip${shopCat === id ? ' on' : ''}" data-sc="${id}">${n}</button>`).join('');
+}
+$('shopTabs') && $('shopTabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-sc]'); if (!b) return;
+  shopCat = b.dataset.sc; drawShop();
+});
+function featuredItem() {
+  let best = null;
+  for (const [k, , list] of CATS) list.forEach((x, i) => {
+    if (x[1] <= 0 || owned[k].includes(i)) return;
+    if (!best || x[1] > best.cost) best = {k, i, name: x[0], cost: x[1]};
+  });
+  return best;
+}
+function drawShopFeat() {
+  const el = $('shopFeat'); if (!el) return;
+  const f = featuredItem();
+  if (!f) { el.innerHTML = '<div><div class="eye">SHOP COMPLETE</div><b>Every listed look is already yours.</b></div>'; return; }
+  const [rar, col] = rarityOf(f.cost);
+  el.innerHTML = `<div><div class="eye">FEATURED · ${rar.toUpperCase()}</div><div style="font-size:22px;font-weight:900;margin-top:4px">${esc(f.name)}</div><div class="note" style="margin:2px 0 0">Highest-style look you do not own yet. Paid with banked style from matches.</div></div>` +
+    `<button type="button" class="btn volt" data-feat="${f.k}:${f.i}">${f.cost.toLocaleString()} STYLE</button>`;
+  el.querySelector('button').style.borderColor = col;
+}
+$('shopFeat') && $('shopFeat').addEventListener('click', e => {
+  const b = e.target.closest('[data-feat]'); if (!b) return;
+  const [k, i] = b.dataset.feat.split(':'); shopSel[k] = +i; if (SUB[k]) {}
+  shopCat = MERGE[k] || k; if (shopCat === 'tcol') shopCat = 'trail'; if (shopCat === 'xcol') shopCat = 'xhair';
+  drawShop();
+});
+
+const _drawShop = drawShop;
+drawShop = function () {
+  $('shopBank').textContent = bank.toLocaleString() + ' style to spend';
+  drawShopTabs(); drawShopFeat();
+  const all = (k, list) => list.map((x, i) => i).filter(i => list[i][1] >= 0).sort((a, b) => list[a][1] - list[b][1]);
+  const cats = CATS.filter(([k]) => shopCat === 'all' || k === shopCat || MERGE[k] === shopCat || (SUB[shopCat] && SUB[shopCat][0] === k));
+  $('shop').innerHTML = cats.map(([k, title, list]) => {
+    const html = catHTML(k, title, list, all(k, list), true, all);
+    if (!html) return '';
+    const sel = selOf(k, true), cost = list[sel] ? list[sel][1] : 0, [rar, col] = rarityOf(cost);
+    return html.replace('<section class="cat"', `<section class="cat bc-hover-card" style="border-color:${col}" data-rar="${rar}"`);
+  }).join('');
+  CATS.forEach(([k]) => { if (!MERGE[k]) drawBuy(k); });
+  requestAnimationFrame(() => showOn($('shop')));
+  drawChrome();
+};
+
+function drawTrials() {
+  const el = $('trials'); if (!el) return;
+  wkCheck();
+  const cards = [];
+  cards.push({title: 'DAILY CHALLENGE', desc: ch.t, p: Math.min(chal.p, ch.n), g: ch.n, done: chal.done, reward: 'Daily progress'});
+  const tr = wkTier(), next = Math.min(WK_TIERS, tr + 1);
+  cards.push({title: 'WEEKLY TRACK', desc: tr >= WK_TIERS ? 'All 15 tiers unlocked this week.' : `Reach tier ${next} with match XP.`, p: tr >= WK_TIERS ? WK_TIERS : wk.p % WK_STEP, g: tr >= WK_TIERS ? WK_TIERS : WK_STEP, done: tr >= WK_TIERS, reward: 'Style or weekly-only look'});
+  for (const id of ['midair', 'head', 'rail', 'streak']) {
+    const b = BADGES.find(x => x[0] === id), need = NEED[id] || 1, p = id === 'streak' ? (bd.got.streak ? 1 : 0) : Math.min(bd.stats[id] || 0, need);
+    cards.push({title: b[1].toUpperCase(), desc: b[2], p, g: need, done: !!bd.got[id], reward: 'Badge'});
+  }
+  el.innerHTML = cards.map(t => {
+    const pct = Math.round(t.p / t.g * 100), claimed = t.done;
+    return `<div class="trial bc-hover-card${claimed ? ' claimed' : ''}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(t.title)}</b><span>${t.p}/${t.g}</span></div><div class="note" style="margin:0">${esc(t.desc)}</div><div class="prog"><i style="width:${pct}%;background:${claimed ? 'var(--ok)' : 'var(--c)'}"></i></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><small style="color:var(--p)">${esc(t.reward)}</small><button type="button" class="btn alt" disabled>${claimed ? 'CLAIMED' : 'IN PROGRESS'}</button></div></div>`;
+  }).join('');
+}
+function drawMile() {
+  const el = $('wkMile'); if (!el) return;
+  wkCheck();
+  const pct = Math.min(100, Math.round(wk.p / (WK_TIERS * WK_STEP) * 100));
+  const marks = [3, 6, 9, 15].map(t => `<div class="${wk.got.includes(t) || wkTier() >= t ? 'got' : ''}"><div>${t * WK_STEP}</div><div>TIER ${t}</div></div>`).join('');
+  el.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;margin-bottom:8px"><span style="color:var(--c)">WEEKLY MILESTONE TRACK</span><span style="color:var(--l)">${wk.p.toLocaleString()} / ${(WK_TIERS * WK_STEP).toLocaleString()} PTS</span></div><div class="bar"><i style="width:${pct}%"></i></div><div class="milegrid">${marks}</div>`;
+  if ($('wkReset')) $('wkReset').textContent = 'RESETS IN ' + wkDaysLeft() + ' DAY' + (wkDaysLeft() > 1 ? 'S' : '');
+}
+const _drawWeek = drawWeek;
+drawWeek = function (scroll) { _drawWeek(scroll); drawMile(); drawTrials(); drawChrome(); };
+
+function drawBanner() {
+  const el = $('profBanner'); if (!el) return;
+  const nm = (fb.user && fbName()) || 'YOU';
+  el.innerHTML = `<div style="display:flex;align-items:center;gap:12px"><div class="av">${esc(nm.slice(0, 2).toUpperCase())}</div><div><div style="font-size:18px;font-weight:900">${esc(nm)}</div><div style="font-size:11px;color:var(--c)">${esc(rankOf(rk.lvl))} · LEVEL ${rk.lvl}</div></div></div><div style="color:var(--l);font-weight:800">STYLE BANK ${bank.toLocaleString()}</div>`;
+}
+function drawMedals() {
+  const grid = $('medalGrid'), note = $('medalNote'); if (!grid) return;
+  grid.innerHTML = BADGES.map(([id, name]) => `<button type="button" class="${id === medalSel ? 'on' : ''}" data-md="${id}"><div style="font-weight:900;color:${bd.got[id] ? 'var(--l)' : 'var(--muted)'}">${bd.got[id] ? 'GOT' : (NEED[id] ? Math.min(bd.stats[id] || 0, NEED[id]) + '/' + NEED[id] : '—')}</div><div style="font-size:9px;font-weight:800;margin-top:2px">${esc(name)}</div></button>`).join('');
+  const m = BADGES.find(b => b[0] === medalSel) || BADGES[0];
+  note.innerHTML = `<strong style="color:var(--c)">${esc(m[1])}:</strong> ${esc(m[2])}`;
+}
+$('medalGrid') && $('medalGrid').addEventListener('click', e => { const b = e.target.closest('[data-md]'); if (!b) return; medalSel = b.dataset.md; drawMedals(); });
+function drawLoadout() {
+  const el = $('loadout'); if (!el) return;
+  const row = (k, label) => { const list = CATS.find(c => c[0] === k)[2]; return `<div><small>${label}</small><b>${esc(shortN(list[lk[k]][0]))}</b></div>`; };
+  el.innerHTML = row('beam', 'BEAM') + row('trail', 'TRAIL') + row('gun', 'GUN') + row('kfx', 'KILL FX') + row('xhair', 'CROSSHAIR') + row('dfx', 'DASH');
+}
+const _drawProfile = drawProfile;
+drawProfile = function () { _drawProfile(); drawBanner(); drawMedals(); drawLoadout(); drawChrome(); };
+
+function setSettingsTab(tab) {
+  for (const b of document.querySelectorAll('#setTabs [data-tab]')) b.classList.toggle('on', b.dataset.tab === tab);
+  for (const p of document.querySelectorAll('#pSettings .pane')) p.classList.toggle('on', p.dataset.pane === tab);
+}
+$('setTabs') && $('setTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) setSettingsTab(b.dataset.tab); });
+function syncXsSet() { if ($('xsSet')) { $('xsSet').value = xs; $('xsvSet').textContent = Math.round(xs * 100) + '%'; } }
+$('xsSet') && $('xsSet').addEventListener('input', e => { xs = +e.target.value; try { localStorage.setItem('beamcade-xs', xs); } catch (er) {} applyXs(); syncXsSet(); });
+const _applyXs = applyXs;
+applyXs = function () { _applyXs(); syncXsSet(); };
+
+function drawPause() {
+  const acc = player.shots ? Math.round(player.hits / player.shots * 100) : 0;
+  $('pauseStats').innerHTML = `<div><b style="color:var(--c)">${player.score} / ${player.deaths}</b><small>FRAGS / DEATHS</small></div><div><b style="color:var(--l)">${acc}%</b><small>ACCURACY</small></div><div><b style="color:var(--p)">${player.style}</b><small>STYLE PTS</small></div>`;
+  for (const b of $('pdiff').children) b.classList.toggle('on', +b.dataset.d === diff);
+  for (const b of $('parena').children) b.classList.toggle('on', +b.dataset.a === arena);
+}
+$('pdiff') && $('pdiff').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; diff = +b.dataset.d; setDiffUI(); save(); drawPause(); });
+$('parena') && $('parena').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; arena = +b.dataset.a; drawArena(); save(); drawPause(); });
+$('pauseResume') && $('pauseResume').addEventListener('click', () => $('play').click());
+
+function drawMulti() {
+  $('mpModes').innerHTML = MODES.map(([n, d], i) => `<button type="button" class="mpcard bc-hover-card${i === mode ? ' on' : ''}" data-mm="${i}"><b>${esc(n)}</b><div class="note" style="margin:4px 0 0">${esc(d)}</div></button>`).join('');
+  const recent = hs.slice().sort((a, b) => b.t - a.t).slice(0, 4);
+  $('mpLobbies').innerHTML = '<div class="kicker" style="margin:8px 0">LOCAL PRACTICE LOBBIES</div>' +
+    (recent.length ? recent.map((x, i) => `<div class="lobby bc-hover-card"><div><b>${esc((MODES[x.m] || ['Match'])[0])}</b><div class="note" style="margin:0">${esc(ANAMES[x.a] || '')} · ${x.s} style · ${new Date(x.t).toLocaleDateString()}</div></div><button type="button" class="btn alt" data-re="${x.m}">PLAY</button></div>`).join('')
+      : '<div class="lobby"><div><b>No local rounds yet</b><div class="note" style="margin:0">Start a Quick Match to fill this list with your recent bot lobbies.</div></div></div>');
+}
+$('mpModes') && $('mpModes').addEventListener('click', e => { const b = e.target.closest('[data-mm]'); if (!b) return; mode = +b.dataset.mm; setModeUI(); save(); drawMulti(); drawQuickModes(); });
+$('mpQuick') && $('mpQuick').addEventListener('click', () => { initAudio(); quickStart(mode); });
+$('mpPrivate') && $('mpPrivate').addEventListener('click', () => {});
+$('mpJoin') && $('mpJoin').addEventListener('click', () => {
+  const code = ($('lobbyCode').value || '').trim().toUpperCase();
+  $('mpNote').hidden = false;
+  $('mpNote').textContent = code ? 'Arcade code ' + code + ' cannot connect yet — this build has no live lobbies. Use Quick Match or Create private lobby for a local bot round.' : 'Enter an arcade code, or start a local Quick Match.';
+});
+$('mpLobbies') && $('mpLobbies').addEventListener('click', e => { const b = e.target.closest('[data-re]'); if (!b) return; initAudio(); quickStart(+b.dataset.re); });
+$('lobbyCode') && $('lobbyCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase(); });
+
+function accOf(e) { return e.shots ? Math.round(e.hits / e.shots * 100) + '%' : '—'; }
+function isSelf(e) { return e === player || e.isSelf || e.name === 'You' || e.name === 'YOU'; }
+function scoreTable(list) {
+  return `<table><thead><tr><th>#</th><th>PLAYER</th><th>FRAGS</th><th>DEATHS</th><th>ACC</th><th>STYLE</th><th>STREAK</th></tr></thead><tbody>` +
+    list.map((e, i) => `<tr class="${isSelf(e) ? 'me' : ''}"><td>${i + 1}</td><td>${esc(e.name)}</td><td>${e.score}</td><td>${e.deaths}</td><td>${accOf(e)}</td><td>${e.style}</td><td>${e.streak ? 'x' + e.streak : '—'}</td></tr>`).join('') +
+    '</tbody></table>';
+}
+function podiumHTML(list) {
+  if (!list.length) return '<p class="note">Finish a match to fill the podium.</p>';
+  const mvp = list[0];
+  const sharp = list.slice().sort((a, b) => (b.shots ? b.hits / b.shots : 0) - (a.shots ? a.hits / a.shots : 0) || b.score - a.score)[0];
+  const trick = list.slice().sort((a, b) => (b.airk || 0) - (a.airk || 0) || b.style - a.style)[0];
+  const card = (aw, e, stat, col) => `<div class="pod" style="border-color:${col}"><div class="aw" style="color:${col}">${aw}</div><div style="font-size:17px;font-weight:900;margin-top:4px">${esc(e.name)}</div><div class="note" style="margin:2px 0 0">${stat}</div></div>`;
+  return `<div id="podium">${card('ROUND MVP', mvp, mvp.score + ' FRAGS · ' + mvp.style + ' STYLE', 'var(--l)')}${card('SHARPEST BEAM', sharp, accOf(sharp) + ' RAIL ACCURACY', 'var(--c)')}${card('TRICKSHOT KING', trick, (trick.airk || 0) + ' AIR / MID AIR KILLS', 'var(--p)')}</div>`;
+}
+function drawLastScore() {
+  const el = $('scoreLast'); if (!el) return;
+  if (!lastRound) { el.innerHTML = '<p class="note">No finished round yet. Play a match, then come back for the podium and rematch.</p>'; return; }
+  el.innerHTML = podiumHTML(lastRound.rank) + scoreTable(lastRound.rank) + `<div class="playrow" style="margin-top:12px"><button class="btn volt" id="scoreRematch">One more round</button></div>`;
+  const btn = $('scoreRematch'); if (btn) btn.onclick = () => { initAudio(); startMatch(); };
+}
+function drawTabBoard() {
+  const list = ents.filter(e => e.inMatch).sort((a, b) => b.score - a.score || a.deaths - b.deaths);
+  $('tabBoardBody').innerHTML = scoreTable(list);
+}
+
+const _panel = panel;
+panel = function (id) {
+  _panel(id);
+  document.querySelector('#menu .corner').hidden = true;
+  $('menu').classList.toggle('pause', id === 'pPause');
+  document.querySelector('#menu .card').scrollTop = 0;
+  drawDock(id); drawChrome();
+  if (id === 'pShop') drawShop();
+  if (id === 'pWeek') drawWeek(true);
+  if (id === 'pProfile') drawProfile();
+  if (id === 'pMulti') drawMulti();
+  if (id === 'pScore') drawLastScore();
+  if (id === 'pPause') drawPause();
+  if (id === 'pSettings') { setSettingsTab('controls'); syncXsSet(); }
+  if (id === 'pMain') { drawQuickModes(); drawPwaPrompt(); }
+};
+
+const _showMenu = showMenu;
+showMenu = function (modeName) {
+  _showMenu(modeName);
+  $('menu').classList.toggle('pause', modeName === 'pause');
+  $('menu').classList.toggle('over', modeName === 'over');
+  $('bcDock').hidden = modeName === 'pause';
+  if (modeName === 'pause') { panel('pPause'); $('pauseBadge').textContent = 'PAUSED · OFFLINE BOT PRACTICE'; }
+  if (modeName === 'menu') { drawQuickModes(); drawPwaPrompt(); drawChrome(); }
+  if (modeName === 'over') { drawLastScore(); if ($('bcScreen')) $('bcScreen').textContent = ' // SCOREBOARD'; }
+};
+
+const _endMatch = endMatch;
+endMatch = function () {
+  const rank = ents.filter(e => e.inMatch).sort((a, b) => b.score - a.score || a.deaths - b.deaths);
+  lastRound = {rank: rank.map(e => ({name: e.name, score: e.score, deaths: e.deaths, style: e.style, streak: e.streak, shots: e.shots || 0, hits: e.hits || 0, airk: e.airk || 0, isSelf: e === player}))};
+  _endMatch();
+  const old = $('result').innerHTML;
+  $('result').innerHTML = podiumHTML(lastRound.rank) + scoreTable(lastRound.rank) + old;
+};
+
+// shot / hit / air-kill tracking for the scoreboard (does not change combat rules)
+ents.forEach(e => { e.shots = 0; e.hits = 0; e.airk = 0; });
+const _resetMatch = resetMatch;
+resetMatch = function () { _resetMatch(); ents.forEach(e => { e.shots = 0; e.hits = 0; e.airk = 0; }); };
+const _fire = fire;
+fire = function (sh, dir) { if (sh) sh.shots = (sh.shots || 0) + 1; return _fire(sh, dir); };
+const _kill = kill;
+kill = function (v, k, dist, head) {
+  if (k) { k.hits = (k.hits || 0) + 1; if (!k.ground || (!v.ground && heightAbove(v) > 1.2)) k.airk = (k.airk || 0) + 1; }
+  return _kill(v, k, dist, head);
+};
+
+addEventListener('keydown', e => {
+  if (!$('menu').hidden && $('pMain') && !$('pMain').hidden && state === 'menu') {
+    if (e.code === 'Space') { e.preventDefault(); $('play').click(); }
+    const map = {Digit1: 'pMulti', Digit2: 'pWeek', Digit3: 'pShop', Digit4: 'pProfile', Digit5: 'pScore', Digit6: 'pSettings'};
+    if (map[e.code]) panel(map[e.code]);
+  }
+  if (e.code === 'Tab' && state === 'play') { e.preventDefault(); drawTabBoard(); $('tabBoard').hidden = false; }
+});
+addEventListener('keyup', e => { if (e.code === 'Tab') $('tabBoard').hidden = true; });
+
+const _prevLoopDraw = true;
+(function hookPrev() {
+  const tick = () => {
+    requestAnimationFrame(tick);
+    if ($('menu').hidden || !$('pSettings') || $('pSettings').hidden) return;
+    const cv = $('xhPrevCv'); if (!cv) return;
+    drawPrev(cv, Object.assign({}, lk, {xs}), 'xhair', performance.now() / 1000);
+  };
+  requestAnimationFrame(tick);
+})();
+
+$('menu').addEventListener('click', e => {
+  if (e.target.closest('#menu .card') || e.target.closest('#menu .corner')) return;
+  const n = e.target.closest('[data-p]'); if (!n) return;
+  backTo = n.dataset.from || null; panel(n.dataset.p);
+});
+drawQuickModes(); drawChrome(); drawPwaPrompt(); applyXs();
+
 drawMut(); drawSnd(); drawArena(); drawBadges(); setDiffUI(); setModeUI();
 function drawBots() { $('bots').value = botCount; $('botsv').textContent = botCount; }
 $('tcount').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tcount = +b.dataset.v; drawTeams(); save(); if (state === 'menu') menuBots(); });
