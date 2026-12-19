@@ -2135,15 +2135,22 @@ vmFit();
   const dark = gunMat;
   const body = new THREE.Mesh(new THREE.BoxGeometry(.12, .14, .55), dark);
   const grip = new THREE.Mesh(new THREE.BoxGeometry(.09, .18, .1), dark); grip.position.set(0, -.13, .14); grip.rotation.x = .3;
-  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(.035, .045, .5, 10), dark); barrel.rotation.x = Math.PI / 2; barrel.position.set(0, .03, -.38);
-  vm.add(body, grip, barrel);
+  // barrel runs from the body into the muzzle housing, so its end never pokes out past the coils
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(.03, .034, .36, 12), dark); barrel.rotation.x = Math.PI / 2; barrel.position.set(0, .03, -.43);
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .05, 16), dark); collar.rotation.x = Math.PI / 2; collar.position.set(0, .03, -.29);
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(.03, .022, .34), dark); rail.position.set(0, .112, -.44); // top spine joins body to muzzle
+  const shroud = new THREE.Mesh(new THREE.CylinderGeometry(.07, .085, .08, 16), dark); shroud.rotation.x = Math.PI / 2; shroud.position.set(0, .03, -.62);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(.085, .012, 6, 20), dark); lip.position.set(0, .03, -.66);
+  vm.add(body, grip, barrel, collar, rail, shroud, lip);
 }
 const coils = [];
 for (let i = 0; i < 4; i++) {
-  const c = new THREE.Mesh(new THREE.TorusGeometry(.06, .014, 6, 16), new THREE.MeshBasicMaterial({color: 0x22f0ff}));
-  c.position.set(0, .03, -.2 - i * .1); vm.add(c); coils.push(c);
+  const c = new THREE.Mesh(new THREE.TorusGeometry(.052, .015, 8, 20), new THREE.MeshBasicMaterial({color: 0x22f0ff}));
+  c.position.set(0, .03, -.345 - i * .065); vm.add(c); coils.push(c);
 }
-const vmTip = new THREE.Object3D(); vmTip.position.set(0, .03, -.66); vm.add(vmTip);
+// glowing emitter core in the muzzle face, framed by the lip; fills with charge
+const vmCore = new THREE.Mesh(new THREE.CircleGeometry(.05, 16), new THREE.MeshBasicMaterial({color: 0x22f0ff})); vmCore.position.set(0, .03, -.662); vm.add(vmCore);
+const vmTip = new THREE.Object3D(); vmTip.position.set(0, .03, -.67); vm.add(vmTip);
 const tipGlow = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: 0x22f0ff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false}));
 tipGlow.scale.set(.25, .25, 1); vmTip.add(tipGlow);
 vm.visible = false;
@@ -3179,6 +3186,7 @@ function frame(now) {
     vm.visible = player.alive;
     const ch = player.charge;
     coils.forEach((c, i) => c.material.color.copy(ch >= (i + 1) / 4 ? coilOn : coilDim));
+    vmCore.material.color.copy(coilDim).lerp(coilOn, ch >= 1 ? 1 : ch * .6);
     tipGlow.material.opacity = ch >= 1 ? .7 + .3 * Math.sin(gt * 12) : ch * .3;
     if (GUNS[lk.gun][3] === 'beam') gunMat.emissiveIntensity = .6 + .4 * Math.sin(gt * 6);
     else if (GUNS[lk.gun][3] === 'rainbow') { gunMat.emissive.setHSL((gt * .25) % 1, 1, .5); gunMat.color.setHSL((gt * .25 + .5) % 1, .8, .6); }
