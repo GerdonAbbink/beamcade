@@ -2895,7 +2895,7 @@ async function fbInit() {
     const [app, auth, fs] = await Promise.all([import(u + 'firebase-app.js'), import(u + 'firebase-auth.js'), import(u + 'firebase-firestore.js')]);
     const a = app.initializeApp(FB_CONFIG);
     fb.mods = {auth, fs, A: auth.getAuth(a), D: fs.getFirestore(a)}; fb.ok = true; mutLoad();
-    auth.onAuthStateChanged(fb.mods.A, u => { fb.user = u; fb.world = {}; if (!$('pProfile').hidden) drawScores(); });
+    auth.onAuthStateChanged(fb.mods.A, u => { fb.user = u; fb.world = {}; if (u) syncWant = true; if (!$('pProfile').hidden) drawScores(); });
   } catch (e) { fb.err = 'Online scores could not load.'; }
 }
 async function fbSignIn() {
@@ -2938,6 +2938,77 @@ async function fbSubmit(st) {
   }
   fb.world = {};
 }
+// ---------- player profile in Firestore (players/<uid>) for signed-in players ----------
+// Shop items, style bank, XP/rank, badges, looks, settings, weekly track, scores and records follow your Google account.
+// Sync only runs on the main menu. Counters (style bank, XP, weekly points) add what each device earned since its last sync,
+// lists are joined, records keep the best, settings/looks keep the newest. If the cloud brought something new, the page reloads once.
+const SYNC_FIX = ['beamcade', 'beamcade-adapt', 'beamcade-badges', 'beamcade-bank', 'beamcade-best', 'beamcade-look', 'beamcade-owned', 'beamcade-rank', 'beamcade-scores', 'beamcade-train', 'beamcade-week', 'beamcade-xs'];
+const syncKey = k => SYNC_FIX.includes(k) || /^beamcade-(race2|ghost)-\d+$/.test(k);
+let syncWant = false, syncBusy = false;
+const lsSet = Storage.prototype.setItem;
+const syncMeta = () => { try { return JSON.parse(localStorage.getItem('beamcade-sync') || '{}'); } catch (e) { return {}; } };
+Storage.prototype.setItem = function (k, v) {
+  lsSet.call(this, k, v);
+  if (this === localStorage && syncKey(k)) { const m = syncMeta(); (m.tt || (m.tt = {}))[k] = Date.now(); lsSet.call(this, 'beamcade-sync', JSON.stringify(m)); syncWant = true; }
+};
+const xpTot = r => { let t = (r && r.xp) || 0; for (let l = 1; l < ((r && r.lvl) || 1); l++) t += needXP(l); return t; };
+const xpRank = t => { let lvl = 1; while (t >= needXP(lvl)) { t -= needXP(lvl); lvl++; } return {lvl, xp: t}; };
+const jp = (v, d) => { try { return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+function syncMerge(L, C, lt, ct, base) {
+  const M = {}, keys = new Set([...Object.keys(L), ...Object.keys(C)]), num = v => +v || 0;
+  for (const k of keys) {
+    const a = L[k], b = C[k];
+    if (a == null || b == null) { M[k] = a == null ? b : a; continue; }
+    if (k === 'beamcade-bank') M[k] = String(Math.max(0, Math.round(num(b) + num(a) - (base.bank || 0))));
+    else if (k === 'beamcade-rank') M[k] = JSON.stringify(xpRank(Math.max(0, xpTot(jp(b, {})) + xpTot(jp(a, {})) - (base.xp || 0))));
+    else if (k === 'beamcade-week') {
+      const x = jp(a, {}), y = jp(b, {});
+      if (x.w !== y.w) M[k] = (x.w || 0) > (y.w || 0) ? a : b;
+      else M[k] = JSON.stringify({w: x.w, p: Math.max(0, (y.p || 0) + (x.p || 0) - (base.wkw === x.w ? base.wkp || 0 : 0)), got: [...new Set([...(x.got || []), ...(y.got || [])])].sort((m, n) => m - n)});
+    } else if (k === 'beamcade-owned') {
+      const x = jp(a, {}) || {}, y = jp(b, {}) || {}, o = {};
+      for (const c of new Set([...Object.keys(x), ...Object.keys(y)])) o[c] = [...new Set([...(x[c] || []), ...(y[c] || [])])];
+      M[k] = JSON.stringify(o);
+    } else if (k === 'beamcade-badges') {
+      const x = jp(a, {}), y = jp(b, {}), st = Object.assign({}, y.stats);
+      for (const s in x.stats || {}) st[s] = Math.max(st[s] || 0, x.stats[s]);
+      M[k] = JSON.stringify({stats: st, got: Object.assign({}, y.got, x.got)});
+    } else if (k === 'beamcade-scores') {
+      const all = [...jp(a, []), ...jp(b, [])], seen = new Set(), wkNow = weekOf(Date.now());
+      const u = all.filter(e => { const id = e.t + '_' + e.s; if (seen.has(id)) return false; seen.add(id); return true; }).sort((m, n) => n.s - m.s);
+      M[k] = JSON.stringify(u.filter((e, i) => i < 20 || weekOf(e.t) === wkNow));
+    } else if (k === 'beamcade-best' || k === 'beamcade-train') M[k] = String(Math.max(num(a), num(b)));
+    else if (/^beamcade-race2-/.test(k)) M[k] = String(Math.min(...[num(a), num(b)].filter(Boolean)) || 0);
+    else if (/^beamcade-ghost-/.test(k)) { const x = jp(a, {}), y = jp(b, {}); M[k] = (x.t || 1e9) <= (y.t || 1e9) ? a : b; }
+    else M[k] = (lt[k] || 0) >= (ct[k] || 0) ? a : b; // settings, looks, look speed, bot skill: newest wins
+  }
+  return M;
+}
+async function plSync() {
+  if (!fb.ok || !fb.user || syncBusy || state !== 'menu') return;
+  syncBusy = true; syncWant = false;
+  const {fs, D} = fb.mods, uid = fb.user.uid, ref = fs.doc(D, 'players', uid);
+  const meta = syncMeta(), base = meta.uid === uid ? meta.base || {} : {}; // first sync on this device for this account: everything here is new
+  const L = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (syncKey(k)) L[k] = localStorage.getItem(k); }
+  const lt = meta.uid === uid ? meta.tt || {} : {}; // first sync here: cloud settings and looks win
+  let M, T;
+  try {
+    await fs.runTransaction(D, async tx => {
+      const snap = await tx.get(ref), c = snap.exists() ? snap.data() : {}, ct = c.tt || {};
+      M = syncMerge(L, c.d || {}, lt, ct, base); T = {};
+      for (const k in M) T[k] = Math.max(lt[k] || 0, ct[k] || 0);
+      tx.set(ref, {d: M, tt: T, bank: Math.min(1e8, Math.round(+M['beamcade-bank'] || 0)), xp: xpTot(jp(M['beamcade-rank'], {})), t: fs.serverTimestamp()});
+    });
+  } catch (e) { syncBusy = false; return; }
+  let changed = false;
+  for (const k in M) if (localStorage.getItem(k) !== M[k]) { lsSet.call(localStorage, k, M[k]); changed = true; }
+  const w = jp(M['beamcade-week'], {});
+  lsSet.call(localStorage, 'beamcade-sync', JSON.stringify({uid, tt: T, base: {bank: +M['beamcade-bank'] || 0, xp: xpTot(jp(M['beamcade-rank'], {})), wkw: w.w || 0, wkp: w.p || 0}}));
+  syncBusy = false;
+  if (changed) { if (state === 'menu') location.reload(); else syncReload = true; }
+}
+let syncReload = false;
+setInterval(() => { if (syncReload && state === 'menu') location.reload(); else if (syncWant) plSync(); }, 2500);
 fbInit();
 function drawScores() {
   const wk = weekOf(Date.now()), list = (hsTab === 'week' ? hs.filter(x => weekOf(x.t) === wk) : hs).slice().sort((a, b) => b.s - a.s).slice(0, 10);
