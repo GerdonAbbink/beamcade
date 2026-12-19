@@ -838,9 +838,7 @@ h1 span{color:var(--c)}
       <button class="btn alt back">Back</button>
     </div>
     <div id="pShop" class="panel" hidden>
-      <div class="stick"><h2>Shop</h2>
-      <p class="bank" id="shopBank"></p>
-      </div>
+      <div class="stick"><h2>Shop</h2></div>
       <div class="feat" id="shopFeat"></div>
       <div class="glowpad shopcats" id="shopTabs"></div>
       <div id="shop"></div>
@@ -3400,7 +3398,6 @@ function catL(k, shop) { const L = Object.assign({}, lk, {xs}); L[k] = selOf(k, 
 function fitCv(cv) { const cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return; const h = 160, w = Math.round(h * cw / ch); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }
 function showOn(root) { for (const row of root.querySelectorAll('.chips')) { const on = row.querySelector('.chip.on'); if (on && row.scrollWidth > row.clientWidth) row.scrollLeft = Math.max(0, on.offsetLeft - row.offsetLeft - 8); } }
 function drawShop() {
-  $('shopBank').textContent = bank + ' style to spend';
   const all = (k, list) => list.map((x, i) => i).filter(i => list[i][1] >= 0).sort((a, b) => list[a][1] - list[b][1]); // weekly track items are never for sale
   $('shop').innerHTML = CATS.map(([k, title, list]) => catHTML(k, title, list, all(k, list), true, all)).join('');
   CATS.forEach(([k]) => { if (!MERGE[k]) drawBuy(k); }); requestAnimationFrame(() => showOn($('shop')));
@@ -3418,7 +3415,7 @@ $('shop').addEventListener('click', e => {
   const k = b.dataset.k, i = +b.dataset.i, cost = CATS.find(c => c[0] === k)[2][i][1];
   if (cost < 0 || cost > bank || owned[k].includes(i)) return;
   bank -= cost; owned[k].push(i); lk[k] = i; saveShop(); applyLook();
-  $('shopBank').textContent = bank + ' style to spend'; CATS.forEach(([kk]) => { if (!MERGE[kk]) drawBuy(kk); }); drawBuy(k); chipState($('shop'), k, i, true); drawLooks();
+  drawChrome(); CATS.forEach(([kk]) => { if (!MERGE[kk]) drawBuy(kk); }); drawBuy(k); chipState($('shop'), k, i, true); drawLooks();
   announce('Bought: ' + CATS.find(c => c[0] === k)[2][i][0], 'g'); tone(600, 1400, .3, 'triangle', .15);
 });
 // high score board: your best matches by style, this week and all time (kept in this browser)
@@ -4082,7 +4079,6 @@ $('shopFeat') && $('shopFeat').addEventListener('click', e => {
 
 const _drawShop = drawShop;
 drawShop = function () {
-  $('shopBank').textContent = bank.toLocaleString() + ' style to spend';
   drawShopTabs(); drawShopFeat();
   const all = (k, list) => list.map((x, i) => i).filter(i => list[i][1] >= 0).sort((a, b) => list[a][1] - list[b][1]);
   const cats = CATS.filter(([k]) => shopCat === 'all' || k === shopCat || MERGE[k] === shopCat || (SUB[shopCat] && SUB[shopCat][0] === k));
