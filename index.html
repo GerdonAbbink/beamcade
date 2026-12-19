@@ -377,18 +377,26 @@ html,body{height:100%;height:100dvh;background:var(--bg);color:var(--ink)}
 }
 #menu.pause,#menu.over{background:linear-gradient(180deg,rgba(7,7,18,.55),var(--surface-88)),repeating-linear-gradient(90deg,rgba(0,240,255,.06) 0 1px,transparent 1px 40px)}
 #bcChrome{
-  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(0,1fr);align-items:center;gap:10px;
   padding:calc(8px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 8px calc(14px + env(safe-area-inset-left));
   background:rgba(4,4,11,.92);border-bottom:1px solid var(--border);
   font-size:11px;letter-spacing:.08em;z-index:4
 }
-#bcChrome .brand{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--c)}
-#bcChrome .dot{width:8px;height:8px;border-radius:99px;background:var(--c);box-shadow:0 0 10px var(--c)}
-#bcChrome .meta{display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums}
-#bcChrome .cr{color:var(--l);font-weight:800}
-#bcChrome .rk{color:var(--ink);background:rgba(0,240,255,.14);border:1px solid var(--border);padding:4px 10px;border-radius:99px;font-size:11px;min-height:32px}
-#bcChrome button[aria-label="Settings"]{display:inline-flex;align-items:center;justify-content:center}
+#bcChrome .brand{display:flex;align-items:center;gap:8px;min-width:0;font-weight:800;color:var(--c);justify-self:start}
+#bcChrome .brand .word{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bcChrome .dot{width:8px;height:8px;border-radius:99px;background:var(--c);box-shadow:0 0 10px var(--c);flex:none}
+#bcScreen{
+  justify-self:center;max-width:min(42vw,280px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  color:#fff;font-weight:800;font-size:12px;letter-spacing:.16em;text-transform:uppercase;line-height:1.2;
+  text-shadow:0 0 12px var(--p),0 0 4px var(--p)
+}
+#bcChrome .meta{display:flex;align-items:center;justify-self:end;gap:10px;flex:none;font-variant-numeric:tabular-nums}
+#bcChrome .cr{color:var(--l);font-weight:800;white-space:nowrap}
+#bcChrome .rk{color:var(--ink);background:rgba(0,240,255,.14);border:1px solid var(--border);padding:4px 10px;border-radius:99px;font-size:11px;min-height:32px;white-space:nowrap}
+#bcChrome button[aria-label="Settings"]{display:inline-flex;align-items:center;justify-content:center;flex:none}
 #bcChrome button[aria-label="Settings"] svg{display:block;width:18px;height:18px;flex:none}
+#pWeek .stick h2,#pProfile .stick,#pMulti .stick,#pScore .stick,#pMode h2,#pCustom h2,#pSettings h2{display:none}
+#pWeek .stick{padding-top:2px}
 #bcRail{
   display:none;flex-direction:column;gap:8px;padding:12px 10px 12px 0;overflow:visible
 }
@@ -693,7 +701,10 @@ h1 span{color:var(--c)}
   #play{width:100%;min-height:56px}
   .playrow{flex-direction:column;align-items:stretch}
   #pPause{display:flex;flex-direction:column;justify-content:flex-end}
-  #bcChrome .brand span:last-child{display:none}
+  #bcChrome{gap:8px;padding-left:calc(10px + env(safe-area-inset-left));padding-right:calc(10px + env(safe-area-inset-right))}
+  #bcScreen{max-width:min(36vw,220px);font-size:11px;letter-spacing:.12em}
+  #bcChrome .meta{gap:6px}
+  #bcChrome .rk{padding:4px 8px;font-size:10px}
   #pMain .kicker,#pMain .note,#pMain .nav,#pMain #navWeek,#pMain .mut,#pMain #rank,#pMain #daily,#pMain #offlinePlay{display:none}
   #pMain h1{font-size:clamp(28px,8vw,42px)}
   #pMain .hero{padding:10px;gap:8px}
@@ -779,7 +790,8 @@ h1 span{color:var(--c)}
 
 <div id="menu">
   <header id="bcChrome">
-    <div class="brand"><span class="dot"></span><span>BEAMCADE</span><span id="bcScreen" style="color:var(--muted);font-weight:600"> // MAIN MENU</span></div>
+    <div class="brand"><span class="dot"></span><span class="word">BEAMCADE</span></div>
+    <span id="bcScreen" aria-live="polite">MAIN MENU</span>
     <div class="meta">
       <span class="cr" id="bcBank">0 STYLE</span>
       <button type="button" class="rk" id="bcRank" data-p="pProfile">LEVEL 1</button>
@@ -4022,7 +4034,7 @@ function drawChrome() {
 }
 function drawDock(id) {
   for (const b of document.querySelectorAll('#bcDock [data-p]')) b.classList.toggle('on', b.dataset.p === id || (id === 'pMode' && b.dataset.p === 'pMain'));
-  if ($('bcScreen')) $('bcScreen').textContent = ' // ' + (SCREEN_LABEL[id] || 'MENU');
+  if ($('bcScreen')) $('bcScreen').textContent = SCREEN_LABEL[id] || 'MENU';
 }
 function drawQuickModes() {
   const el = $('quickModes'); if (!el) return;
@@ -4233,7 +4245,7 @@ showMenu = function (modeName) {
   $('bcDock').hidden = modeName === 'pause';
   if (modeName === 'pause') { panel('pPause'); $('pauseBadge').textContent = 'PAUSED · OFFLINE BOT PRACTICE'; }
   if (modeName === 'menu') { drawQuickModes(); drawPwaPrompt(); drawChrome(); }
-  if (modeName === 'over') { drawLastScore(); if ($('bcScreen')) $('bcScreen').textContent = ' // SCOREBOARD'; }
+  if (modeName === 'over') { drawLastScore(); if ($('bcScreen')) $('bcScreen').textContent = 'SCOREBOARD'; }
 };
 
 const _endMatch = endMatch;
@@ -4283,7 +4295,7 @@ $('menu').addEventListener('click', e => {
   const n = e.target.closest('[data-p]'); if (!n) return;
   backTo = n.dataset.from || null; panel(n.dataset.p);
 });
-drawQuickModes(); drawChrome(); drawPwaPrompt(); applyXs();
+drawQuickModes(); drawDock('pMain'); drawChrome(); drawPwaPrompt(); applyXs();
 
 drawMut(); drawSnd(); drawArena(); drawBadges(); setDiffUI(); setModeUI();
 function drawBots() { $('bots').value = botCount; $('botsv').textContent = botCount; }
