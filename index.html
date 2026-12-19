@@ -77,14 +77,21 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .card{width:min(440px,100%);text-align:center}
 .psec{text-align:left;margin:0 0 14px;padding:12px 14px;border:1px solid #ffffff1a;border-radius:14px;background:#0b0618aa}.psec>h3{margin:0 0 10px!important;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--c);opacity:.9}
 #xsRow{margin:8px 0 0}#secBadges details{margin:0}
-/* desktop profile: two columns (stats and scores left, looks right) in a wide card, so there is little scrolling */
+/* desktop profile: three columns (stats and badges left, looks middle, high scores right) in a wide card, so there is little scrolling */
 @media (min-width:900px) and (min-height:520px){
-.card.wide{width:min(1120px,94vw)}.card.wide .panel>.back,.card.wide .stick{width:min(440px,100%);margin-left:auto;margin-right:auto}
-#pProfile .pbody{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);column-gap:32px;align-items:start}
-#pProfile .pbody>*{grid-column:1}#pProfile .pbody>#secLooks{grid-column:2;grid-row:1/span 8}#secLooks #looks{margin-top:0}
-#looks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 22px;align-items:start}
-#looks .cat{margin:0 0 10px}#looks .cat .prev{aspect-ratio:4/1}
+.card.wide{width:min(1320px,96vw)}.card.wide .panel>.back,.card.wide .stick{width:min(440px,100%);margin-left:auto;margin-right:auto}
+#pProfile .pbody{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr) minmax(0,320px);column-gap:22px;align-items:start}
+#pProfile .pbody>*{grid-column:1}#pProfile .pbody>#secLooks{grid-column:2;grid-row:1/span 8}#pProfile .pbody>#secScores{grid-column:3;grid-row:1/span 8;position:sticky;top:0}#secLooks #looks{margin-top:0}
+#looks .cat{margin:0 0 10px}#looks .cat .prev{aspect-ratio:5/1}
 }
+@media (min-width:1240px) and (min-height:520px){#looks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 22px;align-items:start}#looks .cat .prev{aspect-ratio:4/1}}
+/* profile section headers: title left, small icon buttons right */
+.psec>h3.hrow{display:flex;align-items:center;gap:8px;min-height:32px}.hrow>span{flex:1}
+.hbtn{width:36px;height:32px;display:grid;place-items:center;border:1px solid #ffffff33;border-radius:10px;background:#ffffff0d;color:var(--ink);cursor:pointer;padding:0;flex:none}
+.hbtn:hover{border-color:var(--c);color:var(--c)}a.hbtn,.hbtn.shop{color:var(--p);border-color:#ff2bd666}.hbtn.shop:hover{color:#fff;border-color:var(--p);box-shadow:0 0 12px #ff2bd655}
+.iseg{display:flex;border:1px solid #ffffff2e;border-radius:10px;overflow:hidden;flex:none}.iseg button{width:34px;height:30px;display:grid;place-items:center;border:0;background:none;color:var(--ink);opacity:.6;cursor:pointer;padding:0}
+.iseg button+button{border-left:1px solid #ffffff1f}.iseg button:hover{opacity:1}.iseg button.on{background:var(--p);color:#07040f;opacity:1}
+#hsCap{margin:-4px 0 10px;font-size:12px;opacity:.65;text-transform:none;letter-spacing:0}
 h1{margin:0;font-size:clamp(46px,11vw,78px);line-height:1;font-weight:700;color:#fff;text-shadow:0 0 26px var(--p),0 0 6px var(--p)}
 .tag{margin:8px 0 18px;font-size:19px;color:var(--c)}
 .btn{display:block;width:100%;min-height:56px;border:0;border-radius:12px;background:var(--c);color:#07040f;font-size:22px;font-weight:700;cursor:pointer;box-shadow:0 0 26px #22f0ff70}
@@ -113,6 +120,13 @@ input[type=range]{width:55%;accent-color:var(--c);height:44px}
 .wnum{text-align:center;font-size:12px;opacity:.7;margin-top:5px}.wt.next .wnum{opacity:1;color:var(--c);font-weight:700}
 .nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.nav .btn{margin:0}
 #scores .seg{margin:0 auto 8px;width:max-content}#scores ol{list-style:none;margin:0 0 10px;padding:0;text-align:left}#scores li{display:grid;grid-template-columns:28px 90px 1fr;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;background:#ffffff0a;margin-bottom:4px}#scores li:first-child b{color:var(--p)}#scores li span{opacity:.6}#scores li small{opacity:.7;font-size:12px}.hsn{color:var(--p);font-weight:700}
+#scores li{grid-template-columns:30px 1fr;row-gap:0;padding:7px 10px}#scores li b{font-size:17px;font-variant-numeric:tabular-nums}#scores li small{grid-column:2}#scores li span{grid-row:span 2;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:#ffffff14;font-size:12px;font-weight:700;opacity:1}
+#scores li:nth-child(1) span{background:#ffd23e;color:#07040f}#scores li:nth-child(2) span{background:#cfd8e6;color:#07040f}#scores li:nth-child(3) span{background:#d98a4a;color:#07040f}#scores li:first-child{background:#ff2bd614;border:1px solid #ff2bd640}
+#scores .empty{text-align:center;padding:18px 8px;opacity:.7;font-size:14px}#scores .empty b{display:block;font-size:26px;margin-bottom:4px;opacity:.6}
+#prof .lv{display:flex;align-items:center;gap:12px}#prof .lv i{flex:none;width:52px;height:52px;display:grid;place-items:center;border-radius:14px;border:2px solid var(--c);color:var(--c);font-style:normal;font-size:22px;font-weight:700;box-shadow:0 0 14px #22f0ff55 inset,0 0 10px #22f0ff44}
+#prof .lv b{display:block;font-size:18px}#prof .lv small{opacity:.7}#prof .xp{height:8px!important;margin:10px 0 4px!important}#prof .xp i{box-shadow:0 0 8px var(--c)}
+#prof .tiles{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:6px;margin-top:12px}#prof .tiles div{padding:8px 10px;border-radius:10px;background:#ffffff0a;border:1px solid #ffffff12}
+#prof .tiles b{display:block;font-size:18px;font-variant-numeric:tabular-nums;line-height:1.1}#prof .tiles small{font-size:11px;opacity:.65;text-transform:uppercase;letter-spacing:.05em}#prof .tiles .bank b{color:var(--p)}
 #scores .seg+.seg{margin-top:-2px}#scores li.me{outline:1px solid var(--c)}#acct{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;font-size:14px}#acct button{width:auto;margin:0;min-height:40px;padding:0 16px;font-size:15px}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pick button{min-height:64px;border:1px solid #ffffff33;border-radius:12px;background:#ffffff0d;cursor:pointer;text-align:left;padding:8px 12px}
@@ -313,9 +327,9 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
     <div id="pProfile" class="panel" hidden>
       <div class="stick"><h2>Profile</h2></div>
       <section class="psec" id="secStats"><h3>Stats</h3><div id="prof"></div></section>
-      <section class="psec" id="secLooks"><h3>Looks</h3><div id="looks"></div>
+      <section class="psec" id="secLooks"><h3 class="hrow"><span>Looks</span><button class="hbtn shop" data-p="pShop" data-from="pProfile" aria-label="Shop" title="Shop"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/></svg></button></h3><div id="looks"></div>
       <label class="row" id="xsRow">Crosshair size <span class="val" id="xsv"></span><input id="xs" type="range" min="0.5" max="2" step="0.1" value="1"></label></section>
-      <section class="psec" id="secScores"><h3>High scores</h3><div id="scores"></div></section>
+      <section class="psec" id="secScores"><h3 class="hrow"><span>High scores</span><span class="iseg" id="hsScope" style="flex:none"><button data-v="mine" aria-label="My scores" title="My scores"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button><button data-v="world" aria-label="World scores" title="World scores"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 3.2 3 14.8 0 18c-3-3.2-3-14.8 0-18z"/></svg></button></span><span class="iseg" id="hsTab" style="flex:none"><button data-v="week" aria-label="This week" title="This week"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><button data-v="all" aria-label="All time" title="All time"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12c-2-2.7-3.6-4-5.5-4a4 4 0 0 0 0 8c1.9 0 3.5-1.3 5.5-4zm0 0c2 2.7 3.6 4 5.5 4a4 4 0 0 0 0-8c-1.9 0-3.5 1.3-5.5 4z"/></svg></button></span></h3><p id="hsCap"></p><div id="scores"></div></section>
       <section class="psec" id="secBadges"><h3>Badges</h3><details id="badges"><summary></summary><ul></ul></details></section>
       <button class="btn alt back">Back</button>
     </div>
@@ -2285,12 +2299,13 @@ function resetMatch() {
   timeLeft = mode === 6 ? TRAIN : MATCH; endT = 0; drawBoard();
   $('feed').innerHTML = ''; $('ann').innerHTML = '';
 }
+let backTo = null; // page that Back returns to (Shop opened from Profile goes back to Profile)
 // one menu page at a time: main, mode picker, shop, profile, customize or settings
 function panel(id) { for (const p of document.querySelectorAll('#menu .panel')) p.hidden = p.id !== id; document.querySelector('#menu .card').classList.toggle('sub', id !== 'pMain'); document.querySelector('#menu .card').classList.toggle('wide', id === 'pProfile'); document.querySelector('#menu .corner').hidden = id !== 'pMain'; for (const b of document.querySelectorAll('.pbody')) b.scrollTop = 0; if (id === 'pShop') { shopSel = {}; drawShop(); } if (id === 'pProfile') { drawProfile(); drawLooks(); } if (id === 'pMode') { drawModePick(); setQdiffUI(); } if (id === 'pWeek') drawWeek(true); if (id === 'pCustom' && wasQuick && !cust) { wasQuick = false; rebuild(); } $('menu').scrollTop = 0; }
 document.querySelector('#menu .corner').addEventListener('click', e => { const n = e.target.closest('[data-p]'); if (n) panel(n.dataset.p); });
 document.querySelector('#menu .card').addEventListener('click', e => {
-  const n = e.target.closest('[data-p]'); if (n) { panel(n.dataset.p); return; }
-  if (e.target.closest('.back')) panel('pMain');
+  const n = e.target.closest('[data-p]'); if (n) { backTo = n.dataset.from || null; panel(n.dataset.p); return; }
+  if (e.target.closest('.back')) { const t = backTo; backTo = null; panel(t || 'pMain'); }
 });
 const MODES = [['Free-for-all', 'Everyone for themselves'], ['Team battle', 'Teams fight, bots fill the seats'], ['Capture flag', 'Bring their flag to your tower'], ['Last standing', '3 lives, the zone shrinks'], ['King of the hill', 'Hold the middle alone to score'], ['Rail race', 'Rings and rail jumps, beams can\'t kill'], ['Training range', 'Hit moving targets in 60 seconds']];
 function drawModePick() { $('modePick').innerHTML = MODES.map(([n, d], i) => `<button data-mode="${i}" class="${i === mode ? 'on' : ''}"><b>${n}</b><span>${d}</span></button>`).join(''); }
@@ -2801,17 +2816,21 @@ async function fbSubmit(st) {
 fbInit();
 function drawScores() {
   const wk = weekOf(Date.now()), list = (hsTab === 'week' ? hs.filter(x => weekOf(x.t) === wk) : hs).slice().sort((a, b) => b.s - a.s).slice(0, 10);
-  const top = `<div class="seg" id="hsScope"><button data-v="mine" class="${hsScope === 'mine' ? 'on' : ''}">Mine</button><button data-v="world" class="${hsScope === 'world' ? 'on' : ''}">World</button></div><div class="seg" id="hsTab"><button data-v="week" class="${hsTab === 'week' ? 'on' : ''}">This week</button><button data-v="all" class="${hsTab === 'all' ? 'on' : ''}">All time</button></div>`;
+  for (const b of document.querySelectorAll('#hsScope button')) b.classList.toggle('on', b.dataset.v === hsScope);
+  for (const b of document.querySelectorAll('#hsTab button')) b.classList.toggle('on', b.dataset.v === hsTab);
+  $('hsCap').textContent = (hsScope === 'world' ? 'World' : 'Your best') + ' · ' + (hsTab === 'week' ? 'This week' : 'All time');
+  const top = '';
   if (hsScope === 'world') { $('scores').innerHTML = top + acctHTML() + worldHTML(); worldLoad(); return; }
   $('scores').innerHTML = top +
-    (list.length ? `<ol>${list.map((x, i) => `<li><span>${i + 1}</span><b>${x.s}</b><small>${(MODES[x.m] || ['?'])[0]} · ${ANAMES[x.a] || ''} · ${new Date(x.t).toLocaleDateString(undefined, {month: 'short', day: 'numeric'})}</small></li>`).join('')}</ol>` : '<p class="note">No scores yet. Finish a match to get on the board.</p>');
+    (list.length ? `<ol>${list.map((x, i) => `<li><span>${i + 1}</span><b>${x.s}</b><small>${(MODES[x.m] || ['?'])[0]} · ${ANAMES[x.a] || ''} · ${new Date(x.t).toLocaleDateString(undefined, {month: 'short', day: 'numeric'})}</small></li>`).join('')}</ol>` : '<p class="empty"><b>&#9734;</b>No scores yet. Finish a match to get on the board.</p>');
 }
 function drawProfile() {
   drawScores();
   const best = (() => { try { return +(localStorage.getItem('beamcade-best') || 0); } catch (e) { return 0; } })();
   const st = bd.stats, got = Object.keys(bd.got).length;
-  $('prof').innerHTML = `<b style="color:var(--c);font-size:20px">Level ${rk.lvl}</b> · ${rankOf(rk.lvl)} rank<div class="xp"><i style="width:${Math.round(rk.xp / needXP(rk.lvl) * 100)}%"></i></div><small>${rk.xp} / ${needXP(rk.lvl)} XP</small>` +
-    `<dl><dt>Style to spend</dt><dd>${bank}</dd><dt>Best match</dt><dd>${best}</dd><dt>Headshots</dt><dd>${st.head || 0}</dd><dt>Midair kills</dt><dd>${st.midair || 0}</dd><dt>Badges</dt><dd>${got} of ${BADGES.length}</dd></dl>`;
+  const tile = (v, l, c) => `<div class="${c || ''}"><b>${v}</b><small>${l}</small></div>`;
+  $('prof').innerHTML = `<div class="lv"><i>${rk.lvl}</i><div><b>${rankOf(rk.lvl)} rank</b><small>Level ${rk.lvl} · ${rk.xp} / ${needXP(rk.lvl)} XP</small></div></div><div class="xp"><i style="width:${Math.round(rk.xp / needXP(rk.lvl) * 100)}%"></i></div>` +
+    `<div class="tiles">${tile(bank.toLocaleString(), 'Style to spend', 'bank')}${tile(best.toLocaleString(), 'Best match')}${tile(st.head || 0, 'Headshots')}${tile(st.midair || 0, 'Midair kills')}${tile(got + ' / ' + BADGES.length, 'Badges')}${tile((needXP(rk.lvl) - rk.xp).toLocaleString(), 'XP to level ' + (rk.lvl + 1))}</div>`;
 }
 function applyLook() {
   player.base = beamColor(); if (!player.team) player.color = player.base; coilOn.set(player.base); tipGlow.material.color.set(player.base);
@@ -3008,7 +3027,7 @@ function drawLooks() {
   const xc = $('looks').querySelector('.cat canvas.prev[data-k="xhair"]'); if (xc) xc.closest('.cat').appendChild(xsRowEl);
   requestAnimationFrame(() => showOn($('looks')));
 }
-$('scores').addEventListener('click', e => {
+$('secScores').addEventListener('click', e => {
   if (e.target.closest('#fbIn')) { fbSignIn(); return; } if (e.target.closest('#fbOut')) { fbSignOut(); return; }
   const sc = e.target.closest('#hsScope button'); if (sc) { hsScope = sc.dataset.v; drawScores(); return; }
   const b = e.target.closest('#hsTab button'); if (!b) return; hsTab = b.dataset.v; drawScores();
