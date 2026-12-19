@@ -14,7 +14,30 @@
 <meta name="apple-mobile-web-app-title" content="BeamCade">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* loading screen (G, 2026-12-19): shows at once, before three.js and the game script, hides when the first frame is drawn */
+#boot{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 38%,#1a0b33 0%,#07040f 70%);color:#f4efff;font-family:'Chakra Petch',system-ui,sans-serif;text-align:center;transition:opacity .4s ease,visibility .4s}
+#boot.gone{opacity:0;visibility:hidden;pointer-events:none}
+#boot .bt{margin:0;font-size:clamp(46px,13vw,92px);line-height:1;font-weight:700;color:#fff;text-shadow:0 0 26px #ff2bd6,0 0 6px #ff2bd6;animation:bootPulse 1.8s ease-in-out infinite}
+#boot .bg{margin:10px 0 34px;font-size:clamp(15px,4.2vw,21px);color:#22f0ff}
+#boot .bb{position:relative;width:min(280px,70vw);height:6px;margin:0 auto;border-radius:3px;background:#ffffff14;overflow:hidden;box-shadow:0 0 0 1px #22f0ff33}
+#boot .bb i{position:absolute;top:0;bottom:0;left:0;width:38%;border-radius:3px;background:linear-gradient(90deg,transparent,#22f0ff 60%,#fff);box-shadow:0 0 12px #22f0ff,0 0 4px #fff;animation:bootBeam 1.1s cubic-bezier(.5,0,.3,1) infinite}
+#boot .bs{margin:16px 0 0;min-height:1.4em;font-size:14px;opacity:.75;letter-spacing:.04em}
+#boot .br{display:none;margin:18px auto 0;height:44px;padding:0 22px;border:0;border-radius:12px;background:#22f0ff;color:#07040f;font:700 16px 'Chakra Petch',system-ui,sans-serif;cursor:pointer}
+#boot.err .bb i{animation:none;width:100%;background:#ff4d6d;box-shadow:0 0 12px #ff4d6d}
+#boot.err .br{display:block}
+@keyframes bootBeam{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
+@keyframes bootPulse{50%{text-shadow:0 0 38px #ff2bd6,0 0 10px #ff2bd6}}
+/* skeletons: grey shimmer lines where menu cards fill in */
+.skl{display:block;height:12px;margin:5px 0;border-radius:6px;background:linear-gradient(90deg,#ffffff12 25%,#ffffff2e 45%,#ffffff12 65%) 0 0/300% 100%;animation:sklMove 1.3s linear infinite}
+.skl.big{height:22px;width:62%;margin:7px 0}
+.mut .ic.skl{margin:0;height:44px;border-radius:50%;background-color:#ff9a2e55}
+.mut.loading{box-shadow:none;border-color:#ff9a2e77}
+@keyframes sklMove{0%{background-position:100% 0}100%{background-position:-50% 0}}
+@media (prefers-reduced-motion:reduce){#boot .bt,#boot .bb i,.skl{animation:none}#boot .bb i{width:100%;opacity:.6}}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{--bg:#07040f;--ink:#f4efff;--c:#22f0ff;--p:#ff2bd6;--l:#c6ff3d;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -302,6 +325,28 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
 </style>
 </head>
 <body>
+<div id="boot" role="status" aria-live="polite">
+  <div><h1 class="bt">BeamCade</h1><p class="bg">One beam. One hit. One more round.</p>
+  <div class="bb"><i></i></div><p class="bs" id="bootMsg">Charging beam…</p>
+  <button class="br" id="bootRetry" type="button">Try again</button></div>
+</div>
+<script>
+// loading screen: slow / failed states; the game calls __bootDone() after its first frame
+(function () {
+  var b = document.getElementById('boot'), m = document.getElementById('bootMsg'), done = false;
+  function fail() { if (done) return; b.classList.add('err'); m.textContent = navigator.onLine === false ? "You're offline. Connect once to load the game." : "Couldn't load the game. Check your connection."; }
+  var slow = setTimeout(function () { if (!done && !b.classList.contains('err')) m.textContent = 'Still loading… slow connection?'; }, 6000);
+  var dead = setTimeout(fail, 25000);
+  document.getElementById('bootRetry').addEventListener('click', function () { location.reload(); });
+  // three.js failing to download fires an error on its script tag
+  window.addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'SCRIPT' && /three/.test(t.src)) fail(); }, true);
+  window.addEventListener('load', function () { if (!window.THREE) fail(); });
+  window.__bootDone = function () {
+    if (done) return; done = true; clearTimeout(slow); clearTimeout(dead);
+    b.classList.add('gone'); setTimeout(function () { b.remove(); }, 450);
+  };
+})();
+</script>
 <div id="rotate"><div class="ph"></div>Turn your phone sideways<small>BeamCade plays in landscape</small></div>
 <canvas id="c"></canvas>
 
@@ -352,9 +397,9 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
       <button class="btn alt" id="exitMatch" hidden>Exit match</button>
       <div class="nav"><button class="btn alt" data-p="pShop">Shop</button><button class="btn alt" data-p="pCustom" id="navCustom">Customize</button></div>
       <button class="btn alt wk-btn" data-p="pWeek" id="navWeek">Weekly track</button>
-      <div class="mut" id="mutName"></div>
-      <div id="rank"></div>
-      <p id="daily"></p>
+      <div class="mut loading" id="mutName"><div class="ic skl"></div><div style="flex:1"><i class="skl" style="width:55%"></i><i class="skl big"></i><i class="skl" style="width:85%"></i></div></div>
+      <div id="rank"><i class="skl" style="width:45%"></i><i class="skl" style="height:8px"></i></div>
+      <p id="daily"><i class="skl" style="width:35%"></i><i class="skl" style="width:75%"></i></p>
     </div>
     <div id="pMode" class="panel" hidden>
       <h2>Quick play</h2>
@@ -2547,14 +2592,33 @@ const MUTS = [
   ['Big heads', () => { HITMUL = 1.7; }, 'Bigger targets, easier hits'], ['Super pads', () => { PADMUL = 1.35; }, 'Jump pads launch you much further'], ['Mega rail jumps', () => { RAILMUL = 1.8; }, 'Rail jumps blast you sky high']
 ];
 const dayNo = Math.floor(Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()) / 864e5);
-const mut = MUTS[(dayNo * 5 + 2) % MUTS.length];
+// today's mutator lives in Firestore (daily/<dayNo>) so every player gets the same one and G can change it in the console.
+// The first player of the day picks one at random and stores it; until the database answers we use the cached pick or the old formula.
+let mutIdx = (dayNo * 5 + 2) % MUTS.length;
+try { const c = JSON.parse(localStorage.getItem('beamcade-mut') || 'null'); if (c && c.d === dayNo && MUTS[c.i]) mutIdx = c.i; } catch (e) {}
+let mut = MUTS[mutIdx];
+function setMut(i) {
+  if (!MUTS[i]) return; mutIdx = i; mut = MUTS[i];
+  try { localStorage.setItem('beamcade-mut', JSON.stringify({d: dayNo, i})); } catch (e) {}
+  if (typeof drawMut === 'function' && $('mutName')) drawMut();
+}
+async function mutLoad() {
+  if (!fb.ok) return; const {fs, D} = fb.mods, ref = fs.doc(D, 'daily', String(dayNo));
+  try {
+    const d = await fs.getDoc(ref);
+    if (d.exists()) { setMut(d.data().i); return; }
+    const pick = Math.floor(Math.random() * MUTS.length);
+    try { await fs.setDoc(ref, {i: pick, t: fs.serverTimestamp()}); setMut(pick); }
+    catch (e) { const d2 = await fs.getDoc(ref); if (d2.exists()) setMut(d2.data().i); } // someone else picked first
+  } catch (e) {}
+}
 let mutOn = true, mutLive = false;
 function applyMut(on) {
   G = 24; MAXS = 9.5; GACC = 11; RECHARGE = 1.1; HITMUL = 1; PADMUL = 1; RAILMUL = 1;
   mutLive = on; if (on) mut[1]();
   bots.forEach(b => { const h = b.mesh.children[1]; h.scale.setScalar(HITMUL > 1 ? 1.8 : 1); h.position.y = HITMUL > 1 ? 1.75 : 1.52; });
 }
-function drawMut() { $('mutName').innerHTML = `<div class="ic">!</div><div><small>Today's mutator, in every match</small><b>${mut[0]}</b><span>${mut[2]}</span></div>`; }
+function drawMut() { $('mutName').classList.remove('loading'); $('mutName').innerHTML = `<div class="ic">!</div><div><small>Today's mutator, in every match</small><b>${mut[0]}</b><span>${mut[2]}</span></div>`; }
 
 // ---------- badges ----------
 const BADGES = [
@@ -2830,7 +2894,7 @@ async function fbInit() {
     const u = 'https://www.gstatic.com/firebasejs/' + FB_V + '/';
     const [app, auth, fs] = await Promise.all([import(u + 'firebase-app.js'), import(u + 'firebase-auth.js'), import(u + 'firebase-firestore.js')]);
     const a = app.initializeApp(FB_CONFIG);
-    fb.mods = {auth, fs, A: auth.getAuth(a), D: fs.getFirestore(a)}; fb.ok = true;
+    fb.mods = {auth, fs, A: auth.getAuth(a), D: fs.getFirestore(a)}; fb.ok = true; mutLoad();
     auth.onAuthStateChanged(fb.mods.A, u => { fb.user = u; fb.world = {}; if (!$('pProfile').hidden) drawScores(); });
   } catch (e) { fb.err = 'Online scores could not load.'; }
 }
@@ -3283,6 +3347,7 @@ night = nightPick === 'night'; buildArena(); setWeather(true);
 menuBots();
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 requestAnimationFrame(frame);
+requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
 window.__bc = {ents, player, get state() { return state; }, startMatch, fire, dirOf, keys};
 }
 </script>
