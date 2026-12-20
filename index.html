@@ -810,7 +810,7 @@ h1 span{color:var(--c)}
 
   /* Tab 2 — Looks & Loadout */
   #pProfile[data-ptab="looks"] #secLoadout{grid-column:2;grid-row:1;padding:8px 10px}
-  #pProfile[data-ptab="looks"] #secLooks{grid-column:3;grid-row:1;padding:8px 10px}
+  #pProfile[data-ptab="looks"] #secLooks{grid-column:3;grid-row:1;padding:8px 10px 10px;overflow:visible}
   #pProfile[data-ptab="looks"] #secLoadout > h3,
   #pProfile[data-ptab="looks"] #secLooks > h3{margin:0 0 6px!important;flex:none}
   #pProfile[data-ptab="looks"] #loadout{
@@ -824,25 +824,30 @@ h1 span{color:var(--c)}
   #lookCats{
     display:grid!important;
     grid-template-columns:repeat(3,minmax(0,1fr));
-    flex:none;gap:4px;
-    margin:0 0 4px;padding:2px 0
+    flex:none;gap:6px;
+    margin:0;
+    padding:6px 4px;
+    overflow:visible
   }
-  #lookCats .chip{min-height:28px;padding:3px 6px;font-size:10px;justify-content:center;width:100%}
+  #lookCats .chip{min-height:26px;padding:2px 6px;font-size:10px;justify-content:center;width:100%}
   #pProfile[data-ptab="looks"] #looks{
     flex:1 1 auto;min-height:0;margin:0;
-    display:flex;flex-direction:column;overflow:hidden
+    display:flex;flex-direction:column;overflow:visible
   }
   #pProfile[data-ptab="looks"] #looks .cat{
     flex:1 1 auto;min-height:0;margin:0;
-    display:flex;flex-direction:column;overflow:hidden
+    display:flex;flex-direction:column;overflow:visible
   }
   #pProfile[data-ptab="looks"] #looks .cat h3,
   #pProfile[data-ptab="looks"] #looks .cat h4{display:none}
   #pProfile[data-ptab="looks"] #looks .cat .prev,
   #pProfile[data-ptab="looks"] #looks .cat .prev.big{
-    flex:0 0 44px;min-height:40px;max-height:48px;aspect-ratio:auto;height:44px
+    flex:0 0 34px;min-height:32px;max-height:36px;aspect-ratio:auto;height:34px;width:100%
   }
-  #pProfile[data-ptab="looks"] #looks .chips{flex:none;margin:2px 0 0;padding:2px;overflow-x:auto;overflow-y:hidden}
+  #pProfile[data-ptab="looks"] #looks .chips{
+    flex:none;flex-wrap:wrap;margin:0;padding:6px 6px;
+    overflow:visible
+  }
   #pProfile[data-ptab="looks"] #looks .chip{min-height:26px;padding:2px 8px}
 
   /* Tab 3 — Medals & Badges */
