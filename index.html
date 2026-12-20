@@ -4344,9 +4344,13 @@ function look(dx, dy, k) {
   player.yaw -= dx * k * sens; player.pitch -= dy * k * sens;
   player.pitch = Math.max(-1.5, Math.min(1.5, player.pitch));
 }
+// Esc resumes on key UP: the browser drops pointer lock when Esc is released, so resuming on key down
+// let the release pause the game again (G, 2026-12-20). escArm = this Esc press started while paused.
+let escArm = false, pauseAt = 0;
 addEventListener('keydown', e => {
-  if (e.code === 'Escape' && state === 'paused') { if ($('pauseResume')) $('pauseResume').click(); return; }
-  if (e.code === 'Escape' && state === 'play' && !locked) { pause(); return; }
+  if (e.code === 'Escape' && e.repeat) return;
+  if (e.code === 'Escape' && state === 'paused') { escArm = performance.now() - pauseAt > 250; return; } // the Esc that just paused (lock drop) must not arm
+  if (e.code === 'Escape' && state === 'play' && !locked) { escArm = false; pause(); return; }
   if (e.code === 'Escape' && state === 'photo') { photoOff(); return; }
   if (state !== 'play' && state !== 'photo') return;
   keys[e.code] = true;
@@ -4354,7 +4358,10 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyF' && night && state === 'play') { torchOn = !torchOn; tone(1800, 1200, .05, 'square', .06); }
   if (['Space', 'ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
 });
-addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('keyup', e => {
+  keys[e.code] = false;
+  if (e.code === 'Escape') { const go = escArm && state === 'paused'; escArm = false; if (go && $('pauseResume')) $('pauseResume').click(); }
+});
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; fireHeld = false; });
 let rawMouse = true, lockingPlain = false;
 function lockPlain() {
@@ -4550,7 +4557,7 @@ $('shotclose').addEventListener('click', () => { $('shot').hidden = true; });
 function pause() {
   if (state !== 'play' || endT > 0) return; // the match is finishing: no pause menu, the results come next
   musicStop();
-  state = 'paused'; fireHeld = false; jumpHeld = false; joy.id = null; lookId = null; stick.style.display = 'none';
+  state = 'paused'; pauseAt = performance.now(); fireHeld = false; jumpHeld = false; joy.id = null; lookId = null; stick.style.display = 'none';
   for (const k in keys) keys[k] = false;
   if (typeof resetSimClock === 'function') resetSimClock();
   showMenu('pause');
