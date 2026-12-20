@@ -646,12 +646,14 @@ h1 span{color:var(--c)}
 #pMain .heroSide #rank,
 #pMain .heroSide #daily{order:3}
 @media (min-width:900px) and (min-height:520px){
-  #pMain #mutName{order:0}
+  #pMain #mutName{order:0;margin-top:0}
   #pMain .heroSide #daily{order:1;margin:10px 0 0}
   #pMain #quickModes{order:2}
   #pMain .playrow{order:3}
   #pMain #navWeek{order:4}
   #navRail #rank{margin:0 0 8px}
+  #pMain .hero{gap:8px}
+  #pMain .tag{margin:2px 0 4px}
 }
 #menu.over #pMain .hero > :not(.playrow),
 #menu.over #pMain .navrail,
@@ -1269,7 +1271,6 @@ h1 span{color:var(--c)}
             <p class="kicker">SEASON 01 // INSTAGIB ARENA</p>
             <h1>BEAM<span>CADE</span></h1>
             <p class="tag">One beam. One hit. One more round.</p>
-            <p class="note" style="margin-top:0">Equal rail guns. Instant respawns. Win with strafe speed, jump pads, and trickshot aim.</p>
           </div>
           <div class="glowpad modechips" id="quickModes"></div>
           <button class="btn alt wk-btn" data-p="pWeek" id="navWeek">Weekly track</button>
