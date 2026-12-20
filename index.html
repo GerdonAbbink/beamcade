@@ -200,7 +200,7 @@ body.xh3 #xh{box-sizing:border-box;padding:3px;border-radius:3px;transform:rotat
 #menu::-webkit-scrollbar-thumb{background:linear-gradient(var(--p),var(--c));border-radius:6px;border:2px solid #0b0618}
 #menu::-webkit-scrollbar-thumb:hover{background:linear-gradient(var(--c),var(--p))}
 /* sub pages: title and preview on top, Back at the bottom, only the middle scrolls; content fades out before it reaches either end */
-.card.sub .panel.framed:not([hidden]){display:flex;flex-direction:column;max-height:calc(100vh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.card.sub .panel.framed:not([hidden]){display:flex;flex-direction:column;flex:1 1 auto;min-height:0;max-height:none}
 .card.sub .panel.framed .stick{position:relative;top:auto;flex:none}
 .card.sub .panel.framed .back{position:relative;bottom:auto;flex:none;box-shadow:none;margin-top:6px}
 .card.sub .pbody::-webkit-scrollbar{width:8px}.card.sub .pbody::-webkit-scrollbar-track{background:transparent}
@@ -268,7 +268,6 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
 @media (min-width:3200px) and (min-height:1700px){#menu{--z:2.2}}
 @media (min-width:1500px) and (min-height:860px){
 #menu .card:not(.wide),#menu .corner{zoom:var(--z)}
-#menu .card.sub:not(.wide) .panel.framed:not([hidden]){max-height:calc((100vh - 32px) / var(--z))}
 #hud #top,#hud #board,#hud #feed,#hud #meters,#hud #pw,#hud #spec,#hud #zw{zoom:var(--hz,1.25)}
 #hud #ann{zoom:var(--hz,1.25)}
 }
@@ -364,7 +363,7 @@ html,body{height:100%;height:100dvh;background:var(--bg);color:var(--ink)}
 
 #menu{
   position:fixed;inset:0;z-index:5;
-  display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr auto;
+  display:grid;grid-template-columns:1fr;grid-template-rows:auto minmax(0, 1fr) auto;
   place-items:stretch;padding:0;overflow:hidden;
   background:
     radial-gradient(circle at 18% 12%,rgba(0,240,255,.14),transparent 42%),
@@ -413,6 +412,8 @@ html,body{height:100%;height:100dvh;background:var(--bg);color:var(--ink)}
   width:min(1180px,100%);max-width:100%;margin:0 auto;padding:12px 16px 16px;
   overflow:auto;align-self:stretch;justify-self:stretch;text-align:left
 }
+#menu .card.sub{overflow:hidden;display:flex;flex-direction:column;min-height:0}
+#menu.pause .card.sub{overflow:auto;display:block}
 #menu .card.wide{width:min(1320px,100%)}
 .corner{display:none}
 h1{margin:0;font-size:clamp(40px,8vw,72px);line-height:1;font-weight:700;color:#fff;text-shadow:0 0 22px rgba(0,240,255,.45);letter-spacing:-.02em}
@@ -687,6 +688,7 @@ h1 span{color:var(--c)}
 @media (max-width:899px), (max-height:519px){
   .homegrid{grid-template-columns:1fr}
   .navrail{display:none}
+  #menu:has(> #bcDock:not([hidden])) .panel .back{display:none}
   #shop{grid-template-columns:repeat(2,minmax(0,1fr))}
   #trials{grid-template-columns:1fr}
   .setlayout{grid-template-columns:1fr}
