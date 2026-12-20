@@ -317,6 +317,9 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
 /* quick play: all modes in view */
 #pMode .pick{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}#pMode .pick button{min-height:96px;padding:12px 14px;display:flex;flex-direction:column;justify-content:flex-start;border-radius:var(--bevel);background:rgba(255,42,133,.16);border:1px solid var(--p);box-shadow:none}#pMode .pick button b{font-size:18px;margin-bottom:4px}#pMode .pick button.on{background:rgba(255,42,133,.16);border-color:var(--p);box-shadow:none}
 #pMode .row{justify-content:center;gap:18px}#pMode .pbody>.note{max-width:520px;margin-left:auto;margin-right:auto}
+#mainTrainRow{justify-content:center;gap:12px;margin-top:8px}
+#mainTrainRow[hidden],#trainDiffRow[hidden],#ptrainRow[hidden],#diffRow[hidden],#pPause .row[hidden]{display:none!important}
+.trainDiffSeg{flex:none}
 /* customize: modes in a 4 wide grid */
 #mode{grid-template-columns:repeat(4,auto)}#mode button{padding:0 12px}
 #pCustom #custPlay{max-width:440px;margin-left:auto;margin-right:auto}
@@ -1013,11 +1016,14 @@ h1 span{color:var(--c)}
   #pMain .note,#pMain .nav,#pMain #navWeek,#pMain #quickModes{display:none}
   #pMode .pbody{overflow:hidden;padding:8px 2px 4px}
   #pMode .pbody > .note{display:none}
-  #pMode .row{margin-top:0}
+  #pMode .row{margin-top:0;gap:10px;flex-wrap:wrap}
+  #pMode .row + .row{margin-top:4px}
+  #pMode .seg button{min-height:36px;padding:0 10px;font-size:13px}
   #pMode .pick{
     grid-template-columns:repeat(4,minmax(0,1fr));
     gap:6px;margin-top:8px
   }
+  #pMain #mainTrainRow{display:none!important}
   #pMode .pick button{
     min-height:56px;padding:8px 10px;border-radius:var(--bevel)
   }
@@ -1250,7 +1256,8 @@ h1 span{color:var(--c)}
   }
   #pPause #pauseStats{grid-column:1;grid-row:2;gap:6px}
   #pPause #pauseStats div{padding:4px}
-  #pPause .pausebox > .row:has(#pdiff){grid-column:1;grid-row:3}
+  #pPause .pausebox > .row:has(#pdiff),
+  #pPause .pausebox > .row:has(#ptrainDiff){grid-column:1;grid-row:3}
   #pPause .pausebox > .row:has(#parena){grid-column:1;grid-row:4;align-self:end}
   #pPause .pauseacts{
     display:flex;flex-direction:column;gap:8px;
@@ -1276,6 +1283,39 @@ h1 span{color:var(--c)}
   }
   #pPause .seg{width:100%}
   #pPause .seg button{flex:1 1 0;min-width:0;padding:0 6px}
+}
+/* Customize landscape phones: keep Training difficulty, Play, and mode chips fully on screen */
+@media (max-height:519px) and (min-width:680px){
+  #menu .card:has(#pCustom:not([hidden])){overflow:hidden}
+  #pCustom.panel.framed:not([hidden]){min-height:0;overflow:hidden}
+  #pCustom .pbody{
+    display:grid;
+    grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);
+    grid-template-rows:auto auto auto auto auto auto;
+    column-gap:10px;row-gap:4px;
+    overflow:hidden;
+    padding:6px 8px 6px;
+    align-content:start
+  }
+  #pCustom #arenaRow{grid-column:1;grid-row:1}
+  #pCustom #themeRow{grid-column:1;grid-row:2}
+  #pCustom #modeRow{grid-column:1;grid-row:3 / span 2;align-items:start}
+  #pCustom #nightRow{grid-column:1;grid-row:5}
+  #pCustom #wxRow{grid-column:2;grid-row:1;align-items:start}
+  #pCustom #wxNote{grid-column:2;grid-row:2;margin:0;font-size:11px}
+  #pCustom #tcRow,#pCustom #tsRow,#pCustom #botsRow,#pCustom #diffRow,#pCustom #trainDiffRow{grid-column:2}
+  #pCustom #tcRow,#pCustom #botsRow{grid-row:3}
+  #pCustom #tsRow,#pCustom #trainDiffRow{grid-row:4}
+  #pCustom #diffRow{grid-row:5}
+  #pCustom #tsNote{grid-column:2;grid-row:5;margin:0;font-size:11px}
+  #pCustom #custPlay{grid-column:2;grid-row:6;margin-top:4px;max-width:none;width:100%;min-height:40px}
+  #pCustom .row,#pCustom label.row{margin-top:0;gap:6px;font-size:12px}
+  #pCustom .seg{flex-wrap:wrap;max-width:100%}
+  #pCustom .seg button{min-height:32px;padding:0 7px;font-size:11px}
+  #pCustom #mode{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,280px)}
+  #pCustom #mode button{padding:0 6px}
+  #pCustom #wxPick{width:100%}
+  #pCustom #wxPick button{min-height:30px;padding:0 6px;font-size:11px}
 }
 
 /* Profile / Me: hide landscape-only controls on every other layout, including desktop */
@@ -1762,6 +1802,7 @@ h1 span{color:var(--c)}
             <p class="tag">One beam. One hit. One more round.</p>
           </div>
           <div class="glowpad modechips" id="quickModes"></div>
+          <div class="row" id="mainTrainRow" hidden><span>Training</span><div class="seg trainDiffSeg" id="mainTrainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div></div>
           <button class="btn alt wk-btn" data-p="pWeek" id="navWeek">Weekly track</button>
           <div class="mut loading" id="mutName"><div class="ic skl"></div><div style="flex:1"><i class="skl" style="width:55%"></i><i class="skl big"></i><i class="skl" style="width:85%"></i></div></div>
           </div>
@@ -1795,6 +1836,7 @@ h1 span{color:var(--c)}
     <div id="pMode" class="panel" hidden>
       <p class="note" style="margin-top:0">Random map, weather and night. 4 bots (team modes: 2 teams of 3). Use Customize to pick your own.</p>
       <div class="row"><span>Bot skill</span><div class="seg" id="qdiff"><button data-d="0">Easy</button><button data-d="1">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
+      <div class="row" id="qtrainRow"><span>Training</span><div class="seg trainDiffSeg" id="qtrainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div></div>
       <div class="pick" id="modePick"></div>
       <button class="btn alt back">Back</button>
     </div>
@@ -1853,15 +1895,16 @@ h1 span{color:var(--c)}
     <div id="pCustom" class="panel" hidden>
       <div class="row" id="arenaRow"><span>Arena</span><div class="seg" id="arena"><button data-a="0" class="on">Neon</button><button data-a="1">Playroom</button><button data-a="2">Battlefield</button><button data-a="3">Rooftops</button></div></div>
       <div class="row" id="themeRow"><span>Theme</span><div class="seg" id="theme"><button data-t="neon" class="on">Neon</button><button data-t="sunset">Sunset</button><button data-t="ice">Ice</button><button data-t="lava">Lava</button></div></div>
-      <div class="row"><span>Mode</span><div class="seg" id="mode"><button data-m="0" class="on">Free-for-all</button><button data-m="1">Team battle</button><button data-m="2">Capture flag</button><button data-m="3">Last standing</button><button data-m="4">King of the hill</button><button data-m="5">Rail race</button><button data-m="6">Training range</button></div></div>
-      <div class="row"><span>Night</span><div class="seg" id="nightPick"><button data-v="random">Random</button><button data-v="day">Day</button><button data-v="night">Night</button></div></div>
+      <div class="row" id="modeRow"><span>Mode</span><div class="seg" id="mode"><button data-m="0" class="on">Free-for-all</button><button data-m="1">Team battle</button><button data-m="2">Capture flag</button><button data-m="3">Last standing</button><button data-m="4">King of the hill</button><button data-m="5">Rail race</button><button data-m="6">Training range</button></div></div>
+      <div class="row" id="nightRow"><span>Night</span><div class="seg" id="nightPick"><button data-v="random">Random</button><button data-v="day">Day</button><button data-v="night">Night</button></div></div>
       <div class="row" id="wxRow"><span>Weather</span><div class="seg" id="wxPick"><button data-v="random">Random</button><button data-v="clear">Clear</button><button data-v="rain">Rain</button><button data-v="fog">Fog</button><button data-v="storm">Storm</button><button data-v="snow">Snow</button><button data-v="wind">Wind</button></div></div>
       <p class="note" id="wxNote" hidden>Indoor maps stay Clear. Weather applies on Battlefield and Rooftops.</p>
       <div class="row" id="tcRow"><span>Teams</span><div class="seg" id="tcount"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
       <label class="row" id="tsRow">Players per team <span class="val" id="tsizev"></span><input id="tsize" type="range" min="1" max="4" step="1" value="3"></label>
       <p class="note" id="tsNote" style="margin-top:0"></p>
       <label class="row" id="botsRow">Number of bots <span class="val" id="botsv"></span><input id="bots" type="range" min="1" max="7" step="1" value="4"></label>
-      <div class="row"><span>Bot skill</span><div class="seg" id="diff"><button data-d="0">Easy</button><button data-d="1" class="on">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
+      <div class="row" id="diffRow"><span>Bot skill</span><div class="seg" id="diff"><button data-d="0">Easy</button><button data-d="1" class="on">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
+      <div class="row" id="trainDiffRow" hidden><span>Training</span><div class="seg trainDiffSeg" id="trainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div></div>
       <button class="btn" id="custPlay" style="margin-top:16px">Play</button>
       <button class="btn alt back">Back</button>
     </div>
@@ -1917,8 +1960,9 @@ h1 span{color:var(--c)}
           </div>
         </div>
         <div class="row"><span>Bot skill</span><div class="seg" id="pdiff"><button data-d="0">Easy</button><button data-d="1">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
+        <div class="row" id="ptrainRow" hidden><span>Training</span><div class="seg trainDiffSeg" id="ptrainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div></div>
         <div class="row"><span>Arena</span><div class="seg" id="parena"><button data-a="0">Neon</button><button data-a="1">Playroom</button><button data-a="2">Battlefield</button><button data-a="3">Rooftops</button></div></div>
-        <p class="note" style="margin:0">Arena and bot skill apply when you restart the round.</p>
+        <p class="note" id="pauseNote" style="margin:0">Arena and bot skill apply when you restart the round.</p>
       </div>
     </div>
     <div id="pMulti" class="panel" hidden>
@@ -4052,9 +4096,22 @@ function hillGoal(b, out) { return b.pos.y < hill.top - .5 && Math.hypot(b.pos.x
 
 // ---------- training range ----------
 // glowing targets drift around the arena; hit as many as you can in 60 seconds
-const TRAIN = 60, train = {tg: [], hits: 0, shots: 0, group: new THREE.Group()};
+// trainDiff: 0 Easy (slow drift), 1 Medium (current pace + rare dash), 2 Hard (fast + frequent dash)
+let trainDiff = 1;
+const TRAIN = 60, TRAIN_DIFFN = ['Easy', 'Medium', 'Hard'];
+const TRAIN_TUNE = [
+  {spd: .55, amp: .58, dash: 0, gap: 9, dur: 0, burst: 0, wind: 0},
+  {spd: 1, amp: 1, dash: 1, gap: 3.4, dur: .18, burst: 15, wind: .14},
+  {spd: 1.48, amp: 1.38, dash: 2, gap: 1.55, dur: .24, burst: 24, wind: .16}
+];
+const trainTune = () => TRAIN_TUNE[trainDiff] || TRAIN_TUNE[1];
+const train = {tg: [], hits: 0, shots: 0, dashN: 0, fx: [], group: new THREE.Group()};
+const trainTrailGeo = new THREE.SphereGeometry(1, 8, 6);
 scene.add(train.group);
-function trainClear() { train.group.clear(); train.tg = []; rareClear(); }
+function trainClear() {
+  for (const f of train.fx) { train.group.remove(f.m); if (f.m.material) f.m.material.dispose(); }
+  train.group.clear(); train.tg = []; train.fx = []; train.dashN = 0; rareClear();
+}
 function trainReset() { trainClear(); train.hits = train.shots = 0; if (mode !== 6) return; timeLeft = TRAIN; for (let i = 0; i < 6; i++) trainAdd(); }
 function trainAdd() {
   const col = [0xff2bd6, 0xc6ff3d, 0xffd166, 0x22f0ff][Math.floor(Math.random() * 4)], big = Math.random() < .3;
@@ -4062,8 +4119,22 @@ function trainAdd() {
   const ring = new THREE.Mesh(new THREE.TorusGeometry(big ? 1.3 : .95, .06, 6, 24), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .6})); m.add(ring);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: col, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false})); glow.scale.set(3, 3, 1); m.add(glow);
   const c = new V((Math.random() * 2 - 1) * 28, 2 + Math.random() * 9, (Math.random() * 2 - 1) * 28);
-  const t = {m, ring, c, r: big ? .9 : .6, pts: big ? 100 : 200, ax: (Math.random() * 2 - 1) * 6, az: (Math.random() * 2 - 1) * 6, ay: Math.random() * 2, w: .5 + Math.random() * 1.2, ph: Math.random() * 6, life: 6 + Math.random() * 4};
+  const tn = trainTune();
+  const t = {m, ring, glow, c, r: big ? .9 : .6, pts: big ? 100 : 200, ax: (Math.random() * 2 - 1) * 6, az: (Math.random() * 2 - 1) * 6, ay: Math.random() * 2, w: .5 + Math.random() * 1.2, ph: Math.random() * 6, life: 6 + Math.random() * 4, dashWait: .6 + Math.random() * (tn.gap || 3), wind: 0, dashLeft: 0, dvx: 0, dvy: 0, dvz: 0, trailT: 0};
   m.position.copy(c); train.group.add(m); train.tg.push(t);
+}
+function trainDashTrail(t) {
+  const m = new THREE.Mesh(trainTrailGeo, new THREE.MeshBasicMaterial({color: t.m.material.color.getHex(), transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false}));
+  m.position.copy(t.m.position); m.scale.setScalar(t.r * 1.05);
+  train.group.add(m); train.fx.push({m, t: .34, max: .34});
+}
+function trainDashGo(t, tn) {
+  const a = Math.random() * Math.PI * 2, u = (Math.random() - .5) * .7;
+  t.dvx = Math.cos(a) * tn.burst; t.dvz = Math.sin(a) * tn.burst; t.dvy = u * tn.burst * .45;
+  t.dashLeft = tn.dur; t.trailT = 0; t.wind = 0; train.dashN++;
+  const p = t.m.position, col = t.m.material.color.getHex();
+  for (let i = 0; i < 18; i++) spark(p.x, p.y, p.z, -t.dvx * .22 + (Math.random() - .5) * 3, Math.random() * 2.2, -t.dvz * .22 + (Math.random() - .5) * 3, i % 2 ? col : 0xffffff, .3);
+  tone(480, 160, .09, 'sawtooth', .045);
 }
 function trainShot(o, dir, hs) {
   train.shots++;
@@ -4083,15 +4154,56 @@ function trainShot(o, dir, hs) {
 function popText(t) { announce(t, 's'); }
 function updTrain(dt) {
   if (mode !== 6 || state !== 'play') return;
+  const tn = trainTune();
+  for (let i = train.fx.length - 1; i >= 0; i--) {
+    const f = train.fx[i]; f.t -= dt;
+    f.m.material.opacity = Math.max(0, f.t / f.max) * .7;
+    f.m.scale.multiplyScalar(.94);
+    if (f.t <= 0) { train.group.remove(f.m); f.m.material.dispose(); train.fx.splice(i, 1); }
+  }
   for (const t of train.tg.slice()) {
-    t.ph += dt * t.w; t.life -= dt;
-    t.m.position.set(t.c.x + Math.sin(t.ph) * t.ax, t.c.y + Math.sin(t.ph * 1.7) * t.ay, t.c.z + Math.cos(t.ph * .8) * t.az);
+    t.ph += dt * t.w * tn.spd; t.life -= dt;
+    if (tn.dash) {
+      if (t.dashLeft > 0) {
+        t.c.x += t.dvx * dt; t.c.y += t.dvy * dt; t.c.z += t.dvz * dt;
+        t.c.x = Math.max(-30, Math.min(30, t.c.x)); t.c.z = Math.max(-30, Math.min(30, t.c.z)); t.c.y = Math.max(1.6, Math.min(11.5, t.c.y));
+        t.dashLeft -= dt; t.trailT -= dt;
+        if (t.trailT <= 0) { trainDashTrail(t); t.trailT = .034; }
+        t.glow.scale.setScalar(4.5); t.ring.material.opacity = .95; t.ring.scale.setScalar(1.12);
+      } else if (t.wind > 0) {
+        t.wind -= dt;
+        t.glow.scale.setScalar(4.2); t.ring.material.opacity = .95; t.ring.scale.setScalar(1.2);
+        if (t.wind <= 0) trainDashGo(t, tn);
+      } else {
+        t.dashWait -= dt;
+        t.glow.scale.setScalar(3); t.ring.scale.setScalar(1); if (t.life >= 1) t.ring.material.opacity = .6;
+        if (t.dashWait <= 0) { t.wind = tn.wind; t.dashWait = tn.gap * (.7 + Math.random() * .6); }
+      }
+    } else {
+      t.glow.scale.setScalar(3); t.ring.scale.setScalar(1); if (t.life >= 1) t.ring.material.opacity = .6;
+    }
+    t.m.position.set(t.c.x + Math.sin(t.ph) * t.ax * tn.amp, t.c.y + Math.sin(t.ph * 1.7) * t.ay * tn.amp, t.c.z + Math.cos(t.ph * .8) * t.az * tn.amp);
     t.ring.lookAt(camera.getWorldPosition(scTrainCam)); t.ring.rotation.z += dt;
     if (t.life <= 0) { train.group.remove(t.m); train.tg.splice(train.tg.indexOf(t), 1); trainAdd(); }
     else if (t.life < 1) t.m.visible = Math.floor(t.life * 10) % 2 === 0;
   }
-  $('goal').textContent = `Training range: ${train.hits} hits · ${train.shots ? Math.round(train.hits / train.shots * 100) : 0}% accuracy`;
+  $('goal').textContent = `Training · ${TRAIN_DIFFN[trainDiff]}: ${train.hits} hits · ${train.shots ? Math.round(train.hits / train.shots * 100) : 0}% accuracy`;
 }
+function setTrainDiff(d) {
+  trainDiff = Math.max(0, Math.min(2, d | 0));
+  setTrainDiffUI(); save();
+  if (mode === 6) for (const t of train.tg) { t.dashWait = .35 + Math.random() * (trainTune().gap || 3); t.wind = 0; t.dashLeft = 0; }
+}
+function setTrainDiffUI() {
+  for (const seg of document.querySelectorAll('.trainDiffSeg')) for (const b of seg.children) b.classList.toggle('on', +b.dataset.td === trainDiff);
+  if ($('mainTrainRow')) $('mainTrainRow').hidden = mode !== 6;
+  if ($('trainDiffRow')) $('trainDiffRow').hidden = mode !== 6;
+  if ($('diffRow')) $('diffRow').hidden = mode === 6;
+  if ($('ptrainRow')) $('ptrainRow').hidden = mode !== 6;
+  const pdiffRow = $('pdiff') && $('pdiff').closest('.row'); if (pdiffRow) pdiffRow.hidden = mode === 6;
+  if ($('pauseNote')) $('pauseNote').textContent = mode === 6 ? 'Arena applies when you restart. Training difficulty updates live.' : 'Arena and bot skill apply when you restart the round.';
+}
+function bindTrainDiff(id) { const el = $(id); if (!el) return; el.addEventListener('click', e => { const b = e.target.closest('[data-td]'); if (!b) return; setTrainDiff(+b.dataset.td); }); }
 // ---------- rail race ----------
 const race = {cps: [], idx: 0, t: 0, group: new THREE.Group(), rec: [], recT: 0, ghost: null};
 scene.add(race.group);
@@ -4580,20 +4692,20 @@ function resetMatch() {
   ents.filter(e => e.inMatch).forEach(spawn);
   caps[1] = caps[2] = 0; resetFlags(true); hillOwner = null; resetHillCap(); if (hills.length) placeHill(hills[0]); hillMoveT = HILLMOVE; trainReset(); $('spec').hidden = true; $('board').hidden = SOLO();
   items.forEach(rollItem); buildRace();
-  $('goal').textContent = ['First to ' + FRAGS + ' frags', 'First team to ' + TEAMFRAGS + ' frags', 'First team to ' + CAPS + ' flag captures', LIVES + ' lives each, the zone shrinks', 'King of the hill: first to ' + HILLWIN, 'Rail race', 'Training range: hit the targets'][mode];
+  $('goal').textContent = ['First to ' + FRAGS + ' frags', 'First team to ' + TEAMFRAGS + ' frags', 'First team to ' + CAPS + ' flag captures', LIVES + ' lives each, the zone shrinks', 'King of the hill: first to ' + HILLWIN, 'Rail race', 'Training · ' + TRAIN_DIFFN[trainDiff] + ': hit the targets'][mode];
   timeLeft = mode === 6 ? TRAIN : MATCH; endT = 0; drawBoard();
   $('feed').innerHTML = ''; $('ann').innerHTML = '';
   if (typeof resetSimClock === 'function') resetSimClock();
 }
 let backTo = null; // page that Back returns to (Shop opened from Profile goes back to Profile)
 // one menu page at a time: main, mode picker, shop, profile, customize or settings
-function panel(id) { for (const p of document.querySelectorAll('#menu .panel')) p.hidden = p.id !== id; document.querySelector('#menu .card').classList.toggle('sub', id !== 'pMain'); document.querySelector('#menu .card').classList.toggle('wide', id === 'pProfile'); document.querySelector('#menu .corner').hidden = id !== 'pMain'; for (const b of document.querySelectorAll('.pbody')) b.scrollTop = 0; if (id === 'pShop') { shopSel = {}; drawShop(); } if (id === 'pProfile') { drawProfile(); drawLooks(); setProfTab(profTab); } if (id === 'pMode') { drawModePick(); setQdiffUI(); } if (id === 'pWeek') drawWeek(true); if (id === 'pCustom' && wasQuick && !cust) { wasQuick = false; rebuild(); } if (id === 'pCustom') drawArena(); $('menu').scrollTop = 0; }
+function panel(id) { for (const p of document.querySelectorAll('#menu .panel')) p.hidden = p.id !== id; document.querySelector('#menu .card').classList.toggle('sub', id !== 'pMain'); document.querySelector('#menu .card').classList.toggle('wide', id === 'pProfile'); document.querySelector('#menu .corner').hidden = id !== 'pMain'; for (const b of document.querySelectorAll('.pbody')) b.scrollTop = 0; if (id === 'pShop') { shopSel = {}; drawShop(); } if (id === 'pProfile') { drawProfile(); drawLooks(); setProfTab(profTab); } if (id === 'pMode') { drawModePick(); setQdiffUI(); setTrainDiffUI(); } if (id === 'pCustom') { setTrainDiffUI(); drawArena(); } if (id === 'pWeek') drawWeek(true); if (id === 'pCustom' && wasQuick && !cust) { wasQuick = false; rebuild(); } $('menu').scrollTop = 0; }
 document.querySelector('#menu .corner').addEventListener('click', e => { const n = e.target.closest('[data-p]'); if (n) panel(n.dataset.p); });
 document.querySelector('#menu .card').addEventListener('click', e => {
   const n = e.target.closest('[data-p]'); if (n) { backTo = n.dataset.from || null; panel(n.dataset.p); return; }
   if (e.target.closest('.back')) { const t = backTo; backTo = null; panel(t || 'pMain'); }
 });
-const MODES = [['Free-for-all', 'Everyone for themselves'], ['Team battle', 'Teams fight, bots fill the seats'], ['Capture flag', 'Bring their flag to your tower'], ['Last standing', '3 lives, the zone shrinks'], ['King of the hill', 'Stand alone 3s to capture, then hold to score'], ['Rail race', 'Rings and rail jumps, beams can\'t kill'], ['Training range', 'Hit moving targets in 60 seconds']];
+const MODES = [['Free-for-all', 'Everyone for themselves'], ['Team battle', 'Teams fight, bots fill the seats'], ['Capture flag', 'Bring their flag to your tower'], ['Last standing', '3 lives, the zone shrinks'], ['King of the hill', 'Stand alone 3s to capture, then hold to score'], ['Rail race', 'Rings and rail jumps, beams can\'t kill'], ['Training range', 'Hit moving or dashing targets in 60 seconds']];
 function drawModePick() { $('modePick').innerHTML = MODES.map(([n, d], i) => `<button data-mode="${i}"><b>${n}</b><span>${d}</span></button>`).join(''); }
 $('modePick').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (!b) return; initAudio(); panel('pMain'); quickStart(+b.dataset.mode); });
 // quick play: random map, theme, night and weather, 4 bots, its own bot skill. Customize values are kept aside and come back after the match.
@@ -4603,6 +4715,7 @@ function quickStart(m) { if (!cust) cust = custVals(); mode = m; arena = Math.fl
 function restoreCust() { if (!cust) return; ({mode, arena, theme, nightPick, wxPick, botCount, diff, tcount, tsize} = cust); cust = null; }
 function setQdiffUI() { [...$('qdiff').children].forEach(b => b.classList.toggle('on', +b.dataset.d === qdiff)); }
 $('qdiff').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; qdiff = +b.dataset.d; setQdiffUI(); save(); });
+bindTrainDiff('mainTrainDiff'); bindTrainDiff('qtrainDiff'); bindTrainDiff('trainDiff'); bindTrainDiff('ptrainDiff');
 $('custPlay').addEventListener('click', () => { restoreCust(); wasQuick = false; initAudio(); panel('pMain'); startMatch(); });
 function showMenu(mode) {
   panel('pMain'); document.querySelector('#menu .card').classList.toggle('nohead', mode !== 'menu'); // the BeamCade title only shows on the home screen $('navCustom').hidden = mode === 'pause';
@@ -4756,6 +4869,7 @@ function drawTeams() {
   [...$('tcount').children].forEach(b => b.classList.toggle('on', +b.dataset.v === tcount));
   $('tsize').max = mx; $('tsize').value = tsize; $('tsizev').textContent = tsize;
   $('tsNote').textContent = `${NT()} teams of ${tsize}: you plus ${tseats() - 1} bots.`;
+  setTrainDiffUI();
 }
 $('diff').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -4764,9 +4878,9 @@ $('diff').addEventListener('click', e => {
 function setDiffUI() { [...$('diff').children].forEach(b => b.classList.toggle('on', +b.dataset.d === diff)); }
 $('sens').addEventListener('input', e => { sens = +e.target.value; $('sensv').textContent = sens.toFixed(1); save(); });
 let dashRing = false;
-function save() { try { localStorage.setItem('beamcade', JSON.stringify({...(cust || custVals()), sens, vol, dashRing, qdiff})); } catch (e) {} }
-try { const s = JSON.parse(localStorage.getItem('beamcade') || '{}'); if (s.diff != null) diff = s.diff; if (s.qdiff != null) qdiff = s.qdiff; if (s.sens) sens = s.sens; if (s.mode) mode = s.mode; if (s.arena != null) arena = s.arena; if (s.theme && THEMES[s.theme]) theme = s.theme; if (s.dashRing) dashRing = true; if (s.nightPick) nightPick = s.nightPick; if (s.wxPick) wxPick = s.wxPick; if (s.tcount) tcount = Math.max(2, Math.min(4, s.tcount)); if (s.tsize) tsize = Math.max(1, Math.min(4, s.tsize)); if (s.botCount) botCount = Math.max(1, Math.min(7, s.botCount)); if (s.vol != null) vol = s.vol; else if (s.music === false && s.voiceOn === false) vol = 0; } catch (e) {}
-setDiffUI(); setModeUI(); $('sens').value = sens;
+function save() { try { localStorage.setItem('beamcade', JSON.stringify({...(cust || custVals()), sens, vol, dashRing, qdiff, trainDiff})); } catch (e) {} }
+try { const s = JSON.parse(localStorage.getItem('beamcade') || '{}'); if (s.diff != null) diff = s.diff; if (s.qdiff != null) qdiff = s.qdiff; if (s.trainDiff != null) trainDiff = Math.max(0, Math.min(2, +s.trainDiff || 0)); if (s.sens) sens = s.sens; if (s.mode) mode = s.mode; if (s.arena != null) arena = s.arena; if (s.theme && THEMES[s.theme]) theme = s.theme; if (s.dashRing) dashRing = true; if (s.nightPick) nightPick = s.nightPick; if (s.wxPick) wxPick = s.wxPick; if (s.tcount) tcount = Math.max(2, Math.min(4, s.tcount)); if (s.tsize) tsize = Math.max(1, Math.min(4, s.tsize)); if (s.botCount) botCount = Math.max(1, Math.min(7, s.botCount)); if (s.vol != null) vol = s.vol; else if (s.music === false && s.voiceOn === false) vol = 0; } catch (e) {}
+setDiffUI(); setModeUI(); setTrainDiffUI(); $('sens').value = sens;
 $('help').innerHTML = (touch
   ? ['Left thumb: move', 'Right thumb: drag to aim', 'Tap the screen or FIRE to shoot', 'JUMP to jump (hold to bunny-hop), DASH for a burst of speed']
   : ['WASD to move, mouse to aim', 'Click to shoot', 'Space to jump (hold to bunny-hop)', 'Shift to dash, Esc to pause', 'F: flashlight on or off at night']
@@ -6126,6 +6240,7 @@ function drawDock(id) {
 function drawQuickModes() {
   const el = $('quickModes'); if (!el) return;
   el.innerHTML = MODES.map(([n], i) => `<button type="button" class="modechip${i === mode ? ' on' : ''}" data-qm="${i}">${n}</button>`).join('');
+  setTrainDiffUI();
 }
 $('quickModes') && $('quickModes').addEventListener('click', e => {
   const b = e.target.closest('[data-qm]'); if (!b) return;
@@ -6308,6 +6423,7 @@ function drawPause() {
   $('pauseStats').innerHTML = `<div><b style="color:var(--c)">${player.score} / ${player.deaths}</b><small>FRAGS / DEATHS</small></div><div><b style="color:var(--l)">${acc}%</b><small>ACCURACY</small></div><div><b style="color:var(--p)">${player.style}</b><small>STYLE PTS</small></div>`;
   for (const b of $('pdiff').children) b.classList.toggle('on', +b.dataset.d === diff);
   for (const b of $('parena').children) b.classList.toggle('on', +b.dataset.a === arena);
+  setTrainDiffUI();
 }
 $('pdiff') && $('pdiff').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; diff = +b.dataset.d; setDiffUI(); save(); drawPause(); });
 $('parena') && $('parena').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; arena = +b.dataset.a; drawArena(); save(); drawPause(); });
@@ -6382,7 +6498,7 @@ showMenu = function (modeName) {
   $('menu').classList.toggle('over', modeName === 'over');
   $('bcDock').hidden = modeName === 'pause';
   if ($('overMenu')) $('overMenu').hidden = modeName !== 'over';
-  if (modeName === 'pause') { panel('pPause'); $('pauseBadge').textContent = 'PAUSED · OFFLINE BOT PRACTICE'; }
+  if (modeName === 'pause') { panel('pPause'); $('pauseBadge').textContent = mode === 6 ? 'PAUSED · TRAINING RANGE' : 'PAUSED · OFFLINE BOT PRACTICE'; }
   if (modeName === 'menu') { drawQuickModes(); drawPwaPrompt(); drawChrome(); if ($('bcScreen')) $('bcScreen').textContent = 'MAIN MENU'; }
   if (modeName === 'over') { drawLastScore(); if ($('bcScreen')) $('bcScreen').textContent = 'SCOREBOARD'; }
 };
@@ -6457,7 +6573,7 @@ resetSimClock();
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
-window.__bc = {ents, player, get state() { return state; }, startMatch, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }};
+window.__bc = {ents, player, get state() { return state; }, startMatch, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])})};
 }
 </script>
 <script>
