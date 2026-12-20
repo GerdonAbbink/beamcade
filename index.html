@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <style>
 /* loading screen (G, 2026-12-19): shows at once, before three.js and the game script, hides when the first frame is drawn */
-#boot{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 38%,#1a0b33 0%,#07040f 70%);color:#f4efff;font-family:'Chakra Petch',system-ui,sans-serif;text-align:center;transition:opacity .4s ease,visibility .4s}
+#boot{position:fixed;top:0;left:0;right:0;bottom:auto;width:100%;height:100%;height:100vh;height:100dvh;z-index:20;display:grid;place-items:center;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 38%,#1a0b33 0%,#07040f 70%);color:#f4efff;font-family:'Chakra Petch',system-ui,sans-serif;text-align:center;transition:opacity .4s ease,visibility .4s}
 #boot.gone{opacity:0;visibility:hidden;pointer-events:none}
 #boot .bt{margin:0;font-size:clamp(46px,13vw,92px);line-height:1;font-weight:700;color:#fff;text-shadow:0 0 26px #ff2bd6,0 0 6px #ff2bd6;animation:bootPulse 1.8s ease-in-out infinite}
 #boot .bg{margin:10px 0 34px;font-size:clamp(15px,4.2vw,21px);color:#22f0ff}
@@ -41,13 +41,13 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet"></noscript>
 <style>
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.4 'Chakra Petch',system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
-body{position:fixed;inset:0}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+html,body{margin:0;height:100%;height:100vh;height:100dvh;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.4 'Chakra Petch',system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+body{position:fixed;top:0;left:0;right:0;bottom:auto;width:100%;height:100%;height:100vh;height:100dvh}
+canvas{position:fixed;top:0;left:0;width:100%;height:100%;height:100vh;height:100dvh;display:block}
 button{font:inherit;color:inherit}
 button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 [hidden]{display:none!important}
-#hud{position:fixed;inset:0;pointer-events:none;z-index:3}
+#hud{position:fixed;top:0;left:0;right:0;bottom:auto;width:100%;height:100%;height:100vh;height:100dvh;pointer-events:none;z-index:3}
 #top{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);text-align:center}
 #timer{font-size:30px;font-weight:700;line-height:1.1;text-shadow:0 0 12px var(--c)}
 #goal{font-size:13px;opacity:.85}
@@ -95,7 +95,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @keyframes rfxX{0%{opacity:.9}100%{opacity:0}}
 #flash{position:absolute;inset:0;background:radial-gradient(transparent 40%,#ff2b5a);opacity:0;transition:opacity .5s}
 #flash.on{opacity:.85;transition:none}
-#touch{position:fixed;inset:0;z-index:2;touch-action:none}
+#touch{position:fixed;top:0;left:0;right:0;bottom:auto;width:100%;height:100%;height:100vh;height:100dvh;z-index:2;touch-action:none}
 #touch button{position:absolute;border-radius:50%;border:2px solid;background:#0b0618a0;font-weight:700;font-size:14px;touch-action:none;padding:0}
 #bJump{width:74px;height:74px;right:calc(22px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));border-color:var(--l)!important;color:var(--l)}
 #bFire{width:74px;height:74px;right:calc(116px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));border-color:var(--c)!important;color:var(--c)}
@@ -327,7 +327,7 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
 #result ol{max-width:380px}
 }
 /* force landscape (G, 2026-12-19): phones in portrait get a rotate screen, game pauses */
-#rotate{position:fixed;inset:0;z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0b0618;color:#e9e4ff;font:700 20px system-ui,sans-serif;text-align:center;padding:24px}
+#rotate{position:fixed;top:0;left:0;right:0;bottom:auto;width:100%;height:100%;height:100vh;height:100dvh;z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0b0618;color:#e9e4ff;font:700 20px system-ui,sans-serif;text-align:center;padding:24px}
 #rotate .ph{width:54px;height:92px;border:4px solid #3df2ff;border-radius:10px;box-shadow:0 0 18px #3df2ff88;animation:rotph 2s ease-in-out infinite}
 #rotate small{font-weight:400;opacity:.7;font-size:14px}
 @keyframes rotph{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
@@ -343,7 +343,7 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
   --glow-c:0 0 18px rgba(0,240,255,.35);--glow-c-strong:0 0 18px rgba(0,240,255,.55);--glow-p:0 0 18px rgba(255,42,133,.35);
   color-scheme:dark
 }
-html,body{height:100%;height:100dvh;background:var(--bg);color:var(--ink)}
+html,body{height:100%;height:100vh;height:100dvh;background:var(--bg);color:var(--ink)}
 #boot{background:radial-gradient(ellipse at 50% 38%,#181838 0%,#070712 70%);font-family:'Chakra Petch',system-ui,sans-serif}
 #boot .bt{text-shadow:0 0 26px var(--p),0 0 6px var(--p)}
 #boot .bg{color:var(--c)}
@@ -384,7 +384,8 @@ html,body{height:100%;height:100dvh;background:var(--bg);color:var(--ink)}
 .wtrack{display:flex;overflow-x:auto;overflow-y:visible;padding:12px 10px 16px;margin:-8px -10px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:var(--p) transparent}
 
 #menu{
-  position:fixed;inset:0;z-index:5;
+  position:fixed;top:0;left:0;right:0;bottom:auto;z-index:5;
+  width:100%;height:100%;height:100vh;height:100dvh;
   display:grid;grid-template-columns:1fr;grid-template-rows:auto minmax(0, 1fr) auto;
   place-items:stretch;padding:0;overflow:hidden;
   background:
@@ -416,6 +417,9 @@ html,body{height:100%;height:100dvh;background:var(--bg);color:var(--ink)}
 #bcChrome .rk{color:var(--ink);background:rgba(0,240,255,.14);border:1px solid var(--border);padding:4px 10px;border-radius:99px;font-size:11px;min-height:32px;white-space:nowrap}
 #bcChrome button[aria-label="Settings"]{display:inline-flex;align-items:center;justify-content:center;flex:none}
 #bcChrome button[aria-label="Settings"] svg{display:block;width:18px;height:18px;flex:none}
+#bcFs{display:none;align-items:center;justify-content:center;flex:none;min-width:34px;padding:4px 8px}
+#bcFs svg{display:block;width:16px;height:16px}
+#bcFs.avail{display:inline-flex}
 #bcRail{
   display:none;flex-direction:column;gap:8px;padding:12px 10px 12px 0;overflow:visible
 }
@@ -970,7 +974,7 @@ h1 span{color:var(--c)}
   }
   #pMain{
     flex:1 1 auto;min-height:0;height:100%;
-    overflow:hidden;display:flex;flex-direction:column
+    overflow-x:hidden;overflow-y:auto;display:flex;flex-direction:column
   }
   #pMain .homegrid{
     flex:1 1 auto;min-height:0;height:auto;
@@ -981,15 +985,15 @@ h1 span{color:var(--c)}
     grid-column:1 / -1;
     display:grid;
     grid-template-columns:1.15fr .85fr;
-    grid-template-rows:minmax(0,1fr) auto;
+    grid-template-rows:minmax(min-content,1fr) auto;
     gap:4px 10px;
     padding:6px 8px;
     min-height:0;height:100%;
-    overflow:hidden
+    overflow:auto
   }
   #pMain .heroMain,
   #pMain .heroSide{
-    display:flex;flex-direction:column;min-width:0;min-height:0
+    display:flex;flex-direction:column;min-width:0;min-height:min-content
   }
   #pMain .heroMain{grid-column:1;grid-row:1;gap:4px}
   #pMain .heroSide{grid-column:2;grid-row:1;gap:4px}
@@ -1030,6 +1034,7 @@ h1 span{color:var(--c)}
     display:inline-flex;grid-column:auto;grid-row:1;width:100%;min-height:48px;margin:0
   }
   #pMain #play{position:static;z-index:auto}
+  #pMain .playrow{position:relative;z-index:1;flex:none}
   #pMain #pwaPrompt{display:none}
   #menu.over #pMain .playrow{
     grid-template-columns:1fr 1fr;gap:8px
@@ -1092,6 +1097,55 @@ h1 span{color:var(--c)}
 }
 @media (max-height:400px) and (min-width:680px){
   #menu.over #result h2{display:none}
+}
+/* browser-bar landscape (~300–340px): keep Play/Customize/Practice below the cards */
+@media (max-height:360px) and (min-width:680px){
+  #bcChrome{
+    padding-top:calc(2px + env(safe-area-inset-top));
+    padding-bottom:2px
+  }
+  #menu #bcChrome .rk,
+  #menu #bcChrome button[aria-label="Settings"],
+  #menu #bcChrome #bcFs{
+    min-height:32px;height:32px;padding:4px 8px
+  }
+  #bcDock{
+    padding-top:2px;
+    padding-bottom:calc(2px + env(safe-area-inset-bottom))
+  }
+  #menu #bcDock button{min-height:40px}
+  #menu .card:has(#pMain:not([hidden])){padding:4px 8px 4px}
+  #pMain .hero{
+    gap:3px 8px;padding:4px 6px;
+    grid-template-rows:minmax(min-content,1fr) auto
+  }
+  #pMain h1{font-size:clamp(22px,7.2vh,32px);line-height:1}
+  #pMain .tag{margin:1px 0 0;font-size:12px}
+  #pMain .heroMain .mut{margin:2px 0 0;padding:3px 6px;gap:6px}
+  #pMain .heroMain .mut .ic{width:32px;height:32px}
+  #pMain .heroSide #rank{padding:2px 6px}
+  #pMain .heroSide #daily{padding:4px 6px}
+  #pMain #rank .xp,#pMain #daily .xp{margin-top:2px}
+  #pMain .playrow{gap:6px}
+  #pMain #navCustom,
+  #pMain #offlinePlay,
+  #pMain #play{min-height:44px}
+  #pMulti .pbody{overflow:hidden}
+  #pMulti .mplayout{min-height:0;overflow:hidden}
+  #pMulti .mpmodes{
+    grid-auto-rows:minmax(0,1fr);
+    overflow:hidden
+  }
+  #pMulti .mpcard,#pMulti .mpcard.on{min-height:0;height:100%;padding:2px 6px}
+  #pMulti .mpcard .note{margin:0;font-size:10px}
+  #pShop #shopTabs{overflow-x:hidden;overflow-y:auto}
+  #pShop #shopTabs .chip{min-height:28px;max-height:32px}
+  #pSettings .setlayout{grid-template-columns:140px minmax(0,1fr)}
+  #pProfile .pbody{padding:8px 8px 8px 12px}
+}
+@media (max-height:360px) and (min-width:680px) and (pointer:coarse){
+  #pMulti .mpcard,#pMulti .mpcard.on{min-height:0}
+  #pMain #navCustom,#pMain #offlinePlay,#pMain #play{min-height:44px}
 }
 @media (max-width:679px){
   #menu.over #overMenu,
@@ -1666,6 +1720,7 @@ h1 span{color:var(--c)}
       <span class="cr" id="bcBank">0 STYLE</span>
       <button type="button" class="rk" id="bcRank" data-p="pProfile">LEVEL 1</button>
       <button type="button" class="rk" data-p="pSettings" aria-label="Settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      <button type="button" class="rk" id="bcFs" hidden aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
     </div>
   </header>
   <div class="corner">
@@ -4509,7 +4564,7 @@ function menuBots() {
     else if (!e.alive) e.respT = Math.min(e.respT || .5, .5);
   });
 }
-function startMatch() { night = nightPick === 'random' ? Math.random() < NIGHTCHANCE : nightPick === 'night'; torchOn = true; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(true); if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; buildArena(); setWeather(); resetMatch(); state = 'play'; hideMenu(); requestLock(); announce(mutLive ? mut[0] + '. Fight' : 'Fight', ''); sfx.ann(); musicStart();
+function startMatch() { if (window.bcEnterFs) window.bcEnterFs(); night = nightPick === 'random' ? Math.random() < NIGHTCHANCE : nightPick === 'night'; torchOn = true; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(true); if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; buildArena(); setWeather(); resetMatch(); state = 'play'; hideMenu(); requestLock(); announce(mutLive ? mut[0] + '. Fight' : 'Fight', ''); sfx.ann(); musicStart();
   // the voice reads out today's mutator, night and weather as the match starts
   say([mutLive ? mut[0] : '', night ? 'Night battle' : '', {rain: 'Rain', fog: 'Thick fog', storm: 'Thunderstorm', snow: 'Snow', wind: 'Strong wind'}[weather] || '', 'Fight'].filter(Boolean).join('. '), true); }
 // ---------- photo mode ----------
@@ -4617,6 +4672,7 @@ $('exitMatch').addEventListener('click', () => {
 });
 $('play').addEventListener('click', () => {
   initAudio();
+  if (window.bcEnterFs) window.bcEnterFs();
   if (state === 'paused') { state = 'play'; hideMenu(); requestLock(); musicStart(); if (typeof resetSimClock === 'function') resetSimClock(); }
   else if (modeOnMain()) { panel('pMain'); quickStart(mode); }
   else panel('pMode');
@@ -6288,6 +6344,44 @@ window.__bc = {ents, player, get state() { return state; }, startMatch, fire, di
   if (mq.addEventListener) mq.addEventListener('change', chk); else mq.addListener(chk);
   addEventListener('touchend', lock, { passive: true });
   document.addEventListener('fullscreenchange', lock);
+})();
+// fullscreen assist: Android Chrome / desktop can hide the browser bar; iPhone Safari has no Fullscreen API
+(function () {
+  const root = document.documentElement;
+  const req = root.requestFullscreen || root.webkitRequestFullscreen;
+  const exit = document.exitFullscreen || document.webkitExitFullscreen;
+  const canFs = typeof req === 'function';
+  const standalone = () => {
+    try { return matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true; }
+    catch (e) { return !!navigator.standalone; }
+  };
+  const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const landPhone = () => {
+    try { return matchMedia('(max-height:360px) and (min-width:680px)').matches; }
+    catch (e) { return false; }
+  };
+  window.bcEnterFs = function () {
+    if (!canFs || standalone() || isFs()) return;
+    try { const r = req.call(root); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+  };
+  const btn = document.getElementById('bcFs');
+  const sync = () => {
+    if (!btn) return;
+    const show = canFs && !standalone() && landPhone();
+    btn.hidden = !show;
+    btn.classList.toggle('avail', show);
+    btn.setAttribute('aria-label', isFs() ? 'Exit fullscreen' : 'Fullscreen');
+    btn.title = isFs() ? 'Exit fullscreen' : 'Fullscreen';
+  };
+  if (btn) btn.addEventListener('click', () => {
+    if (!canFs) return;
+    if (isFs()) { try { const r = exit && exit.call(document); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+    else window.bcEnterFs();
+  });
+  document.addEventListener('fullscreenchange', sync);
+  document.addEventListener('webkitfullscreenchange', sync);
+  addEventListener('resize', sync);
+  sync();
 })();
 </script>
 </body>
