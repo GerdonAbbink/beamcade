@@ -4352,7 +4352,11 @@ function ctfGoal(b) {
   if (b.flag) return mine.home;
   if (!mine.carrier && !atHome(mine) && ctfDist(b, mine.pos) < p.near) return mine.pos;
   if (mine.carrier && mine.carrier.alive && ctfDist(b, mine.carrier.pos) < p.near) return mine.carrier.pos;
-  if (theirs.carrier && theirs.carrier !== b) return mine.home;
+  if (theirs.carrier && theirs.carrier !== b) {
+    // capture needs our flag home; Hard bots recover it from farther away
+    if (!atHome(mine) && p.near >= 28) return mine.carrier && mine.carrier.alive ? mine.carrier.pos : mine.pos;
+    return mine.home;
+  }
   return theirs.pos;
 }
 // tower flags still use ramp nav; once near the ramp, climb to the top instead of stopping at the foot
