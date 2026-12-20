@@ -478,7 +478,18 @@ h1 span{color:var(--c)}
 .navrail button.on{background:rgba(0,240,255,.14)}
 .modechips,.shopcats,.settabs{display:flex;flex-wrap:wrap;gap:6px}
 .playrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#pMain .playrow{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%
+}
+#pMain .playrow > button{width:100%;margin:0}
 #play{min-height:52px;font-size:16px;padding:12px 28px}
+.navrail > .btn.alt{
+  width:100%;justify-content:center;
+  background:rgba(255,42,133,.16);color:var(--ink);
+  border:1px solid var(--p);border-left:1px solid var(--p);
+  border-radius:var(--bevel);box-shadow:none;
+  min-height:48px;font-size:13px;padding:10px 20px
+}
 #pwaPrompt{
   display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
   padding:10px 14px;border-radius:8px;background:rgba(139,92,246,.16);border:1px solid var(--v);margin-top:12px
@@ -632,7 +643,8 @@ h1 span{color:var(--c)}
 #menu.over #pMain .hero{background:transparent;border:0;padding:0}
 #menu.over #pMain .playrow,#menu.over #play{width:100%}
 #menu.over #play{background:var(--l);color:var(--bg);border-radius:var(--bevel)}
-#menu.over #offlinePlay{display:none}
+#menu.over #offlinePlay,
+#menu.over #navCustom{display:none}
 #menu.over #result{width:min(980px,100%);margin:0 auto}
 #scoreRematch{width:100%}
 #pPause .playrow{display:grid;grid-template-columns:1fr 1fr;width:100%}
@@ -708,6 +720,8 @@ h1 span{color:var(--c)}
   .pod .aw{font-size:9px}
   #play{width:100%;min-height:56px}
   .playrow{flex-direction:column;align-items:stretch}
+  #pMain .playrow{grid-template-columns:1fr}
+  #pMain #navCustom{display:none}
   #pPause{display:flex;flex-direction:column;justify-content:flex-end}
   #bcChrome{gap:8px;padding-left:calc(10px + env(safe-area-inset-left));padding-right:calc(10px + env(safe-area-inset-right))}
   #bcScreen{max-width:min(40vw,240px);font-size:14px;line-height:1.2}
@@ -782,15 +796,15 @@ h1 span{color:var(--c)}
   #pMain #rank small,#pMain #daily{line-height:1.25}
   #pMain .playrow{
     grid-column:1 / -1;grid-row:2;
-    display:grid;grid-template-columns:1.15fr .85fr;gap:10px;
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
     align-items:stretch;flex-direction:row
   }
-  #pMain #offlinePlay{
-    display:inline-flex;grid-column:1;grid-row:1;width:100%;min-height:48px;margin:0
-  }
+  #pMain #navCustom,
+  #pMain #offlinePlay,
   #pMain #play{
-    position:static;grid-column:2;grid-row:1;width:100%;min-height:48px;z-index:auto
+    display:inline-flex;grid-column:auto;grid-row:1;width:100%;min-height:48px;margin:0
   }
+  #pMain #play{position:static;z-index:auto}
   #pMain #pwaPrompt{display:none}
 }
 @media (pointer:coarse){
@@ -894,12 +908,12 @@ h1 span{color:var(--c)}
             <p class="note" style="margin-top:0">Equal rail guns. Instant respawns. Win with strafe speed, jump pads, and trickshot aim.</p>
           </div>
           <div class="glowpad modechips" id="quickModes"></div>
-          <div class="nav"><button class="btn alt" data-p="pShop">Shop</button><button class="btn alt" data-p="pCustom" id="navCustom">Customize</button></div>
           <button class="btn alt wk-btn" data-p="pWeek" id="navWeek">Weekly track</button>
           </div>
           <div class="playrow">
             <button class="btn" id="play">Play</button>
-            <button class="btn alt" id="offlinePlay">Offline practice</button>
+            <button class="btn alt" data-p="pCustom" id="navCustom">Customize</button>
+            <button class="btn alt" id="offlinePlay">Practice</button>
           </div>
           <div class="heroSide">
           <div class="mut loading" id="mutName"><div class="ic skl"></div><div style="flex:1"><i class="skl" style="width:55%"></i><i class="skl big"></i><i class="skl" style="width:85%"></i></div></div>
@@ -910,10 +924,9 @@ h1 span{color:var(--c)}
         <div class="navrail" id="navRail">
           <button type="button" data-p="pMulti"><b>MULTIPLAYER</b><span><small style="color:var(--c)">LOCAL BOTS</small> <span class="keycap">1</span></span></button>
           <button type="button" data-p="pWeek"><b>WEEKLY TRIALS</b><span><small style="color:var(--l)" id="railWeek">TRACK</small> <span class="keycap">2</span></span></button>
-          <button type="button" data-p="pShop"><b>NEON SHOP</b><span><small style="color:var(--p)">STYLE</small> <span class="keycap">3</span></span></button>
+          <button type="button" class="btn alt" data-p="pShop">Neon Shop</button>
           <button type="button" data-p="pProfile"><b>PROFILE &amp; MEDALS</b><span><small style="color:var(--v)" id="railRank">RANK</small> <span class="keycap">4</span></span></button>
           <button type="button" data-p="pScore"><b>LAST SCOREBOARD</b><span><small style="color:var(--c)">ROUND</small> <span class="keycap">5</span></span></button>
-          <button type="button" data-p="pSettings"><b>SETTINGS &amp; PWA</b><span><small style="color:var(--muted)">TOUCH / PC</small> <span class="keycap">6</span></span></button>
         </div>
       </div>
       <div id="pwaPrompt" hidden>
