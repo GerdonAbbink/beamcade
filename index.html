@@ -536,6 +536,8 @@ h1 span{color:var(--c)}
 .milegrid div.got{background:rgba(0,240,255,.15);border-color:var(--c);color:var(--l)}
 #trials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
 .trial{padding:12px;display:flex;flex-direction:column;gap:8px}
+.trialhd,.trialft{display:flex;justify-content:space-between;gap:8px}
+.trialft{align-items:center}
 .trial .prog{height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
 .trial .prog i{display:block;height:100%;background:linear-gradient(90deg,var(--c),var(--p),var(--l))}
 .trial.done{border-color:var(--l)}
@@ -1043,6 +1045,65 @@ h1 span{color:var(--c)}
   #pPause .seg button{flex:1 1 0;min-width:0;padding:0 6px}
 }
 
+/* Weekly Trials: compact two-tab layout on short landscape screens only */
+#pWeek .wkland{display:none}
+#wkLandReset{
+  font-variant-numeric:tabular-nums;font-size:11px;font-weight:800;color:var(--l);
+  padding:6px 10px;border-radius:6px;border:1px solid var(--l);background:rgba(217,255,0,.08);
+  flex:none;white-space:nowrap
+}
+.wklandsum{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
+.wklandsum span{font-size:11px;font-weight:800;color:var(--l);white-space:nowrap;font-variant-numeric:tabular-nums}
+.wklandbar{flex:1 1 72px;min-width:48px;height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.wklandbar i{display:block;height:100%;background:linear-gradient(90deg,var(--c),var(--p),var(--l));box-shadow:0 0 12px var(--c)}
+@media (max-height:519px) and (min-width:680px){
+  #pWeek.panel.framed:not([hidden]){overflow:hidden}
+  #pWeek > .stick{width:100%;max-width:none;padding:0;margin:0}
+  #pWeek > .stick > .bank{display:none}
+  #pWeek .wkland{
+    display:flex;align-items:center;gap:8px;width:100%;min-height:40px
+  }
+  #pWeek .wkland .seg{flex:none}
+  #pWeek .wkland .seg button{white-space:nowrap}
+  #pWeek .wklandnav{margin:0;padding:2px;gap:6px;flex:none}
+  #pWeek .wklandnav button{width:40px;height:40px}
+  #pWeek[data-wkview="trials"] .wklandnav{display:none}
+  #pWeek .pbody{
+    display:flex;flex-direction:column;overflow:hidden;padding:0;margin:0
+  }
+  #pWeek .wkhead,#pWeek .mile,#pWeek .pbody > .wtop{display:none}
+  #pWeek[data-wkview="track"] #trials{display:none}
+  #pWeek[data-wkview="trials"] .wtrack{display:none}
+  #pWeek .wtrack{
+    flex:1 1 auto;min-height:0;align-items:center;
+    overflow-x:auto;overflow-y:hidden;padding:8px 0;margin:0
+  }
+  #pWeek #trials{
+    display:flex;flex-direction:row;align-items:stretch;
+    flex:1 1 auto;min-height:0;margin:0;padding:8px 0 4px;
+    gap:8px;overflow-x:auto;overflow-y:hidden;
+    scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch
+  }
+  #pWeek #trials .trial{
+    flex:0 0 248px;width:248px;min-height:0;overflow:hidden;
+    padding:8px;gap:6px;scroll-snap-align:start;
+    display:flex;flex-direction:column
+  }
+  #pWeek #trials .trialhd{min-width:0}
+  #pWeek #trials .trial > .note{
+    margin:0;min-width:0;overflow:hidden;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical
+  }
+  #pWeek #trials .trial > .prog{position:static;width:auto}
+  #pWeek #trials .trialft{
+    display:flex;flex-direction:column;align-items:stretch;gap:6px;
+    margin-top:auto
+  }
+  #pWeek #trials .trialft small{min-width:0}
+  #pWeek #trials .trialft button{width:100%}
+  #pWeek .wtrack .wt:first-child .wcard{margin-left:0}
+  #pWeek .wtrack .wt:last-child .wcard{margin-right:0}
+}
 /* Shop mobile landscape: left category rail + right master-detail. Desktop unchanged. */
 #pShop .shoplayout{display:contents}
 @media (min-height:520px){
@@ -1254,8 +1315,25 @@ h1 span{color:var(--c)}
       </div>
       <button class="btn alt back">Back</button>
     </div>
-    <div id="pWeek" class="panel" hidden>
-      <div class="stick"><p class="bank" id="wkHead"></p></div>
+    <div id="pWeek" class="panel" hidden data-wkview="track">
+      <div class="stick">
+        <p class="bank" id="wkHead"></p>
+        <div class="wkland" id="wkLand" hidden>
+          <div class="seg" id="wkTabs" role="tablist" aria-label="Weekly Trials views">
+            <button type="button" class="on" role="tab" id="wkTabTrack" data-wkview="track" aria-selected="true" aria-controls="wtrack" tabindex="0">Track (15)</button>
+            <button type="button" role="tab" id="wkTabTrials" data-wkview="trials" aria-selected="false" aria-controls="trials" tabindex="-1">Trials (6)</button>
+          </div>
+          <div class="wklandsum">
+            <span id="wkLandPts"></span>
+            <span class="wklandbar" aria-hidden="true"><i id="wkLandFill"></i></span>
+          </div>
+          <div class="wtop wklandnav" id="wkLandNav">
+            <button type="button" id="wkPrevLand" aria-label="Earlier tiers">&#8249;</button>
+            <button type="button" id="wkNextLand" aria-label="Later tiers">&#8250;</button>
+          </div>
+          <div id="wkLandReset">RESETS MON</div>
+        </div>
+      </div>
       <div class="wkhead"><p class="note" style="margin:0">Earn track points by finishing matches (same as your XP). Each tier gives style or a weekly-only item you can't buy in the shop. Resets every Monday.</p><div id="wkReset">RESETS MONDAY</div></div>
       <div class="psec mile" id="wkMile"></div>
       <div class="wtop"><button id="wkPrev" aria-label="Earlier tiers">&#8249;</button><span id="wkInfo"></span><button id="wkNext" aria-label="Later tiers">&#8250;</button></div>
@@ -4054,8 +4132,10 @@ function drawWeek(scroll) {
 }
 $('wkPrev').addEventListener('click', () => $('wtrack').scrollBy({left: -236, behavior: 'smooth'}));
 $('wkNext').addEventListener('click', () => $('wtrack').scrollBy({left: 236, behavior: 'smooth'}));
+$('wkPrevLand') && $('wkPrevLand').addEventListener('click', () => $('wkPrev').click());
+$('wkNextLand') && $('wkNextLand').addEventListener('click', () => $('wkNext').click());
 $('wtrack').addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $('wtrack').scrollLeft += e.deltaY; e.preventDefault(); } }, {passive: false});
-document.addEventListener('keydown', e => { if ($('menu').hidden || $('pWeek').hidden) return; if (e.key === 'ArrowLeft') $('wkPrev').click(); if (e.key === 'ArrowRight') $('wkNext').click(); });
+document.addEventListener('keydown', e => { if ($('menu').hidden || $('pWeek').hidden) return; if (wkLandOn() && $('pWeek').dataset.wkview === 'trials') return; if (e.key === 'ArrowLeft') $('wkPrev').click(); if (e.key === 'ArrowRight') $('wkNext').click(); });
 drawWeekBtn();
 // PWA: install to the home screen and play offline. Needs the game on its own web address; inside the Claude viewer this is off.
 let instEv = null;
@@ -4542,7 +4622,7 @@ function drawTrials() {
   }
   el.innerHTML = cards.map(t => {
     const pct = Math.round(t.p / t.g * 100), claimed = t.done;
-    return `<div class="trial bc-hover-card${claimed ? ' claimed' : ''}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(t.title)}</b><span>${t.p}/${t.g}</span></div><div class="note" style="margin:0">${esc(t.desc)}</div><div class="prog"><i style="width:${pct}%;background:${claimed ? 'var(--ok)' : 'linear-gradient(90deg,var(--c),var(--p),var(--l))'}"></i></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><small style="color:var(--p)">${esc(t.reward)}</small><button type="button" class="btn alt" disabled>${claimed ? 'CLAIMED' : 'IN PROGRESS'}</button></div></div>`;
+    return `<div class="trial bc-hover-card${claimed ? ' claimed' : ''}"><div class="trialhd"><b>${esc(t.title)}</b><span>${t.p}/${t.g}</span></div><div class="note" style="margin:0">${esc(t.desc)}</div><div class="prog"><i style="width:${pct}%;background:${claimed ? 'var(--ok)' : 'linear-gradient(90deg,var(--c),var(--p),var(--l))'}"></i></div><div class="trialft"><small style="color:var(--p)">${esc(t.reward)}</small><button type="button" class="btn alt" disabled>${claimed ? 'CLAIMED' : 'IN PROGRESS'}</button></div></div>`;
   }).join('');
 }
 function drawMile() {
@@ -4551,10 +4631,54 @@ function drawMile() {
   const pct = Math.min(100, Math.round(wk.p / (WK_TIERS * WK_STEP) * 100));
   const marks = [3, 6, 9, 15].map(t => `<div class="${wk.got.includes(t) || wkTier() >= t ? 'got' : ''}"><div>${t * WK_STEP}</div><div>TIER ${t}</div></div>`).join('');
   el.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;margin-bottom:8px"><span style="color:var(--c)">WEEKLY MILESTONE TRACK</span><span style="color:var(--l)">${wk.p.toLocaleString()} / ${(WK_TIERS * WK_STEP).toLocaleString()} PTS</span></div><div class="bar"><i style="width:${pct}%"></i></div><div class="milegrid">${marks}</div>`;
-  if ($('wkReset')) $('wkReset').textContent = 'RESETS IN ' + wkDaysLeft() + ' DAY' + (wkDaysLeft() > 1 ? 'S' : '');
+  const resetTxt = 'RESETS IN ' + wkDaysLeft() + ' DAY' + (wkDaysLeft() > 1 ? 'S' : '');
+  if ($('wkReset')) $('wkReset').textContent = resetTxt;
+  if ($('wkLandReset')) $('wkLandReset').textContent = resetTxt;
+  if ($('wkLandPts')) $('wkLandPts').textContent = `${wk.p.toLocaleString()} / ${(WK_TIERS * WK_STEP).toLocaleString()} PTS`;
+  if ($('wkLandFill')) $('wkLandFill').style.width = pct + '%';
 }
+const WK_LAND_MQ = '(max-height: 519px) and (min-width: 680px)';
+function wkLandOn() { return matchMedia(WK_LAND_MQ).matches; }
+function setWeekView(view) {
+  const track = view !== 'trials';
+  const pane = $('pWeek'); if (!pane) return;
+  pane.dataset.wkview = track ? 'track' : 'trials';
+  const tabTrack = $('wkTabTrack'), tabTrials = $('wkTabTrials');
+  if (tabTrack) { tabTrack.classList.toggle('on', track); tabTrack.setAttribute('aria-selected', track ? 'true' : 'false'); tabTrack.tabIndex = track ? 0 : -1; }
+  if (tabTrials) { tabTrials.classList.toggle('on', !track); tabTrials.setAttribute('aria-selected', track ? 'false' : 'true'); tabTrials.tabIndex = track ? -1 : 0; }
+  const wtrack = $('wtrack'), trials = $('trials');
+  if (wtrack) { wtrack.setAttribute('role', 'tabpanel'); wtrack.setAttribute('aria-labelledby', 'wkTabTrack'); wtrack.hidden = wkLandOn() && !track; }
+  if (trials) { trials.setAttribute('role', 'tabpanel'); trials.setAttribute('aria-labelledby', 'wkTabTrials'); trials.hidden = wkLandOn() && track; }
+  if (wkLandOn() && track) requestAnimationFrame(() => { const el = $('wtrack'), c = el && el.children[Math.max(0, wkTier() - 1)]; if (c) el.scrollLeft = c.offsetLeft - el.offsetLeft; });
+}
+function syncWeekLand() {
+  const land = wkLandOn();
+  const landBar = $('wkLand');
+  if (landBar) landBar.hidden = !land;
+  if (!land) {
+    const wtrack = $('wtrack'), trials = $('trials');
+    if (wtrack) wtrack.hidden = false;
+    if (trials) trials.hidden = false;
+    return;
+  }
+  setWeekView($('pWeek')?.dataset.wkview || 'track');
+}
+$('wkTabs') && $('wkTabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-wkview]'); if (!b || !wkLandOn()) return;
+  setWeekView(b.dataset.wkview);
+});
+$('wkTabs') && $('wkTabs').addEventListener('keydown', e => {
+  if (!wkLandOn()) return;
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return;
+  e.preventDefault();
+  const next = e.key === 'ArrowRight' || e.key === 'End' ? 'trials' : 'track';
+  setWeekView(next);
+  ($(next === 'trials' ? 'wkTabTrials' : 'wkTabTrack'))?.focus();
+});
+matchMedia(WK_LAND_MQ).addEventListener('change', syncWeekLand);
+syncWeekLand();
 const _drawWeek = drawWeek;
-drawWeek = function (scroll) { _drawWeek(scroll); drawMile(); drawTrials(); drawChrome(); };
+drawWeek = function (scroll) { _drawWeek(scroll); drawMile(); drawTrials(); drawChrome(); syncWeekLand(); };
 
 function drawBanner() {
   const el = $('profBanner'); if (!el) return;
@@ -4648,7 +4772,7 @@ panel = function (id) {
   document.querySelector('#menu .card').scrollTop = 0;
   drawDock(id); drawChrome();
   if (id === 'pShop') drawShop();
-  if (id === 'pWeek') drawWeek(true);
+  if (id === 'pWeek') { drawWeek(true); syncWeekLand(); }
   if (id === 'pProfile') drawProfile();
   if (id === 'pMulti') drawMulti();
   if (id === 'pScore') drawLastScore();
