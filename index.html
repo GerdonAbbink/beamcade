@@ -3583,7 +3583,7 @@ function spawn(e) {
   e.pos.set(s[0], s[2] || 0, s[1]); e.vel.set(0, 0, 0); e.prevPos.copy(e.pos);
   e.yaw = Math.atan2(s[0], s[1]); e.pitch = 0; e.prevYaw = e.yaw; e.prevPitch = 0;
   e.pw = {};
-  e.alive = true; e.charge = 1; e.prot = SPAWNPROT; e.lock = SPAWNLOCK; e.dashCd = 0; e.ground = false; e.ai.tgt = null; e.ai.wp = null; e.ai.goal = null;
+  e.alive = true; e.charge = 1; e.prot = SPAWNPROT; e.lock = SPAWNLOCK; e.dashCd = 0; e.ground = false; e.ai.tgt = null; e.ai.wp = null; e.ai.goal = null; e.ai.ctfOn = false; e.ai.ctfR = mode === 2 ? ctfP().react : 0; e.ai.detourT = 0; e.ai.ctfD = null; e.ai.ctfStuck = 0;
   if (e.mesh) e.mesh.visible = true;
   if (e === player) { respawnFx(e); sfx.spawn(); $('dead').hidden = true; }
   else burst(scBurst.set(e.pos.x, e.pos.y + 1, e.pos.z), e.color, 30, 4);
@@ -4333,16 +4333,67 @@ const PERS = {
   Ion: {kind: 'sniper', near: 20, far: 44, aim: .7, move: .8, dash: .6},
   Flux: {kind: 'rail jumper', rail: true}
 };
+// CTF objective: Easy hesitates and reacts late; Hard commits, intercepts farther, and runs flags home
+const CTF = [
+  {commit: .34, grab: .5, near: 10, react: 1.2},
+  {commit: .66, grab: .8, near: 18, react: .45},
+  {commit: .96, grab: .98, near: 32, react: .1}
+];
+function ctfP() {
+  const d = diff === 3 ? adapt : diff, i = Math.max(0, Math.min(1, Math.floor(d))), f = Math.max(0, Math.min(1, d - i));
+  const a = CTF[i], b = CTF[i + 1], o = {};
+  for (const k in a) o[k] = a[k] + (b[k] - a[k]) * f;
+  return o;
+}
+const ctfDist = (b, p) => Math.hypot(b.pos.x - p.x, b.pos.z - p.z);
+function ctfGoal(b) {
+  if (mode !== 2 || !b.team) return null;
+  const mine = flags[b.team], theirs = flags[3 - b.team], p = ctfP();
+  if (b.flag) return mine.home;
+  if (!mine.carrier && !atHome(mine) && ctfDist(b, mine.pos) < p.near) return mine.pos;
+  if (mine.carrier && mine.carrier.alive && ctfDist(b, mine.carrier.pos) < p.near) return mine.carrier.pos;
+  if (theirs.carrier && theirs.carrier !== b) return mine.home;
+  return theirs.pos;
+}
+// tower flags still use ramp nav; once near the ramp, climb to the top instead of stopping at the foot
+function ctfNav(b, g) {
+  if (!g || g.y < 2) return g;
+  const nearBase = flags[1] && ([1, 2].some(t => Math.hypot(g.x - flags[t].home.x, g.z - flags[t].home.z) < 8));
+  if (!(nearBase || g.y >= 3.5)) return g;
+  if (b.pos.y > g.y - 1) return g;
+  let best = rampEnds[0], bd = 1e9;
+  for (const re of rampEnds) { const d = re.hi.distanceTo(g); if (d < bd) { bd = d; best = re; } }
+  if (!best) return navTo(b, g);
+  const onRamp = rampY(best.r, b.pos.x, b.pos.z) !== null;
+  const nearLo = Math.hypot(b.pos.x - best.lo.x, b.pos.z - best.lo.z) < 4.5;
+  return onRamp || nearLo ? best.hi : best.lo;
+}
+function ctfDetour(b, g) {
+  let best = null, score = 1e9;
+  for (const w of waypoints) {
+    const db = Math.hypot(w.x - b.pos.x, w.z - b.pos.z);
+    if (db < 4 || db > 30) continue;
+    const s = Math.hypot(w.x - g.x, w.z - g.z) + db * .3;
+    if (s < score) { score = s; best = w; }
+  }
+  return best;
+}
+function ctfMust(b, dt) {
+  const g = ctfGoal(b); if (!g) return null;
+  if (b.flag) return g;
+  const p = ctfP(), ai = b.ai, mine = flags[b.team], theirs = flags[3 - b.team];
+  const urgent = g === mine.pos || (mine.carrier && g === mine.carrier.pos) || (!theirs.carrier && !atHome(theirs));
+  ai.ctfR = (ai.ctfR || 0) - dt;
+  if (ai.ctfR <= 0) {
+    ai.ctfR = urgent ? p.react : .9 + Math.random() * .8;
+    ai.ctfOn = Math.random() < (urgent ? Math.min(1, p.commit + .08) : p.grab);
+  }
+  return ai.ctfOn ? g : null;
+}
 function botGoal(b) {
   const out = b.ai.navV;
+  if (mode === 2 && b.team) return (b.flag || b.ai.ctfOn) ? ctfGoal(b) : null;
   if (rare.on && !rare.holder && b.ai.wantRare) return out.set(rare.x, rare.y, rare.z);
-  if (mode === 2 && b.team) {
-    const mine = flags[b.team], theirs = flags[3 - b.team];
-    if (b.flag) return mine.home;
-    if (mine.carrier) return mine.carrier.pos;
-    if (!atHome(mine)) return mine.pos;
-    return b.name === 'Nova' ? mine.home : theirs.pos;
-  }
   if (mode === 4 && hill) return onHill(b) ? out.set(hill.x + Math.sin(gt + b.name.length) * 3, 0, hill.z + Math.cos(gt * .7) * 2) : hillGoal(b, out);
   return null;
 }
@@ -4368,6 +4419,7 @@ function botThink(b, dt) {
     if (best !== ai.tgt) { ai.tgt = best; ai.seen = 0; }
   }
   if (ai.tgt && ghosted(ai.tgt, b)) ai.tgt = null; // a ghost drops out of sight at once
+  if (mode === 2 && b.team) ctfMust(b, dt);
   const tg = ai.tgt;
   if (tg && tg.alive) {
     ai.seen += dt;
@@ -4401,7 +4453,7 @@ function botThink(b, dt) {
     ai.tgt = null;
     ai.wpT -= dt;
     const goal = botGoal(b);
-    if (goal) { ai.wp = navTo(b, goal); ai.wpT = 1; }
+    if (goal) { ai.wp = mode === 2 ? ctfNav(b, goal) : navTo(b, goal); ai.wpT = 1; }
     else if (!ai.goal || ai.wpT <= 0 || Math.hypot(ai.goal.x - b.pos.x, ai.goal.z - b.pos.z) < 2) {
       const foes = ents.filter(e => e !== b && e.alive && foe(b, e) && !ghosted(e, b));
       ai.goal = pe.camp && Math.random() < .7 ? towerTops[Math.floor(Math.random() * towerTops.length)] : (Math.random() < .5 && foes.length) ? ai.goalV.copy(foes[Math.floor(Math.random() * foes.length)].pos) : waypoints[Math.floor(Math.random() * waypoints.length)];
@@ -4420,13 +4472,26 @@ function botThink(b, dt) {
     if (ai.railT > 0) { ai.railT -= dt; if (ai.railT <= 0 && b.charge >= 1) fire(b, dirOf(b.yaw + Math.PI, -1.35)); }
     else if (b.ground && b.charge >= 1 && Math.random() < dt * (tg ? .12 : .4)) { inp.jump = true; ai.railT = .12; }
   }
-  // carrying the flag or outside the zone: run there whatever you are aiming at
-  const must = b.flag ? navTo(b, flags[b.team].home) : Math.hypot(b.pos.x, b.pos.z) <= zoneR - 4 && ai.wantRare && rare.on && !rare.holder ? navTo(b, ai.mustV.set(rare.x, rare.y, rare.z)) : Math.hypot(b.pos.x, b.pos.z) > zoneR - 4 ? ai.mustV.copy(scZero) : mode === 4 && hill && !onHill(b) ? hillGoal(b, ai.mustV) : null;
+  // CTF objective, carrying the flag, or outside the zone: run there whatever you are aiming at
+  const ctf = mode === 2 && b.team ? (b.flag || b.ai.ctfOn ? ctfGoal(b) : null) : null;
+  if (ai.detourT > 0) ai.detourT -= dt;
+  const must = ctf ? (ai.detourT > 0 && ai.detour ? ai.detour : ctfNav(b, ctf)) : b.flag ? navTo(b, flags[b.team].home) : Math.hypot(b.pos.x, b.pos.z) <= zoneR - 4 && ai.wantRare && rare.on && !rare.holder ? navTo(b, ai.mustV.set(rare.x, rare.y, rare.z)) : Math.hypot(b.pos.x, b.pos.z) > zoneR - 4 ? ai.mustV.copy(scZero) : mode === 4 && hill && !onHill(b) ? hillGoal(b, ai.mustV) : null;
   if (must && tg && tg.alive) {
     let dx = must.x - b.pos.x, dz = must.z - b.pos.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
     const sy = Math.sin(b.yaw), cy = Math.cos(b.yaw);
     inp.fwd = dx * -sy + dz * -cy; inp.side = dx * cy + dz * -sy;
   } else if (must) ai.wp = must;
+  if (ctf && b.ground && ctf.y > b.pos.y + .7 && Math.hypot(ctf.x - b.pos.x, ctf.z - b.pos.z) < 7) inp.jump = true;
+  if (ctf) {
+    const d = Math.hypot(b.pos.x - ctf.x, b.pos.z - ctf.z);
+    if (ai.ctfD == null || d < ai.ctfD - .35) { ai.ctfD = d; ai.ctfStuck = 0; }
+    else ai.ctfStuck = (ai.ctfStuck || 0) + dt;
+    if (ai.ctfStuck > .9) {
+      const det = ctfDetour(b, ctf);
+      if (det) { ai.detour = det; ai.detourT = 1.6; ai.wp = det; }
+      ai.ctfStuck = 0; ai.ctfD = d;
+    }
+  }
   const sp = Math.hypot(b.vel.x, b.vel.z);
   if ((inp.fwd || inp.side) && sp < 1.5 && b.ground) ai.stuck += dt; else ai.stuck = 0;
   if (ai.stuck > .3) inp.jump = true;
@@ -6780,7 +6845,7 @@ resetSimClock();
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
-window.__bc = {ents, player, get state() { return state; }, startMatch, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL};
+window.__bc = {ents, player, flags, caps, get state() { return state; }, startMatch, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL};
 }
 </script>
 <script>
