@@ -574,6 +574,8 @@ h1 span{color:var(--c)}
 #pauseStats b{display:block;font-size:16px;font-variant-numeric:tabular-nums}
 #pauseStats small{font-size:9px;color:var(--muted)}
 .mpmodes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.mplayout{display:block}
+.mpdetail{display:contents}
 .mpcard{padding:12px;text-align:left;color:var(--ink);cursor:pointer;min-height:72px}
 .mpcard.on{background:rgba(0,240,255,.12);box-shadow:0 0 18px rgba(0,240,255,.25);min-height:78px}
 .mpbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px;margin:10px 0}
@@ -783,6 +785,69 @@ h1 span{color:var(--c)}
     align-self:stretch;
   }
   #pSettings > .back{margin-top:6px}
+}
+@media (max-height:519px) and (min-width:680px){
+  #pMulti .pbody{
+    display:flex;flex-direction:column;overflow:hidden;
+    padding:18px 18px 16px
+  }
+  #pMulti .mplayout{
+    display:grid;grid-template-columns:1.3fr 0.7fr;grid-template-rows:minmax(0,1fr) auto;
+    gap:6px 10px;flex:1 1 auto;min-height:0;height:100%;align-items:stretch;
+    overflow:visible
+  }
+  #pMulti .mpmodes{
+    grid-column:1;grid-row:1 / span 2;
+    grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(48px,1fr);
+    gap:4px;height:100%;align-content:stretch;
+    margin:0;padding:0;overflow:visible
+  }
+  #pMulti .mpcard,#pMulti .mpcard.on{
+    min-height:48px;padding:4px 8px;
+    display:flex;flex-direction:column;justify-content:center
+  }
+  #pMulti .mpcard b,#pMulti .mpcard .note{flex:none}
+  #pMulti .mpcard .note{
+    margin:1px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+  }
+  #pMulti .mpdetail{
+    display:flex;flex-direction:column;gap:4px;
+    grid-column:2;grid-row:1;min-width:0;min-height:0;overflow:hidden
+  }
+  #pMulti .mplayout > .note{
+    grid-column:2;grid-row:2;margin:0;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+  }
+  #pMulti .mpbar{
+    display:flex;flex-direction:column;gap:4px;
+    margin:0;padding:6px;flex:none
+  }
+  #pMulti .playrow{
+    flex-direction:row;flex-wrap:nowrap;align-items:stretch;gap:6px
+  }
+  #pMulti .mpbar .playrow:first-child #mpRegion{order:-1;flex:none}
+  #pMulti .mpbar .playrow:first-child #mpQuick{flex:1 1 auto;min-width:0;padding-left:10px;padding-right:10px}
+  #pMulti .mpbar .playrow:last-child{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"code join" "private private";
+    gap:4px
+  }
+  #pMulti #lobbyCode{grid-area:code;width:auto;min-width:0;padding:8px 10px}
+  #pMulti #mpJoin{grid-area:join;flex:none;padding-left:12px;padding-right:12px}
+  #pMulti #mpPrivate{grid-area:private;width:100%;padding-left:10px;padding-right:10px}
+  #pMulti #mpNote{flex:none;margin:0;padding:6px 8px}
+  #pMulti #mpLobbies{flex:1 1 auto;min-height:0;overflow:hidden}
+  #pMulti #mpLobbies .kicker{margin:0 0 4px!important}
+  #pMulti .lobby{padding:4px 8px;margin-bottom:0;align-items:center}
+  #pMulti .lobby .note{display:none}
+  #pMulti #mpLobbies .lobby:nth-child(n+3){display:none}
+  #pMulti:has(#mpNote:not([hidden])) #mpLobbies{display:none}
+  #pMulti:has(#mpNote:not([hidden])) .mplayout > .note{display:none}
+  #pMulti:has(#mpNote:not([hidden])) .mpdetail{grid-row:1 / span 2}
+}
+@media (max-height:400px) and (min-width:680px){
+  #pMulti .mplayout > .note{display:none}
+  #pMulti .mpdetail{grid-row:1 / span 2}
 }
 @media (pointer:coarse){
   #menu button,.mpcard{min-height:48px}
@@ -1101,21 +1166,25 @@ h1 span{color:var(--c)}
       </div>
     </div>
     <div id="pMulti" class="panel" hidden>
-      <p class="note" style="margin-top:0">This prototype runs local bot matches. Quick Match and private setup use the same arenas and modes as offline play. Live player lobbies are not connected yet.</p>
-      <div class="mpmodes" id="mpModes"></div>
-      <div class="psec mpbar">
-        <div class="playrow">
-          <button class="btn" id="mpQuick">Quick match</button>
-          <button type="button" class="chip" id="mpRegion">LOCAL · BOTS</button>
-        </div>
-        <div class="playrow">
-          <button class="btn alt" id="mpPrivate" data-p="pCustom">Create private lobby</button>
-          <input id="lobbyCode" type="text" maxlength="12" placeholder="ARCADE CODE" aria-label="Arcade lobby code">
-          <button class="btn alt" id="mpJoin">Join code</button>
+      <div class="mplayout">
+        <p class="note" style="margin-top:0">This prototype runs local bot matches. Quick Match and private setup use the same arenas and modes as offline play. Live player lobbies are not connected yet.</p>
+        <div class="mpmodes" id="mpModes"></div>
+        <div class="mpdetail">
+          <div class="psec mpbar">
+            <div class="playrow">
+              <button class="btn" id="mpQuick">Quick match</button>
+              <button type="button" class="chip" id="mpRegion">LOCAL · BOTS</button>
+            </div>
+            <div class="playrow">
+              <button class="btn alt" id="mpPrivate" data-p="pCustom">Create private lobby</button>
+              <input id="lobbyCode" type="text" maxlength="12" placeholder="ARCADE CODE" aria-label="Arcade lobby code">
+              <button class="btn alt" id="mpJoin">Join code</button>
+            </div>
+          </div>
+          <p id="mpNote" hidden></p>
+          <div id="mpLobbies"></div>
         </div>
       </div>
-      <p id="mpNote" hidden></p>
-      <div id="mpLobbies"></div>
       <button class="btn alt back">Back</button>
     </div>
     <div id="pScore" class="panel" hidden>
