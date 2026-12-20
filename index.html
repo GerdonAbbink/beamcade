@@ -741,7 +741,7 @@ h1 span{color:var(--c)}
     column-gap:8px;row-gap:6px;
     height:100%;min-height:0;
     overflow:hidden;
-    padding:8px 10px 8px;
+    padding:12px 10px 12px 16px;
   }
   #profTabs{
     display:flex!important;
@@ -749,6 +749,9 @@ h1 span{color:var(--c)}
     flex-direction:column;flex-wrap:nowrap;
     height:100%;min-height:0;
     gap:6px;
+    overflow:visible!important;
+    padding:8px;
+    margin:0;
   }
   #profTabs .chip{
     width:100%;
@@ -816,7 +819,7 @@ h1 span{color:var(--c)}
     gap:4px;align-content:start
   }
   #pProfile[data-ptab="looks"] #loadout div{padding:5px 6px}
-  #pProfile[data-ptab="looks"] #xsRow{margin:6px 0 0;flex:none;gap:8px}
+  #pProfile[data-ptab="looks"] #xsRow{margin:6px 0 0;flex:none;gap:8px;flex-wrap:nowrap;white-space:nowrap}
   #pProfile[data-ptab="looks"] #xsRow input[type=range]{width:42%;height:32px;min-height:32px}
   #lookCats{
     display:grid!important;
