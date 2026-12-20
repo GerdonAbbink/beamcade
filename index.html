@@ -4291,7 +4291,7 @@ function addScore(st) {
 // Paste the web app config from the Firebase console here. Online scores only work on the game's own site (GitHub Pages), not inside the Claude viewer.
 const FB_CONFIG = {apiKey: "AIzaSyBySG2SyRZuvuRH2ieZ_YbBw9pb2nK2YRg", authDomain: "beamcade-valtrix.firebaseapp.com", projectId: "beamcade-valtrix", storageBucket: "beamcade-valtrix.firebasestorage.app", messagingSenderId: "861179222345", appId: "1:861179222345:web:4450e66bbba60f39f8a298", measurementId: "G-888KE7LCGE"}; // web config is public by design; the Firestore rules protect the data
 const FB_V = '10.12.2', FB_MAX = 100000;
-const fb = {ok: false, user: null, err: '', mods: null, world: {}, loading: {}};
+const fb = {ok: false, user: null, err: '', mods: null, world: {}, loading: {}, gen: {}};
 const fbFramed = (() => { try { return window.top !== window; } catch (e) { return true; } })();
 async function fbInit() {
   if (!FB_CONFIG || fbFramed || fb.mods) return;
@@ -4300,7 +4300,7 @@ async function fbInit() {
     const [app, auth, fs] = await Promise.all([import(u + 'firebase-app.js'), import(u + 'firebase-auth.js'), import(u + 'firebase-firestore.js')]);
     const a = app.initializeApp(FB_CONFIG);
     fb.mods = {auth, fs, A: auth.getAuth(a), D: fs.getFirestore(a)}; fb.ok = true; mutLoad();
-    auth.onAuthStateChanged(fb.mods.A, u => { fb.user = u; fb.world = {}; if (u) syncWant = true; if (!$('pProfile').hidden) drawProfile(); });
+    auth.onAuthStateChanged(fb.mods.A, u => { fb.user = u; fb.world = {}; fb.loading = {}; fb.gen.week = (fb.gen.week || 0) + 1; fb.gen.all = (fb.gen.all || 0) + 1; if (u) syncWant = true; if (!$('pProfile').hidden) drawProfile(); });
   } catch (e) { fb.err = 'Online scores could not load.'; if (!$('pProfile').hidden) drawProfile(); }
 }
 async function fbSignIn() {
@@ -4313,7 +4313,7 @@ async function fbSignOut() {
     try { await fb.mods.auth.signOut(fb.mods.A); } catch (e) {}
     fb.user = (fb.mods.A && fb.mods.A.currentUser) || null;
   } else fb.user = null;
-  fb.world = {}; fb.err = '';
+  fb.world = {}; fb.loading = {}; fb.gen.week = (fb.gen.week || 0) + 1; fb.gen.all = (fb.gen.all || 0) + 1; fb.err = '';
   if (!$('pProfile').hidden) drawProfile(); else drawScores();
 }
 const fbName = () => ((fb.user && fb.user.displayName) || 'Player').split(' ')[0].slice(0, 20);
@@ -4380,15 +4380,23 @@ function worldHTML() {
   return `<ol>${L.map((x, i) => `<li class="${x.id === me ? 'me' : ''}"><span>${i + 1}</span><b>${x.s}</b><small>${esc(x.name || 'Player')} · ${(MODES[x.m] || ['?'])[0]} · ${ANAMES[x.a] || ''}</small></li>`).join('')}</ol>`;
 }
 async function worldLoad(force) {
-  if (!fb.ok || fb.loading[hsTab] || (fb.world[hsTab] && !force)) return;
-  const tab = hsTab, {fs, D} = fb.mods; fb.loading[tab] = true;
+  if (!fb.ok || !fb.mods) return;
+  const tab = hsTab;
+  if (fb.loading[tab] || (fb.world[tab] && !force)) return;
+  const gen = (fb.gen[tab] = (fb.gen[tab] || 0) + 1);
+  const {fs, D} = fb.mods; fb.loading[tab] = true;
   try {
     const col = tab === 'week' ? fs.collection(D, 'weeks', String(weekOf(Date.now())), 'scores') : fs.collection(D, 'alltime');
     const snap = await fs.getDocs(fs.query(col, fs.orderBy('s', 'desc'), fs.limit(10)));
+    if (fb.gen[tab] !== gen) return;
     fb.world[tab] = snap.docs.map(d => Object.assign({id: d.id}, d.data()));
-  } catch (e) { fb.world[tab] = []; fb.err = 'Could not load world scores.'; }
-  fb.loading[tab] = false;
-  if (!$('pProfile').hidden && hsScope === 'world' && hsTab === tab) drawScores();
+  } catch (e) {
+    if (fb.gen[tab] !== gen) return;
+    fb.world[tab] = []; fb.err = 'Could not load world scores.';
+  } finally {
+    if (fb.gen[tab] === gen) fb.loading[tab] = false;
+  }
+  if (fb.gen[tab] === gen && !$('pProfile').hidden && hsScope === 'world' && hsTab === tab) drawScores();
 }
 // send a finished match's style; the server keeps only your best (week and all time)
 async function fbSubmit(st) {
@@ -4397,7 +4405,7 @@ async function fbSubmit(st) {
   for (const ref of [fs.doc(D, 'weeks', String(weekOf(Date.now())), 'scores', uid), fs.doc(D, 'alltime', uid)]) {
     try { const cur = await fs.getDoc(ref); if (!cur.exists() || cur.data().s < data.s) await fs.setDoc(ref, data); } catch (e) {}
   }
-  fb.world = {};
+  fb.world = {}; fb.gen.week = (fb.gen.week || 0) + 1; fb.gen.all = (fb.gen.all || 0) + 1;
 }
 // ---------- player profile in Firestore (players/<uid>) for signed-in players ----------
 // Shop items, style bank, XP/rank, badges, looks, settings, weekly track, scores and records follow your Google account.
@@ -4405,12 +4413,14 @@ async function fbSubmit(st) {
 // lists are joined, records keep the best, settings/looks keep the newest. If the cloud brought something new, the page reloads once.
 const SYNC_FIX = ['beamcade', 'beamcade-adapt', 'beamcade-badges', 'beamcade-bank', 'beamcade-best', 'beamcade-look', 'beamcade-owned', 'beamcade-rank', 'beamcade-scores', 'beamcade-train', 'beamcade-week', 'beamcade-xs'];
 const syncKey = k => SYNC_FIX.includes(k) || /^beamcade-(race2|ghost)-\d+$/.test(k);
-let syncWant = false, syncBusy = false;
+let syncWant = false, syncBusy = false, syncLocalSeq = 0, syncLastWrite = 0;
+const SYNC_MIN_MS = 2100; // Firestore rules allow one players/<uid> write per 2s
 const lsSet = Storage.prototype.setItem;
 const syncMeta = () => { try { return JSON.parse(localStorage.getItem('beamcade-sync') || '{}'); } catch (e) { return {}; } };
+const syncSnap = () => { const L = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (syncKey(k)) L[k] = localStorage.getItem(k); } return L; };
 Storage.prototype.setItem = function (k, v) {
   lsSet.call(this, k, v);
-  if (this === localStorage && syncKey(k)) { const m = syncMeta(); (m.tt || (m.tt = {}))[k] = Date.now(); lsSet.call(this, 'beamcade-sync', JSON.stringify(m)); syncWant = true; }
+  if (this === localStorage && syncKey(k)) { const m = syncMeta(); (m.tt || (m.tt = {}))[k] = Date.now(); lsSet.call(this, 'beamcade-sync', JSON.stringify(m)); syncLocalSeq++; syncWant = true; }
 };
 const xpTot = r => { let t = (r && r.xp) || 0; for (let l = 1; l < ((r && r.lvl) || 1); l++) t += needXP(l); return t; };
 const xpRank = t => { let lvl = 1; while (t >= needXP(lvl)) { t -= needXP(lvl); lvl++; } return {lvl, xp: t}; };
@@ -4446,30 +4456,36 @@ function syncMerge(L, C, lt, ct, base) {
   return M;
 }
 async function plSync() {
-  if (!fb.ok || !fb.user || syncBusy || state !== 'menu') return;
+  if (!fb.ok || !fb.user || !fb.mods || syncBusy || state !== 'menu') return;
+  if (syncLastWrite && Date.now() - syncLastWrite < SYNC_MIN_MS) { syncWant = true; return; }
   syncBusy = true; syncWant = false;
+  const seq = syncLocalSeq;
   const {fs, D} = fb.mods, uid = fb.user.uid, ref = fs.doc(D, 'players', uid);
-  const meta = syncMeta(), base = meta.uid === uid ? meta.base || {} : {}; // first sync on this device for this account: everything here is new
-  const L = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (syncKey(k)) L[k] = localStorage.getItem(k); }
-  const lt = meta.uid === uid ? meta.tt || {} : {}; // first sync here: cloud settings and looks win
   let M, T;
   try {
     await fs.runTransaction(D, async tx => {
       const snap = await tx.get(ref), c = snap.exists() ? snap.data() : {}, ct = c.tt || {};
-      M = syncMerge(L, c.d || {}, lt, ct, base); T = {};
-      for (const k in M) T[k] = Math.max(lt[k] || 0, ct[k] || 0);
+      // Re-read local on every transaction attempt so a battle-mode switch during the round trip is not written back stale.
+      const L2 = syncSnap(), meta2 = syncMeta(), base2 = meta2.uid === uid ? meta2.base || {} : {}, lt2 = meta2.uid === uid ? meta2.tt || {} : {};
+      M = syncMerge(L2, c.d || {}, lt2, ct, base2); T = {};
+      for (const k in M) T[k] = Math.max(lt2[k] || 0, ct[k] || 0);
       tx.set(ref, {d: M, tt: T, bank: Math.min(1e8, Math.round(+M['beamcade-bank'] || 0)), xp: xpTot(jp(M['beamcade-rank'], {})), t: fs.serverTimestamp()});
     });
-  } catch (e) { syncBusy = false; return; }
+  } catch (e) { syncBusy = false; syncWant = true; return; } // permission-denied / offline: retry later, never throw
+  syncLastWrite = Date.now();
+  // Mode (or any synced key) changed while Firestore was in flight: keep the live local values and do not reload.
+  if (seq !== syncLocalSeq) { syncBusy = false; syncWant = true; return; }
   let changed = false;
-  for (const k in M) if (localStorage.getItem(k) !== M[k]) { lsSet.call(localStorage, k, M[k]); changed = true; }
-  const w = jp(M['beamcade-week'], {});
-  lsSet.call(localStorage, 'beamcade-sync', JSON.stringify({uid, tt: T, base: {bank: +M['beamcade-bank'] || 0, xp: xpTot(jp(M['beamcade-rank'], {})), wkw: w.w || 0, wkp: w.p || 0}}));
+  try {
+    for (const k in M) if (localStorage.getItem(k) !== M[k]) { lsSet.call(localStorage, k, M[k]); changed = true; }
+    const w = jp(M['beamcade-week'], {});
+    lsSet.call(localStorage, 'beamcade-sync', JSON.stringify({uid, tt: T, base: {bank: +M['beamcade-bank'] || 0, xp: xpTot(jp(M['beamcade-rank'], {})), wkw: w.w || 0, wkp: w.p || 0}}));
+  } catch (e) { syncBusy = false; syncWant = true; return; }
   syncBusy = false;
   if (changed) { if (state === 'menu') location.reload(); else syncReload = true; }
 }
 let syncReload = false;
-setInterval(() => { if (syncReload && state === 'menu') location.reload(); else if (syncWant) plSync(); }, 2500);
+setInterval(() => { if (syncReload && state === 'menu') location.reload(); else if (syncWant) plSync().catch(() => { syncBusy = false; syncWant = true; }); }, 2500);
 fbInit();
 function drawScores() {
   const wk = weekOf(Date.now()), list = (hsTab === 'week' ? hs.filter(x => weekOf(x.t) === wk) : hs).slice().sort((a, b) => b.s - a.s).slice(0, 10);
