@@ -2618,6 +2618,61 @@ function dashFx(e, dx, dz) {
 function updAfter(dt) { for (let i = after.length - 1; i >= 0; i--) { const a = after[i]; a.t -= dt; a.m.material.opacity = Math.max(0, a.t) * .8; if (a.t <= 0) { scene.remove(a.m); a.m.geometry.dispose(); a.m.material.dispose(); after.splice(i, 1); } } }
 // kill effects from the shop: extra sparks when you beam someone. Some come in steps, kept in fxq.
 const fxq = [];
+// debris: small solid bits (pixel cubes, ice shards) that fly, spin, bounce and shrink. One InstancedMesh per kind = one draw call, fine on phones.
+const dbM = new THREE.Matrix4(), dbQ = new THREE.Quaternion(), dbE = new THREE.Euler(), dbS = new V(), dbP = new V(), dbC = new THREE.Color();
+function debrisPool(geo, mat, n) {
+  const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; scene.add(m);
+  const d = {m, n, i: 0, live: 0, x: new Float32Array(n * 3), v: new Float32Array(n * 3), r: new Float32Array(n * 3), w: new Float32Array(n * 3), life: new Float32Array(n), max: new Float32Array(n), sz: new Float32Array(n), spin: true};
+  for (let i = 0; i < n; i++) { m.setColorAt(i, dbC.set(0xffffff)); m.setMatrixAt(i, dbM.makeScale(0, 0, 0)); }
+  m.count = 0; // after setColorAt: it sizes the color buffer from count
+  return d;
+}
+function debris(d, x, y, z, vx, vy, vz, col, life, sz) {
+  const i = d.i++ % d.n, j = i * 3;
+  d.x[j] = x; d.x[j + 1] = y; d.x[j + 2] = z; d.v[j] = vx; d.v[j + 1] = vy; d.v[j + 2] = vz;
+  d.r[j] = Math.random() * 6.3; d.r[j + 1] = Math.random() * 6.3; d.r[j + 2] = Math.random() * 6.3;
+  d.w[j] = (Math.random() - .5) * 14; d.w[j + 1] = (Math.random() - .5) * 14; d.w[j + 2] = (Math.random() - .5) * 14;
+  d.life[i] = d.max[i] = life; d.sz[i] = sz;
+  d.m.setColorAt(i, dbC.set(col)); d.m.instanceColor.needsUpdate = true;
+  d.m.count = d.n; d.live = 1;
+}
+function updDebris(d, dt) {
+  if (!d.live) return;
+  let any = 0;
+  for (let i = 0; i < d.n; i++) {
+    if (d.life[i] <= 0) continue;
+    const j = i * 3; d.life[i] -= dt;
+    if (d.life[i] <= 0) { d.m.setMatrixAt(i, dbM.makeScale(0, 0, 0)); continue; }
+    any = 1;
+    d.v[j + 1] -= 14 * dt;
+    d.x[j] += d.v[j] * dt; d.x[j + 1] += d.v[j + 1] * dt; d.x[j + 2] += d.v[j + 2] * dt;
+    if (d.x[j + 1] < .06) { d.x[j + 1] = .06; d.v[j + 1] *= -.35; d.v[j] *= .7; d.v[j + 2] *= .7; d.w[j] *= .6; d.w[j + 2] *= .6; }
+    if (d.spin) { d.r[j] += d.w[j] * dt; d.r[j + 1] += d.w[j + 1] * dt; d.r[j + 2] += d.w[j + 2] * dt; }
+    const k = Math.min(1, d.life[i] / d.max[i] * 3) * d.sz[i];
+    if (d.spin) dbQ.setFromEuler(dbE.set(d.r[j], d.r[j + 1], d.r[j + 2])); else dbQ.copy(camera.quaternion);
+    d.m.setMatrixAt(i, dbM.compose(dbP.set(d.x[j], d.x[j + 1], d.x[j + 2]), dbQ, dbS.set(k, k * (d.tall || 1), k)));
+  }
+  d.m.instanceMatrix.needsUpdate = true;
+  if (!any) { d.live = 0; d.m.count = 0; }
+}
+const pixDb = debrisPool(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({color: 0xffffff}), 90);
+pixDb.spin = false; // flat squares that always face you, so they read as 8-bit pixels
+const iceDb = debrisPool(new THREE.TetrahedronGeometry(1), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .85}), 80);
+iceDb.tall = 2.2; // long thin shards
+// Freeze shatter: the body is frozen in a block of ice for a moment, then it bursts
+const iceShell = new THREE.Group();
+{
+  const geo = new THREE.IcosahedronGeometry(1, 1);
+  iceShell.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color: 0x8fe6ff, transparent: true, opacity: .45, depthWrite: false})));
+  iceShell.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color: 0xe8fbff, wireframe: true, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false})));
+  iceShell.visible = false; iceShell.userData.t = -1; scene.add(iceShell);
+}
+function updIce(dt) {
+  if (iceShell.userData.t < 0) return;
+  const t = iceShell.userData.t += dt, g = Math.min(1, t / .12), wob = t > .25 ? Math.sin(t * 90) * .03 : 0;
+  iceShell.scale.set(.75 * g + wob, 1.25 * g, .75 * g - wob); iceShell.rotation.y += dt * .6;
+  if (t > .45) { iceShell.visible = false; iceShell.userData.t = -1; }
+}
 function killFx(c, col) {
   const k = lk.kfx | 0, x = c.x, y = c.y, z = c.z;
   if (k === 1) { // Shatter: heavy shards that drop and bounce
@@ -2635,6 +2690,23 @@ function killFx(c, col) {
     for (let i = 0; i < 80; i++) { const a = Math.random() * 6.283, u = Math.random() * 2 - 1, rr = 3.5, cx = Math.sqrt(1 - u * u) * Math.cos(a) * rr, cy = u * rr, cz = Math.sqrt(1 - u * u) * Math.sin(a) * rr; spark(x + cx, y + cy, z + cz, -cx * 2.4, -cy * 2.4 + 4, -cz * 2.4, i % 3 ? 0x5a00ff : 0x000000, .42); }
     fxq.push({t: .42, f: () => { burst(scBurst.set(x, y, z), 0x9b6bff, 70, 12); burst(scBurst.set(x, y, z), 0xffffff, 20, 6); const fl = flashes[flashI++ % 4]; fl.color.set(0x9b6bff); fl.position.set(x, y, z); fl.distance = 20; fl.intensity = 6; tone(60, 220, .3, 'sawtooth', .12); }});
     tone(300, 40, .45, 'sine', .2);
+  } else if (k === 7) { // Pixel explode: the body breaks into 8-bit blocks that scatter, bounce and blink out
+    const cs = [col, col, 0xffffff, 0xff2bd6, 0x22f0ff, 0xffd166, 0xc6ff3d], G = .2;
+    for (let i = 0; i < 70; i++) {
+      const gx = Math.round((Math.random() - .5) * 3) * G, gy = Math.round((Math.random() - .5) * 8) * G, gz = Math.round((Math.random() - .5) * 2) * G, s = 3 + Math.random() * 5, a = Math.atan2(gz, gx) + (Math.random() - .5);
+      debris(pixDb, x + gx, y + gy, z + gz, Math.cos(a) * s, 3 + Math.random() * 6 + gy * 3, Math.sin(a) * s, cs[i % 7], .9 + Math.random() * .8, .14 + Math.random() * .1);
+    }
+    [880, 660, 440, 220].forEach((f, i) => tone(f, f, .07, 'square', .06, i * .055));
+  } else if (k === 8) { // Freeze shatter: frozen in ice for a beat, then it bursts into shards
+    iceShell.position.set(x, y, z); iceShell.visible = true; iceShell.userData.t = 0;
+    for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283; spark(x + Math.cos(a) * .9, y - .9 + (i % 5) * .45, z + Math.sin(a) * .9, -Math.cos(a) * 1.5, 1.5, -Math.sin(a) * 1.5, i % 2 ? 0xbff2ff : 0xffffff, .4); }
+    tone(2400, 1800, .25, 'sine', .05); noise(.2, .08, 6000);
+    fxq.push({t: .4, f: () => {
+      for (let i = 0; i < 64; i++) { const a = Math.random() * 6.283, u = Math.random() * 2 - 1, r = Math.sqrt(1 - u * u), s = 4 + Math.random() * 7; debris(iceDb, x + Math.cos(a) * r * .4, y + u * .9, z + Math.sin(a) * r * .4, Math.cos(a) * r * s, u * s * .6 + 4, Math.sin(a) * r * s, i % 3 ? 0x9fe8ff : 0xffffff, 1 + Math.random() * .8, .08 + Math.random() * .08); }
+      burst(scBurst.set(x, y, z), 0xdff8ff, 50, 9);
+      const fl = flashes[flashI++ % 4]; fl.color.set(0x9fe8ff); fl.position.set(x, y, z); fl.distance = 18; fl.intensity = 5;
+      noise(.35, .3, 5200); [3100, 2600, 3500, 2900].forEach((f, i) => tone(f, f * .9, .09, 'triangle', .05, .04 + i * .07));
+    }});
   } else if (k === 4) { // Lightning: a bolt from the sky
     let px = x, pz = z;
     for (let h = 30; h > 0; h -= .4) { px += (Math.random() - .5) * .8; pz += (Math.random() - .5) * .8; const f = h / 30; spark(px + (x - px) * (1 - f), y + h, pz + (z - pz) * (1 - f), 0, 9 * .4, 0, h % 2 < .4 ? 0xffffff : 0xa0c8ff, .35); }
@@ -2642,7 +2714,7 @@ function killFx(c, col) {
   }
 }
 function updParticles(dt) {
-  updAfter(dt);
+  updAfter(dt); updDebris(pixDb, dt); updDebris(iceDb, dt); updIce(dt);
   for (let i = fxq.length - 1; i >= 0; i--) { fxq[i].t -= dt; if (fxq[i].t <= 0) { fxq[i].f(); fxq.splice(i, 1); } }
   for (let i = 0; i < PN; i++) {
     if (pLife[i] <= 0) continue;
@@ -4284,7 +4356,7 @@ const polyPts = (n, r, c = 0) => Array.from({length: n}, (_, i) => { const a = -
 }
 const TCOLS = [['Match beam', 0, null], ['White', 15000, 0xffffff], ['Gold', 30000, 0xffc23d], ['Lime', 30000, 0xc6ff3d], ['Pink', 30000, 0xff2bd6], ['Rainbow', 250000, 'rainbow'], ['Ice', -15000, 0x9fe8ff], ['Toxic', -40000, 0x5dff8a], ['Crimson', -80000, 0xc8102e]];
 const GUNS = [['Standard', 0, 0x241a40, 0x3a1d7a], ['Carbon', 20000, 0x151518, 0x26262e], ['Chrome', 60000, 0xd8deea, 0x3a4458], ['Neon pulse', 90000, 0x1a1030, 'beam'], ['Gold', 150000, 0xffc23d, 0x6a4400], ['Void', 300000, 0x050208, 0x5a00ff], ['Rainbow', 500000, 0xffffff, 'rainbow'], ['Ice', -60000, 0xbfe9ff, 0x2a8ab0], ['Toxic', -110000, 0x1a2a18, 0x39ff6a], ['Crimson', -180000, 0x2a0508, 0xff1a3a], ['Plasma', -400000, 0x120822, 0xb44dff]];
-const KFX = [['Burst', 0], ['Shatter', 30000], ['Firework', 70000], ['Vortex', 120000], ['Lightning', 200000], ['Confetti', 50000], ['Black hole', 250000]];
+const KFX = [['Burst', 0], ['Shatter', 30000], ['Firework', 70000], ['Vortex', 120000], ['Lightning', 200000], ['Confetti', 50000], ['Black hole', 250000], ['Pixel explode', 180000], ['Freeze shatter', 320000]];
 const BFX = [['Pulse', 0], ['Sparkle', 80000]]; // beam effect: Pulse = glow swells outward, Sparkle = star glints instead
 const DFX = [['Sparks', 0], ['Shockwave', 25000], ['Afterimage', 60000], ['Rainbow burst', 150000]];
 const XCOLS = [['Match beam', 0, null], ['White', 5000, 0xffffff], ['Lime', 10000, 0xc6ff3d], ['Pink', 10000, 0xff2bd6], ['Orange', 10000, 0xff9a2e], ['Red', 15000, 0xff3355], ['Ice', -8000, 0x9fe8ff], ['Toxic', -12000, 0x5dff8a], ['Gold', -25000, 0xffc23d]];
@@ -4748,6 +4820,8 @@ function drawPrev(cv, L, only, t, clear) {
       if (k === 3) for (let i = 0; i < 30; i++) { const an = i / 30 * 6.283 + f * 9, d = R * (1 - f) * .9; dot(cx + Math.cos(an) * d, cy + Math.sin(an) * d * .4 - f * R * .6, 2.5, i % 2 ? vc : '#9b6bff', fade); }
       if (k === 5) { const cs = ['#ff2bd6', '#ffd166', '#22f0ff', '#c6ff3d', '#ff9a2e', '#9b6bff']; for (let i = 0; i < 26; i++) { const an = -Math.PI / 2 + (rnd(i) - .5) * 2.2, d = f * R * (.6 + rnd(i + 5) * .6); g.globalAlpha = fade; g.fillStyle = cs[i % 6]; g.fillRect(cx + Math.cos(an) * d - 2 * ds, cy + Math.sin(an) * d + f * f * R * 1.2 - 1.5 * ds, 4 * ds, 3 * ds); } }
       if (k === 6) { if (f < .6) for (let i = 0; i < 24; i++) { const an = i / 24 * 6.283 + f * 4, d = R * (1 - f / .6); dot(cx + Math.cos(an) * d, cy + Math.sin(an) * d * .7, 2.5, i % 3 ? '#5a00ff' : '#fff', 1); } else { const q = (f - .6) / .4; dot(cx, cy, 4 + q * R * .5, '#9b6bff', 1 - q); } }
+      if (k === 7) { const cs = [vc, vc, '#fff', '#ff2bd6', '#22f0ff', '#ffd166', '#c6ff3d'], P = 3.5 * ds; for (let i = 0; i < 28; i++) { const gx = Math.round((rnd(i) - .5) * 4), gy = Math.round((rnd(i + 7) - .5) * 6), an = Math.atan2(gy - 1, gx + (rnd(i + 3) - .5)), d = f * R * (.5 + rnd(i + 11) * .5); g.globalAlpha = rnd(i + 2) < f * .5 && f > .5 ? 0 : fade; g.fillStyle = cs[i % 7]; const px = cx + gx * P + Math.cos(an) * d, py = Math.min(cy + R * .55, cy + gy * P + Math.sin(an) * d * .6 + f * f * R * 1.1); g.fillRect(Math.round(px / P) * P - P / 2, Math.round(py / P) * P - P / 2, P, P); } }
+      if (k === 8) { if (f < .45) { const gr = Math.min(1, f / .1), wob = f > .3 ? Math.sin(f * 120) * 2 : 0; g.globalAlpha = .55; g.fillStyle = '#8fe6ff'; g.strokeStyle = '#e8fbff'; g.lineWidth = 1.5 * ds; g.beginPath(); for (let i = 0; i < 6; i++) { const an = i / 6 * 6.283 + .5; g.lineTo(cx + wob + Math.cos(an) * R * .32 * gr, cy + Math.sin(an) * R * .5 * gr); } g.closePath(); g.fill(); g.globalAlpha = .9; g.stroke(); } else { const q = (f - .45) / .55; for (let i = 0; i < 22; i++) { const an = rnd(i) * 6.283, d = q * R * (.5 + rnd(i + 4) * .6); g.globalAlpha = 1 - q; g.fillStyle = i % 3 ? '#9fe8ff' : '#fff'; g.save(); g.translate(cx + Math.cos(an) * d, Math.min(cy + R * .55, cy + Math.sin(an) * d * .7 + q * q * R)); g.rotate(an + q * 6); g.beginPath(); g.moveTo(0, -5 * ds); g.lineTo(2 * ds, 3 * ds); g.lineTo(-2 * ds, 3 * ds); g.closePath(); g.fill(); g.restore(); } } }
       if (k === 4) { g.globalAlpha = fade; g.strokeStyle = '#cfe0ff'; g.lineWidth = 3 * ds; g.shadowColor = '#a0c8ff'; g.shadowBlur = 12; g.beginPath(); let x = cx, y = 0; g.moveTo(x, y); while (y < cy) { y += h * .08; x = cx + (rnd(y + Math.floor(t / cyc)) - .5) * 18; g.lineTo(x, Math.min(y, cy)); } g.stroke(); g.shadowBlur = 0; for (let i = 0; i < 14; i++) { const an = rnd(i) * 6.283; dot(cx + Math.cos(an) * f * R * .6, cy + Math.sin(an) * f * R * .4, 2, '#a0c8ff', fade); } }
       g.globalAlpha = 1;
     } else if (only) dot(cx, cy, 6 / ds * 1.5, css(0xff2bd6), 1 - (1 - a) / .3 * 0);
