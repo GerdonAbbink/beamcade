@@ -1080,6 +1080,218 @@ h1 span{color:var(--c)}
   #pPause .seg button{flex:1 1 0;min-width:0;padding:0 6px}
 }
 
+/* Profile / Me: hide landscape-only controls on every other layout, including desktop */
+#profTabs,#lookCats{display:none!important}
+
+/* mobile landscape Profile: left tab rail + one focused pane, no page scroll */
+@media (max-height:519px) and (min-width:680px){
+  #pProfile.framed{min-height:0;height:100%}
+  #pProfile .pbody{
+    display:grid;
+    grid-template-columns:152px minmax(0,1fr) minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr);
+    column-gap:8px;row-gap:6px;
+    height:100%;min-height:0;
+    overflow:hidden;
+    padding:12px 10px 12px 16px;
+  }
+  #profTabs{
+    display:flex!important;
+    grid-column:1;grid-row:1;
+    flex-direction:column;flex-wrap:nowrap;
+    height:100%;min-height:0;
+    gap:6px;
+    overflow:visible!important;
+    padding:8px;
+    margin:0;
+  }
+  #profTabs .chip{
+    width:100%;
+    justify-content:flex-start;
+    padding:8px 10px;
+    font-weight:800;
+    white-space:normal;
+    line-height:1.15;
+    text-align:left;
+    min-height:0;
+    flex:1 1 0;
+  }
+  #pProfile .pbody > .psec,
+  #pProfile .pbody > #profBanner{display:none;margin:0;min-height:0;overflow:hidden}
+  #pProfile[data-ptab="overview"] #profBanner,
+  #pProfile[data-ptab="overview"] #secStats,
+  #pProfile[data-ptab="looks"] #secLoadout,
+  #pProfile[data-ptab="looks"] #secLooks,
+  #pProfile[data-ptab="medals"] #secMedals,
+  #pProfile[data-ptab="medals"] #secBadges,
+  #pProfile[data-ptab="scores"] #secScores{display:flex;flex-direction:column}
+
+  /* Tab 1 — Overview: slim banner + 3×2 tiles */
+  #pProfile[data-ptab="overview"] .pbody{grid-template-rows:44px minmax(0,1fr)}
+  #pProfile[data-ptab="overview"] #profTabs{grid-row:1 / span 2}
+  #pProfile[data-ptab="overview"] #profBanner{
+    grid-column:2 / span 2;grid-row:1;
+    display:flex;flex-direction:row;
+    height:44px;min-height:44px;max-height:44px;
+    padding:4px 10px;margin:0;gap:8px;flex-wrap:nowrap;align-items:center;
+    overflow:hidden
+  }
+  #pProfile[data-ptab="overview"] #profBanner .av{width:32px;height:32px;border-radius:8px;font-size:12px}
+  #pProfile[data-ptab="overview"] #profBanner > div:first-child{gap:8px!important;min-width:0;flex:1 1 auto}
+  #pProfile[data-ptab="overview"] #profBanner > div:first-child > div > div:first-child{font-size:14px!important;line-height:1.1}
+  #pProfile[data-ptab="overview"] #profBanner > div:last-child{flex:none;font-size:12px;white-space:nowrap}
+  #pProfile[data-ptab="overview"] #secStats{
+    grid-column:2 / span 2;grid-row:2;
+    padding:8px 10px
+  }
+  #pProfile[data-ptab="overview"] #secStats > h3,
+  #pProfile[data-ptab="overview"] #prof .lv,
+  #pProfile[data-ptab="overview"] #prof .xp{display:none}
+  #pProfile[data-ptab="overview"] #prof,
+  #pProfile[data-ptab="overview"] #prof .tiles{flex:1 1 auto;min-height:0;height:100%}
+  #pProfile[data-ptab="overview"] #prof .tiles{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    grid-template-rows:repeat(2,minmax(0,1fr));
+    gap:6px;margin:0;padding:0;
+    overflow:hidden
+  }
+  #pProfile[data-ptab="overview"] #prof .tiles div{
+    flex:none;min-width:0;min-height:0;padding:6px 4px
+  }
+
+  /* Tab 2 — Looks & Loadout */
+  #pProfile[data-ptab="looks"] #secLoadout{grid-column:2;grid-row:1;padding:8px 10px}
+  #pProfile[data-ptab="looks"] #secLooks{grid-column:3;grid-row:1;padding:8px 10px 10px;overflow:visible}
+  #pProfile[data-ptab="looks"] #secLoadout > h3,
+  #pProfile[data-ptab="looks"] #secLooks > h3{margin:0 0 6px!important;flex:none}
+  #pProfile[data-ptab="looks"] #loadout{
+    flex:1 1 auto;min-height:0;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:4px;align-content:start
+  }
+  #pProfile[data-ptab="looks"] #loadout div{padding:5px 6px}
+  #pProfile[data-ptab="looks"] #xsRow{margin:6px 0 0;flex:none;gap:8px;flex-wrap:nowrap;white-space:nowrap}
+  #pProfile[data-ptab="looks"] #xsRow input[type=range]{width:42%;height:32px;min-height:32px}
+  #lookCats{
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    flex:none;gap:6px;
+    margin:0;
+    padding:6px 4px;
+    overflow:visible
+  }
+  #lookCats .chip{min-height:26px;padding:2px 6px;font-size:10px;justify-content:center;width:100%}
+  #pProfile[data-ptab="looks"] #looks{
+    flex:1 1 auto;min-height:0;margin:0;
+    display:flex;flex-direction:column;overflow:visible
+  }
+  #pProfile[data-ptab="looks"] #looks .cat{
+    flex:1 1 auto;min-height:0;margin:0;
+    display:flex;flex-direction:row;flex-wrap:wrap;align-content:flex-start;align-items:center;
+    gap:4px 8px;overflow:visible
+  }
+  #pProfile[data-ptab="looks"] #looks .cat h3,
+  #pProfile[data-ptab="looks"] #looks .cat h4{display:none}
+  #pProfile[data-ptab="looks"] #looks .cat .prev,
+  #pProfile[data-ptab="looks"] #looks .cat .prev.big{
+    flex:1 0 100%;min-height:32px;max-height:36px;aspect-ratio:auto;height:34px;width:100%
+  }
+  #pProfile[data-ptab="looks"] #looks .chips{
+    flex:0 1 auto;flex-wrap:wrap;margin:0;padding:8px 8px;
+    overflow:visible
+  }
+  #pProfile[data-ptab="looks"] #looks .chip{min-height:26px;padding:2px 8px}
+
+  /* Tab 3 — Medals & Badges */
+  #pProfile[data-ptab="medals"] #secMedals{grid-column:2;grid-row:1;padding:8px 10px}
+  #pProfile[data-ptab="medals"] #secBadges{grid-column:3;grid-row:1;padding:8px 10px}
+  #pProfile[data-ptab="medals"] #secMedals > h3,
+  #pProfile[data-ptab="medals"] #secBadges > h3{margin:0 0 6px!important;flex:none}
+  #pProfile[data-ptab="medals"] #medalGrid{
+    flex:1 1 auto;min-height:0;min-width:0;
+    grid-template-columns:none;
+    grid-template-rows:repeat(2,minmax(0,1fr));
+    grid-auto-flow:column;
+    grid-auto-columns:calc((100% - 12px) / 3);
+    gap:6px;
+    overflow-x:auto;overflow-y:hidden;
+    padding:4px 2px 8px;
+    touch-action:pan-x;
+    -webkit-overflow-scrolling:touch;
+    scroll-snap-type:x mandatory;
+    scroll-padding-inline:2px
+  }
+  #pProfile[data-ptab="medals"] #medalGrid button{
+    min-height:0;padding:6px 6px;overflow:visible;width:100%;
+    scroll-snap-align:start
+  }
+  #pProfile[data-ptab="medals"] #medalGrid button div:last-child{
+    white-space:nowrap;line-height:1.15;overflow:hidden;text-overflow:ellipsis
+  }
+  #pProfile[data-ptab="medals"] #medalNote{flex:none;margin:0 0 6px}
+  #pProfile[data-ptab="medals"] #badges{
+    flex:1 1 auto;min-height:0;min-width:0;margin:0;padding:6px 8px;overflow:hidden;
+    display:flex;flex-direction:column
+  }
+  #pProfile[data-ptab="medals"] #badges summary{flex:none;min-height:0}
+  #pProfile[data-ptab="medals"] #badges ul{
+    flex:1 1 auto;min-height:0;min-width:0;margin:4px 0 0;
+    grid-template-columns:none;
+    grid-template-rows:repeat(2,minmax(0,1fr));
+    grid-auto-flow:column;
+    grid-auto-columns:calc((100% - 12px) / 3);
+    gap:6px;
+    overflow-x:auto;overflow-y:hidden;
+    align-content:stretch;
+    padding:2px 0 6px;
+    touch-action:pan-x;
+    -webkit-overflow-scrolling:touch;
+    scroll-snap-type:x mandatory;
+    scroll-padding-inline:0
+  }
+  #pProfile[data-ptab="medals"] #badges li{
+    padding:6px 4px;font-size:0;line-height:1.2;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    scroll-snap-align:start
+  }
+  #pProfile[data-ptab="medals"] #badges li b{
+    display:block;font-size:10px;margin:0;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%
+  }
+
+  /* Tab 4 — High Scores */
+  #pProfile[data-ptab="scores"] #secScores{
+    grid-column:2 / span 2;grid-row:1;padding:6px 8px
+  }
+  #pProfile[data-ptab="scores"] #secScores > h3{margin:0 0 2px!important;flex:none;min-height:0}
+  #pProfile[data-ptab="scores"] #hsCap{display:none}
+  #pProfile[data-ptab="scores"] #scores{flex:1 1 auto;min-height:0;overflow:hidden}
+  #pProfile[data-ptab="scores"] #scores ol{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:repeat(5,minmax(0,1fr));
+    gap:3px;margin:0;height:100%;align-content:stretch
+  }
+  #pProfile[data-ptab="scores"] #scores li{margin:0;padding:1px 6px;min-height:0}
+  #pProfile[data-ptab="scores"] #scores li b{font-size:13px;line-height:1.05}
+  #pProfile[data-ptab="scores"] #scores li small{font-size:10px;line-height:1.05}
+  #pProfile[data-ptab="scores"] #scores li span{width:18px;height:18px;font-size:10px}
+  #pProfile[data-ptab="scores"] #acct{margin:0 0 4px}
+}
+@media (pointer:coarse) and (max-height:519px) and (min-width:680px){
+  #pProfile #profTabs .chip,
+  #pProfile #lookCats .chip,
+  #pProfile #looks .chip,
+  #pProfile #medalGrid button{min-height:28px}
+  #pProfile #xsRow input[type=range]{min-height:32px;height:32px}
+}
+
+/* desktop Profile keeps the 3-column bento; landscape rail stays hidden */
+@media (min-width:900px) and (min-height:520px){
+  #profTabs,#lookCats{display:none!important}
+  #pProfile .pbody > #profTabs{display:none!important}
+}
+
 /* Weekly Trials: compact two-tab layout on short landscape screens only */
 #pWeek .wkland{display:none}
 #wkLandReset{
@@ -1375,13 +1587,19 @@ h1 span{color:var(--c)}
       <div id="trials"></div>
       <button class="btn alt back">Back</button>
     </div>
-    <div id="pProfile" class="panel" hidden>
+    <div id="pProfile" class="panel" hidden data-ptab="overview">
+      <div class="glowpad settabs" id="profTabs">
+        <button type="button" class="chip on" data-ptab="overview">Overview</button>
+        <button type="button" class="chip" data-ptab="looks">Looks &amp; Loadout</button>
+        <button type="button" class="chip" data-ptab="medals">Medals &amp; Badges</button>
+        <button type="button" class="chip" data-ptab="scores">High Scores</button>
+      </div>
       <div class="banner" id="profBanner"></div>
       <section class="psec" id="secAccount"><h3>Account</h3><div id="acctCard"></div></section>
       <section class="psec" id="secStats"><h3>Stats</h3><div id="prof"></div></section>
       <section class="psec" id="secMedals"><h3>Medal showcase</h3><div id="medalGrid"></div><div id="medalNote"></div></section>
       <section class="psec" id="secLoadout"><h3>Equipped loadout</h3><div id="loadout"></div></section>
-      <section class="psec" id="secLooks"><h3 class="hrow"><span>Looks</span><button class="hbtn shop" data-p="pShop" data-from="pProfile" aria-label="Shop" title="Shop"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/></svg></button></h3><div id="looks"></div>
+      <section class="psec" id="secLooks"><h3 class="hrow"><span>Looks</span><button class="hbtn shop" data-p="pShop" data-from="pProfile" aria-label="Shop" title="Shop"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/></svg></button></h3><div class="glowpad shopcats" id="lookCats"></div><div id="looks"></div>
       <label class="row" id="xsRow">Crosshair size <span class="val" id="xsv"></span><input id="xs" type="range" min="0.5" max="2" step="0.1" value="1"></label></section>
       <section class="psec" id="secScores"><h3 class="hrow"><span>High scores</span><span class="iseg" id="hsScope" style="flex:none"><button data-v="mine" aria-label="My scores" title="My scores"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button><button data-v="world" aria-label="World scores" title="World scores"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 3.2 3 14.8 0 18c-3-3.2-3-14.8 0-18z"/></svg></button></span><span class="iseg" id="hsTab" style="flex:none"><button data-v="week" aria-label="This week" title="This week"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><button data-v="all" aria-label="All time" title="All time"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12c-2-2.7-3.6-4-5.5-4a4 4 0 0 0 0 8c1.9 0 3.5-1.3 5.5-4zm0 0c2 2.7 3.6 4 5.5 4a4 4 0 0 0 0-8c-1.9 0-3.5 1.3-5.5 4z"/></svg></button></span></h3><p id="hsCap"></p><div id="scores"></div></section>
       <section class="psec" id="secBadges"><h3>Badges</h3><details id="badges"><summary></summary><ul></ul></details></section>
@@ -3474,7 +3692,7 @@ function resetMatch() {
 }
 let backTo = null; // page that Back returns to (Shop opened from Profile goes back to Profile)
 // one menu page at a time: main, mode picker, shop, profile, customize or settings
-function panel(id) { for (const p of document.querySelectorAll('#menu .panel')) p.hidden = p.id !== id; document.querySelector('#menu .card').classList.toggle('sub', id !== 'pMain'); document.querySelector('#menu .card').classList.toggle('wide', id === 'pProfile'); document.querySelector('#menu .corner').hidden = id !== 'pMain'; for (const b of document.querySelectorAll('.pbody')) b.scrollTop = 0; if (id === 'pShop') { shopSel = {}; drawShop(); } if (id === 'pProfile') { drawProfile(); drawLooks(); } if (id === 'pMode') { drawModePick(); setQdiffUI(); } if (id === 'pWeek') drawWeek(true); if (id === 'pCustom' && wasQuick && !cust) { wasQuick = false; rebuild(); } $('menu').scrollTop = 0; }
+function panel(id) { for (const p of document.querySelectorAll('#menu .panel')) p.hidden = p.id !== id; document.querySelector('#menu .card').classList.toggle('sub', id !== 'pMain'); document.querySelector('#menu .card').classList.toggle('wide', id === 'pProfile'); document.querySelector('#menu .corner').hidden = id !== 'pMain'; for (const b of document.querySelectorAll('.pbody')) b.scrollTop = 0; if (id === 'pShop') { shopSel = {}; drawShop(); } if (id === 'pProfile') { drawProfile(); drawLooks(); setProfTab(profTab); } if (id === 'pMode') { drawModePick(); setQdiffUI(); } if (id === 'pWeek') drawWeek(true); if (id === 'pCustom' && wasQuick && !cust) { wasQuick = false; rebuild(); } $('menu').scrollTop = 0; }
 document.querySelector('#menu .corner').addEventListener('click', e => { const n = e.target.closest('[data-p]'); if (n) panel(n.dataset.p); });
 document.querySelector('#menu .card').addEventListener('click', e => {
   const n = e.target.closest('[data-p]'); if (n) { backTo = n.dataset.from || null; panel(n.dataset.p); return; }
@@ -4353,12 +4571,50 @@ $('xs').addEventListener('input', e => { xs = +e.target.value; try { localStorag
 applyXs();
 // profile: pick from what you own
 const xsRowEl = $('xsRow'); // kept by reference: drawLooks rebuilds the looks list
+const PROF_LAND = '(max-height:519px) and (min-width:680px)';
+const LOOK_TABS = [['beam', 'Beam'], ['trail', 'Trails'], ['xhair', 'Crosshair'], ['gun', 'Gun'], ['kfx', 'Kill FX'], ['dfx', 'Dash FX']];
+let lookCat = 'beam', profTab = 'overview';
+const isProfLand = () => matchMedia(PROF_LAND).matches;
+function setProfTab(tab) {
+  profTab = tab || 'overview';
+  const panelEl = $('pProfile'); if (panelEl) panelEl.dataset.ptab = profTab;
+  for (const b of document.querySelectorAll('#profTabs [data-ptab]')) b.classList.toggle('on', b.dataset.ptab === profTab);
+  syncProfLand();
+}
+function drawLookCats() {
+  const el = $('lookCats'); if (!el) return;
+  el.innerHTML = LOOK_TABS.map(([id, n]) => `<button type="button" class="chip${lookCat === id ? ' on' : ''}" data-lc="${id}">${n}</button>`).join('');
+}
+function placeXsRow() {
+  if (!xsRowEl) return;
+  if (isProfLand() && $('secLoadout')) { $('secLoadout').appendChild(xsRowEl); return; }
+  const xc = $('looks') && $('looks').querySelector('.cat canvas.prev[data-k="xhair"]');
+  if (xc) xc.closest('.cat').appendChild(xsRowEl);
+  else if ($('secLooks')) $('secLooks').appendChild(xsRowEl);
+}
+function placeMedalNote() {
+  const note = $('medalNote'), medals = $('secMedals'), badges = $('secBadges');
+  if (!note || !medals || !badges) return;
+  if (isProfLand()) badges.insertBefore(note, $('badges'));
+  else medals.appendChild(note);
+}
+function syncProfLand() {
+  const land = isProfLand();
+  drawLookCats();
+  for (const c of document.querySelectorAll('#looks .cat')) c.hidden = land && c.dataset.cat !== lookCat;
+  const note = $('looks') && $('looks').querySelector('.note'); if (note) note.hidden = land;
+  placeXsRow();
+  placeMedalNote();
+  if ($('badges')) $('badges').open = land;
+  if ($('pProfile')) $('pProfile').dataset.ptab = profTab;
+}
 function drawLooks() {
   const mine = (k, list) => owned[k].slice().sort((a, b) => Math.abs(list[a][1]) - Math.abs(list[b][1]));
   $('looks').innerHTML = CATS.map(([k, title, list]) => catHTML(k, title, list, mine(k, list), false, mine)).join('') +
     '<p class="note" style="margin:0">Buy more in the Shop.</p>';
   // crosshair size lives in the crosshair section
   const xc = $('looks').querySelector('.cat canvas.prev[data-k="xhair"]'); if (xc) xc.closest('.cat').appendChild(xsRowEl);
+  syncProfLand();
   requestAnimationFrame(() => showOn($('looks')));
 }
 $('secAccount').addEventListener('click', e => {
@@ -4374,6 +4630,9 @@ $('looks').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
   const k = b.dataset.ck; lk[k] = +b.dataset.ci; saveShop(); applyLook(); chipState($('looks'), k, lk[k], false);
 });
+$('profTabs') && $('profTabs').addEventListener('click', e => { const b = e.target.closest('[data-ptab]'); if (b) setProfTab(b.dataset.ptab); });
+$('lookCats') && $('lookCats').addEventListener('click', e => { const b = e.target.closest('[data-lc]'); if (!b) return; lookCat = b.dataset.lc; syncProfLand(); requestAnimationFrame(() => showOn($('looks'))); });
+addEventListener('resize', () => { if (!$('pProfile').hidden) syncProfLand(); });
 drawLooks(); applyLook();
 // wrap each sub page's middle in a scroll box, so nothing shows past the title or the Back button
 for (const p of document.querySelectorAll('#menu .panel')) {
