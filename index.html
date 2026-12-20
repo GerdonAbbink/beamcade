@@ -647,11 +647,11 @@ h1 span{color:var(--c)}
 #pMain .heroSide #daily{order:3}
 @media (min-width:900px) and (min-height:520px){
   #pMain #mutName{order:0;margin-top:0}
-  #pMain .heroSide #daily{order:1;margin:10px 0 0}
   #pMain #quickModes{order:2}
   #pMain .playrow{order:3}
   #pMain #navWeek{order:4}
-  #navRail #rank{margin:0 0 8px}
+  #navRail #rank,
+  #navRail #daily{margin:0 0 8px}
   #pMain .hero{gap:8px}
   #pMain .tag{margin:2px 0 4px}
 }
@@ -3837,10 +3837,15 @@ function drawRank() {
   $('rank').innerHTML = `<b>Level ${rk.lvl}</b> · ${rankOf(rk.lvl)} rank<div class="xp"><i style="width:${Math.round(rk.xp / needXP(rk.lvl) * 100)}%"></i></div><small>${rk.xp} / ${needXP(rk.lvl)} XP to level ${rk.lvl + 1}${next ? ' · ' + next[1] + ' rank at level ' + next[0] : ''}</small>`;
 }
 function placeHomeRank() {
-  const rank = $('rank'), rail = $('navRail'), side = document.querySelector('#pMain .heroSide');
-  if (!rank || !rail || !side) return;
-  if (matchMedia('(min-width:900px) and (min-height:520px)').matches) rail.insertBefore(rank, rail.firstChild);
-  else side.insertBefore(rank, $('daily'));
+  const rank = $('rank'), daily = $('daily'), rail = $('navRail'), side = document.querySelector('#pMain .heroSide');
+  if (!rank || !daily || !rail || !side) return;
+  if (matchMedia('(min-width:900px) and (min-height:520px)').matches) {
+    rail.insertBefore(rank, rail.firstChild);
+    rail.insertBefore(daily, rank.nextSibling);
+  } else {
+    side.insertBefore(rank, side.firstChild);
+    side.insertBefore(daily, rank.nextSibling);
+  }
 }
 placeHomeRank();
 addEventListener('resize', placeHomeRank);
