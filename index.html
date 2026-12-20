@@ -212,6 +212,11 @@ body.xh3 #xh{box-sizing:border-box;padding:3px;border-radius:3px;transform:rotat
 body.xh1 #dring{width:34px;height:34px;margin:-17px 0 0 -17px}
 /* diamond crosshair: dash indicator is a diamond too, same build as the diamond crosshair */
 body.xh3 #dring{width:48px;height:48px;margin:-24px 0 0 -24px;box-sizing:border-box;padding:3px;border-radius:3px;transform:rotate(45deg) scale(.8);background:conic-gradient(from -45deg,var(--p) calc(var(--d,1)*360deg),#ffffff1c 0);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+/* Rainbow star crosshair (shop): star outline, rainbow that keeps turning, fills with charge clockwise from the top point; dash ring is a bigger star */
+body.xhrb #xh{width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:0;background:conic-gradient(at 50% 53%,#0000 calc(var(--k,1)*360deg),#140c28c8 0),conic-gradient(at 50% 53%,#ff3b3b,#ffa53b,#fff03b,#3bff6a,#3be3ff,#6a7bff,#c35bff,#ff3bc8,#ff3b3b);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50.0 9.0 L61.2 37.6 L91.8 39.4 L68.1 58.9 L75.9 88.6 L50.0 72.0 L24.1 88.6 L31.9 58.9 L8.2 39.4 L38.8 37.6Z' fill='none' stroke='%23000' stroke-width='10' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50.0 9.0 L61.2 37.6 L91.8 39.4 L68.1 58.9 L75.9 88.6 L50.0 72.0 L24.1 88.6 L31.9 58.9 L8.2 39.4 L38.8 37.6Z' fill='none' stroke='%23000' stroke-width='10' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% 100% no-repeat;animation:xhrb 4s linear infinite}
+body.xhrb #xh.full{background:conic-gradient(at 50% 53%,#ff3b3b,#ffa53b,#fff03b,#3bff6a,#3be3ff,#6a7bff,#c35bff,#ff3bc8,#ff3b3b);opacity:1}
+@keyframes xhrb{to{filter:hue-rotate(360deg)}}
+body.xhrb #dring{width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:0;background:conic-gradient(at 50% 53%,var(--p) calc(var(--d,1)*360deg),#ffffff1c 0);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50.0 9.0 L61.2 37.6 L91.8 39.4 L68.1 58.9 L75.9 88.6 L50.0 72.0 L24.1 88.6 L31.9 58.9 L8.2 39.4 L38.8 37.6Z' fill='none' stroke='%23000' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50.0 9.0 L61.2 37.6 L91.8 39.4 L68.1 58.9 L75.9 88.6 L50.0 72.0 L24.1 88.6 L31.9 58.9 L8.2 39.4 L38.8 37.6Z' fill='none' stroke='%23000' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% 100% no-repeat}
 #dring.full{opacity:.45}
 body.dring #dring{display:block}body.dring #dashbar,body.dring #dashlbl{display:none}
 #rank{margin:14px 0 0;padding:10px 12px;border:1px solid #22f0ff55;border-radius:10px;text-align:left;font-size:15px}
@@ -4213,7 +4218,8 @@ const BEAMS = [['Cyan', 0x22f0ff, 0], ['Lime', 0xc6ff3d, 10000], ['Orange', 0xff
 // a negative price = weekly track only: never sold in the shop, its size only sets which tier can give it
 const RB_I = 5; // the rainbow beam's place in the list (new colors go after it so bought items keep their place)
 const TRAILS = [['Sparks', 0], ['Tron', 80000]];
-const XHAIRS = [['Ring', 0], ['Dot', 8000], ['Cross', 20000], ['Diamond', 40000]];
+const XHAIRS = [['Ring', 0], ['Dot', 8000], ['Cross', 20000], ['Diamond', 40000], ['Rainbow star', 300000]];
+const RBX = XHAIRS.findIndex(x => x[0] === 'Rainbow star'); // found by name: new crosshairs go at the end, so its index may change between branches
 const TCOLS = [['Match beam', 0, null], ['White', 15000, 0xffffff], ['Gold', 30000, 0xffc23d], ['Lime', 30000, 0xc6ff3d], ['Pink', 30000, 0xff2bd6], ['Rainbow', 250000, 'rainbow'], ['Ice', -15000, 0x9fe8ff], ['Toxic', -40000, 0x5dff8a], ['Crimson', -80000, 0xc8102e]];
 const GUNS = [['Standard', 0, 0x241a40, 0x3a1d7a], ['Carbon', 20000, 0x151518, 0x26262e], ['Chrome', 60000, 0xd8deea, 0x3a4458], ['Neon pulse', 90000, 0x1a1030, 'beam'], ['Gold', 150000, 0xffc23d, 0x6a4400], ['Void', 300000, 0x050208, 0x5a00ff], ['Rainbow', 500000, 0xffffff, 'rainbow'], ['Ice', -60000, 0xbfe9ff, 0x2a8ab0], ['Toxic', -110000, 0x1a2a18, 0x39ff6a], ['Crimson', -180000, 0x2a0508, 0xff1a3a], ['Plasma', -400000, 0x120822, 0xb44dff]];
 const KFX = [['Burst', 0], ['Shatter', 30000], ['Firework', 70000], ['Vortex', 120000], ['Lightning', 200000], ['Confetti', 50000], ['Black hole', 250000]];
@@ -4514,7 +4520,7 @@ function drawProfile() {
 }
 function applyLook() {
   player.base = beamColor(); if (!player.team) player.color = player.base; coilOn.set(player.base); tipGlow.material.color.set(player.base);
-  document.body.classList.remove('xh1', 'xh2', 'xh3'); if (lk.xhair) document.body.classList.add('xh' + lk.xhair);
+  for (const c of [...document.body.classList]) if (/^xh(\d+|rb)$/.test(c)) document.body.classList.remove(c); if (lk.xhair === RBX) document.body.classList.add('xhrb'); else if (lk.xhair) document.body.classList.add('xh' + lk.xhair);
   const xc = XCOLS[lk.xcol][2]; if (xc != null) document.documentElement.style.setProperty('--xc', hex(xc)); else document.documentElement.style.removeProperty('--xc');
   const gs = GUNS[lk.gun] || GUNS[0]; gunMat.color.set(gs[2]); gunMat.emissive.set(gs[3] === 'beam' ? player.base : gs[3] === 'rainbow' ? 0xff0000 : gs[3]); gunMat.emissiveIntensity = gs[3] === 'beam' ? .9 : gs[3] === 'rainbow' ? .8 : .5;
 }
@@ -4676,7 +4682,12 @@ function drawPrev(cv, L, only, t, clear) {
     g.lineWidth = 3.5 * k; g.fillStyle = '#fff';
     const R = (L.xhair === 1 ? 11 : 16) * k, chg = Math.min(1, ph / .85);
     g.save(); g.translate(cx, cy);
-    if (L.xhair === 3) { const d = R * 1.13, P4 = [[0, -d], [d, 0], [0, d], [-d, 0], [0, -d]]; g.strokeStyle = 'rgba(255,255,255,.16)'; g.beginPath(); P4.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.stroke(); g.strokeStyle = col; g.beginPath(); g.moveTo(0, -d); let left = chg * 4; for (let i = 0; i < 4 && left > 0; i++) { const f = Math.min(1, left), a = P4[i], b = P4[i + 1]; g.lineTo(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f); left -= 1; } g.stroke(); }
+    if (L.xhair === RBX) { // rainbow star: dim outline, then the charged part in turning rainbow colors
+      const P = []; for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = (i % 2 ? .19 : .44) * R * 2.4; P.push([rr * Math.cos(a), rr * Math.sin(a) + R * .07]); }
+      g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.16)'; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.stroke();
+      let grad; const rot = (performance.now() / 4000 % 1) * 6.283; if (g.createConicGradient) { grad = g.createConicGradient(rot, 0, R * .07); ['#ff3b3b', '#ffa53b', '#fff03b', '#3bff6a', '#3be3ff', '#6a7bff', '#c35bff', '#ff3bc8', '#ff3b3b'].forEach((c, i) => grad.addColorStop(i / 8, c)); } else grad = col;
+      g.strokeStyle = grad; g.beginPath(); g.moveTo(P[0][0], P[0][1]); let left = chg * 10; for (let i = 0; i < 10 && left > 0; i++) { const f = Math.min(1, left), a = P[i], b = P[i + 1]; g.lineTo(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f); left -= 1; } g.stroke(); g.lineJoin = 'miter';
+    } else if (L.xhair === 3) { const d = R * 1.13, P4 = [[0, -d], [d, 0], [0, d], [-d, 0], [0, -d]]; g.strokeStyle = 'rgba(255,255,255,.16)'; g.beginPath(); P4.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.stroke(); g.strokeStyle = col; g.beginPath(); g.moveTo(0, -d); let left = chg * 4; for (let i = 0; i < 4 && left > 0; i++) { const f = Math.min(1, left), a = P4[i], b = P4[i + 1]; g.lineTo(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f); left -= 1; } g.stroke(); }
     else { g.strokeStyle = '#ffffff33'; g.beginPath(); g.arc(0, 0, R, 0, 7); g.stroke(); g.strokeStyle = col; g.beginPath(); g.arc(0, 0, R, -Math.PI / 2, -Math.PI / 2 + chg * 6.283); g.stroke(); }
     const d = (L.xhair === 1 ? 3.5 : 2) * k; g.beginPath(); g.arc(0, 0, d, 0, 7); g.fill();
     if (L.xhair === 2) { g.fillRect(-9 * k, -1 * k, 18 * k, 2 * k); g.fillRect(-1 * k, -9 * k, 2 * k, 18 * k); }
