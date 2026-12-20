@@ -2001,7 +2001,7 @@ function iconObj(kind) {
 }
 // the details drawn on top: ghost eyes, and x2 on the double style star
 function iconDeco(g, kind, cx, cy, s) {
-  if (kind === 'ghost') for (const ex of [-.32, .32]) { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(cx + ex * s, cy - .18 * s, .2 * s, .25 * s, 0, 0, 7); g.fill(); g.fillStyle = '#2a3cff'; g.beginPath(); g.arc(cx + (ex + .07) * s, cy - .14 * s, .1 * s, 0, 7); g.fill(); }
+  if (kind === 'ghost') { g.fillStyle = '#383838'; for (const ex of [-.32, .32]) { g.beginPath(); g.arc(cx + ex * s, cy - .18 * s, .12 * s, 0, 7); g.fill(); } }
   if (kind === 'style') { g.fillStyle = '#fff'; g.font = `800 ${Math.round(s * .5)}px "Chakra Petch", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#000'; g.shadowBlur = 6; g.fillText('x2', cx, cy + s * .05); }
 }
 function addItemSpot(x, z, y) {
