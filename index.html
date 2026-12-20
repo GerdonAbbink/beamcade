@@ -51,6 +51,11 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #top{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);text-align:center}
 #timer{font-size:30px;font-weight:700;line-height:1.1;text-shadow:0 0 12px var(--c)}
 #goal{font-size:13px;opacity:.85}
+#hillHud{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px}
+#hillRing{width:28px;height:28px;border-radius:50%;flex:none;background:conic-gradient(var(--hc,#22f0ff) calc(var(--k,0)*360deg),#ffffff1c 0);-webkit-mask:radial-gradient(circle closest-side,transparent calc(100% - 3.5px),#000 calc(100% - 2.5px));mask:radial-gradient(circle closest-side,transparent calc(100% - 3.5px),#000 calc(100% - 2.5px))}
+#hillHud.contested #hillRing{--hc:#ff3355;animation:hillStall .7s ease-in-out infinite}
+#hillLbl{font-size:12px;font-weight:700;letter-spacing:.04em}
+@keyframes hillStall{50%{opacity:.4}}
 #top,#meters{background:#0b0618a8;border-radius:10px;padding:4px 12px}
 #board{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));margin:0;padding:6px 10px;list-style:none;background:#0b0618b8;border:1px solid #ffffff22;border-radius:10px;min-width:140px;font-size:14px}
 #board li{display:flex;gap:8px;align-items:center;padding:1px 0}
@@ -1628,7 +1633,7 @@ h1 span{color:var(--c)}
 <canvas id="c"></canvas>
 
 <div id="hud" hidden>
-  <div id="top"><div id="timer">3:00</div><div id="goal">First to 15 frags</div></div>
+  <div id="top"><div id="timer">3:00</div><div id="goal">First to 15 frags</div><div id="hillHud" hidden><div id="hillRing"></div><div id="hillLbl"></div></div></div>
   <ol id="board"></ol>
   <ul id="feed"></ul>
   <div id="rareVig"></div><div id="rareMark" hidden><i></i><span></span></div>
@@ -1970,9 +1975,9 @@ const THEMES = {
   ice: {bg: 0x0a1a2b, floor: 0x10263a, solid: 0x17324c, g1: 0xbff6ff, g2: 0x24506e, sky: 0x9fe8ff, gnd: 0x0a1a2b, stars: 0xe6fbff, cols: [0x9ff3ff, 0xe6fbff, 0x7fd6ff, 0xffffff, 0x6aa8ff], s1: '#bff6ff', s2: '#7fd6ff', amb: 'snow'},
   lava: {bg: 0x1a0503, floor: 0x240806, solid: 0x2c0c08, g1: 0xff4a1c, g2: 0x5a1408, sky: 0xff6a3c, gnd: 0x1a0503, stars: 0xff9a6a, cols: [0xff7a2e, 0xff3355, 0xffc23d, 0xff5a1c, 0xff2b6e], s1: '#ff4a1c', s2: '#ffc23d', amb: 'embers'}
 };
-let hill = null, hillMesh = null, night = false, hills = [], hillMoveT = 0;
+let hill = null, hillMesh = null, hillRingMesh = null, night = false, hills = [], hillMoveT = 0;
 const HILLMOVE = 20; // seconds before the hill moves
-function placeHill(h) { hill = h; if (hillMesh) { hillMesh.scale.set(h.w, h.d, 1); hillMesh.position.set(h.x, h.top + .06, h.z); } }
+function placeHill(h) { hill = h; if (hillMesh) { hillMesh.scale.set(h.w, h.d, 1); hillMesh.position.set(h.x, h.top + .06, h.z); } if (hillRingMesh) { const r = Math.min(h.w, h.d) * .52; hillRingMesh.scale.set(r, r, 1); hillRingMesh.position.set(h.x, h.top + .09, h.z); } }
 let arena = 0, theme = 'neon', solidMat = null, signFn = null, ambient = null;
 function addBox(x, z, w, d, y, h, col, fill) {
   boxes.push({min: [x - w / 2, y, z - d / 2], max: [x + w / 2, y + h, z + d / 2]});
@@ -2556,7 +2561,9 @@ function buildArena() {
     hills.push({x, z, w: 8, d: 6, top: 0, ap: new V(x, 0, z)});
   }
   hillMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide}));
-  hillMesh.rotation.x = -Math.PI / 2; placeHill(hill); hillMesh.visible = false; world.add(hillMesh);
+  hillMesh.rotation.x = -Math.PI / 2; hillMesh.visible = false; world.add(hillMesh);
+  hillRingMesh = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 48), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide}));
+  hillRingMesh.rotation.x = -Math.PI / 2; hillRingMesh.visible = false; world.add(hillRingMesh); placeHill(hill);
   if (night) {
     // night: the arena's own lights drop to almost nothing, so beams and glows light it
     world.traverse(o => { if (o.isLight) o.intensity *= o.isHemisphereLight ? .12 : .08; });
@@ -3908,30 +3915,65 @@ function updItems(dt) {
 }
 
 // ---------- king of the hill ----------
-const HILLWIN = 60;
+const HILLWIN = 60, HILLCAP = 3; // stand alone 3s to claim the hill
 const onHill = e => hill && e.alive && Math.abs(e.pos.x - hill.x) < hill.w / 2 && Math.abs(e.pos.z - hill.z) < hill.d / 2 && e.pos.y > hill.top - .3 && e.pos.y < hill.top + 3;
-let hillOwner = null;
+let hillOwner = null, hillCap = 0, hillCapper = null, hillContested = false;
+function resetHillCap() { hillCap = 0; hillCapper = null; hillContested = false; }
 function updHill(dt) {
-  if (hillMesh) hillMesh.visible = mode === 4 && state !== 'menu';
+  const show = mode === 4 && state !== 'menu';
+  if (hillMesh) hillMesh.visible = show;
+  if (hillRingMesh) hillRingMesh.visible = show;
+  if ($('hillHud')) $('hillHud').hidden = !(mode === 4 && state === 'play');
   if (mode !== 4 || state !== 'play' || !hill) return;
-  const on = ents.filter(e => e.inMatch && onHill(e)), owner = on.length === 1 ? on[0] : null;
-  hillMesh.material.color.set(owner ? owner.color : on.length ? 0xff3355 : 0xffffff);
-  hillMesh.material.opacity = .25 + .1 * Math.sin(gt * 6);
-  if (owner !== hillOwner && owner) announce(owner === player ? 'You hold the hill' : owner.name + ' holds the hill', 's');
-  hillOwner = owner;
   hillMoveT -= dt;
   if (hillMoveT <= 0 && hills.length > 1) {
     hillMoveT = HILLMOVE;
     const nx = hills.filter(h => h !== hill); placeHill(nx[Math.floor(Math.random() * nx.length)]);
-    hillOwner = null; announce('The hill moved', 's'); tone(500, 900, .3, 'triangle', .12); burst(scBurst.set(hill.x, hill.top + .5, hill.z), 0xffffff, 40, 6);
-    return;
+    hillOwner = null; resetHillCap(); announce('The hill moved', 's'); tone(500, 900, .3, 'triangle', .12); burst(scBurst.set(hill.x, hill.top + .5, hill.z), 0xffffff, 40, 6);
   }
-  if (owner) {
-    owner.hillT = (owner.hillT || 0) + dt;
-    if (owner.hillT >= 1) { owner.hillT -= 1; owner.score++; drawBoard(); if (owner === player) { player.style += 10; $('styv').textContent = player.style; } }
-    if (owner.score >= HILLWIN && endT <= 0) endT = 1.4;
+  const on = ents.filter(e => e.inMatch && onHill(e)), solo = on.length === 1 ? on[0] : null;
+  hillContested = on.length > 1;
+  if (!hillContested) {
+    if (solo) {
+      if (solo === hillOwner) { hillCap = 0; hillCapper = null; }
+      else {
+        if (hillCapper !== solo) { hillCapper = solo; hillCap = 0; }
+        hillCap += dt;
+        if (hillCap >= HILLCAP) {
+          hillOwner = solo; hillCap = 0; hillCapper = null;
+          announce(solo === player ? 'You hold the hill' : solo.name + ' holds the hill', 's');
+        }
+      }
+    } else { hillCap = 0; hillCapper = null; }
   }
-  $('goal').textContent = (owner === player ? 'You hold the hill!' : on.length > 1 ? 'The hill is contested' : 'King of the hill: first to ' + HILLWIN) + (hills.length > 1 ? ` · moves in ${Math.ceil(hillMoveT)}` : '');
+  const kingOn = !!(hillOwner && solo === hillOwner);
+  const capP = kingOn ? 1 : Math.min(1, hillCap / HILLCAP);
+  const tint = hillContested ? null : (solo || hillOwner);
+  const col = hillContested ? 0xff3355 : tint ? tint.color : 0xffffff;
+  if (hillMesh) {
+    hillMesh.material.color.set(col);
+    hillMesh.material.opacity = hillContested ? .32 + .16 * Math.sin(gt * 10) : .2 + .18 * capP + .08 * Math.sin(gt * 6);
+  }
+  if (hillRingMesh) {
+    hillRingMesh.material.color.set(col);
+    hillRingMesh.material.opacity = hillContested ? .85 : .45 + .4 * capP;
+    const r = Math.min(hill.w, hill.d) * .52 * (.82 + .18 * capP);
+    hillRingMesh.scale.set(r, r, 1);
+  }
+  const hud = $('hillHud'), ring = $('hillRing'), lbl = $('hillLbl');
+  if (hud && ring && lbl) {
+    hud.classList.toggle('contested', hillContested);
+    ring.style.setProperty('--k', String(hillContested ? Math.max(capP, .15) : capP));
+    ring.style.setProperty('--hc', hex(col));
+    lbl.textContent = hillContested ? 'CONTESTED' : kingOn ? (hillOwner === player ? 'KING' : hillOwner.name + ' KING') : solo ? 'CAPTURING ' + Math.min(HILLCAP, hillCap).toFixed(1) + 's' : hillOwner ? (hillOwner === player ? 'YOUR HILL' : hillOwner.name + ' HILL') : 'OPEN';
+  }
+  if (kingOn) {
+    hillOwner.hillT = (hillOwner.hillT || 0) + dt;
+    if (hillOwner.hillT >= 1) { hillOwner.hillT -= 1; hillOwner.score++; drawBoard(); if (hillOwner === player) { player.style += 10; $('styv').textContent = player.style; } }
+    if (hillOwner.score >= HILLWIN && endT <= 0) endT = 1.4;
+  }
+  const g = hillContested ? 'CONTESTED' : kingOn ? (hillOwner === player ? 'You hold the hill!' : hillOwner.name + ' holds the hill') : solo ? ((solo === player ? 'Capturing the hill ' : solo.name + ' capturing ') + Math.min(HILLCAP, hillCap).toFixed(1) + '/' + HILLCAP + 's') : 'King of the hill: first to ' + HILLWIN;
+  $('goal').textContent = g + (hills.length > 1 ? ` · moves in ${Math.ceil(hillMoveT)}` : '');
 }
 function hillGoal(b, out) { return b.pos.y < hill.top - .5 && Math.hypot(b.pos.x - hill.ap.x, b.pos.z - hill.ap.z) > 1.5 && Math.hypot(b.pos.x - hill.x, b.pos.z - hill.z) > hill.w / 2 ? hill.ap : (out || scHill).set(hill.x + (Math.random() - .5) * 2, 0, hill.z); }
 
@@ -4463,7 +4505,7 @@ function resetMatch() {
   setTeams(TM());
   ents.forEach(e => { e.score = e.style = e.deaths = e.streak = e.multi = 0; e.killer = null; e.lastKill = -9; e.alive = false; e.inMatch = !(TM() && e.team === 0) && !(SOLO() && e !== player) && !(e.bot && !activeBot(e)); e.hillT = 0; e.out = false; e.lives = LIVES; e.flag = null; e.zoneT = 0; e.outAt = 0; if (e.mesh) e.mesh.visible = false; });
   ents.filter(e => e.inMatch).forEach(spawn);
-  caps[1] = caps[2] = 0; resetFlags(true); hillOwner = null; if (hills.length) placeHill(hills[0]); hillMoveT = HILLMOVE; trainReset(); $('spec').hidden = true; $('board').hidden = SOLO();
+  caps[1] = caps[2] = 0; resetFlags(true); hillOwner = null; resetHillCap(); if (hills.length) placeHill(hills[0]); hillMoveT = HILLMOVE; trainReset(); $('spec').hidden = true; $('board').hidden = SOLO();
   items.forEach(rollItem); buildRace();
   $('goal').textContent = ['First to ' + FRAGS + ' frags', 'First team to ' + TEAMFRAGS + ' frags', 'First team to ' + CAPS + ' flag captures', LIVES + ' lives each, the zone shrinks', 'King of the hill: first to ' + HILLWIN, 'Rail race', 'Training range: hit the targets'][mode];
   timeLeft = mode === 6 ? TRAIN : MATCH; endT = 0; drawBoard();
@@ -4478,7 +4520,7 @@ document.querySelector('#menu .card').addEventListener('click', e => {
   const n = e.target.closest('[data-p]'); if (n) { backTo = n.dataset.from || null; panel(n.dataset.p); return; }
   if (e.target.closest('.back')) { const t = backTo; backTo = null; panel(t || 'pMain'); }
 });
-const MODES = [['Free-for-all', 'Everyone for themselves'], ['Team battle', 'Teams fight, bots fill the seats'], ['Capture flag', 'Bring their flag to your tower'], ['Last standing', '3 lives, the zone shrinks'], ['King of the hill', 'Hold the middle alone to score'], ['Rail race', 'Rings and rail jumps, beams can\'t kill'], ['Training range', 'Hit moving targets in 60 seconds']];
+const MODES = [['Free-for-all', 'Everyone for themselves'], ['Team battle', 'Teams fight, bots fill the seats'], ['Capture flag', 'Bring their flag to your tower'], ['Last standing', '3 lives, the zone shrinks'], ['King of the hill', 'Stand alone 3s to capture, then hold to score'], ['Rail race', 'Rings and rail jumps, beams can\'t kill'], ['Training range', 'Hit moving targets in 60 seconds']];
 function drawModePick() { $('modePick').innerHTML = MODES.map(([n, d], i) => `<button data-mode="${i}"><b>${n}</b><span>${d}</span></button>`).join(''); }
 $('modePick').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (!b) return; initAudio(); panel('pMain'); quickStart(+b.dataset.mode); });
 // quick play: random map, theme, night and weather, 4 bots, its own bot skill. Customize values are kept aside and come back after the match.
@@ -6287,7 +6329,7 @@ resetSimClock();
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
-window.__bc = {ents, player, get state() { return state; }, startMatch, fire, dirOf, keys, FIXED_DT};
+window.__bc = {ents, player, get state() { return state; }, startMatch, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }};
 }
 </script>
 <script>
