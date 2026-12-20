@@ -754,35 +754,42 @@ h1 span{color:var(--c)}
   #pWeek .wklandnav button{width:40px;height:40px}
   #pWeek[data-wkview="trials"] .wklandnav{display:none}
   #pWeek .pbody{
-    display:flex;flex-direction:column;overflow:hidden;padding:4px 4px 2px;margin:0
+    display:flex;flex-direction:column;overflow:hidden;padding:0;margin:0
   }
   #pWeek .wkhead,#pWeek .mile,#pWeek .pbody > .wtop{display:none}
   #pWeek[data-wkview="track"] #trials{display:none}
   #pWeek[data-wkview="trials"] .wtrack{display:none}
   #pWeek .wtrack{
     flex:1 1 auto;min-height:0;align-items:center;
-    overflow-x:auto;overflow-y:hidden;padding:8px 10px 10px;margin:0
+    overflow-x:auto;overflow-y:hidden;padding:8px 0;margin:0
   }
   #pWeek #trials{
-    flex:1 1 auto;min-height:0;margin:0;padding:4px;
+    flex:1 1 auto;min-height:0;margin:0;padding:0;
     grid-template-columns:repeat(3,minmax(0,1fr));
     grid-template-rows:repeat(2,minmax(0,1fr));
-    gap:8px;overflow:hidden
+    gap:6px;overflow:hidden
   }
   #pWeek #trials .trial{
-    min-height:0;overflow:hidden;padding:6px 8px;gap:3px 8px;
-    display:grid;grid-template-columns:minmax(0,1fr) auto;
-    grid-template-rows:auto auto auto auto;align-content:center
+    position:relative;min-height:0;overflow:hidden;padding:8px;gap:3px;
+    display:grid;grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto minmax(2.2em,1fr) auto;align-content:stretch
   }
-  #pWeek #trials .trialhd{grid-column:1 / -1;grid-row:1;min-width:0}
+  #pWeek #trials .trialhd{grid-column:1;grid-row:1;min-width:0}
   #pWeek #trials .trial > .note{
-    grid-column:1;grid-row:2;margin:0;min-width:0;overflow:hidden;
+    grid-column:1;grid-row:2;margin:0;min-width:0;padding-right:146px;overflow:hidden;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical
   }
-  #pWeek #trials .trial > .prog{grid-column:1;grid-row:3}
+  #pWeek #trials .trial > .prog{
+    position:absolute;left:8px;right:8px;bottom:8px;width:auto
+  }
   #pWeek #trials .trialft{display:contents}
-  #pWeek #trials .trialft small{grid-column:1;grid-row:4;min-width:0}
-  #pWeek #trials .trialft button{grid-column:2;grid-row:2 / span 3;align-self:center}
+  #pWeek #trials .trialft small{grid-column:1;grid-row:3;display:block;min-width:0;max-width:100%;margin-bottom:10px;overflow:visible;overflow-wrap:anywhere}
+  #pWeek #trials .trialft button{position:absolute;right:8px;top:34px}
+  #pWeek .wtrack .wt:first-child .wcard{margin-left:0}
+  #pWeek .wtrack .wt:last-child .wcard{margin-right:0}
+}
+@media (max-height:400px) and (min-width:680px){
+  #pWeek #trials .trial > .prog{display:none}
 }
 
 </style>
