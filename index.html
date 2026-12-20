@@ -632,7 +632,7 @@ h1 span{color:var(--c)}
 #pMain .playrow{order:1}
 #pMain .nav,
 #pMain #navWeek{order:2}
-#pMain .heroSide .mut,
+#pMain .heroMain .mut,
 #pMain .heroSide #rank,
 #pMain .heroSide #daily{order:3}
 #menu.over #pMain .hero > :not(.playrow),
@@ -788,9 +788,9 @@ h1 span{color:var(--c)}
   #pMain .mut,
   #pMain #rank,
   #pMain #daily{display:block}
-  #pMain .heroSide .mut{display:flex;margin:0;padding:4px 8px;gap:8px;align-items:center;order:1}
+  #pMain .heroMain .mut{display:flex;flex:none;margin:6px 0 0;padding:4px 8px;gap:8px;align-items:center;order:0}
+  #pMain .heroSide #rank{margin:0;padding:2px 8px;order:1}
   #pMain .heroSide #daily{margin:0;padding:4px 8px;order:2}
-  #pMain .heroSide #rank{margin:0;padding:2px 8px;order:3}
   #pMain #rank .xp{margin-top:3px}
   #pMain #rank small,#pMain #daily{line-height:1.25}
   #pMain .playrow{
@@ -908,6 +908,7 @@ h1 span{color:var(--c)}
           </div>
           <div class="glowpad modechips" id="quickModes"></div>
           <button class="btn alt wk-btn" data-p="pWeek" id="navWeek">Weekly track</button>
+          <div class="mut loading" id="mutName"><div class="ic skl"></div><div style="flex:1"><i class="skl" style="width:55%"></i><i class="skl big"></i><i class="skl" style="width:85%"></i></div></div>
           </div>
           <div class="playrow">
             <button class="btn" id="play">Play</button>
@@ -915,7 +916,6 @@ h1 span{color:var(--c)}
             <button class="btn alt" id="offlinePlay">Practice</button>
           </div>
           <div class="heroSide">
-          <div class="mut loading" id="mutName"><div class="ic skl"></div><div style="flex:1"><i class="skl" style="width:55%"></i><i class="skl big"></i><i class="skl" style="width:85%"></i></div></div>
           <div id="rank"><i class="skl" style="width:45%"></i><i class="skl" style="height:8px"></i></div>
           <p id="daily"><i class="skl" style="width:35%"></i><i class="skl" style="width:75%"></i></p>
           </div>
