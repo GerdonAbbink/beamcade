@@ -1248,12 +1248,12 @@ h1 span{color:var(--c)}
   #pProfile[data-ptab="medals"] #secBadges,
   #pProfile[data-ptab="scores"] #secScores{display:flex;flex-direction:column}
 
-  /* Tab 1 — Overview: banner card + sign-in beside it + full-width stats */
+  /* Tab 1 — Overview: banner card, then sign-in in the main area under it */
   #pProfile[data-ptab="overview"] .pbody{
-    grid-template-columns:152px minmax(0,1fr) auto;
-    grid-template-rows:48px minmax(0,1fr)
+    grid-template-columns:152px minmax(0,1fr);
+    grid-template-rows:48px 44px minmax(0,1fr)
   }
-  #pProfile[data-ptab="overview"] #profTabs{grid-row:1 / span 2}
+  #pProfile[data-ptab="overview"] #profTabs{grid-row:1 / span 3}
   #pProfile[data-ptab="overview"] #profBanner{
     grid-column:2;grid-row:1;
     display:flex;flex-direction:row;
@@ -1266,17 +1266,17 @@ h1 span{color:var(--c)}
   #pProfile[data-ptab="overview"] #profBanner > div:first-child > div > div:first-child{font-size:14px!important;line-height:1.1}
   #pProfile[data-ptab="overview"] #profBanner > div:last-child{flex:none;font-size:12px;white-space:nowrap}
   #pProfile[data-ptab="overview"] #secAccount{
-    display:flex;flex-direction:row;align-items:center;justify-content:center;
-    grid-column:3;grid-row:1;
+    display:flex;flex-direction:row;align-items:center;justify-content:flex-end;
+    grid-column:2;grid-row:2;
     justify-self:stretch;align-self:center;
-    width:auto;max-width:min(42vw,220px);
-    height:48px;min-height:48px;max-height:48px;
+    width:auto;max-width:none;
+    height:44px;min-height:44px;max-height:44px;
     margin:0;padding:0;
     background:transparent;border:0;border-radius:0;
     overflow:hidden
   }
   #pProfile[data-ptab="overview"] #secAccount:has(#fbOutProf){
-    max-width:min(48vw,280px)
+    max-width:none
   }
   #pProfile[data-ptab="overview"] #secAccount > h3,
   #pProfile[data-ptab="overview"] #secAccount .acctst,
@@ -1292,7 +1292,7 @@ h1 span{color:var(--c)}
     min-height:44px;height:44px;padding:0 12px;font-size:12px;white-space:nowrap
   }
   #pProfile[data-ptab="overview"] #secStats{
-    grid-column:2 / span 2;grid-row:2;
+    grid-column:2;grid-row:3;
     padding:8px 10px
   }
   #pProfile[data-ptab="overview"] #secStats > h3,
