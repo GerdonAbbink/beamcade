@@ -2,7 +2,7 @@
 
 One beam. One hit. One more round.
 
-A fast neon arena shooter prototype that runs in the browser. Everyone carries the same one-hit beam gun.
+A fast neon arena shooter that runs in the browser. Everyone carries the same one-hit beam gun.
 
 **Play:** https://gerdonabbink.github.io/beamcade/
 
