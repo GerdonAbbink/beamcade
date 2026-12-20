@@ -49,7 +49,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 [hidden]{display:none!important}
 #hud{position:fixed;top:0;left:0;right:0;bottom:auto;width:100%;height:100%;height:100vh;height:100dvh;pointer-events:none;z-index:3}
 #top{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);text-align:center}
-#timer{font-size:30px;font-weight:700;line-height:1.1;text-shadow:0 0 12px var(--c)}
+#timer{font-size:30px;font-weight:700;line-height:1.1;text-shadow:0 0 12px var(--beam)}
 #goal{font-size:13px;opacity:.85}
 #hillHud{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px}
 #hillRing{width:28px;height:28px;border-radius:50%;flex:none;background:conic-gradient(var(--hc,#22f0ff) calc(var(--k,0)*360deg),#ffffff1c 0);-webkit-mask:radial-gradient(circle closest-side,transparent calc(100% - 3.5px),#000 calc(100% - 2.5px));mask:radial-gradient(circle closest-side,transparent calc(100% - 3.5px),#000 calc(100% - 2.5px))}
@@ -61,7 +61,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #board li{display:flex;gap:8px;align-items:center;padding:1px 0}
 #board li i{width:10px;height:10px;border-radius:50%;flex:none}
 #board li b{margin-left:auto;font-variant-numeric:tabular-nums}
-#board li.me{color:var(--c);font-weight:700}
+#board li.me{color:var(--beam);font-weight:700}
 #feed{position:absolute;top:calc(10px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));margin:0;padding:0;list-style:none;font-size:14px;max-width:38vw}
 #feed li{background:#0b0618b0;padding:3px 8px;border-radius:6px;margin-bottom:4px}
 #feed em{font-style:normal;opacity:.65}
@@ -72,12 +72,12 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #ann .a.r{color:#fff6dc;text-shadow:0 2px 0 #0b0618,0 0 18px #ffc23d,0 0 4px #ffc23d}
 #ann{position:absolute;top:22%;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
 #ann .a{font-size:clamp(28px,6vw,52px);font-weight:700;line-height:1.05;text-transform:uppercase;color:#fff;text-shadow:0 2px 0 #0b0618,0 0 18px var(--p),0 0 4px var(--p);animation:pop 1.7s forwards}
-#ann .a.s{font-size:clamp(20px,4vw,32px);text-shadow:0 0 14px var(--c),0 0 3px var(--c)}
+#ann .a.s{font-size:clamp(20px,4vw,32px);text-shadow:0 0 14px var(--beam),0 0 3px var(--beam)}
 #ann .a.g{text-shadow:0 0 16px var(--l),0 0 3px var(--l)}
 @keyframes pop{0%{transform:scale(2.2);opacity:0}10%{transform:scale(1);opacity:1}80%{opacity:1}100%{opacity:0;transform:translateY(-18px)}}
-#xh{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:conic-gradient(var(--xc,var(--c)) calc(var(--k,1)*360deg),#ffffff2a 0);-webkit-mask:radial-gradient(circle,transparent 57%,#000 61%);mask:radial-gradient(circle,transparent 57%,#000 61%);opacity:.9}
-#xh.full{background:var(--xc,var(--c));opacity:1}
-#dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff;box-shadow:0 0 6px var(--c)}
+#xh{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:conic-gradient(var(--xc,var(--beam)) calc(var(--k,1)*360deg),#ffffff2a 0);-webkit-mask:radial-gradient(circle,transparent 57%,#000 61%);mask:radial-gradient(circle,transparent 57%,#000 61%);opacity:.9}
+#xh.full{background:var(--xc,var(--beam));opacity:1}
+#dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff;box-shadow:0 0 6px var(--beam)}
 #hit{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;opacity:0}
 #hit::before,#hit::after{content:'';position:absolute;left:50%;top:0;width:3px;height:100%;margin-left:-1.5px;background:#fff;box-shadow:0 0 8px var(--p);transform:rotate(45deg)}
 #hit::after{transform:rotate(-45deg)}
@@ -94,7 +94,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #rfxo{position:absolute;inset:0;pointer-events:none;opacity:0}
 #rfxo.r1{background:linear-gradient(#fff 0%,#ffffff00 70%);animation:rfxA .5s ease-out}
 #rfxo.r2{inset:-50%;background:radial-gradient(circle,#0000 20%,#9b6bff99 55%,#2a0a5aee 100%);animation:rfxP .55s ease-out}
-#rfxo.r3{background:repeating-linear-gradient(90deg,var(--c,#22f0ff) 0 2px,#0000 2px 28px),repeating-linear-gradient(var(--c,#22f0ff) 0 2px,#0b0618b0 2px 28px);animation:rfxX .5s steps(5) forwards}
+#rfxo.r3{background:repeating-linear-gradient(90deg,var(--beam,#22f0ff) 0 2px,#0000 2px 28px),repeating-linear-gradient(var(--beam,#22f0ff) 0 2px,#0b0618b0 2px 28px);animation:rfxX .5s steps(5) forwards}
 @keyframes rfxA{0%{opacity:.85}100%{opacity:0}}
 @keyframes rfxP{0%{opacity:1;transform:scale(.6)}100%{opacity:0;transform:scale(1.6)}}
 @keyframes rfxX{0%{opacity:.9}100%{opacity:0}}
@@ -103,7 +103,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #touch{position:fixed;top:0;left:0;right:0;bottom:auto;width:100%;height:100%;height:100vh;height:100dvh;z-index:2;touch-action:none}
 #touch button{position:absolute;border-radius:50%;border:2px solid;background:#0b0618a0;font-weight:700;font-size:14px;touch-action:none;padding:0}
 #bJump{width:74px;height:74px;right:calc(22px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));border-color:var(--l)!important;color:var(--l)}
-#bFire{width:74px;height:74px;right:calc(116px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));border-color:var(--c)!important;color:var(--c)}
+#bFire{width:74px;height:74px;right:calc(116px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));border-color:var(--beam)!important;color:var(--beam)}
 #bDash{width:74px;height:74px;right:calc(22px + env(safe-area-inset-right));bottom:calc(118px + env(safe-area-inset-bottom));border-color:var(--p)!important;color:var(--p)}
 #bPause{width:44px;height:44px;left:calc(12px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));border-color:#ffffff55!important;font-size:13px!important}
 #touch button.on{box-shadow:0 0 22px currentColor inset,0 0 18px currentColor;transform:scale(.95)}
@@ -202,8 +202,8 @@ input[type=range]{width:55%;accent-color:var(--c);height:44px}
 #prof{text-align:left;font-size:15px}#prof .xp{height:8px;border-radius:4px;background:#ffffff22;overflow:hidden;margin:6px 0}#prof .xp i{display:block;height:100%;background:var(--c)}
 #prof dl{display:grid;grid-template-columns:1fr auto;gap:2px 12px;margin:8px 0 0}#prof dd{margin:0;font-variant-numeric:tabular-nums}
 body.xh1 #xh{width:22px;height:22px;margin:-11px 0 0 -11px}body.xh1 #dot{width:7px;height:7px;margin:-3.5px}
-body.xh2 #dot::before,body.xh2 #dot::after{content:'';position:absolute;background:#fff;box-shadow:0 0 4px var(--xc,var(--c))}body.xh2 #dot::before{left:-7px;top:1px;width:18px;height:2px}body.xh2 #dot::after{top:-7px;left:1px;height:18px;width:2px}
-body.xh3 #xh{box-sizing:border-box;padding:3px;border-radius:3px;transform:rotate(45deg) scale(.8);background:conic-gradient(from -45deg,var(--xc,var(--c)) calc(var(--k,1)*360deg),#ffffff2a 0);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}body.xh3 #xh.full{background:var(--xc,var(--c))}
+body.xh2 #dot::before,body.xh2 #dot::after{content:'';position:absolute;background:#fff;box-shadow:0 0 4px var(--xc,var(--beam))}body.xh2 #dot::before{left:-7px;top:1px;width:18px;height:2px}body.xh2 #dot::after{top:-7px;left:1px;height:18px;width:2px}
+body.xh3 #xh{box-sizing:border-box;padding:3px;border-radius:3px;transform:rotate(45deg) scale(.8);background:conic-gradient(from -45deg,var(--xc,var(--beam)) calc(var(--k,1)*360deg),#ffffff2a 0);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}body.xh3 #xh.full{background:var(--xc,var(--beam))}
 .stick h2,.stick .bank,.stick .note{display:table;margin-left:auto;margin-right:auto;background:#0b0618ee;border:1px solid #ffffff1a;border-radius:10px;padding:2px 14px}
 .stick h2{margin-bottom:6px}.stick .bank{margin-bottom:6px}
 .card.sub>h1,.card.sub>.tag,.card.sub>#result,.card.sub>#end{display:none}.card.nohead>h1,.card.nohead>.tag{display:none}
@@ -363,7 +363,7 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
 /* ===== BeamCade bold neon arcade UI (approved layout system) ===== */
 :root{
   --bg:#070712;--bgDeep:#04040B;--panel:#101026;--panelHi:#181838;
-  --ink:#F4F7FF;--muted:#9BA3C7;--c:#00F0FF;--p:#FF2A85;--l:#D9FF00;--v:#8B5CF6;
+  --ink:#F4F7FF;--muted:#9BA3C7;--c:#00F0FF;--beam:#00F0FF;--p:#FF2A85;--l:#D9FF00;--v:#8B5CF6;
   --danger:#FF3B5C;--ok:#22FFA8;--border:rgba(0,240,255,.28);--borderM:rgba(255,42,133,.35);
   --bevel:2px 12px 2px 12px;--bevel-sm:2px 10px 2px 10px;
   --surface-88:rgba(16,16,38,.88);--surface-90:rgba(16,16,38,.9);--surface-95:rgba(16,16,38,.95);
@@ -689,7 +689,7 @@ h1 span{color:var(--c)}
   box-shadow:0 0 36px rgba(0,240,255,.18);overflow:visible;padding:12px
 }
 #tabBoard table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
-#tabBoard th{color:var(--c);font-size:10px;letter-spacing:.08em;text-align:left;padding:8px}
+#tabBoard th{color:var(--beam);font-size:10px;letter-spacing:.08em;text-align:left;padding:8px}
 #tabBoard td{padding:8px;border-top:1px solid rgba(255,255,255,.06)}
 #tabBoard tr.me{background:rgba(0,240,255,.14);box-shadow:inset 3px 0 0 var(--l)}
 .card.sub .pbody{
@@ -1323,7 +1323,7 @@ h1 span{color:var(--c)}
   #menu button:not(:disabled):hover{transform:none}
 }
 /* keep gameplay HUD readable on the new palette */
-#timer{text-shadow:0 0 12px var(--c)}
+#timer{text-shadow:0 0 12px var(--beam)}
 #board,#feed li,#top,#meters{background:#04040bd0;border-color:var(--border)}
 #rotate{background:#070712}
 /* Pause sheet: wide 2-column layout on landscape phones. Desktop stays the stacked 480px box. */
@@ -3615,8 +3615,9 @@ function setTeams(on) {
   });
   // your own gun, beam, trail and crosshair keep your picks; only your name shows the team color
   coilOn.set(player.base); tipGlow.material.color.set(player.base);
-  const xc = hex(player.base); document.documentElement.style.setProperty('--c', xc);
+  syncBeam();
 }
+function syncBeam() { document.documentElement.style.setProperty('--beam', hex(player.base)); }
 
 function spawn(e) {
   const others = ents.filter(o => o !== e && o.alive);
@@ -5674,6 +5675,7 @@ function drawProfile() {
 }
 function applyLook() {
   player.base = beamColor(); if (!player.team) player.color = player.base; coilOn.set(player.base); tipGlow.material.color.set(player.base);
+  syncBeam();
   for (const c of [...document.body.classList]) if (/^xh(\d+|rb)$/.test(c)) document.body.classList.remove(c); if (lk.xhair === RBX) document.body.classList.add('xhrb'); else if (lk.xhair) document.body.classList.add('xh' + lk.xhair);
   const xc = XCOLS[lk.xcol][2]; if (xc != null) document.documentElement.style.setProperty('--xc', hex(xc)); else document.documentElement.style.removeProperty('--xc');
   const gs = GUNS[lk.gun] || GUNS[0], gk = gs[4], T = gk && gk !== 'glass' ? gunTex(gk) : null, glass = gk === 'glass';
