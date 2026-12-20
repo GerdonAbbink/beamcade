@@ -2670,7 +2670,37 @@ const hueAt = f => new THREE.Color().setHSL(f * .8, 1, .6).getHex();
 const flashes = [0, 1, 2, 3].map(() => { const l = new THREE.PointLight(0xffffff, 0, 22); scene.add(l); return l; });
 let flashI = 0;
 const UP = new V(0, 1, 0), beams = [];
-function addBeam(a, b, col) {
+// Sparkle beam effect: star glints (sprites) pop up along your beam, flash and shrink
+const starTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.25, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 4 : 31, an = i * Math.PI / 4; g.lineTo(32 + Math.cos(an) * r, 32 + Math.sin(an) * r); } g.closePath(); g.fill();
+  return new THREE.CanvasTexture(c);
+})();
+const glints = [];
+for (let i = 0; i < 48; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: starTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false})); sp.visible = false; scene.add(sp); glints.push({sp, t: 0, d: 0, life: 0, sz: 0, spin: 0, on: false}); }
+let glintI = 0;
+function addGlints(a, b, len, col) {
+  const n = Math.max(6, Math.min(24, Math.round(len * .7)));
+  for (let i = 0; i < n; i++) {
+    const m0 = Math.min(3, len * .3), f = (m0 + Math.random() * (len - m0)) / len /* none right at the gun, so they don't fill the screen */, gl = glints[glintI++ % glints.length], o = .18;
+    gl.sp.position.set(a.x + (b.x - a.x) * f + (Math.random() - .5) * o, a.y + (b.y - a.y) * f + (Math.random() - .5) * o, a.z + (b.z - a.z) * f + (Math.random() - .5) * o);
+    gl.sp.material.color.set(col === 'rainbow' ? hueAt(f) : col);
+    gl.t = 0; gl.d = Math.random() * .4; gl.life = .3 + Math.random() * .2; gl.sz = .35 + Math.random() * .4; gl.spin = (Math.random() - .5) * 6; gl.on = true;
+    gl.sp.visible = false;
+  }
+}
+function updGlints(dt) {
+  for (const gl of glints) {
+    if (!gl.on) continue;
+    gl.t += dt; const a = (gl.t - gl.d) / gl.life;
+    if (a >= 1) { gl.on = false; gl.sp.visible = false; continue; }
+    if (a < 0) continue;
+    const s = Math.sin(a * Math.PI); gl.sp.visible = true; gl.sp.scale.set(gl.sz * s, gl.sz * s, 1); gl.sp.material.opacity = s; gl.sp.material.rotation = a * gl.spin;
+  }
+}
+function addBeam(a, b, col, sparkle) {
   const d = scBeamD.subVectors(b, a), len = Math.max(.01, d.length()); d.divideScalar(len);
   const mid = scBeamMid.addVectors(a, b).multiplyScalar(.5), q = scBeamQ.setFromUnitVectors(UP, d);
   const rb = col === 'rainbow';
@@ -2680,7 +2710,8 @@ function addBeam(a, b, col) {
     const m = new THREE.Mesh(vc ? rainbowGeo : beamGeo, new THREE.MeshBasicMaterial({color: vc ? 0xffffff : c, vertexColors: vc, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, fog: false}));
     m.position.copy(mid); m.quaternion.copy(q); m.scale.set(r, len, r); scene.add(m); return m;
   });
-  beams.push({ms, layers, len, t: 0, life: .5});
+  beams.push({ms, layers, len, t: 0, life: .5, sparkle});
+  if (sparkle) addGlints(a, b, len, col);
   const fl = flashes[flashI++ % 4]; fl.color.set(rb ? 0xc0a0ff : col); fl.position.copy(mid); fl.distance = 14 + len * .5; fl.intensity = night ? 5 : 2;
   const n = Math.min(90, len * 1.5);
   for (let i = 0; i < n; i++) {
@@ -2731,7 +2762,7 @@ function updBeams(dt) {
     const b = beams[i]; b.t += dt;
     const k = 1 - b.t / b.life;
     if (k <= 0) { b.ms.forEach(m => { scene.remove(m); m.material.dispose(); }); beams.splice(i, 1); continue; }
-    b.ms.forEach((m, j) => { const [r, , op] = b.layers[j]; m.material.opacity = op * k * k; const g = r * (1 + (1 - k) * (j === 2 ? 2.5 : .6)); m.scale.set(g, b.len, g); });
+    b.ms.forEach((m, j) => { const [r, , op] = b.layers[j]; m.material.opacity = op * k * k; const g = r * (1 + (1 - k) * (j === 2 ? (b.sparkle ? 0 : 2.5) : .6)); m.scale.set(g, b.len, g); }); // sparkle: no outward pulse
   }
 }
 
@@ -3031,7 +3062,7 @@ function fire(sh, dir) {
     muzzle.copy(o).addScaledVector(scFireR, .4).addScaledVector(dir, .7); muzzle.y -= .55;
   }
   const bc = rk === 'gold' ? 0xffc23d : sh === player ? (lk.beam === RB_I ? 'rainbow' : sh.base) : sh.team ? sh.color : BEAMS[0][1]; // your beam is always your pick; bots use the default beam unless on a team
-  addBeam(muzzle, end, bc);
+  addBeam(muzzle, end, bc, sh === player && lk.bfx === 1);
   if (!hit) burst(end, bc === 'rainbow' ? 0xc070ff : bc, 16, 5);
   // rail jump: a beam that hits the world close to you pushes you away from the hit
   if (!hit) {
@@ -4240,16 +4271,17 @@ const RBX = XHAIRS.findIndex(x => x[0] === 'Rainbow star'); // found by name: ne
 const TCOLS = [['Match beam', 0, null], ['White', 15000, 0xffffff], ['Gold', 30000, 0xffc23d], ['Lime', 30000, 0xc6ff3d], ['Pink', 30000, 0xff2bd6], ['Rainbow', 250000, 'rainbow'], ['Ice', -15000, 0x9fe8ff], ['Toxic', -40000, 0x5dff8a], ['Crimson', -80000, 0xc8102e]];
 const GUNS = [['Standard', 0, 0x241a40, 0x3a1d7a], ['Carbon', 20000, 0x151518, 0x26262e], ['Chrome', 60000, 0xd8deea, 0x3a4458], ['Neon pulse', 90000, 0x1a1030, 'beam'], ['Gold', 150000, 0xffc23d, 0x6a4400], ['Void', 300000, 0x050208, 0x5a00ff], ['Rainbow', 500000, 0xffffff, 'rainbow'], ['Ice', -60000, 0xbfe9ff, 0x2a8ab0], ['Toxic', -110000, 0x1a2a18, 0x39ff6a], ['Crimson', -180000, 0x2a0508, 0xff1a3a], ['Plasma', -400000, 0x120822, 0xb44dff]];
 const KFX = [['Burst', 0], ['Shatter', 30000], ['Firework', 70000], ['Vortex', 120000], ['Lightning', 200000], ['Confetti', 50000], ['Black hole', 250000]];
+const BFX = [['Pulse', 0], ['Sparkle', 80000]]; // beam effect: Pulse = glow swells outward, Sparkle = star glints instead
 const DFX = [['Sparks', 0], ['Shockwave', 25000], ['Afterimage', 60000], ['Rainbow burst', 150000]];
 const XCOLS = [['Match beam', 0, null], ['White', 5000, 0xffffff], ['Lime', 10000, 0xc6ff3d], ['Pink', 10000, 0xff2bd6], ['Orange', 10000, 0xff9a2e], ['Red', 15000, 0xff3355], ['Ice', -8000, 0x9fe8ff], ['Toxic', -12000, 0x5dff8a], ['Gold', -25000, 0xffc23d]];
 // shop: each thing is bought once with banked style, then you pick it in your profile
-const CATS = [['beam', 'Beam colors', BEAMS.map(b => [b[0] + ' beam', b[2], b[1]])], ['trail', 'Speed trails', TRAILS.map(t => [t[0] + ' trail', t[1]])], ['tcol', 'Trail colors', TCOLS.map(t => [t[0] + (t[2] ? ' trail' : ''), t[1], t[2]])], ['xhair', 'Crosshairs', XHAIRS.map(x => [x[0] + ' crosshair', x[1]])], ['xcol', 'Crosshair colors', XCOLS.map(x => [x[0] + (x[2] ? ' crosshair' : ''), x[1], x[2]])], ['gun', 'Gun skins', GUNS.map(x => [x[0] + ' gun', x[1], x[2]])], ['kfx', 'Kill effects', KFX.map(x => [x[0] + (x[1] ? ' kill' : ''), x[1]])], ['dfx', 'Dash effects', DFX.map(x => [x[0] + ' dash', x[1]])]];
-let bank = 0, lk = {beam: 0, trail: 0, xhair: 0, tcol: 0, xcol: 0, gun: 0, kfx: 0, dfx: 0}, owned = null;
+const CATS = [['beam', 'Beam colors', BEAMS.map(b => [b[0] + ' beam', b[2], b[1]])], ['bfx', 'Beam effects', BFX.map(x => [x[0] + ' beam', x[1]])], ['trail', 'Speed trails', TRAILS.map(t => [t[0] + ' trail', t[1]])], ['tcol', 'Trail colors', TCOLS.map(t => [t[0] + (t[2] ? ' trail' : ''), t[1], t[2]])], ['xhair', 'Crosshairs', XHAIRS.map(x => [x[0] + ' crosshair', x[1]])], ['xcol', 'Crosshair colors', XCOLS.map(x => [x[0] + (x[2] ? ' crosshair' : ''), x[1], x[2]])], ['gun', 'Gun skins', GUNS.map(x => [x[0] + ' gun', x[1], x[2]])], ['kfx', 'Kill effects', KFX.map(x => [x[0] + (x[1] ? ' kill' : ''), x[1]])], ['dfx', 'Dash effects', DFX.map(x => [x[0] + ' dash', x[1]])]];
+let bank = 0, lk = {beam: 0, bfx: 0, trail: 0, xhair: 0, tcol: 0, xcol: 0, gun: 0, kfx: 0, dfx: 0}, owned = null;
 try { bank = +(localStorage.getItem('beamcade-bank') || 0); const l = JSON.parse(localStorage.getItem('beamcade-look') || 'null'); if (l) Object.assign(lk, l); owned = JSON.parse(localStorage.getItem('beamcade-owned') || 'null'); } catch (e) {}
 // trails changed: Double was removed and Comet became Tron
 try { if (localStorage.getItem('beamcade-tv') !== '2') { if (owned && owned.trail) owned.trail = [...new Set(owned.trail.map(i => i === 2 ? 1 : i === 1 ? -1 : i).filter(i => i >= 0))]; lk.trail = lk.trail === 2 ? 1 : 0; if (owned) localStorage.setItem('beamcade-owned', JSON.stringify(owned)); localStorage.setItem('beamcade-look', JSON.stringify(lk)); localStorage.setItem('beamcade-tv', '2'); } } catch (e) {}
 // before the shop, things unlocked by themselves: keep everything that was already unlocked
-if (!owned) { owned = {}; for (const [k, , list] of CATS.filter(c => !['gun', 'kfx', 'dfx'].includes(c[0]))) owned[k] = list.map((x, i) => i).filter(i => list[i][1] >= 0 && list[i][1] <= bank); }
+if (!owned) { owned = {}; for (const [k, , list] of CATS.filter(c => !['gun', 'kfx', 'dfx', 'bfx'].includes(c[0]))) owned[k] = list.map((x, i) => i).filter(i => list[i][1] >= 0 && list[i][1] <= bank); }
 for (const [k] of CATS) { if (!owned[k] || !owned[k].includes(0)) owned[k] = [0, ...(owned[k] || [])]; if (!owned[k].includes(lk[k])) lk[k] = 0; }
 const saveShop = () => { try { localStorage.setItem('beamcade-owned', JSON.stringify(owned)); localStorage.setItem('beamcade-bank', bank); localStorage.setItem('beamcade-look', JSON.stringify(lk)); } catch (e) {} };
 const RBG = 'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)';
@@ -4263,11 +4295,11 @@ function chipsHTML(k, list, ids, shop) {
   return `<div class="chips">${ids.map(i => `<button class="chip${i === sel ? ' on' : ''}${shop && owned[k].includes(i) ? ' own' : ''}" data-ck="${k}" data-ci="${i}">${swatch(k, i, list[i][2])}${shortN(list[i][0])}${shop ? `<small>${owned[k].includes(i) ? (lk[k] === i ? 'In use' : 'Owned') : list[i][1]}</small>` : ''}</button>`).join('')}</div>`;
 }
 // crosshair and trail: style and color share one section (one preview, two rows of buttons)
-const MERGE = {xcol: 'xhair', tcol: 'trail'}, SUB = {xhair: ['xcol', 'Crosshair'], trail: ['tcol', 'Speed trail']};
+const MERGE = {xcol: 'xhair', tcol: 'trail', bfx: 'beam'}, SUB = {xhair: ['xcol', 'Crosshair'], trail: ['tcol', 'Speed trail'], beam: ['bfx', 'Beam', 'Color', 'Effect']};
 function catHTML(k, title, list, ids, shop, idsOf) {
   if (MERGE[k]) return '';
   let body = chipsHTML(k, list, ids, shop);
-  if (SUB[k]) { const [k2, t2] = SUB[k], cl = CATS.find(c => c[0] === k2)[2]; title = t2; body = `<h4>Style</h4>${body}<h4>Color</h4>${chipsHTML(k2, cl, idsOf(k2, cl), shop)}`; }
+  if (SUB[k]) { const [k2, t2] = SUB[k], cl = CATS.find(c => c[0] === k2)[2]; title = t2; body = `<h4>${SUB[k][2] || 'Style'}</h4>${body}<h4>${SUB[k][3] || 'Color'}</h4>${chipsHTML(k2, cl, idsOf(k2, cl), shop)}`; }
   const picks = shop ? `<div class="shoppicks">${body}</div>` : body;
   return `<section class="cat" data-cat="${k}"><h3>${title}</h3><canvas class="prev${k === 'beam' || k === 'xhair' ? '' : ' big'}" width="600" height="100" data-k="${k}"></canvas>` + (shop ? `<div class="buy"></div>` : '') + picks + `</section>`;
 }
@@ -4619,8 +4651,21 @@ function drawPrev(cv, L, only, t, clear) {
   if (!only || only === 'beam') {
     const y = only ? h / 2 : h * .3, x0 = only ? w * .08 : w * .06, x1 = only ? w * .92 : w * .8, fd = Math.max(0, 1 - ph / .75), k = fd * fd; // pulse grows and fades fully out before the next shot
     g.lineCap = 'round';
-    for (const [lw, a] of [[(only ? h * .5 : 26) * (1 + (1 - fd) * .6), .18], [only ? h * .22 : 10, .7]]) { g.globalAlpha = (rb ? 1 : a) * k; g.strokeStyle = paint(x0, x1, a); g.lineWidth = lw; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); }
+    const spk = L.bfx === 1; // sparkle: no outward pulse, star glints pop up along the beam instead
+    for (const [lw, a] of [[(only ? h * .5 : 26) * (spk ? .65 : 1 + (1 - fd) * .6), spk ? .11 : .18], [only ? h * .22 : 10, .7]]) { g.globalAlpha = (rb ? 1 : a) * k; g.strokeStyle = paint(x0, x1, a); g.lineWidth = lw; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); }
     g.globalAlpha = k; g.strokeStyle = '#fff'; g.lineWidth = only ? 2 : 3; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); g.globalAlpha = 1;
+    if (spk) {
+      let sd = Math.floor(t / cyc) * 7919 + 1; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, age = ph * cyc, u = (only ? h : 60) / 100;
+      for (let i = 0; i < 18; i++) {
+        const f = R(), d = R() * .45, life = .35 + R() * .2, a = (age - d) / life, oy = (R() - .5) * (only ? h * .25 : 12), sz = (10 + R() * 12) * u;
+        if (a < 0 || a > 1) continue;
+        const s = Math.sin(a * Math.PI), r = sz * s, c = rb ? `hsl(${f * 288},100%,62%)` : css(bcol);
+        g.save(); g.translate(x0 + f * (x1 - x0), y + oy); g.rotate(a * 1.2); g.globalAlpha = s; g.shadowColor = c; g.shadowBlur = r * 2.2; g.fillStyle = '#fff';
+        g.beginPath(); for (let j = 0; j < 8; j++) { const rr = j % 2 ? r * .22 : r, an = j * Math.PI / 4; g.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } g.closePath(); g.fill();
+        g.shadowBlur = 0; g.fillStyle = c; g.globalAlpha = s * .6; g.beginPath(); g.arc(0, 0, r * .25, 0, 7); g.fill(); g.restore();
+      }
+      g.globalAlpha = 1;
+    }
   }
   if (!only || only === 'trail') {
     const tc = TCOLS[L.tcol][2], y0 = only ? h * .55 : h * .78, P = only ? 1.6 : 2.6, span = w * 1.1;
@@ -4721,7 +4766,7 @@ function prevLoop() {
   if (!$('pProfile').hidden) for (const cv of $('looks').querySelectorAll('canvas.prev')) { const k = cv.dataset.k; fitCv(cv); drawPrev(cv, catL(k, false), ONLY[k], t); }
 }
 requestAnimationFrame(prevLoop);
-const ONLY = {beam: 'beam', trail: 'trail', tcol: 'trail', xhair: 'xhair', xcol: 'xhair', gun: 'gun', kfx: 'kfx', dfx: 'dfx'};
+const ONLY = {beam: 'beam', bfx: 'beam', trail: 'trail', tcol: 'trail', xhair: 'xhair', xcol: 'xhair', gun: 'gun', kfx: 'kfx', dfx: 'dfx'};
 function applyXs() { document.documentElement.style.setProperty('--xs', xs); $('xs').value = xs; $('xsv').textContent = Math.round(xs * 100) + '%'; }
 $('xs').addEventListener('input', e => { xs = +e.target.value; try { localStorage.setItem('beamcade-xs', xs); } catch (er) {} applyXs(); });
 applyXs();
@@ -4973,7 +5018,7 @@ function frame(now) {
     renderInterp(alpha);
   } else accum = 0;
   if (state === 'photo') photoFly(rdt); else updateCamera(dt, alpha);
-  if (state !== 'photo') { updBeams(dt); updParticles(dt); updAmbient(dt); updTron(); updWeather(dt); }
+  if (state !== 'photo') { updBeams(dt); updGlints(dt); updParticles(dt); updAmbient(dt); updTron(); updWeather(dt); }
   for (const p of portals) { p.swirl.material.rotation = gt * 3; p.disc.material.opacity = .22 + .12 * Math.sin(gt * 5); }
   for (const p of pads) { const k = .5 + .5 * Math.sin(gt * 4 + p.x); p.cone.material.opacity = .1 + .12 * k; p.cone.position.y = .9 + Math.sin(gt * 2.5 + p.x) * .7; p.disc.material.opacity = .25 + .2 * k; }
   const camP = camera.getWorldPosition(scCamP);
@@ -5090,7 +5135,7 @@ function drawShopFeat() {
 $('shopFeat') && $('shopFeat').addEventListener('click', e => {
   const b = e.target.closest('[data-feat]'); if (!b) return;
   const [k, i] = b.dataset.feat.split(':'); shopSel[k] = +i; if (SUB[k]) {}
-  shopCat = MERGE[k] || k; if (shopCat === 'tcol') shopCat = 'trail'; if (shopCat === 'xcol') shopCat = 'xhair';
+  shopCat = MERGE[k] || k; if (shopCat === 'bfx') shopCat = 'beam'; if (shopCat === 'tcol') shopCat = 'trail'; if (shopCat === 'xcol') shopCat = 'xhair';
   drawShop();
 });
 
