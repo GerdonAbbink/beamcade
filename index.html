@@ -2113,7 +2113,7 @@ const touch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoint
 // Named scratch vectors for hot loops. Each helper owns its own scratches so a caller
 // that still holds a returned vector is never overwritten by a nested helper.
 const scHeight = new V(), scEye = new V(), scVisO = new V(), scVisD = new V();
-const scDir = new V(), scBeamD = new V(), scBeamMid = new V(), scBeamQ = new THREE.Quaternion();
+const scDir = new V(), scBeamD = new V(), scBeamMid = new V(), scBeamQ = new THREE.Quaternion(), scBotFace = new V();
 const scFireO = new V(), scFireEnd = new V(), scFireR = new V(), scRailC = new V(), scRailAway = new V();
 const scHeadC = new V(), scHeadP = new V(), scBurst = new V();
 const scAimO = new V(), scAimT = new V(), scAimBest = new V();
@@ -2141,9 +2141,9 @@ function skill() {
 }
 function adaptBy(d) { adapt = Math.max(0, Math.min(2, adapt + d)); try { localStorage.setItem('beamcade-adapt', adapt.toFixed(2)); } catch (e) {} }
 const SK = [
-  {react: .6, err: .12, turn: 4, cone: .07, move: .55},
-  {react: .38, err: .065, turn: 7, cone: .045, move: .8},
-  {react: .22, err: .035, turn: 11, cone: .03, move: 1}
+  {react: .6, err: .035, turn: 2.8, cone: .09, move: .55},
+  {react: .38, err: .022, turn: 4.2, cone: .06, move: .8},
+  {react: .22, err: .012, turn: 6.0, cone: .04, move: 1}
 ];
 
 // ---------- renderer ----------
@@ -2841,6 +2841,19 @@ function visible(a, b) {
 }
 const dirOf = (yaw, pitch, out) => { const cp = Math.cos(pitch); return (out || scDir).set(-Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp); };
 const angDiff = (a, b) => ((a - b + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+// cap yaw/pitch change so bots turn at a readable rad/s instead of snapping
+function turnToward(b, wy, wp, rate, dt) {
+  const max = Math.max(0, rate) * dt;
+  b.yaw += Math.max(-max, Math.min(max, angDiff(wy, b.yaw)));
+  b.pitch += Math.max(-max, Math.min(max, wp - b.pitch));
+  if (b.mesh) b.mesh.rotation.y = b.yaw;
+}
+// fire only when rendered facing sits in a tight 3D cone on the real target
+function botFacing(b, aim, cone) {
+  const face = dirOf(b.yaw, b.pitch, scBotFace), L = aim.dist || 1;
+  const meshYaw = b.mesh ? b.mesh.rotation.y : b.yaw;
+  return (face.x * aim.dx + face.y * aim.dy + face.z * aim.dz) / L >= Math.cos(cone) && Math.abs(angDiff(aim.yaw, meshYaw)) <= cone;
+}
 
 // ---------- effects ----------
 const PN = 2400, pPos = new Float32Array(PN * 3), pCol = new Float32Array(PN * 3), pBase = new Float32Array(PN * 3), pVel = new Float32Array(PN * 3), pLife = new Float32Array(PN), pMax = new Float32Array(PN);
@@ -3765,6 +3778,11 @@ let cdOn = false, cdLeft = 0, cdShown = 0, cdGoT = 0;
 const muzzle = new V();
 function fire(sh, dir) {
   if (cdOn) return; // match countdown: no shots until GO
+  // bots may only shoot along the body they show, except a steep rail-jump floor shot
+  if (sh && sh.bot && dir.y >= -.8) {
+    const face = dirOf(sh.yaw, sh.pitch, scBotFace);
+    if (face.dot(dir) < .985) return;
+  }
   if (sh.lock > 0) return; // spawn grace: nobody shoots right after spawning
   sh.prot = 0; // shooting ends your own spawn shield
   sh.charge = 0;
@@ -4502,9 +4520,10 @@ function botThink(b, dt) {
     }
     const f = Math.min(1, dt * 5);
     ai.cx += (ai.ex - ai.cx) * f; ai.cy += (ai.ey - ai.cy) * f;
-    const wy = Math.atan2(-dx, -dz) + ai.cx, wp = Math.atan2(dy, hd) + ai.cy;
-    const tr = Math.min(1, s.turn * dt);
-    b.yaw += angDiff(wy, b.yaw) * tr; b.pitch += (wp - b.pitch) * tr;
+    const aim = {dx, dy, dz, yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, hd || 1e-6), dist};
+    const errCap = s.cone * .45;
+    const wy = aim.yaw + Math.max(-errCap, Math.min(errCap, ai.cx)), wp = aim.pitch + Math.max(-errCap, Math.min(errCap, ai.cy));
+    turnToward(b, wy, wp, s.turn, dt);
     ai.st -= dt;
     if (ai.st <= 0) {
       ai.st = .45 + Math.random() * 1.0; ai.sd = Math.random() < .5 ? -1 : 1;
@@ -4514,8 +4533,8 @@ function botThink(b, dt) {
     const mv = Math.min(1, s.move * (pe.move || 1));
     inp.side = ai.sd * mv; inp.fwd = ai.fw * mv; inp.jump = ai.hop;
     if (b.dashCd <= 0 && Math.random() < dt * .3 * s.move * (pe.dash || 1)) inp.dash = true;
-    if (b.rare && b.rare.k === 'nuke') { ai.fw = 1; if (dist < 10 && b.charge >= 1 && ai.seen > s.react && visible(b, tg)) { fire(b, dirOf(b.yaw, b.pitch)); } }
-    else if (b.charge >= 1 && ai.seen > s.react && Math.abs(angDiff(wy, b.yaw)) + Math.abs(wp - b.pitch) < s.cone) {
+    if (b.rare && b.rare.k === 'nuke') { ai.fw = 1; if (dist < 10 && b.charge >= 1 && ai.seen > s.react && visible(b, tg) && botFacing(b, aim, s.cone)) { fire(b, dirOf(b.yaw, b.pitch)); } }
+    else if (b.charge >= 1 && ai.seen > s.react && botFacing(b, aim, s.cone) && visible(b, tg)) {
       fire(b, dirOf(b.yaw, b.pitch));
       ai.seen = s.react * .5;
     }
@@ -4531,15 +4550,15 @@ function botThink(b, dt) {
     }
     if (!goal && ai.goal) {
       ai.wp = navTo(b, ai.goal);
-      if (pe.camp && b.pos.y > 4.5 && Math.hypot(ai.goal.x - b.pos.x, ai.goal.z - b.pos.z) < 3) { inp.fwd = 0; b.yaw += dt * .8; ai.wpT -= dt; return; }
+      if (pe.camp && b.pos.y > 4.5 && Math.hypot(ai.goal.x - b.pos.x, ai.goal.z - b.pos.z) < 3) { inp.fwd = 0; b.yaw += dt * .8; if (b.mesh) b.mesh.rotation.y = b.yaw; ai.wpT -= dt; return; }
     }
     const wy = Math.atan2(-(ai.wp.x - b.pos.x), -(ai.wp.z - b.pos.z));
-    b.yaw += angDiff(wy, b.yaw) * Math.min(1, 5 * dt); b.pitch *= .9;
+    turnToward(b, wy, 0, 5, dt);
     inp.fwd = 1; inp.jump = ai.hop && s.move > .6;
   }
   // Volt's rail jump: hop, then beam the floor
   if (pe.rail) {
-    if (ai.railT > 0) { ai.railT -= dt; if (ai.railT <= 0 && b.charge >= 1) fire(b, dirOf(b.yaw + Math.PI, -1.35)); }
+    if (ai.railT > 0) { ai.railT -= dt; if (ai.railT <= 0 && b.charge >= 1) fire(b, dirOf(b.yaw, -1.35)); }
     else if (b.ground && b.charge >= 1 && Math.random() < dt * (tg ? .12 : .4)) { inp.jump = true; ai.railT = .12; }
   }
   // CTF objective, carrying the flag, or outside the zone: run there whatever you are aiming at
