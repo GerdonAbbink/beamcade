@@ -737,26 +737,30 @@ h1 span{color:var(--c)}
     width:min(760px,94vw);
     max-height:none;overflow:hidden;
     display:grid;grid-template-columns:1.05fr 0.95fr;
-    gap:12px;align-items:start;
-    padding:10px 12px
+    grid-template-rows:auto auto auto auto auto;
+    gap:6px 12px;align-items:start;
+    padding:8px 12px
   }
-  #pPause .pausebox > div:first-child{grid-column:1;grid-row:1}
+  #pPause .pausebox > div:first-child{
+    grid-column:1 / -1;grid-row:1;
+    text-align:center;justify-self:stretch
+  }
   #pPause #pauseStats{grid-column:1;grid-row:2;gap:6px}
-  #pPause #pauseStats div{padding:6px 4px}
+  #pPause #pauseStats div{padding:4px}
   #pPause .pausebox > .row:has(#pdiff){grid-column:1;grid-row:3}
   #pPause .pausebox > .row:has(#parena){grid-column:1;grid-row:4}
   #pPause #pauseResume{
-    grid-column:2;grid-row:1 / span 2;align-self:stretch;
-    min-height:64px;width:100%
+    grid-column:2;grid-row:3;align-self:end;
+    min-height:56px;width:100%
   }
   #pPause .playrow{
-    grid-column:2;grid-row:3 / span 2;
-    gap:8px;align-content:start
+    grid-column:2;grid-row:4;
+    gap:8px;align-content:end;align-self:end
   }
   #pPause .playrow .btn{min-height:48px}
-  #pPause .pausebox > .note{grid-column:2;grid-row:5;margin:0}
+  #pPause .pausebox > .note{grid-column:2;grid-row:5;margin:0;align-self:end}
   #pPause .row{
-    margin-top:0;flex-direction:column;align-items:stretch;gap:4px
+    margin-top:0;flex-direction:column;align-items:stretch;gap:2px
   }
   #pPause .seg{width:100%}
   #pPause .seg button{flex:1 1 0;min-width:0;padding:0 6px}
