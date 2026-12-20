@@ -1248,36 +1248,35 @@ h1 span{color:var(--c)}
   #pProfile[data-ptab="medals"] #secBadges,
   #pProfile[data-ptab="scores"] #secScores{display:flex;flex-direction:column}
 
-  /* Tab 1 — Overview: slim banner + compact sign-in + 3×2 tiles */
-  #pProfile[data-ptab="overview"] .pbody{grid-template-rows:48px minmax(0,1fr)}
+  /* Tab 1 — Overview: banner + separate sign-in + 3×2 tiles */
+  #pProfile[data-ptab="overview"] .pbody{
+    grid-template-columns:152px minmax(0,1fr) auto;
+    grid-template-rows:48px minmax(0,1fr)
+  }
   #pProfile[data-ptab="overview"] #profTabs{grid-row:1 / span 2}
   #pProfile[data-ptab="overview"] #profBanner{
-    grid-column:2 / span 2;grid-row:1;
+    grid-column:2;grid-row:1;
     display:flex;flex-direction:row;
     height:48px;min-height:48px;max-height:48px;
     padding:4px 10px;margin:0;gap:8px;flex-wrap:nowrap;align-items:center;
-    overflow:hidden;
-    padding-right:min(42%,196px)
-  }
-  #pProfile[data-ptab="overview"]:has(#fbOutProf) #profBanner{
-    padding-right:min(54%,268px)
+    overflow:hidden
   }
   #pProfile[data-ptab="overview"] #profBanner .av{width:32px;height:32px;border-radius:8px;font-size:12px}
   #pProfile[data-ptab="overview"] #profBanner > div:first-child{gap:8px!important;min-width:0;flex:1 1 auto}
   #pProfile[data-ptab="overview"] #profBanner > div:first-child > div > div:first-child{font-size:14px!important;line-height:1.1}
   #pProfile[data-ptab="overview"] #profBanner > div:last-child{flex:none;font-size:12px;white-space:nowrap}
   #pProfile[data-ptab="overview"] #secAccount{
-    display:flex;flex-direction:row;align-items:center;justify-content:flex-end;
-    grid-column:2 / span 2;grid-row:1;
-    justify-self:end;align-self:center;z-index:2;
-    width:auto;max-width:min(42%,196px);
+    display:flex;flex-direction:row;align-items:center;justify-content:center;
+    grid-column:3;grid-row:1;
+    justify-self:stretch;align-self:center;
+    width:auto;max-width:min(42vw,220px);
     height:48px;min-height:48px;max-height:48px;
-    margin:0;padding:0 8px 0 4px;
+    margin:0;padding:0;
     background:transparent;border:0;border-radius:0;
     overflow:hidden
   }
   #pProfile[data-ptab="overview"] #secAccount:has(#fbOutProf){
-    max-width:min(54%,268px)
+    max-width:min(48vw,280px)
   }
   #pProfile[data-ptab="overview"] #secAccount > h3,
   #pProfile[data-ptab="overview"] #secAccount .acctst,
