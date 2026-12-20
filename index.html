@@ -731,6 +731,10 @@ h1 span{color:var(--c)}
 
 /* Shop mobile landscape: left category rail + right master-detail. Desktop unchanged. */
 #pShop .shoplayout{display:contents}
+@media (min-height:520px){
+  #shopTabs{flex-wrap:nowrap;width:100%}
+  #shopTabs .chip{flex:1 1 0;justify-content:center}
+}
 @media (max-height:519px) and (min-width:680px){
   #menu .card:has(#pShop:not([hidden])){padding:6px 10px 6px}
   #pShop .pbody{
