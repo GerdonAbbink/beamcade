@@ -772,20 +772,19 @@ h1 span{color:var(--c)}
   #pMain h1{font-size:clamp(28px,8vw,42px);line-height:1}
   #pMain .tag{margin:2px 0 0;font-size:14px}
   #pMain .kicker{display:none}
-  #pMain .note,#pMain .nav,#pMain #navWeek{display:none}
-  #pMain #quickModes{
-    display:grid;
+  #pMain .note,#pMain .nav,#pMain #navWeek,#pMain #quickModes{display:none}
+  #pMode .pbody{overflow:hidden;padding:8px 2px 4px}
+  #pMode .pbody > .note{display:none}
+  #pMode .row{margin-top:0}
+  #pMode .pick{
     grid-template-columns:repeat(4,minmax(0,1fr));
-    grid-template-rows:repeat(2,minmax(48px,auto));
-    gap:4px;
-    margin:2px 0 0;padding:4px 2px;
-    flex:1 1 auto;align-content:end;
-    overflow:visible
+    gap:6px;margin-top:8px
   }
-  #pMain #quickModes .modechip{
-    width:100%;min-height:48px;padding:4px 2px;
-    white-space:nowrap;line-height:1.15;text-align:center;justify-content:center
+  #pMode .pick button{
+    min-height:56px;padding:8px 10px
   }
+  #pMode .pick button b{font-size:14px}
+  #pMode .pick button span{font-size:11px}
   #pMain .mut,
   #pMain #rank,
   #pMain #daily{display:block}
