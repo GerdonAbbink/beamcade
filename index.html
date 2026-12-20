@@ -633,10 +633,23 @@ h1 span{color:var(--c)}
 }
 .corner{display:none!important}
 #bcChrome{width:100%;border-radius:0}
-#scoreLast table,#tabBoard table,#result table{width:100%;border-collapse:collapse;background:rgba(16,16,38,.92);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.scoreboard{
+  border:1px solid var(--border);border-radius:10px;overflow:hidden;
+  background:rgba(16,16,38,.92);isolation:isolate
+}
+.scoreboard table,
+#scoreLast table,#tabBoard table,#result table{
+  width:100%;border-collapse:separate;border-spacing:0;background:transparent;
+  border:0;border-radius:0;overflow:hidden
+}
 #scoreLast th,#result th{color:var(--c);font-size:10px;letter-spacing:.08em;text-align:left;padding:8px}
 #scoreLast td,#result td{padding:8px;border-top:1px solid rgba(255,255,255,.06)}
 #scoreLast tr.me,#result tr.me{background:rgba(0,240,255,.14);box-shadow:inset 3px 0 0 var(--l)}
+.scoreboard thead th{background:rgba(16,16,38,.92)}
+.scoreboard tbody tr:last-child td:first-child{border-bottom-left-radius:9px}
+.scoreboard tbody tr:last-child td:last-child{border-bottom-right-radius:9px}
+.scoreboard thead th:first-child{border-top-left-radius:9px}
+.scoreboard thead th:last-child{border-top-right-radius:9px}
 #pMain .heroMain,
 #pMain .heroSide{display:contents}
 #pMain .playrow{order:1}
@@ -661,12 +674,26 @@ h1 span{color:var(--c)}
 #menu.over #result ol{display:none}
 #menu.over .homegrid{grid-template-columns:1fr}
 #menu.over #pMain .hero{background:transparent;border:0;padding:0}
-#menu.over #pMain .playrow,#menu.over #play{width:100%}
+#menu.over #pMain .playrow{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;
+  flex-direction:row;align-items:stretch
+}
+#menu.over #pMain .playrow > button,
+#menu.over #play,
+#menu.over #overMenu{width:100%;margin:0}
+#menu.over #overMenu{grid-column:1;grid-row:1}
+#menu.over #play{grid-column:2;grid-row:1}
 #menu.over #play{background:var(--l);color:var(--bg);border-radius:var(--bevel)}
 #menu.over #offlinePlay,
 #menu.over #navCustom{display:none}
+#overMenu[hidden]{display:none!important}
 #menu.over #result{width:min(980px,100%);margin:0 auto}
 #scoreRematch{width:100%}
+#scoreLast .playrow{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;
+  flex-direction:row;align-items:stretch;margin-top:12px
+}
+#scoreLast .playrow .btn{width:100%;margin:0}
 #pPause .playrow{display:grid;grid-template-columns:1fr 1fr;width:100%}
 #pPause .playrow .btn{width:100%}
 #pPause .pauseacts{display:contents}
@@ -963,6 +990,83 @@ h1 span{color:var(--c)}
   }
   #pMain #play{position:static;z-index:auto}
   #pMain #pwaPrompt{display:none}
+  #menu.over #pMain .playrow{
+    grid-template-columns:1fr 1fr;gap:8px
+  }
+  #menu.over #pMain #overMenu,
+  #menu.over #pMain #play{
+    display:inline-flex;width:100%;min-height:48px;margin:0
+  }
+  #menu.over #pMain #overMenu{grid-column:1;grid-row:1}
+  #menu.over #pMain #play{grid-column:2;grid-row:1}
+  #menu.over #pMain #offlinePlay,
+  #menu.over #pMain #navCustom{display:none}
+  #menu.over #result table,
+  #menu.over .scoreboard{font-size:12px}
+  #menu.over #result th,
+  #menu.over #result td,
+  #scoreLast th,
+  #scoreLast td{padding:6px}
+}
+/* Finished-round scoreboard: keep podium, table, and actions on short landscape phones */
+@media (max-height:519px) and (min-width:680px){
+  #menu.over .card:has(#pMain:not([hidden])){
+    display:flex;flex-direction:column;overflow:hidden;
+    padding:4px 10px 6px
+  }
+  #menu.over #result{
+    flex:1 1 auto;min-height:0;overflow:hidden;
+    width:100%;margin:0
+  }
+  #menu.over #pMain{
+    flex:none;height:auto;min-height:0;overflow:visible
+  }
+  #menu.over #pMain .homegrid,
+  #menu.over #pMain .hero{
+    display:block;height:auto;min-height:0;padding:0;overflow:visible
+  }
+  #menu.over #podium{gap:6px;margin:0 0 6px}
+  #menu.over .pod{padding:4px 6px}
+  #menu.over .pod .aw{font-size:8px}
+  #menu.over #podium .pod > div:nth-child(2){font-size:13px!important;margin-top:2px!important}
+  #menu.over #podium .pod .note{font-size:10px}
+  #menu.over #result h2{font-size:16px;margin:4px 0 0}
+  #menu.over #result p{display:none}
+  #menu.over #result table,
+  #menu.over .scoreboard{font-size:11px}
+  #menu.over #pMain .playrow{margin-top:6px}
+  #menu.over #play{position:static;z-index:auto}
+  #pScore.panel.framed:not([hidden]){overflow:hidden}
+  #pScore .pbody{overflow:hidden;padding-top:4px;padding-bottom:4px}
+  #pScore #podium{gap:6px;margin:0 0 6px}
+  #pScore .pod{padding:4px 6px}
+  #pScore .pod .aw{font-size:8px}
+  #pScore #podium .pod > div:nth-child(2){font-size:13px!important;margin-top:2px!important}
+  #pScore #podium .pod .note{font-size:10px}
+  #scoreLast table,
+  #scoreLast .scoreboard{font-size:11px}
+  #scoreLast th,
+  #scoreLast td{padding:4px 6px}
+  #scoreLast .playrow{margin-top:6px}
+}
+@media (max-height:400px) and (min-width:680px){
+  #menu.over #result h2{display:none}
+}
+@media (max-width:679px){
+  #menu.over #overMenu,
+  #menu.over #play,
+  #scoreLast .playrow .btn{
+    white-space:nowrap;font-size:12px;padding-left:8px;padding-right:8px;min-height:48px
+  }
+  #menu.over #bcScreen{font-size:12px;max-width:42vw}
+  #menu.over #bcChrome .meta{gap:4px}
+  #menu.over #bcBank{display:none}
+  #menu.over #result th,
+  #menu.over #result td,
+  #scoreLast th,
+  #scoreLast td{padding:5px 3px;font-size:11px}
+  #menu.over #result table,
+  #scoreLast table{font-size:11px;font-variant-numeric:tabular-nums}
 }
 @media (pointer:coarse){
   #menu button,.mpcard{min-height:48px}
@@ -1277,6 +1381,7 @@ h1 span{color:var(--c)}
           <div class="mut loading" id="mutName"><div class="ic skl"></div><div style="flex:1"><i class="skl" style="width:55%"></i><i class="skl big"></i><i class="skl" style="width:85%"></i></div></div>
           </div>
           <div class="playrow">
+            <button class="btn alt" id="overMenu" hidden>Main Menu</button>
             <button class="btn" id="play">Play</button>
             <button class="btn alt" data-p="pCustom" id="navCustom">Customize</button>
             <button class="btn alt" id="offlinePlay">Practice</button>
@@ -4747,9 +4852,9 @@ $('lobbyCode') && $('lobbyCode').addEventListener('input', e => { e.target.value
 function accOf(e) { return e.shots ? Math.round(e.hits / e.shots * 100) + '%' : '—'; }
 function isSelf(e) { return e === player || e.isSelf || e.name === 'You' || e.name === 'YOU'; }
 function scoreTable(list) {
-  return `<table><thead><tr><th>#</th><th>PLAYER</th><th>FRAGS</th><th>DEATHS</th><th>ACC</th><th>STYLE</th><th>STREAK</th></tr></thead><tbody>` +
+  return `<div class="scoreboard"><table><thead><tr><th>#</th><th>PLAYER</th><th>FRAGS</th><th>DEATHS</th><th>ACC</th><th>STYLE</th><th>STREAK</th></tr></thead><tbody>` +
     list.map((e, i) => `<tr class="${isSelf(e) ? 'me' : ''}"><td>${i + 1}</td><td>${esc(e.name)}</td><td>${e.score}</td><td>${e.deaths}</td><td>${accOf(e)}</td><td>${e.style}</td><td>${e.streak ? 'x' + e.streak : '—'}</td></tr>`).join('') +
-    '</tbody></table>';
+    '</tbody></table></div>';
 }
 function podiumHTML(list) {
   if (!list.length) return '<p class="note">Finish a match to fill the podium.</p>';
@@ -4762,7 +4867,8 @@ function podiumHTML(list) {
 function drawLastScore() {
   const el = $('scoreLast'); if (!el) return;
   if (!lastRound) { el.innerHTML = '<p class="note">No finished round yet. Play a match, then come back for the podium and rematch.</p>'; return; }
-  el.innerHTML = podiumHTML(lastRound.rank) + scoreTable(lastRound.rank) + `<div class="playrow" style="margin-top:12px"><button class="btn volt" id="scoreRematch">One more round</button></div>`;
+  el.innerHTML = podiumHTML(lastRound.rank) + scoreTable(lastRound.rank) + `<div class="playrow"><button class="btn alt" id="scoreMenu">Main Menu</button><button class="btn volt" id="scoreRematch">One more round</button></div>`;
+  const menuBtn = $('scoreMenu'); if (menuBtn) menuBtn.onclick = () => { initAudio(); panel('pMain'); };
   const btn = $('scoreRematch'); if (btn) btn.onclick = () => { initAudio(); startMatch(); };
 }
 function drawTabBoard() {
@@ -4793,10 +4899,16 @@ showMenu = function (modeName) {
   $('menu').classList.toggle('pause', modeName === 'pause');
   $('menu').classList.toggle('over', modeName === 'over');
   $('bcDock').hidden = modeName === 'pause';
+  if ($('overMenu')) $('overMenu').hidden = modeName !== 'over';
   if (modeName === 'pause') { panel('pPause'); $('pauseBadge').textContent = 'PAUSED · OFFLINE BOT PRACTICE'; }
-  if (modeName === 'menu') { drawQuickModes(); drawPwaPrompt(); drawChrome(); }
+  if (modeName === 'menu') { drawQuickModes(); drawPwaPrompt(); drawChrome(); if ($('bcScreen')) $('bcScreen').textContent = 'MAIN MENU'; }
   if (modeName === 'over') { drawLastScore(); if ($('bcScreen')) $('bcScreen').textContent = 'SCOREBOARD'; }
 };
+$('overMenu') && $('overMenu').addEventListener('click', () => {
+  initAudio();
+  state = 'menu';
+  showMenu('menu');
+});
 
 const _endMatch = endMatch;
 endMatch = function () {
