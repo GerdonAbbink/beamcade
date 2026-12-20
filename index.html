@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <style>
 /* loading screen (G, 2026-12-19): shows at once, before three.js and the game script, hides when the first frame is drawn */
-#boot{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 38%,#1a0b33 0%,#07040f 70%);color:#f4efff;font-family:'Chakra Petch',system-ui,sans-serif;text-align:center;transition:opacity .4s ease,visibility .4s}
+#boot{position:fixed;top:0;left:0;right:0;bottom:auto;width:100%;height:100%;height:100vh;height:100dvh;z-index:20;display:grid;place-items:center;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 38%,#1a0b33 0%,#07040f 70%);color:#f4efff;font-family:'Chakra Petch',system-ui,sans-serif;text-align:center;transition:opacity .4s ease,visibility .4s}
 #boot.gone{opacity:0;visibility:hidden;pointer-events:none}
 #boot .bt{margin:0;font-size:clamp(46px,13vw,92px);line-height:1;font-weight:700;color:#fff;text-shadow:0 0 26px #ff2bd6,0 0 6px #ff2bd6;animation:bootPulse 1.8s ease-in-out infinite}
 #boot .bg{margin:10px 0 34px;font-size:clamp(15px,4.2vw,21px);color:#22f0ff}
@@ -41,16 +41,21 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet"></noscript>
 <style>
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.4 'Chakra Petch',system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
-body{position:fixed;inset:0}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+html,body{margin:0;height:100%;height:100vh;height:100dvh;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.4 'Chakra Petch',system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+body{position:fixed;top:0;left:0;right:0;bottom:auto;width:100%;height:100%;height:100vh;height:100dvh}
+canvas{position:fixed;top:0;left:0;width:100%;height:100%;height:100vh;height:100dvh;display:block}
 button{font:inherit;color:inherit}
 button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 [hidden]{display:none!important}
-#hud{position:fixed;inset:0;pointer-events:none;z-index:3}
+#hud{position:fixed;top:0;left:0;right:0;bottom:auto;width:100%;height:100%;height:100vh;height:100dvh;pointer-events:none;z-index:3}
 #top{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);text-align:center}
 #timer{font-size:30px;font-weight:700;line-height:1.1;text-shadow:0 0 12px var(--c)}
 #goal{font-size:13px;opacity:.85}
+#hillHud{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px}
+#hillRing{width:28px;height:28px;border-radius:50%;flex:none;background:conic-gradient(var(--hc,#22f0ff) calc(var(--k,0)*360deg),#ffffff1c 0);-webkit-mask:radial-gradient(circle closest-side,transparent calc(100% - 3.5px),#000 calc(100% - 2.5px));mask:radial-gradient(circle closest-side,transparent calc(100% - 3.5px),#000 calc(100% - 2.5px))}
+#hillHud.contested #hillRing{--hc:#ff3355;animation:hillStall .7s ease-in-out infinite}
+#hillLbl{font-size:12px;font-weight:700;letter-spacing:.04em}
+@keyframes hillStall{50%{opacity:.4}}
 #top,#meters{background:#0b0618a8;border-radius:10px;padding:4px 12px}
 #board{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));margin:0;padding:6px 10px;list-style:none;background:#0b0618b8;border:1px solid #ffffff22;border-radius:10px;min-width:140px;font-size:14px}
 #board li{display:flex;gap:8px;align-items:center;padding:1px 0}
@@ -95,7 +100,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @keyframes rfxX{0%{opacity:.9}100%{opacity:0}}
 #flash{position:absolute;inset:0;background:radial-gradient(transparent 40%,#ff2b5a);opacity:0;transition:opacity .5s}
 #flash.on{opacity:.85;transition:none}
-#touch{position:fixed;inset:0;z-index:2;touch-action:none}
+#touch{position:fixed;top:0;left:0;right:0;bottom:auto;width:100%;height:100%;height:100vh;height:100dvh;z-index:2;touch-action:none}
 #touch button{position:absolute;border-radius:50%;border:2px solid;background:#0b0618a0;font-weight:700;font-size:14px;touch-action:none;padding:0}
 #bJump{width:74px;height:74px;right:calc(22px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));border-color:var(--l)!important;color:var(--l)}
 #bFire{width:74px;height:74px;right:calc(116px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));border-color:var(--c)!important;color:var(--c)}
@@ -201,7 +206,7 @@ body.xh2 #dot::before,body.xh2 #dot::after{content:'';position:absolute;backgrou
 body.xh3 #xh{box-sizing:border-box;padding:3px;border-radius:3px;transform:rotate(45deg) scale(.8);background:conic-gradient(from -45deg,var(--xc,var(--c)) calc(var(--k,1)*360deg),#ffffff2a 0);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}body.xh3 #xh.full{background:var(--xc,var(--c))}
 .stick h2,.stick .bank,.stick .note{display:table;margin-left:auto;margin-right:auto;background:#0b0618ee;border:1px solid #ffffff1a;border-radius:10px;padding:2px 14px}
 .stick h2{margin-bottom:6px}.stick .bank{margin-bottom:6px}
-.card.sub>h1,.card.sub>.tag,.card.sub>#result{display:none}.card.nohead>h1,.card.nohead>.tag{display:none}
+.card.sub>h1,.card.sub>.tag,.card.sub>#result,.card.sub>#end{display:none}.card.nohead>h1,.card.nohead>.tag{display:none}
 .stick{position:sticky;top:calc(-16px - env(safe-area-inset-top));z-index:2;background:transparent;padding:8px 0 6px;margin:0 -2px}
 .nav .btn{min-height:56px;font-size:20px}.nav .btn:only-child,.nav .btn[hidden]+.btn,.nav:has(.btn[hidden]) .btn{grid-column:1/-1}
 #menu{scrollbar-color:var(--p) #0b0618;scrollbar-width:thin}
@@ -279,6 +284,22 @@ body.touch #pw{bottom:auto;top:calc(76px + env(safe-area-inset-top))}
 #result li b{margin-left:auto}
 #result li.me{color:var(--c);font-weight:700}
 #result p{margin:8px 0 0;opacity:.8;font-size:14px}
+#end{margin:8px auto 0;width:min(640px,100%)}
+#end[hidden]{display:none!important}
+#end .endbox{padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#101026;box-shadow:0 0 18px rgba(0,240,255,.18);text-align:left}
+#end .endhd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 6px}
+#end .endhd b{font-size:13px;letter-spacing:.12em;color:var(--l);text-shadow:0 0 10px var(--l)}
+#end .endhd span{font-size:12px;color:var(--c);font-weight:800}
+#end .endlab{display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--muted)}
+#end .endlab b{color:var(--ink);font-weight:800}
+#end .endbar{height:10px;margin:3px 0 8px;border-radius:6px;background:#ffffff1a;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff14}
+#end .endbar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,var(--c),#fff 70%,var(--p));box-shadow:0 0 10px var(--c)}
+#end .endbar.wk i{background:linear-gradient(90deg,var(--l),#fff 65%,var(--p));box-shadow:0 0 10px var(--l)}
+#endReward{min-height:1.3em;margin:2px 0 0;text-align:center;font-weight:800;font-size:14px;color:var(--l);text-shadow:0 0 12px #d9ff0088}
+#endReward.on{animation:endRewardPop .32s ease}
+#end.flash .endbox{box-shadow:0 0 22px rgba(255,42,133,.45);border-color:var(--p)}
+@keyframes endRewardPop{0%{transform:scale(1.18);opacity:0}100%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){#endReward.on{animation:none}}
 body.touch #ann{top:16%}body.touch #ann .a{font-size:clamp(18px,4.2vw,28px)}body.touch #ann .a.s{font-size:clamp(14px,3vw,18px)}
 body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px + env(safe-area-inset-bottom));transform:none;gap:8px}body.touch #meters span{display:none}body.touch .bar{width:56px}
 @media (max-width:560px){#goal{display:none}#board{font-size:13px;min-width:110px}}
@@ -312,9 +333,16 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
 /* quick play: all modes in view */
 #pMode .pick{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}#pMode .pick button{min-height:96px;padding:12px 14px;display:flex;flex-direction:column;justify-content:flex-start;border-radius:var(--bevel);background:rgba(255,42,133,.16);border:1px solid var(--p);box-shadow:none}#pMode .pick button b{font-size:18px;margin-bottom:4px}#pMode .pick button.on{background:rgba(255,42,133,.16);border-color:var(--p);box-shadow:none}
 #pMode .row{justify-content:center;gap:18px}#pMode .pbody>.note{max-width:520px;margin-left:auto;margin-right:auto}
+#mainTrainRow{justify-content:center;gap:12px;margin-top:8px}
+#mainTrainRow[hidden],#trainDiffRow[hidden],#ptrainRow[hidden],#diffRow[hidden],#pPause .row[hidden]{display:none!important}
+.trainDiffSeg{flex:none}
 /* customize: modes in a 4 wide grid */
 #mode{grid-template-columns:repeat(4,auto)}#mode button{padding:0 12px}
 #pCustom #custPlay{max-width:440px;margin-left:auto;margin-right:auto}
+#wxRow{flex-wrap:wrap;align-items:center}
+#wxPick{flex-wrap:wrap;justify-content:flex-end;max-width:100%}
+#wxPick button{padding:0 10px}
+#wxNote{margin:6px 0 0;text-align:left}
 /* weekly track: more tiers in view */
 #pWeek .pbody>.note{max-width:560px;margin-left:auto;margin-right:auto}
 .wt{flex-basis:132px}.wcard{height:148px}
@@ -327,7 +355,7 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
 #result ol{max-width:380px}
 }
 /* force landscape (G, 2026-12-19): phones in portrait get a rotate screen, game pauses */
-#rotate{position:fixed;inset:0;z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0b0618;color:#e9e4ff;font:700 20px system-ui,sans-serif;text-align:center;padding:24px}
+#rotate{position:fixed;top:0;left:0;right:0;bottom:auto;width:100%;height:100%;height:100vh;height:100dvh;z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0b0618;color:#e9e4ff;font:700 20px system-ui,sans-serif;text-align:center;padding:24px}
 #rotate .ph{width:54px;height:92px;border:4px solid #3df2ff;border-radius:10px;box-shadow:0 0 18px #3df2ff88;animation:rotph 2s ease-in-out infinite}
 #rotate small{font-weight:400;opacity:.7;font-size:14px}
 @keyframes rotph{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
@@ -343,7 +371,7 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
   --glow-c:0 0 18px rgba(0,240,255,.35);--glow-c-strong:0 0 18px rgba(0,240,255,.55);--glow-p:0 0 18px rgba(255,42,133,.35);
   color-scheme:dark
 }
-html,body{height:100%;height:100dvh;background:var(--bg);color:var(--ink)}
+html,body{height:100%;height:100vh;height:100dvh;background:var(--bg);color:var(--ink)}
 #boot{background:radial-gradient(ellipse at 50% 38%,#181838 0%,#070712 70%);font-family:'Chakra Petch',system-ui,sans-serif}
 #boot .bt{text-shadow:0 0 26px var(--p),0 0 6px var(--p)}
 #boot .bg{color:var(--c)}
@@ -384,7 +412,8 @@ html,body{height:100%;height:100dvh;background:var(--bg);color:var(--ink)}
 .wtrack{display:flex;overflow-x:auto;overflow-y:visible;padding:12px 10px 16px;margin:-8px -10px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:var(--p) transparent}
 
 #menu{
-  position:fixed;inset:0;z-index:5;
+  position:fixed;top:0;left:0;right:0;bottom:auto;z-index:5;
+  width:100%;height:100%;height:100vh;height:100dvh;
   display:grid;grid-template-columns:1fr;grid-template-rows:auto minmax(0, 1fr) auto;
   place-items:stretch;padding:0;overflow:hidden;
   background:
@@ -416,6 +445,9 @@ html,body{height:100%;height:100dvh;background:var(--bg);color:var(--ink)}
 #bcChrome .rk{color:var(--ink);background:rgba(0,240,255,.14);border:1px solid var(--border);padding:4px 10px;border-radius:99px;font-size:11px;min-height:32px;white-space:nowrap}
 #bcChrome button[aria-label="Settings"]{display:inline-flex;align-items:center;justify-content:center;flex:none}
 #bcChrome button[aria-label="Settings"] svg{display:block;width:18px;height:18px;flex:none}
+#bcFs{display:none;align-items:center;justify-content:center;flex:none;min-width:34px;padding:4px 8px}
+#bcFs svg{display:block;width:16px;height:16px}
+#bcFs.avail{display:inline-flex}
 #bcRail{
   display:none;flex-direction:column;gap:8px;padding:12px 10px 12px 0;overflow:visible
 }
@@ -762,6 +794,7 @@ h1 span{color:var(--c)}
 #menu.over #navCustom{display:none}
 #overMenu[hidden]{display:none!important}
 #menu.over #result{width:min(980px,100%);margin:0 auto}
+#menu.over #end{width:min(980px,100%);margin-left:auto;margin-right:auto}
 #scoreRematch{width:100%}
 #scoreLast .playrow{
   display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;
@@ -1008,7 +1041,7 @@ h1 span{color:var(--c)}
   }
   #pMain{
     flex:1 1 auto;min-height:0;height:100%;
-    overflow:hidden;display:flex;flex-direction:column
+    overflow-x:hidden;overflow-y:auto;display:flex;flex-direction:column
   }
   #pMain .homegrid{
     flex:1 1 auto;min-height:0;height:auto;
@@ -1019,15 +1052,15 @@ h1 span{color:var(--c)}
     grid-column:1 / -1;
     display:grid;
     grid-template-columns:1.15fr .85fr;
-    grid-template-rows:minmax(0,1fr) auto;
+    grid-template-rows:minmax(min-content,1fr) auto;
     gap:4px 10px;
     padding:6px 8px;
     min-height:0;height:100%;
-    overflow:hidden
+    overflow:auto
   }
   #pMain .heroMain,
   #pMain .heroSide{
-    display:flex;flex-direction:column;min-width:0;min-height:0
+    display:flex;flex-direction:column;min-width:0;min-height:min-content
   }
   #pMain .heroMain{grid-column:1;grid-row:1;gap:4px}
   #pMain .heroSide{grid-column:2;grid-row:1;gap:4px}
@@ -1038,11 +1071,14 @@ h1 span{color:var(--c)}
   #pMain .note,#pMain .nav,#pMain #navWeek,#pMain #quickModes{display:none}
   #pMode .pbody{overflow:hidden;padding:8px 2px 4px}
   #pMode .pbody > .note{display:none}
-  #pMode .row{margin-top:0}
+  #pMode .row{margin-top:0;gap:10px;flex-wrap:wrap}
+  #pMode .row + .row{margin-top:4px}
+  #pMode .seg button{min-height:36px;padding:0 10px;font-size:13px}
   #pMode .pick{
     grid-template-columns:repeat(4,minmax(0,1fr));
     gap:6px;margin-top:8px
   }
+  #pMain #mainTrainRow{display:none!important}
   #pMode .pick button{
     min-height:56px;padding:8px 10px;border-radius:var(--bevel)
   }
@@ -1068,6 +1104,7 @@ h1 span{color:var(--c)}
     display:inline-flex;grid-column:auto;grid-row:1;width:100%;min-height:48px;margin:0
   }
   #pMain #play{position:static;z-index:auto}
+  #pMain .playrow{position:relative;z-index:1;flex:none}
   #pMain #pwaPrompt{display:none}
   #menu.over #pMain .playrow{
     grid-template-columns:1fr 1fr;gap:8px
@@ -1148,6 +1185,73 @@ h1 span{color:var(--c)}
 @media (max-height:400px) and (min-width:680px){
   #menu.over #result h2{display:none}
 }
+/* browser-bar landscape (~300–340px): keep Play/Customize/Practice below the cards */
+@media (max-height:360px) and (min-width:680px){
+  #bcChrome{
+    padding-top:calc(2px + env(safe-area-inset-top));
+    padding-bottom:2px
+  }
+  #menu #bcChrome .rk,
+  #menu #bcChrome button[aria-label="Settings"],
+  #menu #bcChrome #bcFs{
+    min-height:32px;height:32px;padding:4px 8px
+  }
+  #bcDock{
+    padding-top:2px;
+    padding-bottom:calc(2px + env(safe-area-inset-bottom))
+  }
+  #menu #bcDock button{min-height:40px}
+  #menu .card:has(#pMain:not([hidden])){padding:4px 8px 4px}
+  #pMain .hero{
+    gap:3px 8px;padding:4px 6px;
+    grid-template-rows:minmax(min-content,1fr) auto
+  }
+  #pMain h1{font-size:clamp(22px,7.2vh,32px);line-height:1}
+  #pMain .tag{margin:1px 0 0;font-size:12px}
+  #pMain .heroMain .mut{margin:2px 0 0;padding:3px 6px;gap:6px}
+  #pMain .heroMain .mut .ic{width:32px;height:32px}
+  #pMain .heroSide #rank{padding:2px 6px}
+  #pMain .heroSide #daily{padding:4px 6px}
+  #pMain #rank .xp,#pMain #daily .xp{margin-top:2px}
+  #pMain .playrow{gap:6px}
+  #pMain #navCustom,
+  #pMain #offlinePlay,
+  #pMain #play{min-height:44px}
+  #pMulti .pbody{overflow:hidden}
+  #pMulti .mplayout{min-height:0;overflow:hidden}
+  #pMulti .mpmodes{
+    grid-auto-rows:minmax(0,1fr);
+    overflow:hidden
+  }
+  #pMulti .mpcard,#pMulti .mpcard.on{min-height:0;height:100%;padding:2px 6px}
+  #pMulti .mpcard .note{margin:0;font-size:10px}
+  #pShop #shopTabs{overflow-x:hidden;overflow-y:auto}
+  #pShop #shopTabs .chip{min-height:28px;max-height:32px}
+  #pSettings .setlayout{grid-template-columns:140px minmax(0,1fr)}
+  #pProfile .pbody{padding:8px 8px 8px 12px}
+}
+@media (max-height:360px) and (min-width:680px) and (pointer:coarse){
+  #pMulti .mpcard,#pMulti .mpcard.on{min-height:0}
+  #pMain #navCustom,#pMain #offlinePlay,#pMain #play{min-height:44px}
+}
+@media (max-height:519px){
+  #end{margin:4px auto 0}
+  #end .endbox{padding:5px 8px;border-radius:8px}
+  #end .endhd{margin:0 0 3px}
+  #end .endhd b,#end .endhd span,#end .endlab{font-size:10px}
+  #end .endbar{height:7px;margin:2px 0 4px}
+  #endReward{min-height:1.15em;font-size:11px}
+}
+@media (max-height:519px) and (min-width:680px){
+  #menu.over #end{flex:none;width:100%;margin:3px 0 0}
+  #menu.over #podium{margin:0 0 4px}
+  #menu.over #result{overflow:auto}
+}
+@media (max-height:430px) and (min-width:680px){
+  #menu.over #podium{display:none}
+  #menu.over #end .endhd{margin:0 0 2px}
+  #menu.over #endReward{min-height:1.05em;font-size:10px}
+}
 @media (max-width:679px){
   #menu.over #overMenu,
   #menu.over #play,
@@ -1201,6 +1305,19 @@ h1 span{color:var(--c)}
   #bcDock{display:grid}
   .navrail{display:none}
 }
+/* customize landscape: keep Weather (incl. Snow/Wind) on screen with the other match options */
+@media (max-height:519px) and (min-width:680px){
+  #pCustom .pbody{padding-top:4px;padding-bottom:4px}
+  #pCustom .row{margin-top:6px;gap:8px}
+  #pCustom .seg button{min-height:36px;padding:0 8px;font-size:13px}
+  #pCustom #mode{grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,540px)}
+  #pCustom #mode button{padding:0 6px;min-height:34px;font-size:12px}
+  #pCustom #wxPick{width:min(100%,560px)}
+  #pCustom #wxPick button{min-height:34px;padding:0 7px;font-size:12px}
+  #pCustom #custPlay{margin-top:8px;min-height:40px}
+  #pCustom .note{margin-top:4px;font-size:12px}
+  #pCustom input[type=range]{height:36px}
+}
 @media (prefers-reduced-motion:reduce){
   #menu button,#hud button{transition:none}
   #menu button:not(:disabled):hover{transform:none}
@@ -1229,7 +1346,8 @@ h1 span{color:var(--c)}
   }
   #pPause #pauseStats{grid-column:1;grid-row:2;gap:6px}
   #pPause #pauseStats div{padding:4px}
-  #pPause .pausebox > .row:has(#pdiff){grid-column:1;grid-row:3}
+  #pPause .pausebox > .row:has(#pdiff),
+  #pPause .pausebox > .row:has(#ptrainDiff){grid-column:1;grid-row:3}
   #pPause .pausebox > .row:has(#parena){grid-column:1;grid-row:4;align-self:end}
   #pPause .pauseacts{
     display:flex;flex-direction:column;gap:8px;
@@ -1255,6 +1373,43 @@ h1 span{color:var(--c)}
   }
   #pPause .seg{width:100%}
   #pPause .seg button{flex:1 1 0;min-width:0;padding:0 6px}
+}
+/* Customize landscape phones: keep Training difficulty, Play, and mode chips fully on screen */
+@media (max-height:519px) and (min-width:680px){
+  #menu .card:has(#pCustom:not([hidden])){overflow:hidden}
+  #pCustom.panel.framed:not([hidden]){min-height:0;overflow:hidden}
+  #pCustom .pbody{
+    display:grid;
+    grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);
+    grid-template-rows:auto auto auto auto auto auto;
+    column-gap:8px;row-gap:3px;
+    overflow:hidden;
+    padding:4px 6px 4px;
+    align-content:start
+  }
+  #pCustom #arenaRow{grid-column:1;grid-row:1}
+  #pCustom #themeRow{grid-column:1;grid-row:2}
+  #pCustom #modeRow{grid-column:1 / -1;grid-row:3;align-items:center}
+  #pCustom #nightRow{grid-column:1;grid-row:4}
+  #pCustom #wxRow{grid-column:2;grid-row:1;align-items:start}
+  #pCustom #wxNote{grid-column:2;grid-row:2;margin:0;font-size:10px;line-height:1.2}
+  #pCustom #tcRow,#pCustom #tsRow,#pCustom #botsRow,#pCustom #diffRow,#pCustom #trainDiffRow{grid-column:2}
+  #pCustom #tcRow,#pCustom #botsRow,#pCustom #trainDiffRow{grid-row:4}
+  #pCustom #tsRow{grid-row:5}
+  #pCustom #diffRow{grid-column:1;grid-row:5}
+  #pCustom #tsNote{display:none}
+  #pCustom #custPlay{grid-column:1 / -1;grid-row:6;margin-top:2px;max-width:none;width:100%;min-height:36px}
+  #pCustom .row,#pCustom label.row{margin-top:0;gap:4px;font-size:11px}
+  #pCustom .seg{flex-wrap:wrap;max-width:100%}
+  #pCustom .seg button{min-height:28px;padding:0 6px;font-size:11px}
+  #pCustom #mode{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));width:100%}
+  #pCustom #mode button{padding:0 4px;min-height:28px;font-size:10px}
+  #pCustom #wxPick{width:100%}
+  #pCustom #wxPick button{min-height:26px;padding:0 5px;font-size:10px}
+  #pCustom input[type=range]{height:28px}
+}
+@media (max-height:400px) and (min-width:680px){
+  #pCustom #wxNote{display:none}
 }
 
 /* Profile / Me: hide landscape-only controls on every other layout, including desktop */
@@ -1683,7 +1838,7 @@ h1 span{color:var(--c)}
 <canvas id="c"></canvas>
 
 <div id="hud" hidden>
-  <div id="top"><div id="timer">3:00</div><div id="goal">First to 15 frags</div></div>
+  <div id="top"><div id="timer">3:00</div><div id="goal">First to 15 frags</div><div id="hillHud" hidden><div id="hillRing"></div><div id="hillLbl"></div></div></div>
   <ol id="board"></ol>
   <ul id="feed"></ul>
   <div id="rareVig"></div><div id="rareMark" hidden><i></i><span></span></div>
@@ -1721,6 +1876,7 @@ h1 span{color:var(--c)}
       <span class="cr" id="bcBank">0 STYLE</span>
       <button type="button" class="rk" id="bcRank" data-p="pProfile">LEVEL 1</button>
       <button type="button" class="rk" data-p="pSettings" aria-label="Settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      <button type="button" class="rk" id="bcFs" hidden aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
     </div>
   </header>
   <div class="corner">
@@ -1729,6 +1885,7 @@ h1 span{color:var(--c)}
   </div>
   <div class="card">
     <div id="result" hidden></div>
+    <div id="end" hidden></div>
     <div id="pMain" class="panel">
       <div class="homegrid">
         <div class="hero">
@@ -1740,6 +1897,7 @@ h1 span{color:var(--c)}
             <p class="tag">One beam. One hit. One more round.</p>
           </div>
           <div class="glowpad modechips" id="quickModes"></div>
+          <div class="row" id="mainTrainRow" hidden><span>Training</span><div class="seg trainDiffSeg" id="mainTrainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div></div>
           <button class="btn alt wk-btn" data-p="pWeek" id="navWeek">Weekly track</button>
           <div class="mut loading" id="mutName"><div class="ic skl"></div><div style="flex:1"><i class="skl" style="width:55%"></i><i class="skl big"></i><i class="skl" style="width:85%"></i></div></div>
           </div>
@@ -1773,6 +1931,7 @@ h1 span{color:var(--c)}
     <div id="pMode" class="panel" hidden>
       <p class="note" style="margin-top:0">Random map, weather and night. 4 bots (team modes: 2 teams of 3). Use Customize to pick your own.</p>
       <div class="row"><span>Bot skill</span><div class="seg" id="qdiff"><button data-d="0">Easy</button><button data-d="1">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
+      <div class="row" id="qtrainRow"><span>Training</span><div class="seg trainDiffSeg" id="qtrainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div></div>
       <div class="pick" id="modePick"></div>
       <button class="btn alt back">Back</button>
     </div>
@@ -1831,14 +1990,16 @@ h1 span{color:var(--c)}
     <div id="pCustom" class="panel" hidden>
       <div class="row" id="arenaRow"><span>Arena</span><div class="seg" id="arena"><button data-a="0" class="on">Neon</button><button data-a="1">Playroom</button><button data-a="2">Battlefield</button><button data-a="3">Rooftops</button></div></div>
       <div class="row" id="themeRow"><span>Theme</span><div class="seg" id="theme"><button data-t="neon" class="on">Neon</button><button data-t="sunset">Sunset</button><button data-t="ice">Ice</button><button data-t="lava">Lava</button></div></div>
-      <div class="row"><span>Mode</span><div class="seg" id="mode"><button data-m="0" class="on">Free-for-all</button><button data-m="1">Team battle</button><button data-m="2">Capture flag</button><button data-m="3">Last standing</button><button data-m="4">King of the hill</button><button data-m="5">Rail race</button><button data-m="6">Training range</button></div></div>
-      <div class="row"><span>Night</span><div class="seg" id="nightPick"><button data-v="random">Random</button><button data-v="day">Day</button><button data-v="night">Night</button></div></div>
+      <div class="row" id="modeRow"><span>Mode</span><div class="seg" id="mode"><button data-m="0" class="on">Free-for-all</button><button data-m="1">Team battle</button><button data-m="2">Capture flag</button><button data-m="3">Last standing</button><button data-m="4">King of the hill</button><button data-m="5">Rail race</button><button data-m="6">Training range</button></div></div>
+      <div class="row" id="nightRow"><span>Night</span><div class="seg" id="nightPick"><button data-v="random">Random</button><button data-v="day">Day</button><button data-v="night">Night</button></div></div>
       <div class="row" id="wxRow"><span>Weather</span><div class="seg" id="wxPick"><button data-v="random">Random</button><button data-v="clear">Clear</button><button data-v="rain">Rain</button><button data-v="fog">Fog</button><button data-v="storm">Storm</button><button data-v="snow">Snow</button><button data-v="wind">Wind</button></div></div>
+      <p class="note" id="wxNote" hidden>Indoor maps stay Clear. Weather applies on Battlefield and Rooftops.</p>
       <div class="row" id="tcRow"><span>Teams</span><div class="seg" id="tcount"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
       <label class="row" id="tsRow">Players per team <span class="val" id="tsizev"></span><input id="tsize" type="range" min="1" max="4" step="1" value="3"></label>
       <p class="note" id="tsNote" style="margin-top:0"></p>
       <label class="row" id="botsRow">Number of bots <span class="val" id="botsv"></span><input id="bots" type="range" min="1" max="7" step="1" value="4"></label>
-      <div class="row"><span>Bot skill</span><div class="seg" id="diff"><button data-d="0">Easy</button><button data-d="1" class="on">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
+      <div class="row" id="diffRow"><span>Bot skill</span><div class="seg" id="diff"><button data-d="0">Easy</button><button data-d="1" class="on">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
+      <div class="row" id="trainDiffRow" hidden><span>Training</span><div class="seg trainDiffSeg" id="trainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div></div>
       <button class="btn" id="custPlay" style="margin-top:16px">Play</button>
       <button class="btn alt back">Back</button>
     </div>
@@ -1894,8 +2055,9 @@ h1 span{color:var(--c)}
           </div>
         </div>
         <div class="row"><span>Bot skill</span><div class="seg" id="pdiff"><button data-d="0">Easy</button><button data-d="1">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
+        <div class="row" id="ptrainRow" hidden><span>Training</span><div class="seg trainDiffSeg" id="ptrainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div></div>
         <div class="row"><span>Arena</span><div class="seg" id="parena"><button data-a="0">Neon</button><button data-a="1">Playroom</button><button data-a="2">Battlefield</button><button data-a="3">Rooftops</button></div></div>
-        <p class="note" style="margin:0">Arena and bot skill apply when you restart the round.</p>
+        <p class="note" id="pauseNote" style="margin:0">Arena and bot skill apply when you restart the round.</p>
       </div>
     </div>
     <div id="pMulti" class="panel" hidden>
@@ -2025,9 +2187,9 @@ const THEMES = {
   ice: {bg: 0x0a1a2b, floor: 0x10263a, solid: 0x17324c, g1: 0xbff6ff, g2: 0x24506e, sky: 0x9fe8ff, gnd: 0x0a1a2b, stars: 0xe6fbff, cols: [0x9ff3ff, 0xe6fbff, 0x7fd6ff, 0xffffff, 0x6aa8ff], s1: '#bff6ff', s2: '#7fd6ff', amb: 'snow'},
   lava: {bg: 0x1a0503, floor: 0x240806, solid: 0x2c0c08, g1: 0xff4a1c, g2: 0x5a1408, sky: 0xff6a3c, gnd: 0x1a0503, stars: 0xff9a6a, cols: [0xff7a2e, 0xff3355, 0xffc23d, 0xff5a1c, 0xff2b6e], s1: '#ff4a1c', s2: '#ffc23d', amb: 'embers'}
 };
-let hill = null, hillMesh = null, night = false, hills = [], hillMoveT = 0;
+let hill = null, hillMesh = null, hillRingMesh = null, night = false, hills = [], hillMoveT = 0;
 const HILLMOVE = 20; // seconds before the hill moves
-function placeHill(h) { hill = h; if (hillMesh) { hillMesh.scale.set(h.w, h.d, 1); hillMesh.position.set(h.x, h.top + .06, h.z); } }
+function placeHill(h) { hill = h; if (hillMesh) { hillMesh.scale.set(h.w, h.d, 1); hillMesh.position.set(h.x, h.top + .06, h.z); } if (hillRingMesh) { const r = Math.min(h.w, h.d) * .52; hillRingMesh.scale.set(r, r, 1); hillRingMesh.position.set(h.x, h.top + .09, h.z); } }
 let arena = 0, theme = 'neon', solidMat = null, signFn = null, ambient = null;
 function addBox(x, z, w, d, y, h, col, fill) {
   boxes.push({min: [x - w / 2, y, z - d / 2], max: [x + w / 2, y + h, z + d / 2]});
@@ -2611,7 +2773,9 @@ function buildArena() {
     hills.push({x, z, w: 8, d: 6, top: 0, ap: new V(x, 0, z)});
   }
   hillMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide}));
-  hillMesh.rotation.x = -Math.PI / 2; placeHill(hill); hillMesh.visible = false; world.add(hillMesh);
+  hillMesh.rotation.x = -Math.PI / 2; hillMesh.visible = false; world.add(hillMesh);
+  hillRingMesh = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 48), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide}));
+  hillRingMesh.rotation.x = -Math.PI / 2; hillRingMesh.visible = false; world.add(hillRingMesh); placeHill(hill);
   if (night) {
     // night: the arena's own lights drop to almost nothing, so beams and glows light it
     world.traverse(o => { if (o.isLight) o.intensity *= o.isHemisphereLight ? .12 : .08; });
@@ -3705,7 +3869,9 @@ function kill(v, k, dist, head) {
     tags.forEach(t => bm[t] && stat(bm[t]));
     if (gt - (k.lastPortal || -9) < 3) stat('portal');
     if (gt - (k.lastRail || -9) < 2.5) stat('rail');
-    if (k.streak >= 10) earn('streak');
+    if (!bd.stats) bd.stats = {};
+    if ((bd.stats.streak || 0) < k.streak) { bd.stats.streak = k.streak; try { localStorage.setItem('beamcade-badges', JSON.stringify(bd)); } catch (e) {} }
+    if (k.streak >= NEED.streak) earn('streak');
     sfx.kill(); $('hit').classList.remove('on'); void $('hit').offsetWidth; $('hit').classList.add('on');
     // multi kills (each within 3 seconds of the last): the voice calls them up to 6, then stays quiet
     const MK = ['', '', 'Double kill', 'Triple kill', 'Quadra kill', 'Penta kill', 'Unstoppable'];
@@ -3961,38 +4127,86 @@ function updItems(dt) {
 }
 
 // ---------- king of the hill ----------
-const HILLWIN = 60;
+const HILLWIN = 60, HILLCAP = 3; // stand alone 3s to claim the hill
 const onHill = e => hill && e.alive && Math.abs(e.pos.x - hill.x) < hill.w / 2 && Math.abs(e.pos.z - hill.z) < hill.d / 2 && e.pos.y > hill.top - .3 && e.pos.y < hill.top + 3;
-let hillOwner = null;
+let hillOwner = null, hillCap = 0, hillCapper = null, hillContested = false;
+function resetHillCap() { hillCap = 0; hillCapper = null; hillContested = false; }
 function updHill(dt) {
-  if (hillMesh) hillMesh.visible = mode === 4 && state !== 'menu';
+  const show = mode === 4 && state !== 'menu';
+  if (hillMesh) hillMesh.visible = show;
+  if (hillRingMesh) hillRingMesh.visible = show;
+  if ($('hillHud')) $('hillHud').hidden = !(mode === 4 && state === 'play');
   if (mode !== 4 || state !== 'play' || !hill) return;
-  const on = ents.filter(e => e.inMatch && onHill(e)), owner = on.length === 1 ? on[0] : null;
-  hillMesh.material.color.set(owner ? owner.color : on.length ? 0xff3355 : 0xffffff);
-  hillMesh.material.opacity = .25 + .1 * Math.sin(gt * 6);
-  if (owner !== hillOwner && owner) announce(owner === player ? 'You hold the hill' : owner.name + ' holds the hill', 's');
-  hillOwner = owner;
   hillMoveT -= dt;
   if (hillMoveT <= 0 && hills.length > 1) {
     hillMoveT = HILLMOVE;
     const nx = hills.filter(h => h !== hill); placeHill(nx[Math.floor(Math.random() * nx.length)]);
-    hillOwner = null; announce('The hill moved', 's'); tone(500, 900, .3, 'triangle', .12); burst(scBurst.set(hill.x, hill.top + .5, hill.z), 0xffffff, 40, 6);
-    return;
+    hillOwner = null; resetHillCap(); announce('The hill moved', 's'); tone(500, 900, .3, 'triangle', .12); burst(scBurst.set(hill.x, hill.top + .5, hill.z), 0xffffff, 40, 6);
   }
-  if (owner) {
-    owner.hillT = (owner.hillT || 0) + dt;
-    if (owner.hillT >= 1) { owner.hillT -= 1; owner.score++; drawBoard(); if (owner === player) { player.style += 10; $('styv').textContent = player.style; } }
-    if (owner.score >= HILLWIN && endT <= 0) endT = 1.4;
+  const on = ents.filter(e => e.inMatch && onHill(e)), solo = on.length === 1 ? on[0] : null;
+  hillContested = on.length > 1;
+  if (!hillContested) {
+    if (solo) {
+      if (solo === hillOwner) { hillCap = 0; hillCapper = null; }
+      else {
+        if (hillCapper !== solo) { hillCapper = solo; hillCap = 0; }
+        hillCap += dt;
+        if (hillCap >= HILLCAP) {
+          hillOwner = solo; hillCap = 0; hillCapper = null;
+          announce(solo === player ? 'You hold the hill' : solo.name + ' holds the hill', 's');
+        }
+      }
+    } else { hillCap = 0; hillCapper = null; }
   }
-  $('goal').textContent = (owner === player ? 'You hold the hill!' : on.length > 1 ? 'The hill is contested' : 'King of the hill: first to ' + HILLWIN) + (hills.length > 1 ? ` · moves in ${Math.ceil(hillMoveT)}` : '');
+  const kingOn = !!(hillOwner && solo === hillOwner);
+  const capP = kingOn ? 1 : Math.min(1, hillCap / HILLCAP);
+  const tint = hillContested ? null : (solo || hillOwner);
+  const col = hillContested ? 0xff3355 : tint ? tint.color : 0xffffff;
+  if (hillMesh) {
+    hillMesh.material.color.set(col);
+    hillMesh.material.opacity = hillContested ? .32 + .16 * Math.sin(gt * 10) : .2 + .18 * capP + .08 * Math.sin(gt * 6);
+  }
+  if (hillRingMesh) {
+    hillRingMesh.material.color.set(col);
+    hillRingMesh.material.opacity = hillContested ? .85 : .45 + .4 * capP;
+    const r = Math.min(hill.w, hill.d) * .52 * (.82 + .18 * capP);
+    hillRingMesh.scale.set(r, r, 1);
+  }
+  const hud = $('hillHud'), ring = $('hillRing'), lbl = $('hillLbl');
+  if (hud && ring && lbl) {
+    hud.classList.toggle('contested', hillContested);
+    ring.style.setProperty('--k', String(hillContested ? Math.max(capP, .15) : capP));
+    ring.style.setProperty('--hc', hex(col));
+    lbl.textContent = hillContested ? 'CONTESTED' : kingOn ? (hillOwner === player ? 'KING' : hillOwner.name + ' KING') : solo ? 'CAPTURING ' + Math.min(HILLCAP, hillCap).toFixed(1) + 's' : hillOwner ? (hillOwner === player ? 'YOUR HILL' : hillOwner.name + ' HILL') : 'OPEN';
+  }
+  if (kingOn) {
+    hillOwner.hillT = (hillOwner.hillT || 0) + dt;
+    if (hillOwner.hillT >= 1) { hillOwner.hillT -= 1; hillOwner.score++; drawBoard(); if (hillOwner === player) { player.style += 10; $('styv').textContent = player.style; } }
+    if (hillOwner.score >= HILLWIN && endT <= 0) endT = 1.4;
+  }
+  const g = hillContested ? 'CONTESTED' : kingOn ? (hillOwner === player ? 'You hold the hill!' : hillOwner.name + ' holds the hill') : solo ? ((solo === player ? 'Capturing the hill ' : solo.name + ' capturing ') + Math.min(HILLCAP, hillCap).toFixed(1) + '/' + HILLCAP + 's') : 'King of the hill: first to ' + HILLWIN;
+  $('goal').textContent = g + (hills.length > 1 ? ` · moves in ${Math.ceil(hillMoveT)}` : '');
 }
 function hillGoal(b, out) { return b.pos.y < hill.top - .5 && Math.hypot(b.pos.x - hill.ap.x, b.pos.z - hill.ap.z) > 1.5 && Math.hypot(b.pos.x - hill.x, b.pos.z - hill.z) > hill.w / 2 ? hill.ap : (out || scHill).set(hill.x + (Math.random() - .5) * 2, 0, hill.z); }
 
 // ---------- training range ----------
 // glowing targets drift around the arena; hit as many as you can in 60 seconds
-const TRAIN = 60, train = {tg: [], hits: 0, shots: 0, group: new THREE.Group()};
+// trainDiff: 0 Easy (slow drift), 1 Medium (current pace + rare dash), 2 Hard (fast + frequent dash)
+let trainDiff = 1;
+const TRAIN = 60, TRAIN_DIFFN = ['Easy', 'Medium', 'Hard'];
+const TRAIN_TUNE = [
+  {spd: .55, amp: .58, dash: 0, gap: 9, dur: 0, burst: 0, wind: 0},
+  {spd: 1, amp: 1, dash: 1, gap: 3.4, dur: .18, burst: 15, wind: .14},
+  {spd: 1.48, amp: 1.38, dash: 2, gap: 1.55, dur: .24, burst: 24, wind: .16}
+];
+const trainTune = () => TRAIN_TUNE[trainDiff] || TRAIN_TUNE[1];
+const train = {tg: [], hits: 0, shots: 0, dashN: 0, fx: [], group: new THREE.Group()};
+const trainTrailGeo = new THREE.SphereGeometry(1, 8, 6);
 scene.add(train.group);
-function trainClear() { train.group.clear(); train.tg = []; rareClear(); }
+function trainClear() {
+  for (const f of train.fx) { train.group.remove(f.m); if (f.m.material) f.m.material.dispose(); }
+  train.group.clear(); train.tg = []; train.fx = []; train.dashN = 0; rareClear();
+}
 function trainReset() { trainClear(); train.hits = train.shots = 0; if (mode !== 6) return; timeLeft = TRAIN; for (let i = 0; i < 6; i++) trainAdd(); }
 function trainAdd() {
   const col = [0xff2bd6, 0xc6ff3d, 0xffd166, 0x22f0ff][Math.floor(Math.random() * 4)], big = Math.random() < .3;
@@ -4000,8 +4214,22 @@ function trainAdd() {
   const ring = new THREE.Mesh(new THREE.TorusGeometry(big ? 1.3 : .95, .06, 6, 24), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .6})); m.add(ring);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: col, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false})); glow.scale.set(3, 3, 1); m.add(glow);
   const c = new V((Math.random() * 2 - 1) * 28, 2 + Math.random() * 9, (Math.random() * 2 - 1) * 28);
-  const t = {m, ring, c, r: big ? .9 : .6, pts: big ? 100 : 200, ax: (Math.random() * 2 - 1) * 6, az: (Math.random() * 2 - 1) * 6, ay: Math.random() * 2, w: .5 + Math.random() * 1.2, ph: Math.random() * 6, life: 6 + Math.random() * 4};
+  const tn = trainTune();
+  const t = {m, ring, glow, c, r: big ? .9 : .6, pts: big ? 100 : 200, ax: (Math.random() * 2 - 1) * 6, az: (Math.random() * 2 - 1) * 6, ay: Math.random() * 2, w: .5 + Math.random() * 1.2, ph: Math.random() * 6, life: 6 + Math.random() * 4, dashWait: .6 + Math.random() * (tn.gap || 3), wind: 0, dashLeft: 0, dvx: 0, dvy: 0, dvz: 0, trailT: 0};
   m.position.copy(c); train.group.add(m); train.tg.push(t);
+}
+function trainDashTrail(t) {
+  const m = new THREE.Mesh(trainTrailGeo, new THREE.MeshBasicMaterial({color: t.m.material.color.getHex(), transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false}));
+  m.position.copy(t.m.position); m.scale.setScalar(t.r * 1.05);
+  train.group.add(m); train.fx.push({m, t: .34, max: .34});
+}
+function trainDashGo(t, tn) {
+  const a = Math.random() * Math.PI * 2, u = (Math.random() - .5) * .7;
+  t.dvx = Math.cos(a) * tn.burst; t.dvz = Math.sin(a) * tn.burst; t.dvy = u * tn.burst * .45;
+  t.dashLeft = tn.dur; t.trailT = 0; t.wind = 0; train.dashN++;
+  const p = t.m.position, col = t.m.material.color.getHex();
+  for (let i = 0; i < 18; i++) spark(p.x, p.y, p.z, -t.dvx * .22 + (Math.random() - .5) * 3, Math.random() * 2.2, -t.dvz * .22 + (Math.random() - .5) * 3, i % 2 ? col : 0xffffff, .3);
+  tone(480, 160, .09, 'sawtooth', .045);
 }
 function trainShot(o, dir, hs) {
   train.shots++;
@@ -4021,15 +4249,56 @@ function trainShot(o, dir, hs) {
 function popText(t) { announce(t, 's'); }
 function updTrain(dt) {
   if (mode !== 6 || state !== 'play') return;
+  const tn = trainTune();
+  for (let i = train.fx.length - 1; i >= 0; i--) {
+    const f = train.fx[i]; f.t -= dt;
+    f.m.material.opacity = Math.max(0, f.t / f.max) * .7;
+    f.m.scale.multiplyScalar(.94);
+    if (f.t <= 0) { train.group.remove(f.m); f.m.material.dispose(); train.fx.splice(i, 1); }
+  }
   for (const t of train.tg.slice()) {
-    t.ph += dt * t.w; t.life -= dt;
-    t.m.position.set(t.c.x + Math.sin(t.ph) * t.ax, t.c.y + Math.sin(t.ph * 1.7) * t.ay, t.c.z + Math.cos(t.ph * .8) * t.az);
+    t.ph += dt * t.w * tn.spd; t.life -= dt;
+    if (tn.dash) {
+      if (t.dashLeft > 0) {
+        t.c.x += t.dvx * dt; t.c.y += t.dvy * dt; t.c.z += t.dvz * dt;
+        t.c.x = Math.max(-30, Math.min(30, t.c.x)); t.c.z = Math.max(-30, Math.min(30, t.c.z)); t.c.y = Math.max(1.6, Math.min(11.5, t.c.y));
+        t.dashLeft -= dt; t.trailT -= dt;
+        if (t.trailT <= 0) { trainDashTrail(t); t.trailT = .034; }
+        t.glow.scale.setScalar(4.5); t.ring.material.opacity = .95; t.ring.scale.setScalar(1.12);
+      } else if (t.wind > 0) {
+        t.wind -= dt;
+        t.glow.scale.setScalar(4.2); t.ring.material.opacity = .95; t.ring.scale.setScalar(1.2);
+        if (t.wind <= 0) trainDashGo(t, tn);
+      } else {
+        t.dashWait -= dt;
+        t.glow.scale.setScalar(3); t.ring.scale.setScalar(1); if (t.life >= 1) t.ring.material.opacity = .6;
+        if (t.dashWait <= 0) { t.wind = tn.wind; t.dashWait = tn.gap * (.7 + Math.random() * .6); }
+      }
+    } else {
+      t.glow.scale.setScalar(3); t.ring.scale.setScalar(1); if (t.life >= 1) t.ring.material.opacity = .6;
+    }
+    t.m.position.set(t.c.x + Math.sin(t.ph) * t.ax * tn.amp, t.c.y + Math.sin(t.ph * 1.7) * t.ay * tn.amp, t.c.z + Math.cos(t.ph * .8) * t.az * tn.amp);
     t.ring.lookAt(camera.getWorldPosition(scTrainCam)); t.ring.rotation.z += dt;
     if (t.life <= 0) { train.group.remove(t.m); train.tg.splice(train.tg.indexOf(t), 1); trainAdd(); }
     else if (t.life < 1) t.m.visible = Math.floor(t.life * 10) % 2 === 0;
   }
-  $('goal').textContent = `Training range: ${train.hits} hits · ${train.shots ? Math.round(train.hits / train.shots * 100) : 0}% accuracy`;
+  $('goal').textContent = `Training · ${TRAIN_DIFFN[trainDiff]}: ${train.hits} hits · ${train.shots ? Math.round(train.hits / train.shots * 100) : 0}% accuracy`;
 }
+function setTrainDiff(d) {
+  trainDiff = Math.max(0, Math.min(2, d | 0));
+  setTrainDiffUI(); save();
+  if (mode === 6) for (const t of train.tg) { t.dashWait = .35 + Math.random() * (trainTune().gap || 3); t.wind = 0; t.dashLeft = 0; }
+}
+function setTrainDiffUI() {
+  for (const seg of document.querySelectorAll('.trainDiffSeg')) for (const b of seg.children) b.classList.toggle('on', +b.dataset.td === trainDiff);
+  if ($('mainTrainRow')) $('mainTrainRow').hidden = mode !== 6;
+  if ($('trainDiffRow')) $('trainDiffRow').hidden = mode !== 6;
+  if ($('diffRow')) $('diffRow').hidden = mode === 6;
+  if ($('ptrainRow')) $('ptrainRow').hidden = mode !== 6;
+  const pdiffRow = $('pdiff') && $('pdiff').closest('.row'); if (pdiffRow) pdiffRow.hidden = mode === 6;
+  if ($('pauseNote')) $('pauseNote').textContent = mode === 6 ? 'Arena applies when you restart. Training difficulty updates live.' : 'Arena and bot skill apply when you restart the round.';
+}
+function bindTrainDiff(id) { const el = $(id); if (!el) return; el.addEventListener('click', e => { const b = e.target.closest('[data-td]'); if (!b) return; setTrainDiff(+b.dataset.td); }); }
 // ---------- rail race ----------
 const race = {cps: [], idx: 0, t: 0, group: new THREE.Group(), rec: [], recT: 0, ghost: null};
 scene.add(race.group);
@@ -4516,22 +4785,22 @@ function resetMatch() {
   setTeams(TM());
   ents.forEach(e => { e.score = e.style = e.deaths = e.streak = e.multi = 0; e.killer = null; e.lastKill = -9; e.alive = false; e.inMatch = !(TM() && e.team === 0) && !(SOLO() && e !== player) && !(e.bot && !activeBot(e)); e.hillT = 0; e.out = false; e.lives = LIVES; e.flag = null; e.zoneT = 0; e.outAt = 0; if (e.mesh) e.mesh.visible = false; });
   ents.filter(e => e.inMatch).forEach(spawn);
-  caps[1] = caps[2] = 0; resetFlags(true); hillOwner = null; if (hills.length) placeHill(hills[0]); hillMoveT = HILLMOVE; trainReset(); $('spec').hidden = true; $('board').hidden = SOLO();
+  caps[1] = caps[2] = 0; resetFlags(true); hillOwner = null; resetHillCap(); if (hills.length) placeHill(hills[0]); hillMoveT = HILLMOVE; trainReset(); $('spec').hidden = true; $('board').hidden = SOLO();
   items.forEach(rollItem); buildRace();
-  $('goal').textContent = ['First to ' + FRAGS + ' frags', 'First team to ' + TEAMFRAGS + ' frags', 'First team to ' + CAPS + ' flag captures', LIVES + ' lives each, the zone shrinks', 'King of the hill: first to ' + HILLWIN, 'Rail race', 'Training range: hit the targets'][mode];
+  $('goal').textContent = ['First to ' + FRAGS + ' frags', 'First team to ' + TEAMFRAGS + ' frags', 'First team to ' + CAPS + ' flag captures', LIVES + ' lives each, the zone shrinks', 'King of the hill: first to ' + HILLWIN, 'Rail race', 'Training · ' + TRAIN_DIFFN[trainDiff] + ': hit the targets'][mode];
   timeLeft = mode === 6 ? TRAIN : MATCH; endT = 0; drawBoard();
   $('feed').innerHTML = ''; $('ann').innerHTML = '';
   if (typeof resetSimClock === 'function') resetSimClock();
 }
 let backTo = null; // page that Back returns to (Shop opened from Profile goes back to Profile)
 // one menu page at a time: main, mode picker, shop, profile, customize or settings
-function panel(id) { for (const p of document.querySelectorAll('#menu .panel')) p.hidden = p.id !== id; document.querySelector('#menu .card').classList.toggle('sub', id !== 'pMain'); document.querySelector('#menu .card').classList.toggle('wide', id === 'pProfile'); document.querySelector('#menu .corner').hidden = id !== 'pMain'; for (const b of document.querySelectorAll('.pbody')) b.scrollTop = 0; if (id === 'pShop') { shopSel = {}; drawShop(); } if (id === 'pProfile') { drawProfile(); drawLooks(); setProfTab(profTab); } if (id === 'pMode') { drawModePick(); setQdiffUI(); } if (id === 'pWeek') drawWeek(true); if (id === 'pCustom' && wasQuick && !cust) { wasQuick = false; rebuild(); } $('menu').scrollTop = 0; }
+function panel(id) { for (const p of document.querySelectorAll('#menu .panel')) p.hidden = p.id !== id; document.querySelector('#menu .card').classList.toggle('sub', id !== 'pMain'); document.querySelector('#menu .card').classList.toggle('wide', id === 'pProfile'); document.querySelector('#menu .corner').hidden = id !== 'pMain'; for (const b of document.querySelectorAll('.pbody')) b.scrollTop = 0; if (id === 'pShop') { shopSel = {}; drawShop(); } if (id === 'pProfile') { drawProfile(); drawLooks(); setProfTab(profTab); } if (id === 'pMode') { drawModePick(); setQdiffUI(); setTrainDiffUI(); } if (id === 'pCustom') { setTrainDiffUI(); drawArena(); } if (id === 'pWeek') drawWeek(true); if (id === 'pCustom' && wasQuick && !cust) { wasQuick = false; rebuild(); } $('menu').scrollTop = 0; }
 document.querySelector('#menu .corner').addEventListener('click', e => { const n = e.target.closest('[data-p]'); if (n) panel(n.dataset.p); });
 document.querySelector('#menu .card').addEventListener('click', e => {
   const n = e.target.closest('[data-p]'); if (n) { backTo = n.dataset.from || null; panel(n.dataset.p); return; }
   if (e.target.closest('.back')) { const t = backTo; backTo = null; panel(t || 'pMain'); }
 });
-const MODES = [['Free-for-all', 'Everyone for themselves'], ['Team battle', 'Teams fight, bots fill the seats'], ['Capture flag', 'Bring their flag to your tower'], ['Last standing', '3 lives, the zone shrinks'], ['King of the hill', 'Hold the middle alone to score'], ['Rail race', 'Rings and rail jumps, beams can\'t kill'], ['Training range', 'Hit moving targets in 60 seconds']];
+const MODES = [['Free-for-all', 'Everyone for themselves'], ['Team battle', 'Teams fight, bots fill the seats'], ['Capture flag', 'Bring their flag to your tower'], ['Last standing', '3 lives, the zone shrinks'], ['King of the hill', 'Stand alone 3s to capture, then hold to score'], ['Rail race', 'Rings and rail jumps, beams can\'t kill'], ['Training range', 'Hit moving or dashing targets in 60 seconds']];
 function drawModePick() { $('modePick').innerHTML = MODES.map(([n, d], i) => `<button data-mode="${i}"><b>${n}</b><span>${d}</span></button>`).join(''); }
 $('modePick').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (!b) return; initAudio(); panel('pMain'); quickStart(+b.dataset.mode); });
 // quick play: random map, theme, night and weather, 4 bots, its own bot skill. Customize values are kept aside and come back after the match.
@@ -4541,6 +4810,7 @@ function quickStart(m) { if (!cust) cust = custVals(); mode = m; arena = Math.fl
 function restoreCust() { if (!cust) return; ({mode, arena, theme, nightPick, wxPick, botCount, diff, tcount, tsize} = cust); cust = null; }
 function setQdiffUI() { [...$('qdiff').children].forEach(b => b.classList.toggle('on', +b.dataset.d === qdiff)); }
 $('qdiff').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; qdiff = +b.dataset.d; setQdiffUI(); save(); });
+bindTrainDiff('mainTrainDiff'); bindTrainDiff('qtrainDiff'); bindTrainDiff('trainDiff'); bindTrainDiff('ptrainDiff');
 $('custPlay').addEventListener('click', () => { restoreCust(); wasQuick = false; initAudio(); panel('pMain'); startMatch(); });
 function showMenu(mode) {
   panel('pMain'); document.querySelector('#menu .card').classList.toggle('nohead', mode !== 'menu'); // the BeamCade title only shows on the home screen $('navCustom').hidden = mode === 'pause';
@@ -4549,6 +4819,7 @@ function showMenu(mode) {
   $('restart').hidden = mode !== 'pause'; $('photo').hidden = mode !== 'pause'; $('exitMatch').hidden = mode !== 'pause';
   $('arenaRow').hidden = mode === 'pause'; $('themeRow').hidden = mode === 'pause' || arena !== 0;
   $('result').hidden = mode !== 'over';
+  if ($('end')) $('end').hidden = mode !== 'over';
   vm.visible = false; $('zw').hidden = true;
 }
 function hideMenu() {
@@ -4564,7 +4835,7 @@ function menuBots() {
     else if (!e.alive) e.respT = Math.min(e.respT || .5, .5);
   });
 }
-function startMatch() { night = nightPick === 'random' ? Math.random() < NIGHTCHANCE : nightPick === 'night'; torchOn = true; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(true); if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; buildArena(); setWeather(); resetMatch(); state = 'play'; hideMenu(); requestLock(); announce(mutLive ? mut[0] + '. Fight' : 'Fight', ''); sfx.ann(); musicStart();
+function startMatch() { if (typeof endXpStop === 'function') endXpStop(); if (window.bcEnterFs) window.bcEnterFs(); night = nightPick === 'random' ? Math.random() < NIGHTCHANCE : nightPick === 'night'; torchOn = true; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(true); if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; buildArena(); setWeather(); resetMatch(); state = 'play'; hideMenu(); requestLock(); announce(mutLive ? mut[0] + '. Fight' : 'Fight', ''); sfx.ann(); musicStart();
   // the voice reads out today's mutator, night and weather as the match starts
   say([mutLive ? mut[0] : '', night ? 'Night battle' : '', {rain: 'Rain', fog: 'Thick fog', storm: 'Thunderstorm', snow: 'Snow', wind: 'Strong wind'}[weather] || '', 'Fight'].filter(Boolean).join('. '), true); }
 // ---------- photo mode ----------
@@ -4643,19 +4914,21 @@ function endMatch() {
   addBank(player.style);
   const hsNote = mode === 5 ? '' : addScore(player.style);
   if (mode !== 5 && mode !== 6) fbSubmit(player.style);
-  const xpNote = mode === 6 ? addXP(10 + train.hits * 3) : mode === 5 ? addXP(race.idx * 5 + (won ? 40 : 0)) : addXP(25 + player.score * 10 + Math.floor(player.style / 20) + (won ? 50 : 0) + effDiff() * 10);
-  const wkNote = weekAdd(lastXP);
+  wkCheck();
+  lastEndPre = {lvl: rk.lvl, xp: rk.xp, wp: wk.p, wt: wkTier()};
+  if (mode === 6) addXP(10 + train.hits * 3); else if (mode === 5) addXP(race.idx * 5 + (won ? 40 : 0)); else addXP(25 + player.score * 10 + Math.floor(player.style / 20) + (won ? 50 : 0) + effDiff() * 10);
+  weekAdd(lastXP);
   if (won && effDiff() >= 1) chalAdd('win', 1);
   if (won) {
-    if (player.deaths === 0) earn('flawless');
-    if (effDiff() === 2) earn('hard');
-    if (LS()) earn('survivor');
-    if (arena === 1) earn('play');
-    if (mutLive) earn('mut');
+    if (player.deaths === 0) stat('flawless');
+    if (effDiff() === 2) stat('hard');
+    if (LS()) stat('survivor');
+    if (arena === 1) stat('play');
+    if (mutLive) stat('mut');
   }
   say(won ? 'Victory' : title.replace(/!/g, ''));
   musicStop(); applyMut(false);
-  $('result').innerHTML = `<h2>${title}</h2><ol>${rank.map((e, i) => `<li class="${e === player ? 'me' : ''}"><span>${i + 1}</span><span style="color:${hex(e.color)}">${esc(e.name)}</span><b>${e.score}</b></li>`).join('')}</ol><p>${player.score} frags, ${player.deaths} deaths, ${player.style} style${newBest ? ' (new best)' : best ? ' (best ' + best + ')' : ''}</p><p>${xpNote} · +${player.style} style for the shop</p>${wkNote}${hsNote}`;
+  $('result').innerHTML = `<h2>${title}</h2><ol>${rank.map((e, i) => `<li class="${e === player ? 'me' : ''}"><span>${i + 1}</span><span style="color:${hex(e.color)}">${esc(e.name)}</span><b>${e.score}</b></li>`).join('')}</ol><p>${player.score} frags, ${player.deaths} deaths, ${player.style} style${newBest ? ' (new best)' : best ? ' (best ' + best + ')' : ''} · +${player.style} style for the shop</p>${hsNote}`;
   showMenu('over');
   setTeams(false); resetFlags(false); zoneR = 999; $('zw').hidden = true; $('spec').hidden = true; $('board').hidden = false; race.group.clear(); race.cps = []; ghostMesh.visible = false; trainClear();
   restoreCust(); menuBots();
@@ -4671,7 +4944,9 @@ $('exitMatch').addEventListener('click', () => {
   state = 'menu'; showMenu('menu');
 });
 $('play').addEventListener('click', () => {
+  if ($('menu').classList.contains('over') && typeof endXpStop === 'function') endXpStop();
   initAudio();
+  if (window.bcEnterFs) window.bcEnterFs();
   if (state === 'paused') { state = 'play'; hideMenu(); requestLock(); musicStart(); if (typeof resetSimClock === 'function') resetSimClock(); }
   else if (modeOnMain()) { panel('pMain'); quickStart(mode); }
   else panel('pMode');
@@ -4693,6 +4968,7 @@ function drawTeams() {
   [...$('tcount').children].forEach(b => b.classList.toggle('on', +b.dataset.v === tcount));
   $('tsize').max = mx; $('tsize').value = tsize; $('tsizev').textContent = tsize;
   $('tsNote').textContent = `${NT()} teams of ${tsize}: you plus ${tseats() - 1} bots.`;
+  setTrainDiffUI();
 }
 $('diff').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -4701,9 +4977,9 @@ $('diff').addEventListener('click', e => {
 function setDiffUI() { [...$('diff').children].forEach(b => b.classList.toggle('on', +b.dataset.d === diff)); }
 $('sens').addEventListener('input', e => { sens = +e.target.value; $('sensv').textContent = sens.toFixed(1); save(); });
 let dashRing = false;
-function save() { try { localStorage.setItem('beamcade', JSON.stringify({...(cust || custVals()), sens, vol, dashRing, qdiff})); } catch (e) {} }
-try { const s = JSON.parse(localStorage.getItem('beamcade') || '{}'); if (s.diff != null) diff = s.diff; if (s.qdiff != null) qdiff = s.qdiff; if (s.sens) sens = s.sens; if (s.mode) mode = s.mode; if (s.arena != null) arena = s.arena; if (s.theme && THEMES[s.theme]) theme = s.theme; if (s.dashRing) dashRing = true; if (s.nightPick) nightPick = s.nightPick; if (s.wxPick) wxPick = s.wxPick; if (s.tcount) tcount = Math.max(2, Math.min(4, s.tcount)); if (s.tsize) tsize = Math.max(1, Math.min(4, s.tsize)); if (s.botCount) botCount = Math.max(1, Math.min(7, s.botCount)); if (s.vol != null) vol = s.vol; else if (s.music === false && s.voiceOn === false) vol = 0; } catch (e) {}
-setDiffUI(); setModeUI(); $('sens').value = sens;
+function save() { try { localStorage.setItem('beamcade', JSON.stringify({...(cust || custVals()), sens, vol, dashRing, qdiff, trainDiff})); } catch (e) {} }
+try { const s = JSON.parse(localStorage.getItem('beamcade') || '{}'); if (s.diff != null) diff = s.diff; if (s.qdiff != null) qdiff = s.qdiff; if (s.trainDiff != null) trainDiff = Math.max(0, Math.min(2, +s.trainDiff || 0)); if (s.sens) sens = s.sens; if (s.mode) mode = s.mode; if (s.arena != null) arena = s.arena; if (s.theme && THEMES[s.theme]) theme = s.theme; if (s.dashRing) dashRing = true; if (s.nightPick) nightPick = s.nightPick; if (s.wxPick) wxPick = s.wxPick; if (s.tcount) tcount = Math.max(2, Math.min(4, s.tcount)); if (s.tsize) tsize = Math.max(1, Math.min(4, s.tsize)); if (s.botCount) botCount = Math.max(1, Math.min(7, s.botCount)); if (s.vol != null) vol = s.vol; else if (s.music === false && s.voiceOn === false) vol = 0; } catch (e) {}
+setDiffUI(); setModeUI(); setTrainDiffUI(); $('sens').value = sens;
 $('help').innerHTML = (touch
   ? ['Left thumb: move', 'Right thumb: drag to aim', 'Tap the screen or FIRE to shoot', 'JUMP to jump (hold to bunny-hop), DASH for a burst of speed']
   : ['WASD to move, mouse to aim', 'Click to shoot', 'Space to jump (hold to bunny-hop)', 'Shift to dash, Esc to pause', 'F: flashlight on or off at night']
@@ -4745,16 +5021,23 @@ function drawMut() { $('mutName').classList.remove('loading'); $('mutName').inne
 
 // ---------- badges ----------
 const BADGES = [
-  ['first', 'First beam', 'Get your first kill'], ['midair', 'Midair master', '10 midair kills'], ['air', 'Air ace', '25 air shot kills'],
-  ['long', 'Sharpshooter', '10 long shots'], ['speed', 'Speed demon', '10 speed kills'], ['streak', 'Untouchable', 'A 10 kill streak'],
-  ['flawless', 'Flawless', 'Win a match without dying'], ['hard', 'Hard boiled', 'Win on Hard'], ['flags', 'Flag runner', 'Capture 5 flags'],
-  ['survivor', 'Survivor', 'Win a last standing match'], ['portal', 'Portal ninja', '5 kills right after a portal'], ['rail', 'Rail rider', '5 kills right after a rail jump'],
-  ['play', 'Playtime', 'Win a match in the playroom'], ['mut', 'Mutant', 'Win with the mutator on'], ['head', 'Head hunter', '15 headshots']
+  ['first', 'First beam', 'Get your first kill'], ['midair', 'Midair master', '35 midair kills'], ['air', 'Air ace', '80 air shot kills'],
+  ['long', 'Sharpshooter', '35 long shots'], ['speed', 'Speed demon', '35 speed kills'], ['streak', 'Untouchable', 'A 25 kill streak'],
+  ['flawless', 'Flawless', 'Win 3 matches without dying'], ['hard', 'Hard boiled', 'Win 3 matches on Hard'], ['flags', 'Flag runner', 'Capture 18 flags'],
+  ['survivor', 'Survivor', 'Win 3 last standing matches'], ['portal', 'Portal ninja', '18 kills right after a portal'], ['rail', 'Rail rider', '18 kills right after a rail jump'],
+  ['play', 'Playtime', 'Win 3 matches in the playroom'], ['mut', 'Mutant', 'Win 3 matches with the mutator on'], ['head', 'Head hunter', '50 headshots']
 ];
-const NEED = {head: 15, midair: 10, air: 25, long: 10, speed: 10, flags: 5, portal: 5, rail: 5};
-let bd = {stats: {}, got: {}};
-try { const x = JSON.parse(localStorage.getItem('beamcade-badges') || 'null'); if (x) bd = x; } catch (e) {}
+const NEED = {head: 50, midair: 35, air: 80, long: 35, speed: 35, streak: 25, flags: 18, portal: 18, rail: 18, flawless: 3, hard: 3, survivor: 3, play: 3, mut: 3};
+function loadBd() {
+  let x = null;
+  try { x = JSON.parse(localStorage.getItem('beamcade-badges') || 'null'); } catch (e) {}
+  const stats = (x && x.stats && typeof x.stats === 'object' && !Array.isArray(x.stats)) ? x.stats : {};
+  const got = (x && x.got && typeof x.got === 'object' && !Array.isArray(x.got)) ? x.got : {};
+  return {stats, got};
+}
+let bd = loadBd();
 function earn(id) {
+  if (!bd.got) bd.got = {};
   if (bd.got[id]) return;
   bd.got[id] = true;
   const b = BADGES.find(b => b[0] === id); announce('Badge: ' + b[1], 'g'); sfx.ann();
@@ -4762,11 +5045,13 @@ function earn(id) {
   drawBadges();
 }
 function stat(k) {
+  if (!bd.stats) bd.stats = {};
   bd.stats[k] = (bd.stats[k] || 0) + 1;
   try { localStorage.setItem('beamcade-badges', JSON.stringify(bd)); } catch (e) {}
   if (NEED[k] && bd.stats[k] >= NEED[k]) earn(k);
 }
 function drawBadges() {
+  if (!bd.got) bd.got = {}; if (!bd.stats) bd.stats = {};
   const n = BADGES.filter(b => bd.got[b[0]]).length;
   $('badges').querySelector('summary').textContent = `Badges: ${n} of ${BADGES.length}`;
   $('badges').querySelector('ul').innerHTML = BADGES.map(([id, name, how]) => `<li class="${bd.got[id] ? 'got' : ''}"><b>${name}</b>${how}${NEED[id] && !bd.got[id] ? ' (' + Math.min(bd.stats[id] || 0, NEED[id]) + '/' + NEED[id] + ')' : ''}</li>`).join('');
@@ -4884,7 +5169,9 @@ function drawArena() {
   [...$('arena').children].forEach(b => b.classList.toggle('on', +b.dataset.a === arena));
   [...$('theme').children].forEach(b => b.classList.toggle('on', b.dataset.t === theme));
   $('themeRow').hidden = arena !== 0;
-  $('wxRow').hidden = !OUTDOOR.includes(arena);
+  const outdoor = OUTDOOR.includes(arena);
+  $('wxRow').hidden = false;
+  if ($('wxNote')) $('wxNote').hidden = outdoor;
   [...$('nightPick').children].forEach(b => b.classList.toggle('on', b.dataset.v === nightPick));
   [...$('wxPick').children].forEach(b => b.classList.toggle('on', b.dataset.v === wxPick));
 }
@@ -4896,16 +5183,31 @@ $('theme').addEventListener('click', e => { const b = e.target.closest('button')
 
 // ---------- ranking: every match earns XP, XP fills levels, levels give ranks ----------
 const RANKS = [[1, 'Rookie'], [3, 'Spark'], [6, 'Pulse'], [10, 'Arc'], [15, 'Laser'], [21, 'Plasma'], [28, 'Nova'], [36, 'Beam legend']];
-const needXP = l => 100 + (l - 1) * 50;
-const rankOf = l => RANKS.filter(r => l >= r[0]).pop()[1];
-let rk = {lvl: 1, xp: 0};
-try { const v = JSON.parse(localStorage.getItem('beamcade-rank') || 'null'); if (v) rk = v; } catch (e) {}
-let lastXP = 0;
+const RK_CURVE = 2; // v2: higher base + quadratic so a level takes real play, not one match
+const needXP = l => { l = Math.max(1, Math.floor(+l || 1)); return 800 + (l - 1) * 260 + (l - 1) * (l - 1) * 20; };
+const rankOf = l => (RANKS.filter(r => l >= r[0]).pop() || RANKS[0])[1];
+const xpPct = () => { const need = needXP(rk.lvl); return need > 0 ? Math.max(0, Math.min(100, Math.round((+rk.xp || 0) / need * 100))) : 0; };
+function normRank(v) {
+  const o = v && typeof v === 'object' ? v : {};
+  let lvl = Math.max(1, Math.floor(+o.lvl || 1)), xp = Math.max(0, Math.floor(+o.xp || 0));
+  if (!Number.isFinite(lvl)) lvl = 1; if (!Number.isFinite(xp)) xp = 0;
+  let guard = 0; while (xp >= needXP(lvl) && guard++ < 9999) { xp -= needXP(lvl); lvl++; }
+  return {lvl, xp, v: RK_CURVE};
+}
+let rk = {lvl: 1, xp: 0, v: RK_CURVE}, rankCurveOld = true;
+try { const v = JSON.parse(localStorage.getItem('beamcade-rank') || 'null'); rankCurveOld = !v || (v.v | 0) < RK_CURVE; rk = normRank(v); } catch (e) { rk = normRank(null); }
+try { localStorage.setItem('beamcade-rank', JSON.stringify(rk)); } catch (e) {}
+let lastXP = 0, lastRankGain = null, lastWkGain = null, lastEndPre = null;
 function addXP(n) {
+  n = Math.max(0, Math.floor(+n || 0));
   lastXP = n;
+  rk = normRank(rk);
   const oldRank = rankOf(rk.lvl); let ups = 0;
+  const beforeLvl = rk.lvl, beforeXp = rk.xp;
   rk.xp += n;
   while (rk.xp >= needXP(rk.lvl)) { rk.xp -= needXP(rk.lvl); rk.lvl++; ups++; }
+  rk.v = RK_CURVE;
+  lastRankGain = {n, beforeLvl, beforeXp, afterLvl: rk.lvl, afterXp: rk.xp, ups};
   try { localStorage.setItem('beamcade-rank', JSON.stringify(rk)); } catch (e) {}
   drawRank();
   if (ups) { announce('Level ' + rk.lvl, 'g'); tone(500, 1500, .4, 'triangle', .15); }
@@ -4914,8 +5216,9 @@ function addXP(n) {
   return `+${n} XP` + (ups ? ` · Level up! Now level ${rk.lvl}` : '') + (nr !== oldRank ? ` · New rank: ${nr}` : '');
 }
 function drawRank() {
-  const next = RANKS.find(r => r[0] > rk.lvl);
-  $('rank').innerHTML = `<b>Level ${rk.lvl}</b> · ${rankOf(rk.lvl)} rank<div class="xp"><i style="width:${Math.round(rk.xp / needXP(rk.lvl) * 100)}%"></i></div><small>${rk.xp} / ${needXP(rk.lvl)} XP to level ${rk.lvl + 1}${next ? ' · ' + next[1] + ' rank at level ' + next[0] : ''}</small>`;
+  rk = normRank(rk);
+  const next = RANKS.find(r => r[0] > rk.lvl), need = needXP(rk.lvl);
+  $('rank').innerHTML = `<b>Level ${rk.lvl}</b> · ${rankOf(rk.lvl)} rank<div class="xp"><i style="width:${xpPct()}%"></i></div><small>${rk.xp} / ${need} XP to level ${rk.lvl + 1}${next ? ' · ' + next[1] + ' rank at level ' + next[0] : ''}</small>`;
 }
 function placeHomeRank() {
   const rank = $('rank'), daily = $('daily'), rail = $('navRail'), side = document.querySelector('#pMain .heroSide');
@@ -5215,8 +5518,8 @@ Storage.prototype.setItem = function (k, v) {
   lsSet.call(this, k, v);
   if (this === localStorage && syncKey(k)) { const m = syncMeta(); (m.tt || (m.tt = {}))[k] = Date.now(); lsSet.call(this, 'beamcade-sync', JSON.stringify(m)); syncLocalSeq++; syncWant = true; }
 };
-const xpTot = r => { let t = (r && r.xp) || 0; for (let l = 1; l < ((r && r.lvl) || 1); l++) t += needXP(l); return t; };
-const xpRank = t => { let lvl = 1; while (t >= needXP(lvl)) { t -= needXP(lvl); lvl++; } return {lvl, xp: t}; };
+const xpTot = r => { const n = normRank(r); let t = n.xp; for (let l = 1; l < n.lvl; l++) t += needXP(l); return t; };
+const xpRank = t => { t = Math.max(0, Math.floor(+t || 0)); let lvl = 1, guard = 0; while (t >= needXP(lvl) && guard++ < 9999) { t -= needXP(lvl); lvl++; } return {lvl, xp: t, v: RK_CURVE}; };
 const jp = (v, d) => { try { return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
 function syncMerge(L, C, lt, ct, base) {
   const M = {}, keys = new Set([...Object.keys(L), ...Object.keys(C)]), num = v => +v || 0;
@@ -5226,16 +5529,16 @@ function syncMerge(L, C, lt, ct, base) {
     if (k === 'beamcade-bank') M[k] = String(Math.max(0, Math.round(num(b) + num(a) - (base.bank || 0))));
     else if (k === 'beamcade-rank') M[k] = JSON.stringify(xpRank(Math.max(0, xpTot(jp(b, {})) + xpTot(jp(a, {})) - (base.xp || 0))));
     else if (k === 'beamcade-week') {
-      const x = jp(a, {}), y = jp(b, {});
-      if (x.w !== y.w) M[k] = (x.w || 0) > (y.w || 0) ? a : b;
-      else M[k] = JSON.stringify({w: x.w, p: Math.max(0, (y.p || 0) + (x.p || 0) - (base.wkw === x.w ? base.wkp || 0 : 0)), got: [...new Set([...(x.got || []), ...(y.got || [])])].sort((m, n) => m - n)});
+      const x = cleanWeek(jp(a, {})), y = cleanWeek(jp(b, {}));
+      if (x.w !== y.w) M[k] = JSON.stringify((x.w || 0) > (y.w || 0) ? x : y);
+      else M[k] = JSON.stringify({w: x.w, p: Math.max(0, (y.p || 0) + (x.p || 0) - (base.wkw === x.w ? base.wkp || 0 : 0)), got: [...new Set([...(x.got || []), ...(y.got || [])])].sort((m, n) => m - n), v: WK_CURVE});
     } else if (k === 'beamcade-owned') {
       const x = jp(a, {}) || {}, y = jp(b, {}) || {}, o = {};
       for (const c of new Set([...Object.keys(x), ...Object.keys(y)])) o[c] = [...new Set([...(x[c] || []), ...(y[c] || [])])];
       M[k] = JSON.stringify(o);
     } else if (k === 'beamcade-badges') {
-      const x = jp(a, {}), y = jp(b, {}), st = Object.assign({}, y.stats);
-      for (const s in x.stats || {}) st[s] = Math.max(st[s] || 0, x.stats[s]);
+      const x = jp(a, {}) || {}, y = jp(b, {}) || {}, st = Object.assign({}, y.stats);
+      for (const s in x.stats || {}) st[s] = Math.max(st[s] || 0, x.stats[s] || 0);
       M[k] = JSON.stringify({stats: st, got: Object.assign({}, y.got, x.got)});
     } else if (k === 'beamcade-scores') {
       const all = [...jp(a, []), ...jp(b, [])], seen = new Set(), wkNow = weekOf(Date.now());
@@ -5293,10 +5596,12 @@ function drawScores() {
 function drawProfile() {
   drawScores();
   const best = (() => { try { return +(localStorage.getItem('beamcade-best') || 0); } catch (e) { return 0; } })();
-  const st = bd.stats, got = Object.keys(bd.got).length;
+  const st = bd.stats || {}, got = Object.keys(bd.got || {}).length;
   const tile = (v, l, c) => `<div class="${c || ''}"><b>${v}</b><small>${l}</small></div>`;
-  $('prof').innerHTML = `<div class="lv"><i>${rk.lvl}</i><div><b>${rankOf(rk.lvl)} rank</b><small>Level ${rk.lvl} · ${rk.xp} / ${needXP(rk.lvl)} XP</small></div></div><div class="xp"><i style="width:${Math.round(rk.xp / needXP(rk.lvl) * 100)}%"></i></div>` +
-    `<div class="tiles">${tile(bank.toLocaleString(), 'Style to spend', 'bank')}${tile(best.toLocaleString(), 'Best match')}${tile(st.head || 0, 'Headshots')}${tile(st.midair || 0, 'Midair kills')}${tile(got + ' / ' + BADGES.length, 'Badges')}${tile((needXP(rk.lvl) - rk.xp).toLocaleString(), 'XP to level ' + (rk.lvl + 1))}</div>`;
+  rk = normRank(rk);
+  const need = needXP(rk.lvl), left = Math.max(0, need - rk.xp);
+  $('prof').innerHTML = `<div class="lv"><i>${rk.lvl}</i><div><b>${rankOf(rk.lvl)} rank</b><small>Level ${rk.lvl} · ${rk.xp} / ${need} XP</small></div></div><div class="xp"><i style="width:${xpPct()}%"></i></div>` +
+    `<div class="tiles">${tile(bank.toLocaleString(), 'Style to spend', 'bank')}${tile(best.toLocaleString(), 'Best match')}${tile(st.head || 0, 'Headshots')}${tile(st.midair || 0, 'Midair kills')}${tile(got + ' / ' + BADGES.length, 'Badges')}${tile(left.toLocaleString(), 'XP to level ' + (rk.lvl + 1))}</div>`;
 }
 function applyLook() {
   player.base = beamColor(); if (!player.team) player.color = player.base; coilOn.set(player.base); tipGlow.material.color.set(player.base);
@@ -5312,11 +5617,47 @@ function beamColor() { return BEAMS[lk.beam][1]; }
 function addBank(n) { bank += n; saveShop(); }
 // weekly unlock track: 15 tiers, points = XP from finished matches, resets Monday. Rewards are the same for everyone in a given week.
 // item tiers give weekly-only items (negative price), never shop items, so the track stays the only way to get them
-const WK_TIERS = 15, WK_STEP = 300, WK_ITEM = {3: [5000, 30000], 6: [25000, 70000], 9: [50000, 150000], 12: [90000, 260000], 15: [150000, 600000]};
-let wk = {w: 0, p: 0, got: []};
-try { const o = JSON.parse(localStorage.getItem('beamcade-week') || 'null'); if (o) wk = o; } catch (e) {}
-function wkCheck() { const w = weekOf(Date.now()); if (wk.w !== w) wk = {w, p: 0, got: []}; }
+const WK_TIERS = 15, WK_CURVE = 2, WK_OLD_STEP = 300, WK_ITEM = {3: [5000, 30000], 6: [25000, 70000], 9: [50000, 150000], 12: [90000, 260000], 15: [150000, 600000]};
+const wkNeed = t => { t = Math.max(1, Math.min(WK_TIERS, Math.floor(+t || 1))); return 700 + (t - 1) * 80; }; // points to finish this tier
+const wkCum = t => { t = Math.max(0, Math.min(WK_TIERS, Math.floor(+t || 0))); let s = 0; for (let i = 1; i <= t; i++) s += wkNeed(i); return s; };
+const WK_TOTAL = wkCum(WK_TIERS);
+function wkTierOf(p) { p = Math.max(0, Math.floor(+p || 0)); let t = 0; while (t < WK_TIERS && p >= wkCum(t + 1)) t++; return t; }
+function wkInto(p) { p = Math.max(0, Math.floor(+p || 0)); const t = wkTierOf(p); return t >= WK_TIERS ? wkNeed(WK_TIERS) : Math.max(0, p - wkCum(t)); }
+function wkSpan(p) { const t = wkTierOf(p); return t >= WK_TIERS ? wkNeed(WK_TIERS) : wkNeed(t + 1); }
+function migrateWeekPts(p) {
+  p = Math.max(0, Math.floor(+p || 0));
+  const oldTier = Math.min(WK_TIERS, Math.floor(p / WK_OLD_STEP)), frac = oldTier >= WK_TIERS ? 1 : (p % WK_OLD_STEP) / WK_OLD_STEP;
+  let n = wkCum(oldTier); if (oldTier < WK_TIERS) n += Math.round(frac * wkNeed(oldTier + 1));
+  return n;
+}
+function cleanWeek(o) {
+  const src = o && typeof o === 'object' ? o : {};
+  const ww = +src.w || 0;
+  let p = Math.max(0, Math.floor(+src.p || 0)); if (!Number.isFinite(p)) p = 0;
+  const got = Array.isArray(src.got) ? [...new Set(src.got.map(x => Math.floor(+x)).filter(x => x >= 1 && x <= WK_TIERS))].sort((a, b) => a - b) : [];
+  if ((src.v | 0) < WK_CURVE) p = migrateWeekPts(p);
+  return {w: ww, p, got, v: WK_CURVE};
+}
+function normWeek(o) {
+  const now = weekOf(Date.now()), c = cleanWeek(o);
+  if (c.w !== now) return {w: now, p: 0, got: [], v: WK_CURVE};
+  return c;
+}
+let wk = {w: 0, p: 0, got: [], v: WK_CURVE}, weekCurveOld = true;
+try { const o = JSON.parse(localStorage.getItem('beamcade-week') || 'null'); weekCurveOld = !o || (o.v | 0) < WK_CURVE; wk = normWeek(o); } catch (e) { wk = normWeek(null); }
+function wkCheck() { const w = weekOf(Date.now()); if (!wk || wk.w !== w) wk = {w, p: 0, got: [], v: WK_CURVE}; else wk = normWeek(wk); }
 function wkSave() { try { localStorage.setItem('beamcade-week', JSON.stringify(wk)); } catch (e) {} }
+wkSave();
+try {
+  if (rankCurveOld || weekCurveOld) {
+    const m = JSON.parse(localStorage.getItem('beamcade-sync') || 'null');
+    if (m && m.base) {
+      if (rankCurveOld) m.base.xp = xpTot(rk);
+      if (weekCurveOld) { m.base.wkw = wk.w || 0; m.base.wkp = wk.p || 0; }
+      localStorage.setItem('beamcade-sync', JSON.stringify(m));
+    }
+  }
+} catch (e) {}
 function wkRewards(w) {
   let a = Math.floor(w / 864e5) * 2654435761 >>> 0; const rnd = () => { a = a + 0x6D2B79F5 >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const pool = []; for (const [k, , list] of CATS) list.forEach((x, i) => { if (x[1] < 0) pool.push([k, i, -x[1], x[0]]); });
@@ -5328,27 +5669,183 @@ function wkRewards(w) {
   }
   return out;
 }
-const wkTier = () => Math.min(WK_TIERS, Math.floor(wk.p / WK_STEP));
+const wkTier = () => wkTierOf(wk.p);
 function wkGive(rw) {
   if (rw.item) { const o = owned[rw.k] || (owned[rw.k] = [0]); if (o.includes(rw.i)) { const st = Math.round(rw.price / 2); bank += st; saveShop(); return `${rw.name} (owned, +${st.toLocaleString()} style)`; } o.push(rw.i); saveShop(); return rw.name + ' unlocked'; }
   bank += rw.style; saveShop(); return `+${rw.style.toLocaleString()} style`;
 }
 function weekAdd(n) {
-  wkCheck(); if (n <= 0) return '';
-  const before = wkTier(); wk.p += n; const after = wkTier(), rws = wkRewards(wk.w), notes = [];
-  for (let t = 1; t <= after; t++) if (!wk.got.includes(t)) { wk.got.push(t); notes.push(`Tier ${t}: ${wkGive(rws[t - 1])}`); }
+  wkCheck(); n = Math.max(0, Math.floor(+n || 0));
+  if (n <= 0) { lastWkGain = {n: 0, beforeP: wk.p, afterP: wk.p, before: wkTier(), after: wkTier(), rewards: []}; return ''; }
+  const beforeP = Math.max(0, Math.floor(+wk.p || 0)), before = wkTier();
+  wk.p = beforeP + n; const after = wkTier(), rws = wkRewards(wk.w), notes = [], rewards = [];
+  for (let t = 1; t <= after; t++) if (!wk.got.includes(t)) {
+    wk.got.push(t);
+    const rw = rws[t - 1], text = wkGive(rw);
+    notes.push(`Tier ${t}: ${text}`);
+    rewards.push({t, text, item: !!rw.item, name: rw.item ? rw.name : text});
+  }
+  lastWkGain = {n, beforeP, afterP: wk.p, before, after, rewards};
   wkSave(); drawWeekBtn();
   if (after > before) { announce('Weekly tier ' + after, 'g'); }
   return `<p class="hsn">+${n} weekly track points · tier ${after} of ${WK_TIERS}${notes.length ? '<br>' + notes.join('<br>') : ''}</p>`;
+}
+const endXp = {gen: 0, stops: []};
+function endXpStop() {
+  endXp.gen++;
+  for (const stop of endXp.stops) try { stop(); } catch (e) {}
+  endXp.stops = [];
+  const box = $('end');
+  if (box) { box.classList.remove('flash'); box.dataset.phase = 'idle'; }
+}
+function endXpLater(ms, gen) {
+  return new Promise(res => {
+    const id = setTimeout(() => { endXp.stops = endXp.stops.filter(s => s.id !== id); res(endXp.gen === gen); }, ms);
+    const stop = () => { clearTimeout(id); res(false); };
+    stop.id = id; endXp.stops.push(stop);
+  });
+}
+function endXpTween(el, a, b, ms, gen) {
+  return new Promise(res => {
+    if (!el || endXp.gen !== gen) { res(false); return; }
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || ms <= 0) { el.style.width = b + '%'; res(endXp.gen === gen); return; }
+    const t0 = performance.now(); let raf = 0, done = false;
+    const finish = ok => { if (done) return; done = true; if (raf) cancelAnimationFrame(raf); endXp.stops = endXp.stops.filter(s => s !== stop); res(ok); };
+    const stop = () => finish(false);
+    endXp.stops.push(stop);
+    const step = now => {
+      if (endXp.gen !== gen || !el.isConnected) { finish(false); return; }
+      const k = Math.min(1, (now - t0) / ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      el.style.width = (a + (b - a) * e).toFixed(2) + '%';
+      if (k < 1) raf = requestAnimationFrame(step); else finish(true);
+    };
+    raf = requestAnimationFrame(step);
+  });
+}
+const endXpMs = (from, to) => Math.max(180, Math.min(460, 150 + Math.abs(to - from) * 3.1));
+function endXpPaint() {
+  const box = $('end'); if (!box) return;
+  box.innerHTML = `<div class="endbox"><div class="endhd"><b>MATCH XP</b><span id="endGain">+0 XP</span></div><div class="endlab"><b id="endLv">LEVEL 1</b><span id="endXpN">0 / 800</span></div><div class="endbar"><i id="endXpFill"></i></div><div class="endlab"><b id="endTier">TIER 0</b><span id="endWkN">0 / 700</span></div><div class="endbar wk"><i id="endWkFill"></i></div><div id="endReward"> </div></div>`;
+}
+function endXpSetLv(lvl, xp) {
+  const need = needXP(lvl), pct = Math.max(0, Math.min(100, xp / need * 100));
+  if ($('endLv')) $('endLv').textContent = 'LEVEL ' + lvl + ' · ' + rankOf(lvl).toUpperCase();
+  if ($('endXpN')) $('endXpN').textContent = Math.round(xp) + ' / ' + need;
+  if ($('endXpFill')) $('endXpFill').style.width = pct + '%';
+  return pct;
+}
+function endXpSetWk(p, fullTier) {
+  const pts = Math.max(0, Math.min(WK_TOTAL, Math.floor(+p || 0))), done = pts >= WK_TOTAL;
+  if (fullTier) {
+    const need = wkNeed(fullTier);
+    if ($('endTier')) $('endTier').textContent = 'TIER ' + fullTier + ' / ' + WK_TIERS;
+    if ($('endWkN')) $('endWkN').textContent = need + ' / ' + need;
+    if ($('endWkFill')) $('endWkFill').style.width = '100%';
+    if ($('end')) $('end').dataset.tier = String(fullTier);
+    return 100;
+  }
+  const into = wkInto(pts), span = wkSpan(pts), pct = span ? into / span * 100 : 100;
+  const showTier = done ? WK_TIERS : Math.min(WK_TIERS, wkTierOf(pts) + 1);
+  if ($('endTier')) $('endTier').textContent = done ? 'TIER ' + WK_TIERS + ' · TRACK DONE' : 'TIER ' + showTier + ' / ' + WK_TIERS;
+  if ($('endWkN')) $('endWkN').textContent = done ? WK_TOTAL.toLocaleString() + ' PTS' : Math.round(into) + ' / ' + span;
+  if ($('endWkFill')) $('endWkFill').style.width = pct + '%';
+  if ($('end')) $('end').dataset.tier = String(wkTierOf(pts));
+  return pct;
+}
+function endXpReward(text, gen) {
+  const el = $('endReward'), box = $('end');
+  if (!el || endXp.gen !== gen) return false;
+  el.textContent = text; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  if (box) { box.classList.add('flash'); box.dataset.phase = 'reward'; }
+  try { tone(620, 1400, .18, 'triangle', .12); } catch (e) {}
+  return true;
+}
+async function endXpRunLv(pre, gain, gen) {
+  let lvl = pre.lvl, xp = pre.xp, remain = gain.n;
+  endXpSetLv(lvl, xp);
+  while (remain > 0 && endXp.gen === gen) {
+    const need = needXP(lvl), room = need - xp, step = Math.min(remain, room);
+    const from = xp / need * 100, to = (xp + step) / need * 100;
+    if ($('end')) $('end').dataset.phase = 'fill';
+    if ($('endXpN')) $('endXpN').textContent = Math.round(xp) + ' / ' + need;
+    const ok = await endXpTween($('endXpFill'), from, to, endXpMs(from, to), gen); if (!ok) return;
+    xp += step; remain -= step;
+    if ($('endXpN')) $('endXpN').textContent = Math.round(xp) + ' / ' + need;
+    if (xp >= need) {
+      lvl++; xp = 0;
+      if ($('endLv')) { $('endLv').textContent = 'LEVEL ' + lvl + ' · ' + rankOf(lvl).toUpperCase() + ' · UP'; $('end').dataset.phase = 'level'; }
+      try { tone(500, 1500, .22, 'triangle', .12); } catch (e) {}
+      if (!await endXpLater(240, gen)) return;
+      endXpSetLv(lvl, 0);
+      if (remain > 0 && !await endXpLater(70, gen)) return;
+    }
+  }
+  if (endXp.gen === gen) endXpSetLv(gain.afterLvl, gain.afterXp);
+}
+async function endXpRunWk(gain, gen) {
+  let p = Math.max(0, Math.floor(+gain.beforeP || 0)), remain = Math.max(0, Math.floor(+gain.n || 0)), unlocked = 0;
+  const rewards = gain.rewards || [];
+  endXpSetWk(p);
+  if (p >= WK_TOTAL) { if ($('endReward')) $('endReward').textContent = 'WEEKLY TRACK COMPLETE'; return; }
+  while (remain > 0 && p < WK_TOTAL && endXp.gen === gen) {
+    const beforeTier = wkTierOf(p), into = wkInto(p), span = wkSpan(p), room = Math.max(0, span - into);
+    const step = Math.min(remain, room || remain, WK_TOTAL - p);
+    const from = span ? into / span * 100 : 100, to = span ? (into + step) / span * 100 : 100;
+    if ($('end')) $('end').dataset.phase = 'fill';
+    const ok = await endXpTween($('endWkFill'), from, to, endXpMs(from, to) * (unlocked ? .78 : 1), gen); if (!ok) return;
+    p += step; remain -= step;
+    const afterTier = wkTierOf(p);
+    if (afterTier > beforeTier) {
+      const t = afterTier, rw = rewards.find(r => r.t === t);
+      endXpSetWk(p, t);
+      const label = rw ? ('TIER ' + t + ' UNLOCKED · ' + rw.text) : ('TIER ' + t + ' UNLOCKED');
+      if (!endXpReward(label.toUpperCase(), gen)) return;
+      unlocked++;
+      if (!await endXpLater(unlocked > 2 ? 220 : 300, gen)) return;
+      if ($('end')) $('end').classList.remove('flash');
+      if (p < WK_TOTAL) {
+        if ($('end')) $('end').dataset.phase = 'reset';
+        endXpSetWk(p);
+        if (remain > 0 && !await endXpLater(70, gen)) return;
+      }
+    } else endXpSetWk(p);
+  }
+  if (endXp.gen !== gen) return;
+  endXpSetWk(gain.afterP);
+  if ($('endReward')) {
+    $('endReward').classList.remove('on');
+    $('endReward').textContent = rewards.length ? rewards.map(r => 'T' + r.t + ' ' + r.text).join(' · ').toUpperCase() : ('+' + gain.n + ' WEEKLY PTS · TIER ' + gain.after);
+  }
+}
+async function playEndXp() {
+  const box = $('end'); if (!box) return;
+  endXpStop();
+  const gen = endXp.gen, pre = lastEndPre || {lvl: rk.lvl, xp: rk.xp, wp: wk.p, wt: wkTier()};
+  const rankGain = lastRankGain || {n: lastXP, beforeLvl: pre.lvl, beforeXp: pre.xp, afterLvl: rk.lvl, afterXp: rk.xp, ups: 0};
+  const wkGain = lastWkGain || {n: lastXP, beforeP: pre.wp, afterP: wk.p, before: pre.wt, after: wkTier(), rewards: []};
+  box.hidden = false; endXpPaint();
+  box.dataset.phase = 'start'; box.dataset.tier = String(wkGain.before); box.dataset.gain = String(wkGain.n);
+  if ($('endGain')) $('endGain').textContent = '+' + (rankGain.n || 0) + ' XP';
+  endXpSetLv(pre.lvl, pre.xp); endXpSetWk(pre.wp);
+  if ((rankGain.n || 0) <= 0 && (wkGain.n || 0) <= 0) { box.dataset.phase = 'done'; return; }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    endXpSetLv(rankGain.afterLvl, rankGain.afterXp); endXpSetWk(wkGain.afterP);
+    if ($('endReward')) $('endReward').textContent = (wkGain.rewards || []).map(r => 'T' + r.t + ' ' + r.text).join(' · ').toUpperCase() || ('+' + wkGain.n + ' WEEKLY PTS');
+    box.dataset.phase = 'done'; box.dataset.tier = String(wkGain.after); return;
+  }
+  await Promise.all([endXpRunLv(pre, rankGain, gen), endXpRunWk(wkGain, gen)]);
+  if (endXp.gen !== gen || !$('end')) return;
+  $('end').dataset.phase = 'done'; $('end').dataset.tier = String(wkGain.after); $('end').classList.remove('flash');
 }
 function wkDaysLeft() { return Math.max(1, Math.ceil((wk.w + 7 * 864e5 - Date.now()) / 864e5)); }
 function drawWeekBtn() { wkCheck(); const tr = wkTier(); $('navWeek').innerHTML = `Weekly track<small>Tier ${tr} of ${WK_TIERS} · ${wkDaysLeft()} day${wkDaysLeft() > 1 ? 's' : ''} left</small>`; }
 function drawWeek(scroll) {
   wkCheck(); const rws = wkRewards(wk.w), tr = wkTier();
   $('wkHead').textContent = `Tier ${tr} of ${WK_TIERS} · ${wk.p.toLocaleString()} points`;
-  $('wkInfo').textContent = tr >= WK_TIERS ? `Track done! New one in ${wkDaysLeft()} days` : `${(WK_STEP - wk.p % WK_STEP).toLocaleString()} to tier ${tr + 1} · ${wkDaysLeft()} days left`;
+  $('wkInfo').textContent = tr >= WK_TIERS ? `Track done! New one in ${wkDaysLeft()} days` : `${Math.max(0, wkNeed(tr + 1) - wkInto(wk.p)).toLocaleString()} to tier ${tr + 1} · ${wkDaysLeft()} days left`;
   $('wtrack').innerHTML = rws.map((rw, j) => {
-    const t = j + 1, fill = Math.max(0, Math.min(1, (wk.p - j * WK_STEP) / WK_STEP)), cls = wk.got.includes(t) ? 'got' : t === tr + 1 ? 'next' : '';
+    const t = j + 1, span = wkNeed(t), fill = Math.max(0, Math.min(1, (wk.p - wkCum(j)) / span)), cls = wk.got.includes(t) ? 'got' : t === tr + 1 ? 'next' : '';
     const own = rw.item && (owned[rw.k] || []).includes(rw.i) && !wk.got.includes(t);
     const body = rw.item ? `<canvas data-k="${rw.k}" data-i="${rw.i}"></canvas><span>${esc(rw.name)}</span><small>${own ? 'Owned: gives style' : 'Weekly only'}</small>` : `<b>+${rw.style.toLocaleString()}</b><span>style</span>`;
     return `<div class="wt ${cls}"><div class="wcard${rw.item ? ' item' : ''}">${body}</div><div class="wbar"><i style="width:${fill * 100}%"></i></div><div class="wnum">Tier ${t}</div></div>`;
@@ -6000,6 +6497,7 @@ function drawDock(id) {
 function drawQuickModes() {
   const el = $('quickModes'); if (!el) return;
   el.innerHTML = MODES.map(([n], i) => `<button type="button" class="modechip${i === mode ? ' on' : ''}" data-qm="${i}">${n}</button>`).join('');
+  setTrainDiffUI();
 }
 $('quickModes') && $('quickModes').addEventListener('click', e => {
   const b = e.target.closest('[data-qm]'); if (!b) return;
@@ -6081,26 +6579,26 @@ function drawTrials() {
   const cards = [];
   cards.push({title: 'DAILY CHALLENGE', desc: ch.t, p: Math.min(chal.p, ch.n), g: ch.n, done: chal.done, reward: 'Daily progress'});
   const tr = wkTier(), next = Math.min(WK_TIERS, tr + 1);
-  cards.push({title: 'WEEKLY TRACK', desc: tr >= WK_TIERS ? 'All 15 tiers unlocked this week.' : `Reach tier ${next} with match XP.`, p: tr >= WK_TIERS ? WK_TIERS : wk.p % WK_STEP, g: tr >= WK_TIERS ? WK_TIERS : WK_STEP, done: tr >= WK_TIERS, reward: 'Style or weekly-only look'});
+  cards.push({title: 'WEEKLY TRACK', desc: tr >= WK_TIERS ? 'All 15 tiers unlocked this week.' : `Reach tier ${next} with match XP.`, p: tr >= WK_TIERS ? wkNeed(WK_TIERS) : wkInto(wk.p), g: tr >= WK_TIERS ? wkNeed(WK_TIERS) : wkSpan(wk.p), done: tr >= WK_TIERS, reward: 'Style or weekly-only look'});
   for (const id of ['midair', 'head', 'rail', 'streak']) {
-    const b = BADGES.find(x => x[0] === id), need = NEED[id] || 1, p = id === 'streak' ? (bd.got.streak ? 1 : 0) : Math.min(bd.stats[id] || 0, need);
+    const b = BADGES.find(x => x[0] === id), need = NEED[id] || 1, p = Math.min((bd.stats && bd.stats[id]) || 0, need);
     cards.push({title: b[1].toUpperCase(), desc: b[2], p, g: need, done: !!bd.got[id], reward: 'Badge'});
   }
   el.innerHTML = cards.map(t => {
-    const pct = Math.round(t.p / t.g * 100), claimed = t.done;
+    const pct = t.g > 0 ? Math.max(0, Math.min(100, Math.round(t.p / t.g * 100))) : 0, claimed = t.done;
     return `<div class="trial bc-hover-card${claimed ? ' claimed' : ''}"><div class="trialhd"><b>${esc(t.title)}</b><span>${t.p}/${t.g}</span></div><div class="note" style="margin:0">${esc(t.desc)}</div><div class="prog"><i style="width:${pct}%;background:${claimed ? 'var(--ok)' : 'linear-gradient(90deg,var(--c),var(--p),var(--l))'}"></i></div><div class="trialft"><small style="color:var(--p)">${esc(t.reward)}</small><button type="button" class="btn alt" disabled>${claimed ? 'CLAIMED' : 'IN PROGRESS'}</button></div></div>`;
   }).join('');
 }
 function drawMile() {
   const el = $('wkMile'); if (!el) return;
   wkCheck();
-  const pct = Math.min(100, Math.round(wk.p / (WK_TIERS * WK_STEP) * 100));
-  const marks = [3, 6, 9, 15].map(t => `<div class="${wk.got.includes(t) || wkTier() >= t ? 'got' : ''}"><div>${t * WK_STEP}</div><div>TIER ${t}</div></div>`).join('');
-  el.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;margin-bottom:8px"><span style="color:var(--c)">WEEKLY MILESTONE TRACK</span><span style="color:var(--l)">${wk.p.toLocaleString()} / ${(WK_TIERS * WK_STEP).toLocaleString()} PTS</span></div><div class="bar"><i style="width:${pct}%"></i></div><div class="milegrid">${marks}</div>`;
+  const pct = WK_TOTAL > 0 ? Math.min(100, Math.round((+wk.p || 0) / WK_TOTAL * 100)) : 0;
+  const marks = [3, 6, 9, 15].map(t => `<div class="${wk.got.includes(t) || wkTier() >= t ? 'got' : ''}"><div>${wkCum(t).toLocaleString()}</div><div>TIER ${t}</div></div>`).join('');
+  el.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;margin-bottom:8px"><span style="color:var(--c)">WEEKLY MILESTONE TRACK</span><span style="color:var(--l)">${(+wk.p || 0).toLocaleString()} / ${WK_TOTAL.toLocaleString()} PTS</span></div><div class="bar"><i style="width:${pct}%"></i></div><div class="milegrid">${marks}</div>`;
   const resetTxt = 'RESETS IN ' + wkDaysLeft() + ' DAY' + (wkDaysLeft() > 1 ? 'S' : '');
   if ($('wkReset')) $('wkReset').textContent = resetTxt;
   if ($('wkLandReset')) $('wkLandReset').textContent = resetTxt;
-  if ($('wkLandPts')) $('wkLandPts').textContent = `${wk.p.toLocaleString()} / ${(WK_TIERS * WK_STEP).toLocaleString()} PTS`;
+  if ($('wkLandPts')) $('wkLandPts').textContent = `${(+wk.p || 0).toLocaleString()} / ${WK_TOTAL.toLocaleString()} PTS`;
   if ($('wkLandFill')) $('wkLandFill').style.width = pct + '%';
 }
 const WK_LAND_MQ = '(max-height: 519px) and (min-width: 680px)';
@@ -6153,6 +6651,7 @@ function drawBanner() {
 }
 function drawMedals() {
   const grid = $('medalGrid'), note = $('medalNote'); if (!grid) return;
+  if (!bd.got) bd.got = {}; if (!bd.stats) bd.stats = {};
   grid.innerHTML = BADGES.map(([id, name]) => `<button type="button" class="${id === medalSel ? 'on' : ''}" data-md="${id}"><div style="font-weight:900;color:${bd.got[id] ? 'var(--l)' : 'var(--muted)'}">${bd.got[id] ? 'GOT' : (NEED[id] ? Math.min(bd.stats[id] || 0, NEED[id]) + '/' + NEED[id] : '—')}</div><div style="font-size:9px;font-weight:800;margin-top:2px">${esc(name)}</div></button>`).join('');
   const m = BADGES.find(b => b[0] === medalSel) || BADGES[0];
   note.innerHTML = `<strong style="color:var(--c)">${esc(m[1])}:</strong> ${esc(m[2])}`;
@@ -6181,6 +6680,7 @@ function drawPause() {
   $('pauseStats').innerHTML = `<div><b style="color:var(--c)">${player.score} / ${player.deaths}</b><small>FRAGS / DEATHS</small></div><div><b style="color:var(--l)">${acc}%</b><small>ACCURACY</small></div><div><b style="color:var(--p)">${player.style}</b><small>STYLE PTS</small></div>`;
   for (const b of $('pdiff').children) b.classList.toggle('on', +b.dataset.d === diff);
   for (const b of $('parena').children) b.classList.toggle('on', +b.dataset.a === arena);
+  setTrainDiffUI();
 }
 $('pdiff') && $('pdiff').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; diff = +b.dataset.d; setDiffUI(); save(); drawPause(); });
 $('parena') && $('parena').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; arena = +b.dataset.a; drawArena(); save(); drawPause(); });
@@ -6263,6 +6763,7 @@ function drawTabBoard() {
 const _panel = panel;
 panel = function (id) {
   _panel(id);
+  if (id !== 'pMain' && typeof endXpStop === 'function') endXpStop();
   document.querySelector('#menu .corner').hidden = true;
   $('menu').classList.toggle('pause', id === 'pPause');
   document.querySelector('#menu .card').scrollTop = 0;
@@ -6284,11 +6785,14 @@ showMenu = function (modeName) {
   $('menu').classList.toggle('over', modeName === 'over');
   $('bcDock').hidden = modeName === 'pause';
   if ($('overMenu')) $('overMenu').hidden = modeName !== 'over';
-  if (modeName === 'pause') { panel('pPause'); $('pauseBadge').textContent = 'PAUSED · OFFLINE BOT PRACTICE'; }
+  if ($('end')) $('end').hidden = modeName !== 'over';
+  if (modeName !== 'over' && typeof endXpStop === 'function') endXpStop();
+  if (modeName === 'pause') { panel('pPause'); $('pauseBadge').textContent = mode === 6 ? 'PAUSED · TRAINING RANGE' : 'PAUSED · OFFLINE BOT PRACTICE'; }
   if (modeName === 'menu') { drawQuickModes(); drawPwaPrompt(); drawChrome(); if ($('bcScreen')) $('bcScreen').textContent = 'MAIN MENU'; }
   if (modeName === 'over') { drawLastScore(); if ($('bcScreen')) $('bcScreen').textContent = 'SCOREBOARD'; }
 };
 $('overMenu') && $('overMenu').addEventListener('click', () => {
+  if (typeof endXpStop === 'function') endXpStop();
   initAudio();
   state = 'menu';
   showMenu('menu');
@@ -6300,6 +6804,7 @@ endMatch = function () {
   _endMatch();
   const old = $('result').innerHTML;
   $('result').innerHTML = podiumHTML(lastRound.rank) + scoreTable(lastRound.rank, lastRound) + old;
+  if (typeof playEndXp === 'function') playEndXp();
 };
 
 // shot / hit / air-kill tracking for the scoreboard (does not change combat rules)
@@ -6358,7 +6863,7 @@ resetSimClock();
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
-window.__bc = {ents, player, get state() { return state; }, startMatch, endMatch, fire, dirOf, keys, FIXED_DT};
+window.__bc = {ents, player, get state() { return state; }, startMatch, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL};
 }
 </script>
 <script>
@@ -6371,6 +6876,44 @@ window.__bc = {ents, player, get state() { return state; }, startMatch, endMatch
   if (mq.addEventListener) mq.addEventListener('change', chk); else mq.addListener(chk);
   addEventListener('touchend', lock, { passive: true });
   document.addEventListener('fullscreenchange', lock);
+})();
+// fullscreen assist: Android Chrome / desktop can hide the browser bar; iPhone Safari has no Fullscreen API
+(function () {
+  const root = document.documentElement;
+  const req = root.requestFullscreen || root.webkitRequestFullscreen;
+  const exit = document.exitFullscreen || document.webkitExitFullscreen;
+  const canFs = typeof req === 'function';
+  const standalone = () => {
+    try { return matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true; }
+    catch (e) { return !!navigator.standalone; }
+  };
+  const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const landPhone = () => {
+    try { return matchMedia('(max-height:360px) and (min-width:680px)').matches; }
+    catch (e) { return false; }
+  };
+  window.bcEnterFs = function () {
+    if (!canFs || standalone() || isFs()) return;
+    try { const r = req.call(root); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+  };
+  const btn = document.getElementById('bcFs');
+  const sync = () => {
+    if (!btn) return;
+    const show = canFs && !standalone() && landPhone();
+    btn.hidden = !show;
+    btn.classList.toggle('avail', show);
+    btn.setAttribute('aria-label', isFs() ? 'Exit fullscreen' : 'Fullscreen');
+    btn.title = isFs() ? 'Exit fullscreen' : 'Fullscreen';
+  };
+  if (btn) btn.addEventListener('click', () => {
+    if (!canFs) return;
+    if (isFs()) { try { const r = exit && exit.call(document); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+    else window.bcEnterFs();
+  });
+  document.addEventListener('fullscreenchange', sync);
+  document.addEventListener('webkitfullscreenchange', sync);
+  addEventListener('resize', sync);
+  sync();
 })();
 </script>
 </body>
