@@ -144,9 +144,9 @@ input[type=range]{width:55%;accent-color:var(--c);height:44px}
 #prof .tiles b{display:block;font-size:18px;font-variant-numeric:tabular-nums;line-height:1.1}#prof .tiles small{font-size:11px;opacity:.65;text-transform:uppercase;letter-spacing:.05em}#prof .tiles .bank b{color:var(--p)}
 #scores .seg+.seg{margin-top:-2px}#scores li.me{outline:1px solid var(--c)}#acct{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;font-size:14px}#acct button{width:auto;margin:0;min-height:40px;padding:0 16px;font-size:15px}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.pick button{min-height:64px;border:1px solid #ffffff33;border-radius:12px;background:#ffffff0d;cursor:pointer;text-align:left;padding:8px 12px}
-.pick button b{display:block;font-size:17px}.pick button span{font-size:13px;opacity:.75}
-.pick button.on{border-color:var(--c);box-shadow:0 0 12px #22f0ff55 inset}
+.pick button{min-height:64px;border:1px solid var(--p);border-radius:var(--bevel);background:rgba(255,42,133,.16);color:var(--ink);cursor:pointer;text-align:left;padding:8px 12px;box-shadow:none}
+.pick button b{display:block;font-size:17px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}.pick button span{font-size:13px;opacity:.75}
+.pick button.on{border-color:var(--p);background:rgba(255,42,133,.32);box-shadow:0 0 14px rgba(255,42,133,.35)}
 .corner{position:fixed;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;gap:8px;z-index:1}
 .corner button{width:52px;height:46px;display:grid;place-items:center;border:1px solid #ffffff44;border-radius:12px;background:#0b0618c0;color:var(--ink);cursor:pointer}
 .corner button:hover{border-color:var(--c);color:var(--c)}
@@ -288,7 +288,7 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
 #shop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 26px;align-items:start}
 #shop .cat .prev{aspect-ratio:5/1}
 /* quick play: all modes in view */
-#pMode .pick{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}#pMode .pick button{min-height:96px;padding:12px 14px;display:flex;flex-direction:column;justify-content:flex-start}#pMode .pick button b{font-size:18px;margin-bottom:4px}
+#pMode .pick{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}#pMode .pick button{min-height:96px;padding:12px 14px;display:flex;flex-direction:column;justify-content:flex-start;border-radius:var(--bevel);background:rgba(255,42,133,.16);border:1px solid var(--p);box-shadow:none}#pMode .pick button b{font-size:18px;margin-bottom:4px}#pMode .pick button.on{background:rgba(255,42,133,.32);border-color:var(--p);box-shadow:0 0 14px rgba(255,42,133,.35)}
 #pMode .row{justify-content:center;gap:18px}#pMode .pbody>.note{max-width:520px;margin-left:auto;margin-right:auto}
 /* customize: modes in a 4 wide grid */
 #mode{grid-template-columns:repeat(4,auto)}#mode button{padding:0 12px}
@@ -781,7 +781,7 @@ h1 span{color:var(--c)}
     gap:6px;margin-top:8px
   }
   #pMode .pick button{
-    min-height:56px;padding:8px 10px
+    min-height:56px;padding:8px 10px;border-radius:var(--bevel)
   }
   #pMode .pick button b{font-size:14px}
   #pMode .pick button span{font-size:11px}
