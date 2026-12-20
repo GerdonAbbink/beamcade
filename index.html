@@ -71,6 +71,11 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #rareVig{position:absolute;inset:0;box-shadow:inset 0 0 90px 10px #ffc23d66;opacity:0;transition:opacity .3s}#rareVig.on{opacity:1}
 #ann .a.r{color:#fff6dc;text-shadow:0 2px 0 #0b0618,0 0 18px #ffc23d,0 0 4px #ffc23d}
 #ann{position:absolute;top:22%;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+#cdHud{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-size:clamp(64px,12vw,128px);font-weight:700;line-height:1;letter-spacing:.06em;color:#fff;text-shadow:0 2px 0 #0b0618,0 0 22px var(--c),0 0 10px var(--p),0 0 3px #fff;pointer-events:none;z-index:4;animation:cdPop .28s ease-out}
+#cdHud.go{font-size:clamp(52px,10vw,112px);letter-spacing:.12em;color:var(--l);text-shadow:0 2px 0 #0b0618,0 0 26px var(--l),0 0 8px var(--l),0 0 3px #fff}
+@keyframes cdPop{0%{transform:translate(-50%,-50%) scale(1.55);opacity:.15}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
+@media (max-height:519px){#cdHud{top:40%;font-size:clamp(44px,18vh,84px)}#cdHud.go{font-size:clamp(38px,15vh,72px)}}
+@media (prefers-reduced-motion:reduce){#cdHud{animation:none}}
 #ann .a{font-size:clamp(28px,6vw,52px);font-weight:700;line-height:1.05;text-transform:uppercase;color:#fff;text-shadow:0 2px 0 #0b0618,0 0 18px var(--p),0 0 4px var(--p);animation:pop 1.7s forwards}
 #ann .a.s{font-size:clamp(20px,4vw,32px);text-shadow:0 0 14px var(--beam),0 0 3px var(--beam)}
 #ann .a.g{text-shadow:0 0 16px var(--l),0 0 3px var(--l)}
@@ -1843,6 +1848,7 @@ h1 span{color:var(--c)}
   <ul id="feed"></ul>
   <div id="rareVig"></div><div id="rareMark" hidden><i></i><span></span></div>
   <div id="ann"></div>
+  <div id="cdHud" hidden></div>
   <div id="xh"></div><div id="dot"></div><div id="hit"></div>
   <div id="meters"><div id="sty"><b id="styv">0</b> style</div><div class="bar" id="dashbar"><i id="dashb"></i></div><span id="dashlbl">dash</span></div>
   <div id="dring"></div>
@@ -3553,6 +3559,8 @@ const sfx = {
   ready() { tone(1900, 1900, .05, 'sine', .05); },
   empty() { tone(160, 120, .07, 'square', .06); },
   ann() { tone(523, 1046, .22, 'square', .1); tone(784, 1568, .22, 'square', .07, .08); },
+  cd() { tone(880, 880, .08, 'square', .08); tone(440, 440, .08, 'triangle', .05); },
+  cdGo() { tone(523, 1046, .16, 'square', .11); tone(784, 1568, .18, 'square', .08, .05); tone(1046, 2092, .14, 'triangle', .06, .1); },
   whiz() { noise(.2, .25, 5000); },
   crackle() { for (let i = 0; i < 5; i++) noise(.04 + Math.random() * .05, .22 - i * .03, 4000 + Math.random() * 3000, i * .045 + Math.random() * .02); tone(90, 50, .25, 'sawtooth', .08); },
   spawn() { tone(300, 900, .25, 'triangle', .1); }
@@ -3766,8 +3774,10 @@ function physics(e, dt) {
 // ---------- combat ----------
 let vol = 80; // sound volume 0..100, 0 is off
 let state = 'menu', diff = 1, sens = 1, timeLeft = MATCH, gt = 0, endT = 0, fovKick = 0, shake = 0, kick = 0;
+let cdOn = false, cdLeft = 0, cdShown = 0, cdGoT = 0;
 const muzzle = new V();
 function fire(sh, dir) {
+  if (cdOn) return; // match countdown: no shots until GO
   // bots may only shoot along the body they show, except a steep rail-jump floor shot
   if (sh && sh.bot && dir.y >= -.8) {
     const face = dirOf(sh.yaw, sh.pitch, scBotFace);
@@ -4889,7 +4899,38 @@ function resetMatch() {
   $('goal').textContent = ['First to ' + FRAGS + ' frags', 'First team to ' + TEAMFRAGS + ' frags', 'First team to ' + CAPS + ' flag captures', LIVES + ' lives each, the zone shrinks', 'King of the hill: first to ' + HILLWIN, 'Rail race', 'Training · ' + TRAIN_DIFFN[trainDiff] + ': hit the targets'][mode];
   timeLeft = mode === 6 ? TRAIN : MATCH; endT = 0; drawBoard();
   $('feed').innerHTML = ''; $('ann').innerHTML = '';
+  if (typeof cdClear === 'function') cdClear();
   if (typeof resetSimClock === 'function') resetSimClock();
+}
+// 5s match countdown: 5-4-3-2-1-GO. Training is a 60s timed round, so it uses the same hold.
+function cdHide() { const el = $('cdHud'); if (el) { el.hidden = true; el.textContent = ''; el.classList.remove('go'); } }
+function cdClear() { cdOn = false; cdLeft = 0; cdShown = 0; cdGoT = 0; cdHide(); }
+function cdShow(txt, go) {
+  const el = $('cdHud'); if (!el) return;
+  el.hidden = false; el.textContent = txt; el.classList.toggle('go', !!go);
+  el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+}
+function cdStart() {
+  cdClear();
+  cdOn = true; cdLeft = 5; cdShown = 5;
+  cdShow('5');
+  sfx.cd();
+}
+function cdGo() {
+  cdOn = false; cdLeft = 0; cdGoT = .85;
+  cdShow('GO!', true);
+  sfx.cdGo();
+  announce(mutLive ? mut[0] + '. Fight' : 'Fight', '');
+  sfx.ann();
+  for (const e of ents) if (e.alive) { e.prot = SPAWNPROT; e.lock = SPAWNLOCK; }
+}
+function cdTick(dt) {
+  if (cdGoT > 0) { cdGoT -= dt; if (cdGoT <= 0) cdHide(); }
+  if (!cdOn || state !== 'play') return;
+  cdLeft -= dt;
+  if (cdLeft <= 0) { cdGo(); return; }
+  const n = Math.max(1, Math.ceil(cdLeft - 1e-6));
+  if (n !== cdShown) { cdShown = n; cdShow(String(n)); sfx.cd(); }
 }
 let backTo = null; // page that Back returns to (Shop opened from Profile goes back to Profile)
 // one menu page at a time: main, mode picker, shop, profile, customize or settings
@@ -4934,9 +4975,10 @@ function menuBots() {
     else if (!e.alive) e.respT = Math.min(e.respT || .5, .5);
   });
 }
-function startMatch() { if (typeof endXpStop === 'function') endXpStop(); night = nightPick === 'random' ? Math.random() < NIGHTCHANCE : nightPick === 'night'; torchOn = true; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(true); if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; buildArena(); setWeather(); resetMatch(); state = 'play'; hideMenu(); capturePlay(); announce(mutLive ? mut[0] + '. Fight' : 'Fight', ''); sfx.ann(); musicStart();
-  // the voice reads out today's mutator, night and weather as the match starts
-  say([mutLive ? mut[0] : '', night ? 'Night battle' : '', {rain: 'Rain', fog: 'Thick fog', storm: 'Thunderstorm', snow: 'Snow', wind: 'Strong wind'}[weather] || '', 'Fight'].filter(Boolean).join('. '), true); }
+function startMatch() { if (typeof endXpStop === 'function') endXpStop(); night = nightPick === 'random' ? Math.random() < NIGHTCHANCE : nightPick === 'night'; torchOn = true; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(true); if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; buildArena(); setWeather(); resetMatch(); state = 'play'; hideMenu(); capturePlay(); musicStart();
+  // the voice reads out today's mutator, night and weather as the match starts; Fight waits for GO
+  say([mutLive ? mut[0] : '', night ? 'Night battle' : '', {rain: 'Rain', fog: 'Thick fog', storm: 'Thunderstorm', snow: 'Snow', wind: 'Strong wind'}[weather] || ''].filter(Boolean).join('. '), true);
+  cdStart(); }
 // ---------- photo mode ----------
 let pyaw = 0, ppitch = 0;
 const pmove = {id: null, ox: 0, oy: 0, x: 0, y: 0}, plook = {id: null, x: 0, y: 0};
@@ -4982,6 +5024,7 @@ $('shotclose').addEventListener('click', () => { $('shot').hidden = true; });
 function pause() {
   if (state !== 'play' || endT > 0) return; // the match is finishing: no pause menu, the results come next
   musicStop();
+  fireBuf = 0; firePressed = false; dashReq = false;
   state = 'paused'; pauseAt = performance.now(); fireHeld = false; jumpHeld = false; joy.id = null; lookId = null; stick.style.display = 'none';
   for (const k in keys) keys[k] = false;
   if (typeof resetSimClock === 'function') resetSimClock();
@@ -4989,6 +5032,7 @@ function pause() {
   if (document.pointerLockElement) document.exitPointerLock();
 }
 function endMatch() {
+  cdClear();
   state = 'over';
   if (document.pointerLockElement) document.exitPointerLock();
   const rank = ents.filter(e => e.inMatch).sort(LS() ? (a, b) => (b.out ? b.outAt : 1e9) - (a.out ? a.outAt : 1e9) || b.lives - a.lives || b.score - a.score : (a, b) => b.score - a.score || a.deaths - b.deaths);
@@ -5037,7 +5081,7 @@ function endMatch() {
 }
 // leave the match without results (offline only)
 $('exitMatch').addEventListener('click', () => {
-  musicStop(); applyMut(false); endT = 0; weather = 'clear';
+  cdClear(); musicStop(); applyMut(false); endT = 0; weather = 'clear';
   setTeams(false); resetFlags(false); zoneR = 999; $('zw').hidden = true; $('spec').hidden = true; $('board').hidden = false; race.group.clear(); race.cps = []; ghostMesh.visible = false; trainClear();
   restoreCust(); menuBots(); player.inMatch = false; player.alive = false;
   state = 'menu'; showMenu('menu');
@@ -6413,49 +6457,60 @@ function renderInterp(alpha) {
 }
 function sim(dt) {
   gt += dt;
-  if (state === 'play' && mode !== 5) { timeLeft -= dt; if (timeLeft <= 0 && endT <= 0) endT = .01; }
-  for (const b of bots) if (b.alive) botThink(b, dt);
+  if (state === 'play') cdTick(dt);
+  const hold = cdOn;
+  if (state === 'play' && mode !== 5 && !hold) { timeLeft -= dt; if (timeLeft <= 0 && endT <= 0) endT = .01; }
+  if (!hold) for (const b of bots) if (b.alive) botThink(b, dt);
   if (state === 'play' && player.alive) {
     const i = player.inp;
-    if (touch) { i.fwd = -joy.y; i.side = joy.x; }
+    if (hold) { i.fwd = 0; i.side = 0; i.jump = false; i.dash = false; }
+    else if (touch) { i.fwd = -joy.y; i.side = joy.x; }
     else {
       i.fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
       i.side = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
     }
-    i.jump = !!keys.Space || jumpHeld;
-    if (dashReq) i.dash = true;
+    if (!hold) {
+      i.jump = !!keys.Space || jumpHeld;
+      if (dashReq) i.dash = true;
+    }
   }
   dashReq = false;
-  updMovers();
-  const n = Math.ceil(dt / FIXED_DT), h = dt / n;
-  for (let s = 0; s < n; s++) for (const e of ents) if (e.alive) physics(e, h);
-  if (wx && wx.wind && state === 'play') {
-    wx.gust = .6 + .4 * Math.sin(gt * .7) + .25 * Math.sin(gt * 2.3);
-    for (const e of ents) if (e.alive && !e.ground) { e.vel.x += wx.dir.x * 5 * wx.gust * dt; e.vel.z += wx.dir.z * 5 * wx.gust * dt; }
+  if (!hold) {
+    updMovers();
+    const n = Math.ceil(dt / FIXED_DT), h = dt / n;
+    for (let s = 0; s < n; s++) for (const e of ents) if (e.alive) physics(e, h);
+    if (wx && wx.wind && state === 'play') {
+      wx.gust = .6 + .4 * Math.sin(gt * .7) + .25 * Math.sin(gt * 2.3);
+      for (const e of ents) if (e.alive && !e.ground) { e.vel.x += wx.dir.x * 5 * wx.gust * dt; e.vel.z += wx.dir.z * 5 * wx.gust * dt; }
+    }
+    updFlags(dt); updZone(dt); updItems(dt); updRare(dt); updNuke(dt); updHill(dt); updRace(dt); updTrain(dt);
+  } else {
+    for (const e of ents) { e.vel.set(0, 0, 0); e.inp.fwd = 0; e.inp.side = 0; e.inp.jump = false; e.inp.dash = false; }
   }
-  updFlags(dt); updZone(dt); updItems(dt); updRare(dt); updNuke(dt); updHill(dt); updRace(dt); updTrain(dt);
   for (const e of ents) {
     if (e.alive) {
-      const was = e.charge;
-      e.charge = Math.min(1, e.charge + dt / RECHARGE * (e.pw && e.pw.over > 0 ? 2 : 1));
-      if (e.pw) for (const k of ['ghost', 'over', 'speed', 'style']) if (e.pw[k] > 0) e.pw[k] -= dt;
-      if (e.rare && e.rare.t != null && (e.rare.t -= dt) <= 0) { e.rare = null; if (rare.holder === e) rare.holder = null; }
-      const sp = Math.hypot(e.vel.x, e.vel.z);
-      const ts = e === player ? lk.trail : 0;
-      if (ts === 1) tronAdd(e, sp > 8);
-      else if (ts >= 2) trailFx(e, ts, sp, dt);
-      else if (sp > 11) {
-        // sparks: little bright bits that fly out from your feet and bounce
-        e.trailT = (e.trailT || 0) - dt;
-        while (e.trailT <= 0) {
-          e.trailT += .012 * 14 / sp;
-          const y = e === player ? .15 : .3 + Math.random() * 1.2, c = trailCol(e), a = Math.random() * 6.28, f = 1.5 + Math.random() * 2.5;
-          spark(e.pos.x + (Math.random() - .5) * .3, e.pos.y + y, e.pos.z + (Math.random() - .5) * .3, Math.cos(a) * f - e.vel.x * .15, 2 + Math.random() * 3, Math.sin(a) * f - e.vel.z * .15, c, .3 + Math.random() * .4);
+      if (!hold) {
+        const was = e.charge;
+        e.charge = Math.min(1, e.charge + dt / RECHARGE * (e.pw && e.pw.over > 0 ? 2 : 1));
+        if (e.pw) for (const k of ['ghost', 'over', 'speed', 'style']) if (e.pw[k] > 0) e.pw[k] -= dt;
+        if (e.rare && e.rare.t != null && (e.rare.t -= dt) <= 0) { e.rare = null; if (rare.holder === e) rare.holder = null; }
+        const sp = Math.hypot(e.vel.x, e.vel.z);
+        const ts = e === player ? lk.trail : 0;
+        if (ts === 1) tronAdd(e, sp > 8);
+        else if (ts >= 2) trailFx(e, ts, sp, dt);
+        else if (sp > 11) {
+          // sparks: little bright bits that fly out from your feet and bounce
+          e.trailT = (e.trailT || 0) - dt;
+          while (e.trailT <= 0) {
+            e.trailT += .012 * 14 / sp;
+            const y = e === player ? .15 : .3 + Math.random() * 1.2, c = trailCol(e), a = Math.random() * 6.28, f = 1.5 + Math.random() * 2.5;
+            spark(e.pos.x + (Math.random() - .5) * .3, e.pos.y + y, e.pos.z + (Math.random() - .5) * .3, Math.cos(a) * f - e.vel.x * .15, 2 + Math.random() * 3, Math.sin(a) * f - e.vel.z * .15, c, .3 + Math.random() * .4);
+          }
         }
+        if (e === player && was < 1 && e.charge >= 1) sfx.ready();
+        e.dashCd = Math.max(0, e.dashCd - dt); e.prot = Math.max(0, e.prot - dt); e.lock = Math.max(0, (e.lock || 0) - dt);
       }
-      if (e === player && was < 1 && e.charge >= 1) sfx.ready();
-      e.dashCd = Math.max(0, e.dashCd - dt); e.prot = Math.max(0, e.prot - dt); e.lock = Math.max(0, (e.lock || 0) - dt);
-    } else if (e.inMatch && !e.out) { e.respT -= dt; if (e.respT <= 0) spawn(e); }
+    } else if (!hold && e.inMatch && !e.out) { e.respT -= dt; if (e.respT <= 0) spawn(e); }
     if (e.mesh) {
       e.mesh.position.copy(e.pos); e.mesh.rotation.y = e.yaw; if (e.cone) e.cone.visible = night;
       e.mesh.visible = e.alive && (e.prot <= 0 || Math.floor(gt * 16) % 2 === 0) && !(e.pw && e.pw.ghost > 0 && (gt * 6) % 1 > .12);
@@ -6464,17 +6519,19 @@ function sim(dt) {
   }
   if (state === 'play' && player.alive) {
     updateCamera(dt);
-    // one press = one shot; a press just before the gun is ready is kept for a moment
-    if (firePressed) fireBuf = .18;
-    if (fireBuf > 0 && player.charge >= 1) {
-      fireBuf = 0;
-      let d = dirOf(player.yaw, player.pitch, scDir);
-      if (touch) d = aimAssist(d);
-      fire(player, d);
-    } else if (firePressed && player.charge < .85) sfx.empty();
+    if (!hold) {
+      // one press = one shot; a press just before the gun is ready is kept for a moment
+      if (firePressed) fireBuf = .18;
+      if (fireBuf > 0 && player.charge >= 1) {
+        fireBuf = 0;
+        let d = dirOf(player.yaw, player.pitch, scDir);
+        if (touch) d = aimAssist(d);
+        fire(player, d);
+      } else if (firePressed && player.charge < .85) sfx.empty();
+    }
   }
-  fireBuf = Math.max(0, fireBuf - dt);
-  firePressed = false;
+  if (hold) { fireBuf = 0; firePressed = false; }
+  else { fireBuf = Math.max(0, fireBuf - dt); firePressed = false; }
 }
 function updateCamera(dt, alpha) {
   const p = player, a = alpha == null ? 1 : alpha;
@@ -6554,6 +6611,7 @@ function frame(now) {
     const xh = $('xh'); xh.style.setProperty('--k', ch.toFixed(3)); xh.classList.toggle('full', ch >= 1);
     const dk = 1 - player.dashCd / DASHCD; $('dashb').style.width = (dk * 100).toFixed(0) + '%'; $('dring').style.setProperty('--d', dk.toFixed(3)); $('dring').classList.toggle('full', dk >= 1);
     if (mode !== 5) $('timer').textContent = fmt(timeLeft);
+    else if (cdOn) $('timer').textContent = '0.0';
     const baseFov = Math.min(100, 2 * Math.atan(Math.tan(50 * Math.PI / 180) / camera.aspect) * 180 / Math.PI);
     const want = baseFov + Math.min(10, Math.max(0, sp - 10) * .6) + fovKick;
     if (Math.abs(camera.fov - want) > .05) { camera.fov += (want - camera.fov) * Math.min(1, rdt * 8); camera.updateProjectionMatrix(); }
@@ -6962,7 +7020,7 @@ resetSimClock();
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
-window.__bc = {ents, player, flags, caps, get state() { return state; }, startMatch, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL};
+window.__bc = {ents, player, flags, caps, get state() { return state; }, startMatch, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL};
 }
 </script>
 <script>
