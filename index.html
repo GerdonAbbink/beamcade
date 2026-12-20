@@ -297,7 +297,7 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
 #menu .card:has(#pMode:not([hidden])){width:min(820px,calc(94vw / var(--z,1)))}
 #menu .card:has(#pCustom:not([hidden])){width:min(600px,calc(94vw / var(--z,1)))}
 #menu .card:has(#pSettings:not([hidden])){width:min(820px,calc(94vw / var(--z,1)))}
-#pShop>.back,#pWeek>.back,#pWeek>.stick,#pMode>.back,#pSettings>.back,#pCustom>.back{width:440px;max-width:100%;margin-left:auto;margin-right:auto}
+#pWeek>.stick{width:440px;max-width:100%;margin-left:auto;margin-right:auto}
 /* shop: categories side by side */
 #shop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 26px;align-items:start}
 #shop .cat .prev{aspect-ratio:5/1}
@@ -1551,6 +1551,14 @@ h1 span{color:var(--c)}
   #pShop #shop .cat .buy button{min-height:36px}
 }
 
+/* one menu width (G, 2026-12-20): home, quick play, Shop, Profile, Customize, Settings and Weekly all use --menu-w (screen pixels), Back fills it on every page.
+   Zoomed cards (big screens) divide by --z so they end up the same size on screen as Profile, which is not zoomed. */
+@media (min-width:900px){
+#menu{--menu-w:min(calc(1180px * var(--z,1)),94vw)}
+#menu .card{width:calc(var(--menu-w) / var(--z,1))!important;max-width:none}
+#menu .card.wide{width:var(--menu-w)!important;padding-left:calc(16px * var(--z,1));padding-right:calc(16px * var(--z,1))}
+#menu .card.sub .panel>.back{width:100%;max-width:none;margin-left:0;margin-right:0}
+}
 </style>
 </head>
 <body>
