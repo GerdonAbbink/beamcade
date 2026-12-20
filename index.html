@@ -304,7 +304,7 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
 /* settings: options left, controls right */
 #pSettings .pbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);column-gap:30px;align-items:start;align-content:start}
 #pSettings .pbody>*{grid-column:1}#pSettings .pbody>h2{grid-column:1/-1}
-#pSettings .pbody>#appNote{text-align:left}#pSettings .pbody>#help::before{content:'Controls';display:block;margin:0 0 8px -16px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+#pSettings .pbody>#help::before{content:'Controls';display:block;margin:0 0 8px -16px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
 #pSettings .pbody>#help{grid-column:2;grid-row:2/span 9;margin:14px 0 0;padding:12px 14px 12px 30px;border:1px solid #ffffff1a;border-radius:14px;background:#0b0618aa;font-size:15px}
 /* match finished list */
 #result ol{max-width:380px}
@@ -810,12 +810,15 @@ h1 span{color:var(--c)}
     gap:6px;
     padding:8px 6px;
     margin:-8px -6px;
+    height:100%;
+    justify-content:stretch;
   }
   #pSettings #setTabs .chip{
     width:100%;
     justify-content:flex-start;
     min-height:40px;
-    height:40px;
+    height:auto;
+    flex:1 1 0;
     padding:0 8px;
   }
   #pSettings .setpane{
@@ -1405,7 +1408,6 @@ h1 span{color:var(--c)}
           <button type="button" class="chip" data-tab="video">Video &amp; FX</button>
           <button type="button" class="chip" data-tab="audio">Audio</button>
           <button type="button" class="chip" data-tab="crosshair">Crosshair / HUD</button>
-          <button type="button" class="chip" data-tab="app">App / PWA</button>
         </div>
         <div class="setpane">
           <div class="pane on" data-pane="controls">
@@ -1430,12 +1432,6 @@ h1 span{color:var(--c)}
             <p class="note" style="margin:0">Shape and color are equipped from owned looks. Size updates the live preview.</p>
             <label class="row" id="xsRowSet">Crosshair size <span class="val" id="xsvSet"></span><input id="xsSet" type="range" min="0.5" max="2" step="0.1" value="1"></label>
             <div id="xhPrev"><canvas id="xhPrevCv" width="240" height="120"></canvas></div>
-          </div>
-          <div class="pane" data-pane="app">
-            <h3>APP / PWA</h3>
-            <div class="row" id="appRow"><span>Install as app</span><button class="btn alt" id="installBtn" style="width:auto;margin:0;padding:0 16px" hidden>Install</button></div>
-            <p class="note" id="appNote" style="margin-top:0"></p>
-            <p class="note">Uses 100dvh, viewport-fit=cover, and safe-area insets so notches and browser bars never clip controls. BeamCade plays in landscape.</p>
           </div>
         </div>
       </div>
@@ -4235,13 +4231,9 @@ let instEv = null;
 const standalone = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone;
 const framed = (() => { try { return window.top !== window; } catch (e) { return true; } })();
 const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-function drawApp() {
-  $('installBtn').hidden = !instEv;
-  $('appNote').textContent = standalone ? 'Running as an app.' : instEv ? 'Adds BeamCade to your home screen or Start menu. Plays offline.' : framed ? 'Works when the game runs on its own web address (not inside the Claude viewer).' : isIOS ? 'On iPhone: tap Share, then Add to Home Screen.' : 'Use your browser menu: Install app or Add to Home Screen.';
-}
+function drawApp() {}
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; drawApp(); });
 addEventListener('appinstalled', () => { instEv = null; drawApp(); });
-$('installBtn').addEventListener('click', async () => { if (!instEv) return; instEv.prompt(); try { await instEv.userChoice; } catch (e) {} instEv = null; drawApp(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !framed) navigator.serviceWorker.register('sw.js').catch(() => {});
 drawApp();
 // previews: a little picture of a beam, a speed trail and a crosshair, drawn on a canvas
