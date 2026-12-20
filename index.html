@@ -634,6 +634,7 @@ h1 span{color:var(--c)}
 @media (max-height:519px){
   #podium{grid-template-columns:repeat(3,minmax(0,1fr))}
   #pPause .pausebox{max-height:calc(100dvh - 72px);overflow:auto}
+  #pPause #pauseResume .keycap{display:none}
 }
 #shopTabs,#setTabs,.shopcats,.settabs,.modechips{overflow:visible}
 .wtop{overflow:visible;padding:10px 8px;margin:-10px -8px}
@@ -753,14 +754,17 @@ h1 span{color:var(--c)}
   #pPause .pauseacts{
     display:flex;flex-direction:column;gap:8px;
     grid-column:2;grid-row:2 / span 3;
-    align-self:end;justify-content:flex-end
-  }
-  #pPause #pauseResume{
-    min-height:56px;width:100%
+    align-self:stretch;justify-content:flex-start;
+    min-height:100%
   }
   #pPause .playrow{
-    gap:8px;align-content:end
+    order:1;gap:8px;align-content:start;flex:none
   }
+  #pPause #pauseResume{
+    order:2;flex:1 1 auto;align-self:stretch;
+    min-height:56px;width:100%
+  }
+  #pPause #pauseResume .keycap{display:none}
   #pPause .playrow .btn{min-height:48px}
   #pPause .pausebox > .note{
     grid-column:1 / -1;grid-row:5;
