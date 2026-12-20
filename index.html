@@ -4757,23 +4757,33 @@ addEventListener('keyup', e => {
   if (e.code === 'Escape') { const go = escArm && state === 'paused'; escArm = false; if (go && $('pauseResume')) $('pauseResume').click(); }
 });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; fireHeld = false; });
-let rawMouse = true, lockingPlain = false;
-function lockPlain() {
+let rawMouse = true, lockingPlain = false, lockDone = null;
+function finishLock() { const f = lockDone; lockDone = null; if (f) f(); }
+function lockPlain(done) {
+  if (done) lockDone = done;
   lockingPlain = true;
-  const fail = () => { lockingPlain = false; if (!hadLock) dragMode = true; };
+  const fail = () => { lockingPlain = false; if (!hadLock) dragMode = true; finishLock(); };
   try {
     const r = canvas.requestPointerLock();
-    if (r && r.catch) r.catch(fail);
+    if (r && r.then) r.then(() => finishLock(), fail);
+    else finishLock(); // legacy void return: keep the click gesture for fullscreen
   } catch (e) { fail(); }
 }
-function requestLock() {
-  if (touch) return;
-  if (!rawMouse) { lockPlain(); return; }
-  const fallback = () => { rawMouse = false; lockPlain(); };
+function requestLock(done) {
+  if (touch) { if (done) done(); return; }
+  if (!rawMouse) { lockPlain(done); return; }
+  if (done) lockDone = done;
+  const fallback = () => { rawMouse = false; lockPlain(done); };
   try {
     const r = canvas.requestPointerLock({unadjustedMovement: true});
-    if (r && r.catch) r.catch(fallback);
+    if (r && r.then) r.then(() => finishLock(), fallback);
+    else finishLock();
   } catch (e) { fallback(); }
+}
+// Pointer lock must run before fullscreen: requestFullscreen consumes the click gesture (PR #52).
+// Wait until the lock attempt settles so the unadjustedMovement fallback still has activation.
+function capturePlay() {
+  requestLock(() => { if (window.bcEnterFs) window.bcEnterFs(); });
 }
 document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === canvas;
@@ -4784,7 +4794,7 @@ document.addEventListener('pointerlockerror', () => { if (!hadLock && lockingPla
 canvas.addEventListener('mousedown', e => {
   if (state !== 'play' || touch) return;
   if (player.out) { specNext(); return; }
-  if (!locked && !dragMode) { requestLock(); return; }
+  if (!locked) { requestLock(); if (!dragMode) return; }
   if (e.button === 0) { fireHeld = true; firePressed = true; }
 });
 addEventListener('mouseup', e => { if (e.button === 0) fireHeld = false; });
@@ -4905,7 +4915,7 @@ function menuBots() {
     else if (!e.alive) e.respT = Math.min(e.respT || .5, .5);
   });
 }
-function startMatch() { if (typeof endXpStop === 'function') endXpStop(); if (window.bcEnterFs) window.bcEnterFs(); night = nightPick === 'random' ? Math.random() < NIGHTCHANCE : nightPick === 'night'; torchOn = true; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(true); if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; buildArena(); setWeather(); resetMatch(); state = 'play'; hideMenu(); requestLock(); announce(mutLive ? mut[0] + '. Fight' : 'Fight', ''); sfx.ann(); musicStart();
+function startMatch() { if (typeof endXpStop === 'function') endXpStop(); night = nightPick === 'random' ? Math.random() < NIGHTCHANCE : nightPick === 'night'; torchOn = true; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(true); if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; buildArena(); setWeather(); resetMatch(); state = 'play'; hideMenu(); capturePlay(); announce(mutLive ? mut[0] + '. Fight' : 'Fight', ''); sfx.ann(); musicStart();
   // the voice reads out today's mutator, night and weather as the match starts
   say([mutLive ? mut[0] : '', night ? 'Night battle' : '', {rain: 'Rain', fog: 'Thick fog', storm: 'Thunderstorm', snow: 'Snow', wind: 'Strong wind'}[weather] || '', 'Fight'].filter(Boolean).join('. '), true); }
 // ---------- photo mode ----------
@@ -5016,10 +5026,9 @@ $('exitMatch').addEventListener('click', () => {
 $('play').addEventListener('click', () => {
   if ($('menu').classList.contains('over') && typeof endXpStop === 'function') endXpStop();
   initAudio();
-  if (window.bcEnterFs) window.bcEnterFs();
-  if (state === 'paused') { state = 'play'; hideMenu(); requestLock(); musicStart(); if (typeof resetSimClock === 'function') resetSimClock(); }
+  if (state === 'paused') { state = 'play'; hideMenu(); capturePlay(); musicStart(); if (typeof resetSimClock === 'function') resetSimClock(); }
   else if (modeOnMain()) { panel('pMain'); quickStart(mode); }
-  else panel('pMode');
+  else { panel('pMode'); if (window.bcEnterFs) window.bcEnterFs(); }
 });
 // Desktop: mode chips sit on the main menu, so Play starts right away. Phones hide the chips and keep the mode screen.
 function modeOnMain() { const q = $('quickModes'); const phone = matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) < 600; return !!q && !phone && !$('pMain').hidden && getComputedStyle(q).display !== 'none' && q.getClientRects().length > 0; }
