@@ -1203,6 +1203,7 @@ h1 span{color:var(--c)}
 
 /* Profile / Me: hide landscape-only controls on every other layout, including desktop */
 #profTabs,#lookCats{display:none!important}
+#acctChrome{display:none;align-items:center;gap:6px;flex:none}
 
 /* mobile landscape Profile: left tab rail + one focused pane, no page scroll */
 @media (max-height:519px) and (min-width:680px){
@@ -1240,7 +1241,6 @@ h1 span{color:var(--c)}
   #pProfile .pbody > .psec,
   #pProfile .pbody > #profBanner{display:none;margin:0;min-height:0;overflow:hidden}
   #pProfile[data-ptab="overview"] #profBanner,
-  #pProfile[data-ptab="overview"] #secAccount,
   #pProfile[data-ptab="overview"] #secStats,
   #pProfile[data-ptab="looks"] #secLoadout,
   #pProfile[data-ptab="looks"] #secLooks,
@@ -1248,16 +1248,13 @@ h1 span{color:var(--c)}
   #pProfile[data-ptab="medals"] #secBadges,
   #pProfile[data-ptab="scores"] #secScores{display:flex;flex-direction:column}
 
-  /* Tab 1 — Overview: banner + sign-in outside the profile cards + 3×2 tiles */
-  #pProfile[data-ptab="overview"] .pbody{
-    grid-template-columns:152px minmax(0,1fr) auto;
-    grid-template-rows:48px minmax(0,1fr)
-  }
+  /* Tab 1 — Overview: slim banner + 3×2 tiles. Sign-in lives in #bcChrome, outside this card. */
+  #pProfile[data-ptab="overview"] .pbody{grid-template-rows:44px minmax(0,1fr)}
   #pProfile[data-ptab="overview"] #profTabs{grid-row:1 / span 2}
   #pProfile[data-ptab="overview"] #profBanner{
-    grid-column:2;grid-row:1;
+    grid-column:2 / span 2;grid-row:1;
     display:flex;flex-direction:row;
-    height:48px;min-height:48px;max-height:48px;
+    height:44px;min-height:44px;max-height:44px;
     padding:4px 10px;margin:0;gap:8px;flex-wrap:nowrap;align-items:center;
     overflow:hidden
   }
@@ -1265,35 +1262,17 @@ h1 span{color:var(--c)}
   #pProfile[data-ptab="overview"] #profBanner > div:first-child{gap:8px!important;min-width:0;flex:1 1 auto}
   #pProfile[data-ptab="overview"] #profBanner > div:first-child > div > div:first-child{font-size:14px!important;line-height:1.1}
   #pProfile[data-ptab="overview"] #profBanner > div:last-child{flex:none;font-size:12px;white-space:nowrap}
-  #pProfile[data-ptab="overview"] #secAccount{
-    display:flex;flex-direction:row;align-items:center;justify-content:center;
-    grid-column:3;grid-row:1;
-    justify-self:stretch;align-self:center;
-    width:auto;max-width:min(42vw,220px);
-    height:48px;min-height:48px;max-height:48px;
-    margin:0;padding:0;
-    background:transparent;border:0;border-radius:0;
-    overflow:hidden
-  }
-  #pProfile[data-ptab="overview"] #secAccount:has(#fbOutProf){
-    max-width:min(48vw,280px)
-  }
-  #pProfile[data-ptab="overview"] #secAccount > h3,
-  #pProfile[data-ptab="overview"] #secAccount .acctst,
-  #pProfile[data-ptab="overview"] #secAccount .acctsub{display:none}
-  #pProfile[data-ptab="overview"] #secAccount.guest .acctmeta{display:none}
-  #pProfile[data-ptab="overview"] #secAccount #acctCard{width:100%;min-width:0}
-  #pProfile[data-ptab="overview"] #secAccount .acctrow{
-    gap:8px;flex-wrap:nowrap;justify-content:flex-end;align-items:center;min-width:0
-  }
-  #pProfile[data-ptab="overview"] #secAccount .acctmeta{flex:1 1 auto;min-width:0}
-  #pProfile[data-ptab="overview"] #secAccount .acctwho{margin:0;font-size:12px}
-  #pProfile[data-ptab="overview"] #secAccount .btn{
-    min-height:44px;height:44px;padding:0 12px;font-size:12px;white-space:nowrap
-  }
   #pProfile[data-ptab="overview"] #secStats{
-    grid-column:2;grid-row:2;
+    grid-column:2 / span 2;grid-row:2;
     padding:8px 10px
+  }
+  #menu:has(#pProfile:not([hidden])) #acctChrome{display:flex}
+  #acctChrome .btn{
+    min-height:32px;height:32px;padding:0 10px;font-size:11px;margin:0;white-space:nowrap
+  }
+  #acctChrome .acctwho{
+    max-width:88px;font-size:11px;font-weight:800;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap
   }
   #pProfile[data-ptab="overview"] #secStats > h3,
   #pProfile[data-ptab="overview"] #prof .lv,
@@ -1435,7 +1414,7 @@ h1 span{color:var(--c)}
   #pProfile #looks .chip,
   #pProfile #medalGrid button{min-height:28px}
   #pProfile #xsRow input[type=range]{min-height:32px;height:32px}
-  #pProfile[data-ptab="overview"] #secAccount .btn{min-height:44px;height:44px}
+  #menu:has(#pProfile:not([hidden])) #acctChrome .btn{min-height:36px;height:36px}
 }
 
 /* desktop Profile keeps the 3-column bento; landscape rail stays hidden */
@@ -1663,6 +1642,7 @@ h1 span{color:var(--c)}
     <span id="bcScreen" aria-live="polite">MAIN MENU</span>
     <div class="meta">
       <span class="cr" id="bcBank">0 STYLE</span>
+      <span id="acctChrome" hidden></span>
       <button type="button" class="rk" id="bcRank" data-p="pProfile">LEVEL 1</button>
       <button type="button" class="rk" data-p="pSettings" aria-label="Settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
@@ -5094,6 +5074,7 @@ function drawAccount() {
     return;
   }
   el.innerHTML = `<div class="acctrow"><div class="acctmeta"><div class="acctst">${guest ? 'Playing as guest' : 'Not signed in'}</div><div class="acctwho">${guest ? 'Guest session' : 'No account connected'}</div><div class="acctsub">${esc(fb.err || 'Sign in with Google to put your scores on the world board')}</div></div><button type="button" class="btn" id="fbInProf">${land ? 'Sign in' : 'Sign in with Google'}</button></div>`;
+  drawChromeAccount();
 }
 function acctHTML() {
   if (fbFramed) return '<p class="note">World scores work on the game\'s own site: gerdonabbink.github.io/beamcade</p>';
@@ -5670,6 +5651,10 @@ $('secAccount').addEventListener('click', e => {
   if (e.target.closest('#fbInProf')) { fbSignIn(); return; }
   if (e.target.closest('#fbOutProf')) { fbSignOut(); }
 });
+$('acctChrome') && $('acctChrome').addEventListener('click', e => {
+  if (e.target.closest('#fbInChrome')) { fbSignIn(); return; }
+  if (e.target.closest('#fbOutChrome')) { fbSignOut(); }
+});
 $('secScores').addEventListener('click', e => {
   if (e.target.closest('#fbIn')) { fbSignIn(); return; } if (e.target.closest('#fbOut')) { fbSignOut(); return; }
   const sc = e.target.closest('#hsScope button'); if (sc) { hsScope = sc.dataset.v; drawScores(); return; }
@@ -5681,7 +5666,7 @@ $('looks').addEventListener('click', e => {
 });
 $('profTabs') && $('profTabs').addEventListener('click', e => { const b = e.target.closest('[data-ptab]'); if (b) setProfTab(b.dataset.ptab); });
 $('lookCats') && $('lookCats').addEventListener('click', e => { const b = e.target.closest('[data-lc]'); if (!b) return; lookCat = b.dataset.lc; syncProfLand(); requestAnimationFrame(() => showOn($('looks'))); });
-addEventListener('resize', () => { if (!$('pProfile').hidden) { syncProfLand(); drawAccount(); } });
+addEventListener('resize', () => { if (!$('pProfile').hidden) { syncProfLand(); drawAccount(); } else drawChromeAccount(); });
 drawLooks(); applyLook();
 // wrap each sub page's middle in a scroll box, so nothing shows past the title or the Back button
 for (const p of document.querySelectorAll('#menu .panel')) {
@@ -5924,11 +5909,26 @@ function rarityOf(cost) {
   if (n >= 15000) return ['Rare', 'var(--c)'];
   return ['Common', 'var(--v)'];
 }
+function drawChromeAccount() {
+  const el = $('acctChrome'); if (!el) return;
+  const show = fbProfLand() && $('pProfile') && !$('pProfile').hidden;
+  el.hidden = !show;
+  if (!show) { el.innerHTML = ''; return; }
+  if (fbFramed) { el.innerHTML = '<span class="acctwho">Guest</span>'; return; }
+  if (!FB_CONFIG) { el.innerHTML = '<span class="acctwho">Guest</span>'; return; }
+  if (!fb.ok) { el.innerHTML = `<span class="acctwho">${esc(fb.err || '…')}</span>`; return; }
+  if (fbSignedIn()) {
+    el.innerHTML = `<span class="acctwho">${esc(fbName())}</span><button type="button" class="btn danger" id="fbOutChrome">Sign Out</button>`;
+    return;
+  }
+  el.innerHTML = '<button type="button" class="btn" id="fbInChrome">Sign in</button>';
+}
 function drawChrome() {
   if ($('bcBank')) $('bcBank').textContent = bank.toLocaleString() + ' STYLE';
   if ($('bcRank')) $('bcRank').textContent = (rankOf(rk.lvl) + ' · LV ' + rk.lvl).toUpperCase();
   if ($('railRank')) $('railRank').textContent = rankOf(rk.lvl).toUpperCase();
   if ($('railWeek')) { wkCheck(); $('railWeek').textContent = 'TIER ' + wkTier(); }
+  drawChromeAccount();
 }
 function drawDock(id) {
   for (const b of document.querySelectorAll('#bcDock [data-p]')) b.classList.toggle('on', b.dataset.p === id || (id === 'pMode' && b.dataset.p === 'pMain'));
