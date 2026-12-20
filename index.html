@@ -686,6 +686,37 @@ h1 span{color:var(--c)}
 .scoreboard tbody tr:last-child td:last-child{border-bottom-right-radius:9px}
 .scoreboard thead th:first-child{border-top-left-radius:9px}
 .scoreboard thead th:last-child{border-top-right-radius:9px}
+.scoreboard.teams{
+  display:grid;gap:8px;border:0;background:transparent;overflow:visible;isolation:auto
+}
+.scoreboard.teams[data-n="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.scoreboard.teams[data-n="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.scoreboard.teams[data-n="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:1100px) and (min-height:520px){
+  .scoreboard.teams[data-n="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+.scoreboard .teamcol{
+  min-width:0;border:1px solid var(--border);border-radius:10px;overflow:hidden;
+  background:rgba(16,16,38,.92);
+  box-shadow:inset 3px 0 0 var(--tc,var(--c)),0 0 16px color-mix(in srgb,var(--tc,var(--c)) 28%,transparent)
+}
+.scoreboard .teamhead{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:6px 10px;background:rgba(16,16,38,.96);border-bottom:1px solid var(--border);
+  color:var(--tc,var(--c));font-weight:800;letter-spacing:.08em;font-size:11px;text-transform:uppercase
+}
+.scoreboard .teamhead span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scoreboard .teamhead b{flex:none;font-variant-numeric:tabular-nums;color:var(--ink);font-size:13px;letter-spacing:.04em}
+.scoreboard.teams table{font-size:12px}
+.scoreboard.teams th,.scoreboard.teams td{padding:5px 6px}
+.scoreboard.teams thead th:first-child,.scoreboard.teams thead th:last-child{border-radius:0}
+#tabBoard .sheet:has(.scoreboard.teams){width:min(1100px,96vw);max-height:calc(100dvh - 24px);overflow:auto}
+@media (max-width:1099px){
+  .scoreboard.teams[data-n="3"] th:nth-child(n+6),
+  .scoreboard.teams[data-n="3"] td:nth-child(n+6),
+  .scoreboard.teams[data-n="4"] th:nth-child(n+6),
+  .scoreboard.teams[data-n="4"] td:nth-child(n+6){display:none}
+}
 #pMain .heroMain,
 #pMain .heroSide{display:contents}
 #pMain .playrow{order:1}
@@ -1075,6 +1106,11 @@ h1 span{color:var(--c)}
   #menu.over #result p{display:none}
   #menu.over #result table,
   #menu.over .scoreboard{font-size:11px}
+  #menu.over .scoreboard.teams{gap:6px}
+  #menu.over .scoreboard .teamhead{padding:4px 8px;font-size:10px}
+  #menu.over .scoreboard .teamhead b{font-size:12px}
+  #menu.over .scoreboard.teams th,
+  #menu.over .scoreboard.teams td{padding:3px 5px}
   #menu.over #pMain .playrow{margin-top:6px}
   #menu.over #play{position:static;z-index:auto}
   #pScore.panel.framed:not([hidden]){overflow:hidden}
@@ -1086,9 +1122,20 @@ h1 span{color:var(--c)}
   #pScore #podium .pod .note{font-size:10px}
   #scoreLast table,
   #scoreLast .scoreboard{font-size:11px}
+  #scoreLast .scoreboard.teams{gap:6px}
+  #scoreLast .scoreboard .teamhead{padding:4px 8px;font-size:10px}
+  #scoreLast .scoreboard .teamhead b{font-size:12px}
   #scoreLast th,
   #scoreLast td{padding:4px 6px}
+  #scoreLast .scoreboard.teams th,
+  #scoreLast .scoreboard.teams td{padding:3px 5px}
   #scoreLast .playrow{margin-top:6px}
+  #tabBoard{padding:8px}
+  #tabBoard .sheet{padding:8px}
+  #tabBoard .scoreboard.teams{gap:6px}
+  #tabBoard .scoreboard .teamhead{padding:4px 8px;font-size:10px}
+  #tabBoard .scoreboard.teams th,
+  #tabBoard .scoreboard.teams td{padding:3px 5px}
 }
 @media (max-height:400px) and (min-width:680px){
   #menu.over #result h2{display:none}
@@ -6151,10 +6198,39 @@ $('lobbyCode') && $('lobbyCode').addEventListener('input', e => { e.target.value
 
 function accOf(e) { return e.shots ? Math.round(e.hits / e.shots * 100) + '%' : '—'; }
 function isSelf(e) { return e === player || e.isSelf || e.name === 'You' || e.name === 'YOU'; }
-function scoreTable(list) {
-  return `<div class="scoreboard"><table><thead><tr><th>#</th><th>PLAYER</th><th>FRAGS</th><th>DEATHS</th><th>ACC</th><th>STYLE</th><th>STREAK</th></tr></thead><tbody>` +
-    list.map((e, i) => `<tr class="${isSelf(e) ? 'me' : ''}"><td>${i + 1}</td><td>${esc(e.name)}</td><td>${e.score}</td><td>${e.deaths}</td><td>${accOf(e)}</td><td>${e.style}</td><td>${e.streak ? 'x' + e.streak : '—'}</td></tr>`).join('') +
-    '</tbody></table></div>';
+function scoreCmp(a, b) { return b.score - a.score || a.deaths - b.deaths; }
+function scoreHead() { return '<thead><tr><th>#</th><th>PLAYER</th><th>FRAGS</th><th>DEATHS</th><th>ACC</th><th>STYLE</th><th>STREAK</th></tr></thead>'; }
+function scoreRows(list) {
+  return list.map((e, i) => `<tr class="${isSelf(e) ? 'me' : ''}"><td>${i + 1}</td><td>${esc(e.name)}</td><td>${e.score}</td><td>${e.deaths}</td><td>${accOf(e)}</td><td>${e.style}</td><td>${e.streak ? 'x' + e.streak : '—'}</td></tr>`).join('');
+}
+function liveTeamSnap() {
+  if (!TM()) return null;
+  const teams = [];
+  for (let t = 1; t <= NT(); t++) {
+    const tot = mode === 2 ? caps[t] : teamTotal(t);
+    teams.push({id: t, name: TEAMN[t], color: hex(TEAMC[t]), total: tot, label: mode === 2 ? (tot === 1 ? 'CAP' : 'CAPS') : 'FRAGS'});
+  }
+  return {teamMode: true, teams};
+}
+function roundSnap() {
+  const rank = ents.filter(e => e.inMatch).sort(scoreCmp);
+  const snap = liveTeamSnap();
+  return {
+    rank: rank.map(e => ({name: e.name, score: e.score, deaths: e.deaths, style: e.style, streak: e.streak, shots: e.shots || 0, hits: e.hits || 0, airk: e.airk || 0, isSelf: e === player, team: e.team || 0})),
+    teamMode: !!(snap && snap.teamMode),
+    teams: snap ? snap.teams : []
+  };
+}
+function scoreTable(list, snap) {
+  const s = snap && snap.teamMode ? snap : (!snap ? liveTeamSnap() : null);
+  const teams = s && s.teams ? s.teams.filter(tm => list.some(e => e.team === tm.id)) : [];
+  if (!teams.length) {
+    return `<div class="scoreboard"><table>${scoreHead()}<tbody>${scoreRows(list)}</tbody></table></div>`;
+  }
+  return `<div class="scoreboard teams" data-n="${teams.length}">` + teams.map(tm => {
+    const members = list.filter(e => e.team === tm.id).sort(scoreCmp);
+    return `<section class="teamcol" style="--tc:${tm.color}"><div class="teamhead"><span>${esc(tm.name)} team</span><b>${tm.total} ${tm.label}</b></div><table>${scoreHead()}<tbody>${scoreRows(members)}</tbody></table></section>`;
+  }).join('') + '</div>';
 }
 function podiumHTML(list) {
   if (!list.length) return '<p class="note">Finish a match to fill the podium.</p>';
@@ -6167,12 +6243,12 @@ function podiumHTML(list) {
 function drawLastScore() {
   const el = $('scoreLast'); if (!el) return;
   if (!lastRound) { el.innerHTML = '<p class="note">No finished round yet. Play a match, then come back for the podium and rematch.</p>'; return; }
-  el.innerHTML = podiumHTML(lastRound.rank) + scoreTable(lastRound.rank) + `<div class="playrow"><button class="btn alt" id="scoreMenu">Main Menu</button><button class="btn volt" id="scoreRematch">One more round</button></div>`;
+  el.innerHTML = podiumHTML(lastRound.rank) + scoreTable(lastRound.rank, lastRound) + `<div class="playrow"><button class="btn alt" id="scoreMenu">Main Menu</button><button class="btn volt" id="scoreRematch">One more round</button></div>`;
   const menuBtn = $('scoreMenu'); if (menuBtn) menuBtn.onclick = () => { initAudio(); panel('pMain'); };
   const btn = $('scoreRematch'); if (btn) btn.onclick = () => { initAudio(); startMatch(); };
 }
 function drawTabBoard() {
-  const list = ents.filter(e => e.inMatch).sort((a, b) => b.score - a.score || a.deaths - b.deaths);
+  const list = ents.filter(e => e.inMatch).sort(scoreCmp);
   $('tabBoardBody').innerHTML = scoreTable(list);
 }
 
@@ -6212,11 +6288,10 @@ $('overMenu') && $('overMenu').addEventListener('click', () => {
 
 const _endMatch = endMatch;
 endMatch = function () {
-  const rank = ents.filter(e => e.inMatch).sort((a, b) => b.score - a.score || a.deaths - b.deaths);
-  lastRound = {rank: rank.map(e => ({name: e.name, score: e.score, deaths: e.deaths, style: e.style, streak: e.streak, shots: e.shots || 0, hits: e.hits || 0, airk: e.airk || 0, isSelf: e === player}))};
+  lastRound = roundSnap();
   _endMatch();
   const old = $('result').innerHTML;
-  $('result').innerHTML = podiumHTML(lastRound.rank) + scoreTable(lastRound.rank) + old;
+  $('result').innerHTML = podiumHTML(lastRound.rank) + scoreTable(lastRound.rank, lastRound) + old;
 };
 
 // shot / hit / air-kill tracking for the scoreboard (does not change combat rules)
@@ -6275,7 +6350,7 @@ resetSimClock();
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
-window.__bc = {ents, player, get state() { return state; }, startMatch, fire, dirOf, keys, FIXED_DT};
+window.__bc = {ents, player, get state() { return state; }, startMatch, endMatch, fire, dirOf, keys, FIXED_DT};
 }
 </script>
 <script>
