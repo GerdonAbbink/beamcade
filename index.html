@@ -691,10 +691,7 @@ h1 span{color:var(--c)}
 }
 .scoreboard.teams[data-n="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
 .scoreboard.teams[data-n="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
-.scoreboard.teams[data-n="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
-@media (min-width:1100px) and (min-height:520px){
-  .scoreboard.teams[data-n="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
-}
+.scoreboard.teams[data-n="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
 .scoreboard .teamcol{
   min-width:0;border:1px solid var(--border);border-radius:10px;overflow:hidden;
   background:rgba(16,16,38,.92);
@@ -707,15 +704,25 @@ h1 span{color:var(--c)}
 }
 .scoreboard .teamhead span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .scoreboard .teamhead b{flex:none;font-variant-numeric:tabular-nums;color:var(--ink);font-size:13px;letter-spacing:.04em}
-.scoreboard.teams table{font-size:12px}
-.scoreboard.teams th,.scoreboard.teams td{padding:5px 6px}
+.scoreboard.teams table{font-size:12px;table-layout:fixed}
+.scoreboard.teams th,.scoreboard.teams td{padding:5px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scoreboard.teams th:nth-child(1),.scoreboard.teams td:nth-child(1){width:2.4em;padding-left:6px}
+.scoreboard.teams th:nth-child(n+3),.scoreboard.teams td:nth-child(n+3){width:6.2em}
 .scoreboard.teams thead th:first-child,.scoreboard.teams thead th:last-child{border-radius:0}
-#tabBoard .sheet:has(.scoreboard.teams){width:min(1100px,96vw);max-height:calc(100dvh - 24px);overflow:auto}
-@media (max-width:1099px){
-  .scoreboard.teams[data-n="3"] th:nth-child(n+6),
-  .scoreboard.teams[data-n="3"] td:nth-child(n+6),
-  .scoreboard.teams[data-n="4"] th:nth-child(n+6),
-  .scoreboard.teams[data-n="4"] td:nth-child(n+6){display:none}
+#tabBoard .sheet:has(.scoreboard.teams){width:min(1180px,96vw);max-height:calc(100dvh - 24px);overflow:auto}
+.scoreboard.teams[data-n="3"] th:nth-child(n+6),
+.scoreboard.teams[data-n="3"] td:nth-child(n+6),
+.scoreboard.teams[data-n="4"] th:nth-child(n+5),
+.scoreboard.teams[data-n="4"] td:nth-child(n+5){display:none}
+@media (max-width:899px){
+  .scoreboard.teams[data-n="3"] th:nth-child(5),
+  .scoreboard.teams[data-n="3"] td:nth-child(5){display:none}
+  .scoreboard.teams[data-n="3"] th,
+  .scoreboard.teams[data-n="4"] th{font-size:9px;letter-spacing:.04em}
+  .scoreboard.teams[data-n="4"] th,
+  .scoreboard.teams[data-n="4"] td{padding-left:3px;padding-right:3px}
+  .scoreboard.teams[data-n="4"] th:nth-child(n+3),
+  .scoreboard.teams[data-n="4"] td:nth-child(n+3){width:5.5em}
 }
 #pMain .heroMain,
 #pMain .heroSide{display:contents}
@@ -1111,6 +1118,7 @@ h1 span{color:var(--c)}
   #menu.over .scoreboard .teamhead b{font-size:12px}
   #menu.over .scoreboard.teams th,
   #menu.over .scoreboard.teams td{padding:3px 5px}
+  #menu.over .scoreboard.teams[data-n="4"]{gap:4px}
   #menu.over #pMain .playrow{margin-top:6px}
   #menu.over #play{position:static;z-index:auto}
   #pScore.panel.framed:not([hidden]){overflow:hidden}
