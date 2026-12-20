@@ -217,6 +217,10 @@ body.dring #dring{display:block}body.dring #dashbar,body.dring #dashlbl{display:
 #rank small{opacity:.7}
 #daily{margin:14px 0 0;padding:10px 12px;border:1px solid #c6ff3d55;border-radius:10px;font-size:15px;text-align:left}
 #daily b{color:var(--l)}
+#daily .chalText{margin-top:2px}
+#daily .xp{height:8px;border-radius:4px;background:#ffffff22;overflow:hidden;margin-top:6px}
+#daily .xp i{display:block;height:100%;background:var(--l);box-shadow:0 0 8px var(--l)}
+#daily small{display:block;margin-top:4px;opacity:.7}
 #daily.done{border-color:var(--l);background:#c6ff3d18}
 #mode{display:grid;grid-template-columns:1fr 1fr}
 #board li.out{opacity:.4;text-decoration:line-through}
@@ -641,6 +645,16 @@ h1 span{color:var(--c)}
 #pMain .heroMain .mut,
 #pMain .heroSide #rank,
 #pMain .heroSide #daily{order:3}
+@media (min-width:900px) and (min-height:520px){
+  #pMain #mutName{order:0;margin-top:0}
+  #pMain #quickModes{order:2}
+  #pMain .playrow{order:3}
+  #pMain #navWeek{order:4}
+  #navRail #rank,
+  #navRail #daily{margin:0 0 8px}
+  #pMain .hero{gap:8px}
+  #pMain .tag{margin:2px 0 4px}
+}
 #menu.over #pMain .hero > :not(.playrow),
 #menu.over #pMain .navrail,
 #menu.over #pMain #pwaPrompt,
@@ -713,18 +727,15 @@ h1 span{color:var(--c)}
 @media (max-width:899px), (max-height:519px){
   #prof .tiles small{font-size:9px;letter-spacing:.04em}
 }
+/* shared mobile shell: dock on, rail off — portrait and short landscape */
 @media (max-width:899px), (max-height:519px){
   .homegrid{grid-template-columns:1fr}
   .navrail{display:none}
   #menu:has(> #bcDock:not([hidden])) .panel .back{display:none}
-  #shop{grid-template-columns:repeat(2,minmax(0,1fr))}
-  #trials{grid-template-columns:1fr}
-  .mpmodes{grid-template-columns:repeat(2,minmax(0,1fr))}
   #podium{grid-template-columns:repeat(3,minmax(0,1fr))}
   .pod{padding:8px}
   .pod .aw{font-size:9px}
   #play{width:100%;min-height:56px}
-  .playrow{flex-direction:column;align-items:stretch}
   #pMain .playrow{grid-template-columns:1fr}
   #pMain #navCustom{display:none}
   #pPause{display:flex;flex-direction:column;justify-content:flex-end}
@@ -740,6 +751,13 @@ h1 span{color:var(--c)}
   #pPause .pausebox{padding:10px;gap:8px}
   #pPause .note,#pPause .row{font-size:12px}
   #pPause h2{font-size:20px}
+}
+/* narrow portrait only: single-column stacks (wide short landscape keeps multi-column defaults) */
+@media (max-width:679px){
+  #shop{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #trials{grid-template-columns:1fr}
+  .mpmodes{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .playrow{flex-direction:column;align-items:stretch}
 }
 @media (max-width:639px){
   .setlayout{grid-template-columns:1fr}
@@ -929,9 +947,10 @@ h1 span{color:var(--c)}
   #pMain #daily{display:block}
   #pMain .heroMain .mut{display:flex;flex:none;margin:6px 0 0;padding:4px 8px;gap:8px;align-items:center;order:0}
   #pMain .heroSide #rank{margin:0;padding:2px 8px;order:1}
-  #pMain .heroSide #daily{margin:0;padding:4px 8px;order:2}
-  #pMain #rank .xp{margin-top:3px}
-  #pMain #rank small,#pMain #daily{line-height:1.25}
+  #pMain .heroSide #daily{margin:0;padding:6px 8px;order:2}
+  #pMain #rank .xp,#pMain #daily .xp{margin-top:4px}
+  #pMain #daily .xp{height:6px}
+  #pMain #rank small,#pMain #daily,#pMain #daily small{line-height:1.25}
   #pMain .playrow{
     grid-column:1 / -1;grid-row:2;
     display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
@@ -948,6 +967,29 @@ h1 span{color:var(--c)}
 @media (pointer:coarse){
   #menu button,.mpcard{min-height:48px}
   #bPause{width:48px;height:48px}
+}
+/* short landscape phones: slim shared chrome, card padding, and dock */
+@media (max-height:519px){
+  #bcChrome{
+    padding-top:calc(4px + env(safe-area-inset-top));
+    padding-bottom:4px
+  }
+  #bcScreen{font-size:13px}
+  #menu #bcChrome .rk,
+  #menu #bcChrome button[aria-label="Settings"]{
+    min-height:28px;height:28px;padding:2px 10px
+  }
+  #menu .card{padding-top:6px;padding-bottom:6px}
+  .card.sub .pbody{padding-top:6px;padding-bottom:6px}
+  #bcDock{
+    padding-top:4px;
+    padding-bottom:calc(4px + env(safe-area-inset-bottom))
+  }
+  #menu #bcDock button{min-height:44px}
+}
+@media (max-height:519px) and (min-width:680px){
+  #bcDock{display:grid}
+  .navrail{display:none}
 }
 @media (prefers-reduced-motion:reduce){
   #menu button,#hud button{transition:none}
@@ -1229,7 +1271,6 @@ h1 span{color:var(--c)}
             <p class="kicker">SEASON 01 // INSTAGIB ARENA</p>
             <h1>BEAM<span>CADE</span></h1>
             <p class="tag">One beam. One hit. One more round.</p>
-            <p class="note" style="margin-top:0">Equal rail guns. Instant respawns. Win with strafe speed, jump pads, and trickshot aim.</p>
           </div>
           <div class="glowpad modechips" id="quickModes"></div>
           <button class="btn alt wk-btn" data-p="pWeek" id="navWeek">Weekly track</button>
@@ -1246,9 +1287,9 @@ h1 span{color:var(--c)}
           </div>
         </div>
         <div class="navrail" id="navRail">
+          <button type="button" class="btn alt" data-p="pShop">Neon Shop</button>
           <button type="button" data-p="pMulti"><b>MULTIPLAYER</b><span><small style="color:var(--c)">LOCAL BOTS</small> <span class="keycap">1</span></span></button>
           <button type="button" data-p="pWeek"><b>WEEKLY TRIALS</b><span><small style="color:var(--l)" id="railWeek">TRACK</small> <span class="keycap">2</span></span></button>
-          <button type="button" class="btn alt" data-p="pShop">Neon Shop</button>
           <button type="button" data-p="pProfile"><b>PROFILE &amp; MEDALS</b><span><small style="color:var(--v)" id="railRank">RANK</small> <span class="keycap">4</span></span></button>
           <button type="button" data-p="pScore"><b>LAST SCOREBOARD</b><span><small style="color:var(--c)">ROUND</small> <span class="keycap">5</span></span></button>
         </div>
@@ -3795,6 +3836,19 @@ function drawRank() {
   const next = RANKS.find(r => r[0] > rk.lvl);
   $('rank').innerHTML = `<b>Level ${rk.lvl}</b> · ${rankOf(rk.lvl)} rank<div class="xp"><i style="width:${Math.round(rk.xp / needXP(rk.lvl) * 100)}%"></i></div><small>${rk.xp} / ${needXP(rk.lvl)} XP to level ${rk.lvl + 1}${next ? ' · ' + next[1] + ' rank at level ' + next[0] : ''}</small>`;
 }
+function placeHomeRank() {
+  const rank = $('rank'), daily = $('daily'), rail = $('navRail'), side = document.querySelector('#pMain .heroSide');
+  if (!rank || !daily || !rail || !side) return;
+  if (matchMedia('(min-width:900px) and (min-height:520px)').matches) {
+    rail.insertBefore(rank, rail.firstChild);
+    rail.insertBefore(daily, rank.nextSibling);
+  } else {
+    side.insertBefore(rank, side.firstChild);
+    side.insertBefore(daily, rank.nextSibling);
+  }
+}
+placeHomeRank();
+addEventListener('resize', placeHomeRank);
 drawRank();
 
 // ---------- unlockable looks, paid for with banked style points ----------
@@ -4259,7 +4313,8 @@ let chal = {day: today, p: 0, done: false};
 try { const c = JSON.parse(localStorage.getItem('beamcade-daily') || 'null'); if (c && c.day === today) chal = c; } catch (e) {}
 function drawChal() {
   const d = $('daily'); d.classList.toggle('done', chal.done);
-  d.innerHTML = `<b>Daily challenge:</b> ${esc(ch.t)}. ` + (chal.done ? '<b>Done!</b>' : `${Math.min(chal.p, ch.n)} of ${ch.n}`);
+  const p = Math.min(chal.p, ch.n), pct = ch.n ? Math.round(p / ch.n * 100) : 0;
+  d.innerHTML = `<b>Daily challenge</b><div class="chalText">${esc(ch.t)}</div><div class="xp"><i style="width:${pct}%"></i></div><small>${chal.done ? 'Done!' : p + ' / ' + ch.n}</small>`;
 }
 function chalAdd(id, v, best) {
   if (chal.done || ch.id !== id) return;
