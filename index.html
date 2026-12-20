@@ -1240,6 +1240,7 @@ h1 span{color:var(--c)}
   #pProfile .pbody > .psec,
   #pProfile .pbody > #profBanner{display:none;margin:0;min-height:0;overflow:hidden}
   #pProfile[data-ptab="overview"] #profBanner,
+  #pProfile[data-ptab="overview"] #secAccount,
   #pProfile[data-ptab="overview"] #secStats,
   #pProfile[data-ptab="looks"] #secLoadout,
   #pProfile[data-ptab="looks"] #secLooks,
@@ -1247,20 +1248,50 @@ h1 span{color:var(--c)}
   #pProfile[data-ptab="medals"] #secBadges,
   #pProfile[data-ptab="scores"] #secScores{display:flex;flex-direction:column}
 
-  /* Tab 1 — Overview: slim banner + 3×2 tiles */
-  #pProfile[data-ptab="overview"] .pbody{grid-template-rows:44px minmax(0,1fr)}
+  /* Tab 1 — Overview: slim banner + compact sign-in + 3×2 tiles */
+  #pProfile[data-ptab="overview"] .pbody{grid-template-rows:48px minmax(0,1fr)}
   #pProfile[data-ptab="overview"] #profTabs{grid-row:1 / span 2}
   #pProfile[data-ptab="overview"] #profBanner{
     grid-column:2 / span 2;grid-row:1;
     display:flex;flex-direction:row;
-    height:44px;min-height:44px;max-height:44px;
+    height:48px;min-height:48px;max-height:48px;
     padding:4px 10px;margin:0;gap:8px;flex-wrap:nowrap;align-items:center;
-    overflow:hidden
+    overflow:hidden;
+    padding-right:min(42%,196px)
+  }
+  #pProfile[data-ptab="overview"]:has(#fbOutProf) #profBanner{
+    padding-right:min(54%,268px)
   }
   #pProfile[data-ptab="overview"] #profBanner .av{width:32px;height:32px;border-radius:8px;font-size:12px}
   #pProfile[data-ptab="overview"] #profBanner > div:first-child{gap:8px!important;min-width:0;flex:1 1 auto}
   #pProfile[data-ptab="overview"] #profBanner > div:first-child > div > div:first-child{font-size:14px!important;line-height:1.1}
   #pProfile[data-ptab="overview"] #profBanner > div:last-child{flex:none;font-size:12px;white-space:nowrap}
+  #pProfile[data-ptab="overview"] #secAccount{
+    display:flex;flex-direction:row;align-items:center;justify-content:flex-end;
+    grid-column:2 / span 2;grid-row:1;
+    justify-self:end;align-self:center;z-index:2;
+    width:auto;max-width:min(42%,196px);
+    height:48px;min-height:48px;max-height:48px;
+    margin:0;padding:0 8px 0 4px;
+    background:transparent;border:0;border-radius:0;
+    overflow:hidden
+  }
+  #pProfile[data-ptab="overview"] #secAccount:has(#fbOutProf){
+    max-width:min(54%,268px)
+  }
+  #pProfile[data-ptab="overview"] #secAccount > h3,
+  #pProfile[data-ptab="overview"] #secAccount .acctst,
+  #pProfile[data-ptab="overview"] #secAccount .acctsub{display:none}
+  #pProfile[data-ptab="overview"] #secAccount.guest .acctmeta{display:none}
+  #pProfile[data-ptab="overview"] #secAccount #acctCard{width:100%;min-width:0}
+  #pProfile[data-ptab="overview"] #secAccount .acctrow{
+    gap:8px;flex-wrap:nowrap;justify-content:flex-end;align-items:center;min-width:0
+  }
+  #pProfile[data-ptab="overview"] #secAccount .acctmeta{flex:1 1 auto;min-width:0}
+  #pProfile[data-ptab="overview"] #secAccount .acctwho{margin:0;font-size:12px}
+  #pProfile[data-ptab="overview"] #secAccount .btn{
+    min-height:44px;height:44px;padding:0 12px;font-size:12px;white-space:nowrap
+  }
   #pProfile[data-ptab="overview"] #secStats{
     grid-column:2 / span 2;grid-row:2;
     padding:8px 10px
@@ -1405,6 +1436,7 @@ h1 span{color:var(--c)}
   #pProfile #looks .chip,
   #pProfile #medalGrid button{min-height:28px}
   #pProfile #xsRow input[type=range]{min-height:32px;height:32px}
+  #pProfile[data-ptab="overview"] #secAccount .btn{min-height:44px;height:44px}
 }
 
 /* desktop Profile keeps the 3-column bento; landscape rail stays hidden */
@@ -4959,13 +4991,38 @@ async function fbInit() {
     const [app, auth, fs] = await Promise.all([import(u + 'firebase-app.js'), import(u + 'firebase-auth.js'), import(u + 'firebase-firestore.js')]);
     const a = app.initializeApp(FB_CONFIG);
     fb.mods = {auth, fs, A: auth.getAuth(a), D: fs.getFirestore(a)}; fb.ok = true; mutLoad();
+    try {
+      const cred = await auth.getRedirectResult(fb.mods.A);
+      if (cred && cred.user) fb.user = cred.user;
+    } catch (e) {
+      fb.err = 'Sign in failed.';
+      if (!$('pProfile').hidden) drawProfile(); else drawScores();
+    }
     auth.onAuthStateChanged(fb.mods.A, u => { fb.user = u; fb.world = {}; fb.loading = {}; fb.gen.week = (fb.gen.week || 0) + 1; fb.gen.all = (fb.gen.all || 0) + 1; if (u) syncWant = true; if (!$('pProfile').hidden) drawProfile(); });
   } catch (e) { fb.err = 'Online scores could not load.'; if (!$('pProfile').hidden) drawProfile(); }
 }
+function fbPrefersRedirect() {
+  try {
+    return matchMedia('(pointer:coarse)').matches
+      || matchMedia('(display-mode: standalone)').matches
+      || navigator.standalone === true;
+  } catch (e) { return false; }
+}
+function fbAuthRedraw() { if (!$('pProfile').hidden) drawProfile(); else drawScores(); }
+function fbAuthFail() { fb.err = 'Sign in failed.'; fbAuthRedraw(); }
 async function fbSignIn() {
   if (!fb.ok) return; const {auth, A} = fb.mods, pv = new auth.GoogleAuthProvider();
-  try { await auth.signInWithPopup(A, pv); fb.user = A.currentUser; fb.err = ''; if (!$('pProfile').hidden) drawProfile(); else drawScores(); }
-  catch (e) { if (/popup/.test(e.code || '')) try { await auth.signInWithRedirect(A, pv); } catch (er) {} else { fb.err = 'Sign in failed.'; if (!$('pProfile').hidden) drawProfile(); else drawScores(); } }
+  if (fbPrefersRedirect()) {
+    try { await auth.signInWithRedirect(A, pv); } catch (e) { fbAuthFail(); }
+    return;
+  }
+  try { await auth.signInWithPopup(A, pv); fb.user = A.currentUser; fb.err = ''; fbAuthRedraw(); }
+  catch (e) {
+    const code = (e && e.code) || '';
+    if (code === 'auth/popup-blocked' || code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' || /popup/.test(code)) {
+      try { await auth.signInWithRedirect(A, pv); } catch (er) { fbAuthFail(); }
+    } else fbAuthFail();
+  }
 }
 async function fbSignOut() {
   if (fb.ok && fb.mods) {
@@ -4995,22 +5052,32 @@ function fbAccountBits(u) {
   const email = ((u && u.email) || pd.email || '').trim();
   return {name, email};
 }
+function fbProfLand() {
+  try { return matchMedia('(max-height:519px) and (min-width:680px)').matches; } catch (e) { return false; }
+}
 function drawAccount() {
   const sec = $('secAccount'), el = $('acctCard'); if (!sec || !el) return;
   sec.classList.remove('guest', 'wait');
+  const land = fbProfLand();
   if (fbFramed) {
     sec.classList.add('wait');
-    el.innerHTML = '<div class="acctrow"><div class="acctmeta"><div class="acctst">Sign-in unavailable here</div><div class="acctwho">Playing as guest</div><div class="acctsub">World scores and Google sign-in work on gerdonabbink.github.io/beamcade</div></div></div>';
+    el.innerHTML = land
+      ? '<div class="acctrow"><div class="acctmeta"><div class="acctwho">Sign-in unavailable</div></div></div>'
+      : '<div class="acctrow"><div class="acctmeta"><div class="acctst">Sign-in unavailable here</div><div class="acctwho">Playing as guest</div><div class="acctsub">World scores and Google sign-in work on gerdonabbink.github.io/beamcade</div></div></div>';
     return;
   }
   if (!FB_CONFIG) {
     sec.classList.add('wait');
-    el.innerHTML = '<div class="acctrow"><div class="acctmeta"><div class="acctst">Not signed in</div><div class="acctwho">Playing as guest</div><div class="acctsub">Online accounts are not set up yet.</div></div></div>';
+    el.innerHTML = land
+      ? '<div class="acctrow"><div class="acctmeta"><div class="acctwho">Guest</div></div></div>'
+      : '<div class="acctrow"><div class="acctmeta"><div class="acctst">Not signed in</div><div class="acctwho">Playing as guest</div><div class="acctsub">Online accounts are not set up yet.</div></div></div>';
     return;
   }
   if (!fb.ok) {
     sec.classList.add('wait');
-    el.innerHTML = `<div class="acctrow"><div class="acctmeta"><div class="acctst">${fb.err ? 'Sign-in unavailable' : 'Checking sign-in'}</div><div class="acctwho">${fb.err ? 'Playing as guest' : 'Loading account…'}</div><div class="acctsub">${esc(fb.err || 'Connecting to Firebase Authentication')}</div></div></div>`;
+    el.innerHTML = land
+      ? `<div class="acctrow"><div class="acctmeta"><div class="acctwho">${esc(fb.err || 'Loading…')}</div></div></div>`
+      : `<div class="acctrow"><div class="acctmeta"><div class="acctst">${fb.err ? 'Sign-in unavailable' : 'Checking sign-in'}</div><div class="acctwho">${fb.err ? 'Playing as guest' : 'Loading account…'}</div><div class="acctsub">${esc(fb.err || 'Connecting to Firebase Authentication')}</div></div></div>`;
     return;
   }
   if (fbSignedIn()) {
@@ -5022,7 +5089,12 @@ function drawAccount() {
   }
   sec.classList.add('guest');
   const guest = !!(fb.user && fb.user.isAnonymous);
-  el.innerHTML = `<div class="acctrow"><div class="acctmeta"><div class="acctst">${guest ? 'Playing as guest' : 'Not signed in'}</div><div class="acctwho">${guest ? 'Guest session' : 'No account connected'}</div><div class="acctsub">${esc(fb.err || 'Sign in with Google to put your scores on the world board')}</div></div><button type="button" class="btn" id="fbInProf">Sign in with Google</button></div>`;
+  if (land && fb.err) {
+    sec.classList.remove('guest');
+    el.innerHTML = `<div class="acctrow"><div class="acctmeta"><div class="acctwho">${esc(fb.err)}</div></div><button type="button" class="btn" id="fbInProf">Sign in</button></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="acctrow"><div class="acctmeta"><div class="acctst">${guest ? 'Playing as guest' : 'Not signed in'}</div><div class="acctwho">${guest ? 'Guest session' : 'No account connected'}</div><div class="acctsub">${esc(fb.err || 'Sign in with Google to put your scores on the world board')}</div></div><button type="button" class="btn" id="fbInProf">${land ? 'Sign in' : 'Sign in with Google'}</button></div>`;
 }
 function acctHTML() {
   if (fbFramed) return '<p class="note">World scores work on the game\'s own site: gerdonabbink.github.io/beamcade</p>';
@@ -5610,7 +5682,7 @@ $('looks').addEventListener('click', e => {
 });
 $('profTabs') && $('profTabs').addEventListener('click', e => { const b = e.target.closest('[data-ptab]'); if (b) setProfTab(b.dataset.ptab); });
 $('lookCats') && $('lookCats').addEventListener('click', e => { const b = e.target.closest('[data-lc]'); if (!b) return; lookCat = b.dataset.lc; syncProfLand(); requestAnimationFrame(() => showOn($('looks'))); });
-addEventListener('resize', () => { if (!$('pProfile').hidden) syncProfLand(); });
+addEventListener('resize', () => { if (!$('pProfile').hidden) { syncProfLand(); drawAccount(); } });
 drawLooks(); applyLook();
 // wrap each sub page's middle in a scroll box, so nothing shows past the title or the Back button
 for (const p of document.querySelectorAll('#menu .panel')) {
