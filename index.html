@@ -1290,32 +1290,36 @@ h1 span{color:var(--c)}
   #pCustom.panel.framed:not([hidden]){min-height:0;overflow:hidden}
   #pCustom .pbody{
     display:grid;
-    grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);
+    grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);
     grid-template-rows:auto auto auto auto auto auto;
-    column-gap:10px;row-gap:4px;
+    column-gap:8px;row-gap:3px;
     overflow:hidden;
-    padding:6px 8px 6px;
+    padding:4px 6px 4px;
     align-content:start
   }
   #pCustom #arenaRow{grid-column:1;grid-row:1}
   #pCustom #themeRow{grid-column:1;grid-row:2}
-  #pCustom #modeRow{grid-column:1;grid-row:3 / span 2;align-items:start}
-  #pCustom #nightRow{grid-column:1;grid-row:5}
+  #pCustom #modeRow{grid-column:1 / -1;grid-row:3;align-items:center}
+  #pCustom #nightRow{grid-column:1;grid-row:4}
   #pCustom #wxRow{grid-column:2;grid-row:1;align-items:start}
-  #pCustom #wxNote{grid-column:2;grid-row:2;margin:0;font-size:11px}
+  #pCustom #wxNote{grid-column:2;grid-row:2;margin:0;font-size:10px;line-height:1.2}
   #pCustom #tcRow,#pCustom #tsRow,#pCustom #botsRow,#pCustom #diffRow,#pCustom #trainDiffRow{grid-column:2}
-  #pCustom #tcRow,#pCustom #botsRow{grid-row:3}
-  #pCustom #tsRow,#pCustom #trainDiffRow{grid-row:4}
-  #pCustom #diffRow{grid-row:5}
-  #pCustom #tsNote{grid-column:2;grid-row:5;margin:0;font-size:11px}
-  #pCustom #custPlay{grid-column:2;grid-row:6;margin-top:4px;max-width:none;width:100%;min-height:40px}
-  #pCustom .row,#pCustom label.row{margin-top:0;gap:6px;font-size:12px}
+  #pCustom #tcRow,#pCustom #botsRow,#pCustom #trainDiffRow{grid-row:4}
+  #pCustom #tsRow{grid-row:5}
+  #pCustom #diffRow{grid-column:1;grid-row:5}
+  #pCustom #tsNote{display:none}
+  #pCustom #custPlay{grid-column:1 / -1;grid-row:6;margin-top:2px;max-width:none;width:100%;min-height:36px}
+  #pCustom .row,#pCustom label.row{margin-top:0;gap:4px;font-size:11px}
   #pCustom .seg{flex-wrap:wrap;max-width:100%}
-  #pCustom .seg button{min-height:32px;padding:0 7px;font-size:11px}
-  #pCustom #mode{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,280px)}
-  #pCustom #mode button{padding:0 6px}
+  #pCustom .seg button{min-height:28px;padding:0 6px;font-size:11px}
+  #pCustom #mode{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));width:100%}
+  #pCustom #mode button{padding:0 4px;min-height:28px;font-size:10px}
   #pCustom #wxPick{width:100%}
-  #pCustom #wxPick button{min-height:30px;padding:0 6px;font-size:11px}
+  #pCustom #wxPick button{min-height:26px;padding:0 5px;font-size:10px}
+  #pCustom input[type=range]{height:28px}
+}
+@media (max-height:400px) and (min-width:680px){
+  #pCustom #wxNote{display:none}
 }
 
 /* Profile / Me: hide landscape-only controls on every other layout, including desktop */
