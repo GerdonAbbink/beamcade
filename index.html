@@ -2595,7 +2595,10 @@ function burst(p, col, n, spd) {
 const after = [];
 function dashFx(e, dx, dz) {
   const k = lk.dfx, x = e.pos.x, y = e.pos.y, z = e.pos.z;
-  if (k === 1) { for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; spark(x, y + .2, z, Math.cos(a) * 9, 1.2, Math.sin(a) * 9, i % 2 ? player.base : 0xffffff, .35); } }
+  if (k === 1) { // Shockwave: an upright ring behind you, facing the dash, pushed back (G: behind, not below)
+    const bx = x - dx * .9, bz = z - dz * .9, by = y + .9;
+    for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283, c = Math.cos(a) * 7, s = Math.sin(a) * 7; spark(bx, by, bz, -dz * c - dx * 4, s + 2.5, dx * c - dz * 4, i % 2 ? player.base : 0xffffff, .35); }
+  }
   if (k === 2) {
     for (let j = 0; j < 4; j++) {
       const m = new THREE.Mesh(new THREE.CylinderGeometry(.42, .32, 1.6, 10), new THREE.MeshBasicMaterial({color: player.base, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false}));
@@ -4661,7 +4664,7 @@ function drawPrev(cv, L, only, t, clear) {
     g.save(); g.translate(x, y); g.scale(u, u); g.translate(-x, -y);
     const q = Math.min(1, ph / .5);
     if (k === 0) for (let i = 0; i < 10; i++) dot(x - q * 30 - i * 3, y + (i % 3 - 1) * 5, 2, base, 1 - q);
-    if (k === 1) { g.globalAlpha = 1 - q; g.strokeStyle = base; g.lineWidth = 2.5; g.beginPath(); g.ellipse(x - 10, y + 6, 4 + q * 40, 2 + q * 10, 0, 0, 7); g.stroke(); }
+    if (k === 1) { g.globalAlpha = 1 - q; g.strokeStyle = base; g.lineWidth = 2.5; g.beginPath(); g.ellipse(x - 14 - q * 18, y - 4, 2 + q * 7, 4 + q * 22, 0, 0, 7); g.stroke(); }
     if (k === 2) for (let j = 1; j <= 4; j++) { g.globalAlpha = (1 - q) * (.6 - j * .1); g.fillStyle = base; g.fillRect(x - j * 16 - 6, y - 14, 12, 22); }
     if (k === 3) for (let i = 0; i < 18; i++) dot(x - q * 50 * (i / 18 + .3), y + Math.sin(i * 2) * 8, 2.2, `hsl(${i / 18 * 360},100%,60%)`, 1 - q);
     g.globalAlpha = 1; g.fillStyle = '#e6e0ff'; g.beginPath(); g.arc(x, y - 4, 7, 0, 7); g.fill(); g.restore();
