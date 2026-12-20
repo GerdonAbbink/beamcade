@@ -3650,7 +3650,9 @@ function kill(v, k, dist, head) {
     tags.forEach(t => bm[t] && stat(bm[t]));
     if (gt - (k.lastPortal || -9) < 3) stat('portal');
     if (gt - (k.lastRail || -9) < 2.5) stat('rail');
-    if (k.streak >= 10) earn('streak');
+    if (!bd.stats) bd.stats = {};
+    if ((bd.stats.streak || 0) < k.streak) { bd.stats.streak = k.streak; try { localStorage.setItem('beamcade-badges', JSON.stringify(bd)); } catch (e) {} }
+    if (k.streak >= NEED.streak) earn('streak');
     sfx.kill(); $('hit').classList.remove('on'); void $('hit').offsetWidth; $('hit').classList.add('on');
     // multi kills (each within 3 seconds of the last): the voice calls them up to 6, then stays quiet
     const MK = ['', '', 'Double kill', 'Triple kill', 'Quadra kill', 'Penta kill', 'Unstoppable'];
@@ -4592,11 +4594,11 @@ function endMatch() {
   const wkNote = weekAdd(lastXP);
   if (won && effDiff() >= 1) chalAdd('win', 1);
   if (won) {
-    if (player.deaths === 0) earn('flawless');
-    if (effDiff() === 2) earn('hard');
-    if (LS()) earn('survivor');
-    if (arena === 1) earn('play');
-    if (mutLive) earn('mut');
+    if (player.deaths === 0) stat('flawless');
+    if (effDiff() === 2) stat('hard');
+    if (LS()) stat('survivor');
+    if (arena === 1) stat('play');
+    if (mutLive) stat('mut');
   }
   say(won ? 'Victory' : title.replace(/!/g, ''));
   musicStop(); applyMut(false);
@@ -4690,16 +4692,23 @@ function drawMut() { $('mutName').classList.remove('loading'); $('mutName').inne
 
 // ---------- badges ----------
 const BADGES = [
-  ['first', 'First beam', 'Get your first kill'], ['midair', 'Midair master', '10 midair kills'], ['air', 'Air ace', '25 air shot kills'],
-  ['long', 'Sharpshooter', '10 long shots'], ['speed', 'Speed demon', '10 speed kills'], ['streak', 'Untouchable', 'A 10 kill streak'],
-  ['flawless', 'Flawless', 'Win a match without dying'], ['hard', 'Hard boiled', 'Win on Hard'], ['flags', 'Flag runner', 'Capture 5 flags'],
-  ['survivor', 'Survivor', 'Win a last standing match'], ['portal', 'Portal ninja', '5 kills right after a portal'], ['rail', 'Rail rider', '5 kills right after a rail jump'],
-  ['play', 'Playtime', 'Win a match in the playroom'], ['mut', 'Mutant', 'Win with the mutator on'], ['head', 'Head hunter', '15 headshots']
+  ['first', 'First beam', 'Get your first kill'], ['midair', 'Midair master', '35 midair kills'], ['air', 'Air ace', '80 air shot kills'],
+  ['long', 'Sharpshooter', '35 long shots'], ['speed', 'Speed demon', '35 speed kills'], ['streak', 'Untouchable', 'A 25 kill streak'],
+  ['flawless', 'Flawless', 'Win 3 matches without dying'], ['hard', 'Hard boiled', 'Win 3 matches on Hard'], ['flags', 'Flag runner', 'Capture 18 flags'],
+  ['survivor', 'Survivor', 'Win 3 last standing matches'], ['portal', 'Portal ninja', '18 kills right after a portal'], ['rail', 'Rail rider', '18 kills right after a rail jump'],
+  ['play', 'Playtime', 'Win 3 matches in the playroom'], ['mut', 'Mutant', 'Win 3 matches with the mutator on'], ['head', 'Head hunter', '50 headshots']
 ];
-const NEED = {head: 15, midair: 10, air: 25, long: 10, speed: 10, flags: 5, portal: 5, rail: 5};
-let bd = {stats: {}, got: {}};
-try { const x = JSON.parse(localStorage.getItem('beamcade-badges') || 'null'); if (x) bd = x; } catch (e) {}
+const NEED = {head: 50, midair: 35, air: 80, long: 35, speed: 35, streak: 25, flags: 18, portal: 18, rail: 18, flawless: 3, hard: 3, survivor: 3, play: 3, mut: 3};
+function loadBd() {
+  let x = null;
+  try { x = JSON.parse(localStorage.getItem('beamcade-badges') || 'null'); } catch (e) {}
+  const stats = (x && x.stats && typeof x.stats === 'object' && !Array.isArray(x.stats)) ? x.stats : {};
+  const got = (x && x.got && typeof x.got === 'object' && !Array.isArray(x.got)) ? x.got : {};
+  return {stats, got};
+}
+let bd = loadBd();
 function earn(id) {
+  if (!bd.got) bd.got = {};
   if (bd.got[id]) return;
   bd.got[id] = true;
   const b = BADGES.find(b => b[0] === id); announce('Badge: ' + b[1], 'g'); sfx.ann();
@@ -4707,11 +4716,13 @@ function earn(id) {
   drawBadges();
 }
 function stat(k) {
+  if (!bd.stats) bd.stats = {};
   bd.stats[k] = (bd.stats[k] || 0) + 1;
   try { localStorage.setItem('beamcade-badges', JSON.stringify(bd)); } catch (e) {}
   if (NEED[k] && bd.stats[k] >= NEED[k]) earn(k);
 }
 function drawBadges() {
+  if (!bd.got) bd.got = {}; if (!bd.stats) bd.stats = {};
   const n = BADGES.filter(b => bd.got[b[0]]).length;
   $('badges').querySelector('summary').textContent = `Badges: ${n} of ${BADGES.length}`;
   $('badges').querySelector('ul').innerHTML = BADGES.map(([id, name, how]) => `<li class="${bd.got[id] ? 'got' : ''}"><b>${name}</b>${how}${NEED[id] && !bd.got[id] ? ' (' + Math.min(bd.stats[id] || 0, NEED[id]) + '/' + NEED[id] + ')' : ''}</li>`).join('');
@@ -5179,8 +5190,8 @@ function syncMerge(L, C, lt, ct, base) {
       for (const c of new Set([...Object.keys(x), ...Object.keys(y)])) o[c] = [...new Set([...(x[c] || []), ...(y[c] || [])])];
       M[k] = JSON.stringify(o);
     } else if (k === 'beamcade-badges') {
-      const x = jp(a, {}), y = jp(b, {}), st = Object.assign({}, y.stats);
-      for (const s in x.stats || {}) st[s] = Math.max(st[s] || 0, x.stats[s]);
+      const x = jp(a, {}) || {}, y = jp(b, {}) || {}, st = Object.assign({}, y.stats);
+      for (const s in x.stats || {}) st[s] = Math.max(st[s] || 0, x.stats[s] || 0);
       M[k] = JSON.stringify({stats: st, got: Object.assign({}, y.got, x.got)});
     } else if (k === 'beamcade-scores') {
       const all = [...jp(a, []), ...jp(b, [])], seen = new Set(), wkNow = weekOf(Date.now());
@@ -5238,7 +5249,7 @@ function drawScores() {
 function drawProfile() {
   drawScores();
   const best = (() => { try { return +(localStorage.getItem('beamcade-best') || 0); } catch (e) { return 0; } })();
-  const st = bd.stats, got = Object.keys(bd.got).length;
+  const st = bd.stats || {}, got = Object.keys(bd.got || {}).length;
   const tile = (v, l, c) => `<div class="${c || ''}"><b>${v}</b><small>${l}</small></div>`;
   $('prof').innerHTML = `<div class="lv"><i>${rk.lvl}</i><div><b>${rankOf(rk.lvl)} rank</b><small>Level ${rk.lvl} · ${rk.xp} / ${needXP(rk.lvl)} XP</small></div></div><div class="xp"><i style="width:${Math.round(rk.xp / needXP(rk.lvl) * 100)}%"></i></div>` +
     `<div class="tiles">${tile(bank.toLocaleString(), 'Style to spend', 'bank')}${tile(best.toLocaleString(), 'Best match')}${tile(st.head || 0, 'Headshots')}${tile(st.midair || 0, 'Midair kills')}${tile(got + ' / ' + BADGES.length, 'Badges')}${tile((needXP(rk.lvl) - rk.xp).toLocaleString(), 'XP to level ' + (rk.lvl + 1))}</div>`;
@@ -6028,7 +6039,7 @@ function drawTrials() {
   const tr = wkTier(), next = Math.min(WK_TIERS, tr + 1);
   cards.push({title: 'WEEKLY TRACK', desc: tr >= WK_TIERS ? 'All 15 tiers unlocked this week.' : `Reach tier ${next} with match XP.`, p: tr >= WK_TIERS ? WK_TIERS : wk.p % WK_STEP, g: tr >= WK_TIERS ? WK_TIERS : WK_STEP, done: tr >= WK_TIERS, reward: 'Style or weekly-only look'});
   for (const id of ['midair', 'head', 'rail', 'streak']) {
-    const b = BADGES.find(x => x[0] === id), need = NEED[id] || 1, p = id === 'streak' ? (bd.got.streak ? 1 : 0) : Math.min(bd.stats[id] || 0, need);
+    const b = BADGES.find(x => x[0] === id), need = NEED[id] || 1, p = Math.min((bd.stats && bd.stats[id]) || 0, need);
     cards.push({title: b[1].toUpperCase(), desc: b[2], p, g: need, done: !!bd.got[id], reward: 'Badge'});
   }
   el.innerHTML = cards.map(t => {
@@ -6098,6 +6109,7 @@ function drawBanner() {
 }
 function drawMedals() {
   const grid = $('medalGrid'), note = $('medalNote'); if (!grid) return;
+  if (!bd.got) bd.got = {}; if (!bd.stats) bd.stats = {};
   grid.innerHTML = BADGES.map(([id, name]) => `<button type="button" class="${id === medalSel ? 'on' : ''}" data-md="${id}"><div style="font-weight:900;color:${bd.got[id] ? 'var(--l)' : 'var(--muted)'}">${bd.got[id] ? 'GOT' : (NEED[id] ? Math.min(bd.stats[id] || 0, NEED[id]) + '/' + NEED[id] : '—')}</div><div style="font-size:9px;font-weight:800;margin-top:2px">${esc(name)}</div></button>`).join('');
   const m = BADGES.find(b => b[0] === medalSel) || BADGES[0];
   note.innerHTML = `<strong style="color:var(--c)">${esc(m[1])}:</strong> ${esc(m[2])}`;
