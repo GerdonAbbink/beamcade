@@ -144,9 +144,10 @@ input[type=range]{width:55%;accent-color:var(--c);height:44px}
 #prof .tiles b{display:block;font-size:18px;font-variant-numeric:tabular-nums;line-height:1.1}#prof .tiles small{font-size:11px;opacity:.65;text-transform:uppercase;letter-spacing:.05em}#prof .tiles .bank b{color:var(--p)}
 #scores .seg+.seg{margin-top:-2px}#scores li.me{outline:1px solid var(--c)}#acct{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;font-size:14px}#acct button{width:auto;margin:0;min-height:40px;padding:0 16px;font-size:15px}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.pick button{min-height:64px;border:1px solid #ffffff33;border-radius:12px;background:#ffffff0d;cursor:pointer;text-align:left;padding:8px 12px}
-.pick button b{display:block;font-size:17px}.pick button span{font-size:13px;opacity:.75}
-.pick button.on{border-color:var(--c);box-shadow:0 0 12px #22f0ff55 inset}
+#pMode .pick{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pick button{min-height:64px;border:1px solid var(--p);border-radius:var(--bevel);background:rgba(255,42,133,.16);color:var(--ink);cursor:pointer;text-align:left;padding:8px 12px;box-shadow:none}
+.pick button b{display:block;font-size:17px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}.pick button span{font-size:13px;opacity:.75}
+.pick button.on{border-color:var(--p);background:rgba(255,42,133,.16);box-shadow:none}
 .corner{position:fixed;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;gap:8px;z-index:1}
 .corner button{width:52px;height:46px;display:grid;place-items:center;border:1px solid #ffffff44;border-radius:12px;background:#0b0618c0;color:var(--ink);cursor:pointer}
 .corner button:hover{border-color:var(--c);color:var(--c)}
@@ -288,7 +289,7 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
 #shop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 26px;align-items:start}
 #shop .cat .prev{aspect-ratio:5/1}
 /* quick play: all modes in view */
-#pMode .pick{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}#pMode .pick button{min-height:96px;padding:12px 14px;display:flex;flex-direction:column;justify-content:flex-start}#pMode .pick button b{font-size:18px;margin-bottom:4px}
+#pMode .pick{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}#pMode .pick button{min-height:96px;padding:12px 14px;display:flex;flex-direction:column;justify-content:flex-start;border-radius:var(--bevel);background:rgba(255,42,133,.16);border:1px solid var(--p);box-shadow:none}#pMode .pick button b{font-size:18px;margin-bottom:4px}#pMode .pick button.on{background:rgba(255,42,133,.16);border-color:var(--p);box-shadow:none}
 #pMode .row{justify-content:center;gap:18px}#pMode .pbody>.note{max-width:520px;margin-left:auto;margin-right:auto}
 /* customize: modes in a 4 wide grid */
 #mode{grid-template-columns:repeat(4,auto)}#mode button{padding:0 12px}
@@ -478,7 +479,18 @@ h1 span{color:var(--c)}
 .navrail button.on{background:rgba(0,240,255,.14)}
 .modechips,.shopcats,.settabs{display:flex;flex-wrap:wrap;gap:6px}
 .playrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#pMain .playrow{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%
+}
+#pMain .playrow > button{width:100%;margin:0}
 #play{min-height:52px;font-size:16px;padding:12px 28px}
+.navrail > .btn.alt{
+  width:100%;justify-content:center;
+  background:rgba(255,42,133,.16);color:var(--ink);
+  border:1px solid var(--p);border-left:1px solid var(--p);
+  border-radius:var(--bevel);box-shadow:none;
+  min-height:48px;font-size:13px;padding:10px 20px
+}
 #pwaPrompt{
   display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
   padding:10px 14px;border-radius:8px;background:rgba(139,92,246,.16);border:1px solid var(--v);margin-top:12px
@@ -505,6 +517,7 @@ h1 span{color:var(--c)}
 .buy button{background:var(--p);color:var(--bg)}
 .buy button:disabled{background:rgba(255,255,255,.08);color:var(--muted)}
 #looks .chip,#shop .chip{border-radius:999px;min-height:38px;padding:6px 12px}
+#shop .shoppicks{display:contents}
 @media (pointer:coarse){#looks .chip,#shop .chip{min-height:48px;padding:8px 12px}}
 .wkhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
 #wkReset{
@@ -573,6 +586,8 @@ h1 span{color:var(--c)}
 #pauseStats b{display:block;font-size:16px;font-variant-numeric:tabular-nums}
 #pauseStats small{font-size:9px;color:var(--muted)}
 .mpmodes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.mplayout{display:block}
+.mpdetail{display:contents}
 .mpcard{padding:12px;text-align:left;color:var(--ink);cursor:pointer;min-height:72px}
 .mpcard.on{background:rgba(0,240,255,.12);box-shadow:0 0 18px rgba(0,240,255,.25);min-height:78px}
 .mpbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px;margin:10px 0}
@@ -616,6 +631,14 @@ h1 span{color:var(--c)}
 #scoreLast th,#result th{color:var(--c);font-size:10px;letter-spacing:.08em;text-align:left;padding:8px}
 #scoreLast td,#result td{padding:8px;border-top:1px solid rgba(255,255,255,.06)}
 #scoreLast tr.me,#result tr.me{background:rgba(0,240,255,.14);box-shadow:inset 3px 0 0 var(--l)}
+#pMain .heroMain,
+#pMain .heroSide{display:contents}
+#pMain .playrow{order:1}
+#pMain .nav,
+#pMain #navWeek{order:2}
+#pMain .heroMain .mut,
+#pMain .heroSide #rank,
+#pMain .heroSide #daily{order:3}
 #menu.over #pMain .hero > :not(.playrow),
 #menu.over #pMain .navrail,
 #menu.over #pMain #pwaPrompt,
@@ -624,15 +647,18 @@ h1 span{color:var(--c)}
 #menu.over #pMain .hero{background:transparent;border:0;padding:0}
 #menu.over #pMain .playrow,#menu.over #play{width:100%}
 #menu.over #play{background:var(--l);color:var(--bg);border-radius:var(--bevel)}
-#menu.over #offlinePlay{display:none}
+#menu.over #offlinePlay,
+#menu.over #navCustom{display:none}
 #menu.over #result{width:min(980px,100%);margin:0 auto}
 #scoreRematch{width:100%}
 #pPause .playrow{display:grid;grid-template-columns:1fr 1fr;width:100%}
 #pPause .playrow .btn{width:100%}
+#pPause .pauseacts{display:contents}
 #menu.over #result,#menu.over #pMain{width:min(980px,100%);margin-left:auto;margin-right:auto}
 @media (max-height:519px){
   #podium{grid-template-columns:repeat(3,minmax(0,1fr))}
   #pPause .pausebox{max-height:calc(100dvh - 72px);overflow:auto}
+  #pPause #pauseResume .keycap{display:none}
 }
 #shopTabs,#setTabs,.shopcats,.settabs,.modechips{overflow:visible}
 .wtop{overflow:visible;padding:10px 8px;margin:-10px -8px}
@@ -694,6 +720,8 @@ h1 span{color:var(--c)}
   .pod{padding:8px}
   .pod .aw{font-size:9px}
   #play{width:100%;min-height:56px}
+  #pMain .playrow{grid-template-columns:1fr}
+  #pMain #navCustom{display:none}
   #pPause{display:flex;flex-direction:column;justify-content:flex-end}
   #bcChrome{gap:8px;padding-left:calc(10px + env(safe-area-inset-left));padding-right:calc(10px + env(safe-area-inset-right))}
   #bcScreen{max-width:min(40vw,240px);font-size:14px;line-height:1.2}
@@ -787,6 +815,138 @@ h1 span{color:var(--c)}
   }
   #pSettings > .back{margin-top:6px}
 }
+@media (max-height:519px) and (min-width:680px){
+  #pMulti .pbody{
+    display:flex;flex-direction:column;overflow:hidden;
+    padding:18px 18px 16px
+  }
+  #pMulti .mplayout{
+    display:grid;grid-template-columns:1.3fr 0.7fr;grid-template-rows:minmax(0,1fr) auto;
+    gap:6px 10px;flex:1 1 auto;min-height:0;height:100%;align-items:stretch;
+    overflow:visible
+  }
+  #pMulti .mpmodes{
+    grid-column:1;grid-row:1 / span 2;
+    grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(48px,1fr);
+    gap:4px;height:100%;align-content:stretch;
+    margin:0;padding:0;overflow:visible
+  }
+  #pMulti .mpcard,#pMulti .mpcard.on{
+    min-height:48px;padding:4px 8px;
+    display:flex;flex-direction:column;justify-content:center
+  }
+  #pMulti .mpcard b,#pMulti .mpcard .note{flex:none}
+  #pMulti .mpcard .note{
+    margin:1px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+  }
+  #pMulti .mpdetail{
+    display:flex;flex-direction:column;gap:4px;
+    grid-column:2;grid-row:1;min-width:0;min-height:0;overflow:hidden
+  }
+  #pMulti .mplayout > .note{
+    grid-column:2;grid-row:2;margin:0;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+  }
+  #pMulti .mpbar{
+    display:flex;flex-direction:column;gap:4px;
+    margin:0;padding:6px;flex:none
+  }
+  #pMulti .playrow{
+    flex-direction:row;flex-wrap:nowrap;align-items:stretch;gap:6px
+  }
+  #pMulti .mpbar .playrow:first-child #mpRegion{order:-1;flex:none}
+  #pMulti .mpbar .playrow:first-child #mpQuick{flex:1 1 auto;min-width:0;padding-left:10px;padding-right:10px}
+  #pMulti .mpbar .playrow:last-child{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"code join" "private private";
+    gap:4px
+  }
+  #pMulti #lobbyCode{grid-area:code;width:auto;min-width:0;padding:8px 10px}
+  #pMulti #mpJoin{grid-area:join;flex:none;padding-left:12px;padding-right:12px}
+  #pMulti #mpPrivate{grid-area:private;width:100%;padding-left:10px;padding-right:10px}
+  #pMulti #mpNote{flex:none;margin:0;padding:6px 8px}
+  #pMulti #mpLobbies{flex:1 1 auto;min-height:0;overflow:hidden}
+  #pMulti #mpLobbies .kicker{margin:0 0 4px!important}
+  #pMulti .lobby{padding:4px 8px;margin-bottom:0;align-items:center}
+  #pMulti .lobby .note{display:none}
+  #pMulti #mpLobbies .lobby:nth-child(n+3){display:none}
+  #pMulti:has(#mpNote:not([hidden])) #mpLobbies{display:none}
+  #pMulti:has(#mpNote:not([hidden])) .mplayout > .note{display:none}
+  #pMulti:has(#mpNote:not([hidden])) .mpdetail{grid-row:1 / span 2}
+}
+@media (max-height:400px) and (min-width:680px){
+  #pMulti .mplayout > .note{display:none}
+  #pMulti .mpdetail{grid-row:1 / span 2}
+}
+/* Play screen (#pMain) only: landscape phones keep a 2-column hero with full context and no scroll */
+@media (max-height:519px) and (min-width:680px){
+  #menu .card:has(#pMain:not([hidden])){
+    display:flex;flex-direction:column;overflow:hidden;
+    padding:6px 10px 8px
+  }
+  #pMain{
+    flex:1 1 auto;min-height:0;height:100%;
+    overflow:hidden;display:flex;flex-direction:column
+  }
+  #pMain .homegrid{
+    flex:1 1 auto;min-height:0;height:auto;
+    grid-template-columns:1.15fr .85fr;gap:8px;align-items:stretch
+  }
+  #pMain .navrail{display:none}
+  #pMain .hero{
+    grid-column:1 / -1;
+    display:grid;
+    grid-template-columns:1.15fr .85fr;
+    grid-template-rows:minmax(0,1fr) auto;
+    gap:4px 10px;
+    padding:6px 8px;
+    min-height:0;height:100%;
+    overflow:hidden
+  }
+  #pMain .heroMain,
+  #pMain .heroSide{
+    display:flex;flex-direction:column;min-width:0;min-height:0
+  }
+  #pMain .heroMain{grid-column:1;grid-row:1;gap:4px}
+  #pMain .heroSide{grid-column:2;grid-row:1;gap:4px}
+  #pMain .hero .beamline{flex:none}
+  #pMain h1{font-size:clamp(28px,8vw,42px);line-height:1}
+  #pMain .tag{margin:2px 0 0;font-size:14px}
+  #pMain .kicker{display:none}
+  #pMain .note,#pMain .nav,#pMain #navWeek,#pMain #quickModes{display:none}
+  #pMode .pbody{overflow:hidden;padding:8px 2px 4px}
+  #pMode .pbody > .note{display:none}
+  #pMode .row{margin-top:0}
+  #pMode .pick{
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:6px;margin-top:8px
+  }
+  #pMode .pick button{
+    min-height:56px;padding:8px 10px;border-radius:var(--bevel)
+  }
+  #pMode .pick button b{font-size:14px}
+  #pMode .pick button span{font-size:11px}
+  #pMain .mut,
+  #pMain #rank,
+  #pMain #daily{display:block}
+  #pMain .heroMain .mut{display:flex;flex:none;margin:6px 0 0;padding:4px 8px;gap:8px;align-items:center;order:0}
+  #pMain .heroSide #rank{margin:0;padding:2px 8px;order:1}
+  #pMain .heroSide #daily{margin:0;padding:4px 8px;order:2}
+  #pMain #rank .xp{margin-top:3px}
+  #pMain #rank small,#pMain #daily{line-height:1.25}
+  #pMain .playrow{
+    grid-column:1 / -1;grid-row:2;
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+    align-items:stretch;flex-direction:row
+  }
+  #pMain #navCustom,
+  #pMain #offlinePlay,
+  #pMain #play{
+    display:inline-flex;grid-column:auto;grid-row:1;width:100%;min-height:48px;margin:0
+  }
+  #pMain #play{position:static;z-index:auto}
+  #pMain #pwaPrompt{display:none}
+}
 @media (pointer:coarse){
   #menu button,.mpcard{min-height:48px}
   #bPause{width:48px;height:48px}
@@ -822,7 +982,134 @@ h1 span{color:var(--c)}
 #timer{text-shadow:0 0 12px var(--c)}
 #board,#feed li,#top,#meters{background:#04040bd0;border-color:var(--border)}
 #rotate{background:#070712}
+/* Pause sheet: wide 2-column layout on landscape phones. Desktop stays the stacked 480px box. */
+@media (max-height:519px) and (min-width:680px){
+  #pPause{
+    display:flex;flex-direction:column;justify-content:center;
+    min-height:100%;height:100%
+  }
+  #pPause .pausebox{
+    width:min(760px,94vw);
+    max-height:none;overflow:hidden;
+    display:grid;grid-template-columns:1.05fr 0.95fr;
+    grid-template-rows:auto auto auto auto auto;
+    gap:6px 12px;align-items:start;
+    padding:8px 12px
+  }
+  #pPause .pausebox > div:first-child{
+    grid-column:1 / -1;grid-row:1;
+    text-align:center;justify-self:stretch
+  }
+  #pPause #pauseStats{grid-column:1;grid-row:2;gap:6px}
+  #pPause #pauseStats div{padding:4px}
+  #pPause .pausebox > .row:has(#pdiff){grid-column:1;grid-row:3}
+  #pPause .pausebox > .row:has(#parena){grid-column:1;grid-row:4;align-self:end}
+  #pPause .pauseacts{
+    display:flex;flex-direction:column;gap:8px;
+    grid-column:2;grid-row:2 / span 3;
+    align-self:stretch;justify-content:flex-start;
+    min-height:100%
+  }
+  #pPause .playrow{
+    order:1;gap:8px;align-content:start;flex:none
+  }
+  #pPause #pauseResume{
+    order:2;flex:1 1 auto;align-self:stretch;
+    min-height:56px;width:100%
+  }
+  #pPause #pauseResume .keycap{display:none}
+  #pPause .playrow .btn{min-height:48px}
+  #pPause .pausebox > .note{
+    grid-column:1 / -1;grid-row:5;
+    margin:0;text-align:center;justify-self:stretch
+  }
+  #pPause .row{
+    margin-top:0;flex-direction:column;align-items:stretch;gap:2px
+  }
+  #pPause .seg{width:100%}
+  #pPause .seg button{flex:1 1 0;min-width:0;padding:0 6px}
+}
 
+/* Shop mobile landscape: left category rail + right master-detail. Desktop unchanged. */
+#pShop .shoplayout{display:contents}
+@media (min-height:520px){
+  #shopTabs{flex-wrap:nowrap;width:100%}
+  #shopTabs .chip{flex:1 1 0;justify-content:center}
+}
+@media (max-height:519px) and (min-width:680px){
+  #menu .card:has(#pShop:not([hidden])){padding:6px 10px 6px}
+  #pShop .pbody{
+    display:flex;flex-direction:column;overflow:hidden;
+    padding:4px 6px;min-height:0
+  }
+  #pShop .shoplayout{
+    display:grid;grid-template-columns:148px minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+    gap:8px;height:100%;min-height:0;flex:1 1 auto
+  }
+  #pShop #shopTabs{
+    grid-column:1;grid-row:1;
+    display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;
+    gap:3px;width:148px;height:100%;min-height:0;
+    overflow-x:hidden;overflow-y:auto;
+    padding:4px;margin:0
+  }
+  #pShop #shopTabs .chip{
+    width:100%;justify-content:flex-start;flex:1 1 0;
+    min-height:30px;max-height:36px;height:auto;padding:2px 10px;
+    font-size:11px;letter-spacing:.06em
+  }
+  #pShop #shopFeat,#pShop #shop{
+    grid-column:2;grid-row:1;min-width:0;min-height:0;height:100%
+  }
+  #pShop[data-shop="feat"] #shop{display:none}
+  #pShop[data-shop="cat"] #shopFeat{display:none}
+  #pShop[data-shop="feat"] #shopFeat{
+    display:flex;flex-direction:row;align-items:center;justify-content:space-between;
+    gap:12px;flex-wrap:nowrap;margin:0;height:100%;padding:12px 14px
+  }
+  #pShop[data-shop="feat"] #shopFeat > div{min-width:0}
+  #pShop[data-shop="feat"] #shopFeat .btn{flex:none}
+  #pShop #shop{
+    display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+    gap:0;overflow:hidden;padding:0;margin:0
+  }
+  #pShop #shop .cat{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);
+    grid-template-rows:minmax(0,1fr) auto;
+    grid-template-areas:
+      "prev picks"
+      "prev buy";
+    gap:4px 8px;height:100%;min-height:0;margin:0;padding:6px;overflow:hidden
+  }
+  #pShop #shop .cat h3{display:none}
+  #pShop #shop .cat .prev,
+  #pShop #shop .cat .prev.big{
+    grid-area:prev;width:100%;height:100%;max-height:100%;
+    aspect-ratio:auto;min-height:0;object-fit:contain
+  }
+  #pShop #shop .cat .shoppicks{
+    grid-area:picks;min-height:0;overflow:hidden;
+    display:flex;flex-direction:column;justify-content:flex-start;gap:2px
+  }
+  #pShop #shop .cat h4{margin:0;font-size:10px}
+  #pShop #shop .cat .chips{
+    display:flex;flex-wrap:wrap;align-content:flex-start;
+    overflow:visible;gap:3px;padding:4px 2px;margin:0
+  }
+  #pShop #shop .cat .chip{
+    min-height:28px;height:auto;padding:3px 8px
+  }
+  #pShop #shop .cat .buy{
+    grid-area:buy;margin:0;min-height:36px;align-self:end
+  }
+  #pShop #shop .cat .buy button{min-height:36px}
+}
+@media (max-height:519px) and (min-width:680px) and (pointer:coarse){
+  #pShop #shopTabs .chip{min-height:30px;padding:2px 10px}
+  #pShop #shop .cat .chip{min-height:28px;padding:3px 8px}
+  #pShop #shop .cat .buy button{min-height:36px}
+}
 
 </style>
 </head>
@@ -902,6 +1189,7 @@ h1 span{color:var(--c)}
     <div id="pMain" class="panel">
       <div class="homegrid">
         <div class="hero">
+          <div class="heroMain">
           <div class="beamline"></div>
           <div>
             <p class="kicker">SEASON 01 // INSTAGIB ARENA</p>
@@ -910,23 +1198,25 @@ h1 span{color:var(--c)}
             <p class="note" style="margin-top:0">Equal rail guns. Instant respawns. Win with strafe speed, jump pads, and trickshot aim.</p>
           </div>
           <div class="glowpad modechips" id="quickModes"></div>
-          <div class="playrow">
-            <button class="btn" id="play">Play</button>
-            <button class="btn alt" id="offlinePlay">Offline practice</button>
-          </div>
-          <div class="nav"><button class="btn alt" data-p="pShop">Shop</button><button class="btn alt" data-p="pCustom" id="navCustom">Customize</button></div>
           <button class="btn alt wk-btn" data-p="pWeek" id="navWeek">Weekly track</button>
           <div class="mut loading" id="mutName"><div class="ic skl"></div><div style="flex:1"><i class="skl" style="width:55%"></i><i class="skl big"></i><i class="skl" style="width:85%"></i></div></div>
+          </div>
+          <div class="playrow">
+            <button class="btn" id="play">Play</button>
+            <button class="btn alt" data-p="pCustom" id="navCustom">Customize</button>
+            <button class="btn alt" id="offlinePlay">Practice</button>
+          </div>
+          <div class="heroSide">
           <div id="rank"><i class="skl" style="width:45%"></i><i class="skl" style="height:8px"></i></div>
           <p id="daily"><i class="skl" style="width:35%"></i><i class="skl" style="width:75%"></i></p>
+          </div>
         </div>
         <div class="navrail" id="navRail">
           <button type="button" data-p="pMulti"><b>MULTIPLAYER</b><span><small style="color:var(--c)">LOCAL BOTS</small> <span class="keycap">1</span></span></button>
           <button type="button" data-p="pWeek"><b>WEEKLY TRIALS</b><span><small style="color:var(--l)" id="railWeek">TRACK</small> <span class="keycap">2</span></span></button>
-          <button type="button" data-p="pShop"><b>NEON SHOP</b><span><small style="color:var(--p)">STYLE</small> <span class="keycap">3</span></span></button>
+          <button type="button" class="btn alt" data-p="pShop">Neon Shop</button>
           <button type="button" data-p="pProfile"><b>PROFILE &amp; MEDALS</b><span><small style="color:var(--v)" id="railRank">RANK</small> <span class="keycap">4</span></span></button>
           <button type="button" data-p="pScore"><b>LAST SCOREBOARD</b><span><small style="color:var(--c)">ROUND</small> <span class="keycap">5</span></span></button>
-          <button type="button" data-p="pSettings"><b>SETTINGS &amp; PWA</b><span><small style="color:var(--muted)">TOUCH / PC</small> <span class="keycap">6</span></span></button>
         </div>
       </div>
       <div id="pwaPrompt" hidden>
@@ -944,9 +1234,11 @@ h1 span{color:var(--c)}
       <button class="btn alt back">Back</button>
     </div>
     <div id="pShop" class="panel" hidden>
-      <div class="feat" id="shopFeat"></div>
-      <div class="glowpad shopcats" id="shopTabs"></div>
-      <div id="shop"></div>
+      <div class="shoplayout">
+        <div class="feat" id="shopFeat"></div>
+        <div class="glowpad shopcats" id="shopTabs"></div>
+        <div id="shop"></div>
+      </div>
       <button class="btn alt back">Back</button>
     </div>
     <div id="pWeek" class="panel" hidden>
@@ -1032,12 +1324,14 @@ h1 span{color:var(--c)}
           <div class="kicker" id="pauseBadge">PAUSED · OFFLINE BOT PRACTICE</div>
         </div>
         <div id="pauseStats"></div>
-        <button class="btn full" id="pauseResume">Resume round <span class="keycap">ESC</span></button>
-        <div class="playrow">
-          <button class="btn volt" id="restart">Restart</button>
-          <button class="btn alt" id="photo">Photo mode</button>
-          <button class="btn alt" data-p="pSettings" data-from="pPause">Quick settings</button>
-          <button class="btn danger" id="exitMatch">Exit to menu</button>
+        <div class="pauseacts">
+          <button class="btn full" id="pauseResume">Resume round <span class="keycap">ESC</span></button>
+          <div class="playrow">
+            <button class="btn volt" id="restart">Restart</button>
+            <button class="btn alt" id="photo">Photo mode</button>
+            <button class="btn alt" data-p="pSettings" data-from="pPause">Quick settings</button>
+            <button class="btn danger" id="exitMatch">Exit to menu</button>
+          </div>
         </div>
         <div class="row"><span>Bot skill</span><div class="seg" id="pdiff"><button data-d="0">Easy</button><button data-d="1">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
         <div class="row"><span>Arena</span><div class="seg" id="parena"><button data-a="0">Neon</button><button data-a="1">Playroom</button><button data-a="2">Battlefield</button><button data-a="3">Rooftops</button></div></div>
@@ -1045,21 +1339,25 @@ h1 span{color:var(--c)}
       </div>
     </div>
     <div id="pMulti" class="panel" hidden>
-      <p class="note" style="margin-top:0">This prototype runs local bot matches. Quick Match and private setup use the same arenas and modes as offline play. Live player lobbies are not connected yet.</p>
-      <div class="mpmodes" id="mpModes"></div>
-      <div class="psec mpbar">
-        <div class="playrow">
-          <button class="btn" id="mpQuick">Quick match</button>
-          <button type="button" class="chip" id="mpRegion">LOCAL · BOTS</button>
-        </div>
-        <div class="playrow">
-          <button class="btn alt" id="mpPrivate" data-p="pCustom">Create private lobby</button>
-          <input id="lobbyCode" type="text" maxlength="12" placeholder="ARCADE CODE" aria-label="Arcade lobby code">
-          <button class="btn alt" id="mpJoin">Join code</button>
+      <div class="mplayout">
+        <p class="note" style="margin-top:0">This prototype runs local bot matches. Quick Match and private setup use the same arenas and modes as offline play. Live player lobbies are not connected yet.</p>
+        <div class="mpmodes" id="mpModes"></div>
+        <div class="mpdetail">
+          <div class="psec mpbar">
+            <div class="playrow">
+              <button class="btn" id="mpQuick">Quick match</button>
+              <button type="button" class="chip" id="mpRegion">LOCAL · BOTS</button>
+            </div>
+            <div class="playrow">
+              <button class="btn alt" id="mpPrivate" data-p="pCustom">Create private lobby</button>
+              <input id="lobbyCode" type="text" maxlength="12" placeholder="ARCADE CODE" aria-label="Arcade lobby code">
+              <button class="btn alt" id="mpJoin">Join code</button>
+            </div>
+          </div>
+          <p id="mpNote" hidden></p>
+          <div id="mpLobbies"></div>
         </div>
       </div>
-      <p id="mpNote" hidden></p>
-      <div id="mpLobbies"></div>
       <button class="btn alt back">Back</button>
     </div>
     <div id="pScore" class="panel" hidden>
@@ -3064,7 +3362,7 @@ document.querySelector('#menu .card').addEventListener('click', e => {
   if (e.target.closest('.back')) { const t = backTo; backTo = null; panel(t || 'pMain'); }
 });
 const MODES = [['Free-for-all', 'Everyone for themselves'], ['Team battle', 'Teams fight, bots fill the seats'], ['Capture flag', 'Bring their flag to your tower'], ['Last standing', '3 lives, the zone shrinks'], ['King of the hill', 'Hold the middle alone to score'], ['Rail race', 'Rings and rail jumps, beams can\'t kill'], ['Training range', 'Hit moving targets in 60 seconds']];
-function drawModePick() { $('modePick').innerHTML = MODES.map(([n, d], i) => `<button data-mode="${i}" class="${i === mode ? 'on' : ''}"><b>${n}</b><span>${d}</span></button>`).join(''); }
+function drawModePick() { $('modePick').innerHTML = MODES.map(([n, d], i) => `<button data-mode="${i}"><b>${n}</b><span>${d}</span></button>`).join(''); }
 $('modePick').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (!b) return; initAudio(); panel('pMain'); quickStart(+b.dataset.mode); });
 // quick play: random map, theme, night and weather, 4 bots, its own bot skill. Customize values are kept aside and come back after the match.
 let cust = null, qdiff = 1, wasQuick = false;
@@ -3485,7 +3783,8 @@ function catHTML(k, title, list, ids, shop, idsOf) {
   if (MERGE[k]) return '';
   let body = chipsHTML(k, list, ids, shop);
   if (SUB[k]) { const [k2, t2] = SUB[k], cl = CATS.find(c => c[0] === k2)[2]; title = t2; body = `<h4>Style</h4>${body}<h4>Color</h4>${chipsHTML(k2, cl, idsOf(k2, cl), shop)}`; }
-  return `<section class="cat" data-cat="${k}"><h3>${title}</h3><canvas class="prev${k === 'beam' || k === 'xhair' ? '' : ' big'}" width="600" height="100" data-k="${k}"></canvas>` + (shop ? `<div class="buy"></div>` : '') + body + `</section>`;
+  const picks = shop ? `<div class="shoppicks">${body}</div>` : body;
+  return `<section class="cat" data-cat="${k}"><h3>${title}</h3><canvas class="prev${k === 'beam' || k === 'xhair' ? '' : ' big'}" width="600" height="100" data-k="${k}"></canvas>` + (shop ? `<div class="buy"></div>` : '') + picks + `</section>`;
 }
 function drawBuy(k) {
   const list = CATS.find(c => c[0] === k)[2], sel = selOf(k, true), [n, cost] = list[sel], el = document.querySelector(`#shop .cat[data-cat="${MERGE[k] || k}"] .buy`);
@@ -4103,6 +4402,16 @@ const SCREEN_LABEL = {pMain:'MAIN MENU',pMode:'QUICK PLAY',pShop:'SHOP',pWeek:'W
 let shopCat = 'all', lastRound = null, medalSel = 'first', pwaDismissed = false;
 try { pwaDismissed = localStorage.getItem('beamcade-pwa-hide') === '1'; } catch (e) {}
 const SHOP_TABS = [['all','All'],['beam','Beams'],['trail','Trails'],['xhair','Crosshairs'],['gun','Skins'],['kfx','Kill FX'],['dfx','Dash FX']];
+const SHOP_LAND = matchMedia('(max-height: 519px) and (min-width: 680px)');
+function shopLandscape() { return SHOP_LAND.matches; }
+function shopTabsForView() {
+  if (!shopLandscape()) return SHOP_TABS;
+  return [['feat', 'Featured'], ...SHOP_TABS.filter(([id]) => id !== 'all')];
+}
+function syncShopCatForView() {
+  if (shopLandscape()) { if (shopCat === 'all' || shopCat == null) shopCat = 'feat'; }
+  else if (shopCat === 'feat') shopCat = 'all';
+}
 function rarityOf(cost) {
   const n = Math.abs(cost);
   if (n >= 200000) return ['Legendary', 'var(--l)'];
@@ -4146,7 +4455,8 @@ drawApp = function () { _drawApp(); drawPwaPrompt(); };
 
 function drawShopTabs() {
   const el = $('shopTabs'); if (!el) return;
-  el.innerHTML = SHOP_TABS.map(([id, n]) => `<button type="button" class="chip${shopCat === id ? ' on' : ''}" data-sc="${id}">${n}</button>`).join('');
+  syncShopCatForView();
+  el.innerHTML = shopTabsForView().map(([id, n]) => `<button type="button" class="chip${shopCat === id ? ' on' : ''}" data-sc="${id}">${n}</button>`).join('');
 }
 $('shopTabs') && $('shopTabs').addEventListener('click', e => {
   const b = e.target.closest('[data-sc]'); if (!b) return;
@@ -4178,7 +4488,11 @@ $('shopFeat') && $('shopFeat').addEventListener('click', e => {
 
 const _drawShop = drawShop;
 drawShop = function () {
+  syncShopCatForView();
   drawShopTabs(); drawShopFeat();
+  const land = shopLandscape();
+  if ($('pShop')) $('pShop').dataset.shop = land ? (shopCat === 'feat' ? 'feat' : 'cat') : '';
+  if (land && shopCat === 'feat') { $('shop').innerHTML = ''; drawChrome(); return; }
   const all = (k, list) => list.map((x, i) => i).filter(i => list[i][1] >= 0).sort((a, b) => list[a][1] - list[b][1]);
   const cats = CATS.filter(([k]) => shopCat === 'all' || k === shopCat || MERGE[k] === shopCat || (SUB[shopCat] && SUB[shopCat][0] === k));
   $('shop').innerHTML = cats.map(([k, title, list]) => {
@@ -4191,6 +4505,7 @@ drawShop = function () {
   requestAnimationFrame(() => showOn($('shop')));
   drawChrome();
 };
+SHOP_LAND.addEventListener('change', () => { if ($('pShop') && !$('pShop').hidden) drawShop(); });
 
 function drawTrials() {
   const el = $('trials'); if (!el) return;
