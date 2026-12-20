@@ -970,16 +970,17 @@ h1 span{color:var(--c)}
   }
   #pProfile[data-ptab="looks"] #looks .cat{
     flex:1 1 auto;min-height:0;margin:0;
-    display:flex;flex-direction:column;overflow:visible
+    display:flex;flex-direction:row;flex-wrap:wrap;align-content:flex-start;align-items:center;
+    gap:4px 8px;overflow:visible
   }
   #pProfile[data-ptab="looks"] #looks .cat h3,
   #pProfile[data-ptab="looks"] #looks .cat h4{display:none}
   #pProfile[data-ptab="looks"] #looks .cat .prev,
   #pProfile[data-ptab="looks"] #looks .cat .prev.big{
-    flex:0 0 34px;min-height:32px;max-height:36px;aspect-ratio:auto;height:34px;width:100%
+    flex:1 0 100%;min-height:32px;max-height:36px;aspect-ratio:auto;height:34px;width:100%
   }
   #pProfile[data-ptab="looks"] #looks .chips{
-    flex:none;flex-wrap:wrap;margin:0;padding:6px 6px;
+    flex:0 1 auto;flex-wrap:wrap;margin:0;padding:8px 8px;
     overflow:visible
   }
   #pProfile[data-ptab="looks"] #looks .chip{min-height:26px;padding:2px 8px}
