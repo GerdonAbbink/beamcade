@@ -4145,10 +4145,9 @@ vmFit();
   // barrel runs from the body into the muzzle housing, so its end never pokes out past the coils
   const barrel = new THREE.Mesh(new THREE.CylinderGeometry(.03, .034, .36, 12), dark); barrel.rotation.x = Math.PI / 2; barrel.position.set(0, .03, -.43);
   const collar = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .05, 16), dark); collar.rotation.x = Math.PI / 2; collar.position.set(0, .03, -.29);
-  const rail = new THREE.Mesh(new THREE.BoxGeometry(.03, .022, .34), dark); rail.position.set(0, .112, -.44); // top spine joins body to muzzle
   const shroud = new THREE.Mesh(new THREE.CylinderGeometry(.07, .085, .08, 16), dark); shroud.rotation.x = Math.PI / 2; shroud.position.set(0, .03, -.62);
   const lip = new THREE.Mesh(new THREE.TorusGeometry(.085, .012, 6, 20), dark); lip.position.set(0, .03, -.66);
-  vm.add(body, grip, barrel, collar, rail, shroud, lip);
+  vm.add(body, grip, barrel, collar, shroud, lip);
 }
 const coils = [];
 for (let i = 0; i < 4; i++) {
@@ -5455,14 +5454,14 @@ function drawPrev(cv, L, only, t, clear) {
     const gs = GUNS[L.gun || 0], sc = only ? h / 70 : h / 110, gx = only ? w * .2 : w * .015, gy = only ? h * .5 : h * .3;
     const rbg = gs[3] === 'rainbow', em = gs[3] === 'beam' ? bcol : rbg ? 0xff2bd6 : gs[3], pulse = gs[3] === 'beam' ? .55 + .45 * Math.sin(t * 6) : 1;
     const gk = gs[4], T = gk && gk !== 'glass' ? gunTex(gk) : null, pat = (c, ox, oy) => { const p = g.createPattern(c, 'repeat'); if (p.setTransform && window.DOMMatrix) p.setTransform(new DOMMatrix([.3, 0, 0, .3, ox || 0, oy || 0])); return p; };
-    const shape = () => { g.fillRect(0, -6, 40, 12); g.fillRect(36, -3, 30, 6); g.save(); g.translate(8, 6); g.rotate(.3); g.fillRect(0, 0, 8, 16); g.restore(); };
+    const shape = () => { g.fillRect(0, -6, 40, 12); g.fillRect(40, -5, 3, 10); g.fillRect(43, -2.5, 16, 5); g.beginPath(); g.moveTo(59, -4); g.lineTo(66, -5.5); g.lineTo(66, 5.5); g.lineTo(59, 4); g.fill(); g.save(); g.translate(8, 6); g.rotate(.3); g.fillRect(0, 0, 8, 16); g.restore(); };
     g.save(); g.translate(gx, gy); g.scale(sc, sc);
     g.shadowColor = css(em); g.shadowBlur = 10 * pulse; if (rbg) { const gr = g.createLinearGradient(0, 0, 66, 0); for (let i = 0; i <= 6; i++) gr.addColorStop(i / 6, `hsl(${(i / 6 * 300 + t * 90) % 360},100%,60%)`); g.fillStyle = gr; } else if (T) g.fillStyle = pat(T.map, gk === 'galaxy' ? t * 4 : 0, gk === 'lava' ? -t * 5 : 0); else if (gk === 'glass') g.fillStyle = 'rgba(200,240,255,.3)'; else g.fillStyle = css(gs[2]);
     shape();
     if (T && T.glow && gk !== 'galaxy') { g.shadowBlur = 0; g.globalCompositeOperation = 'lighter'; g.globalAlpha = gk === 'circuit' ? .35 + .65 * ((t % 1.6) / 1.6) : .8 + .2 * Math.sin(t * 2.2); g.fillStyle = pat(gk === 'circuit' ? tintC(T.glow, bcol) : T.glow, 0, gk === 'lava' ? -t * 5 : 0); shape(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
-    if (gk === 'glass') { g.shadowBlur = 0; g.strokeStyle = 'rgba(230,250,255,.75)'; g.lineWidth = .8; g.strokeRect(0, -6, 40, 12); g.strokeRect(36, -3, 30, 6); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(3, -4.5, 30, 1.2); }
+    if (gk === 'glass') { g.shadowBlur = 0; g.strokeStyle = 'rgba(230,250,255,.75)'; g.lineWidth = .8; g.strokeRect(0, -6, 40, 12); g.strokeRect(43, -2.5, 16, 5); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(3, -4.5, 30, 1.2); }
     g.shadowBlur = 0; g.globalAlpha = pulse; g.fillStyle = css(em); g.fillRect(2, -1.5, 34, 3); g.globalAlpha = 1;
-    g.fillStyle = css(bcol); for (let i = 0; i < 4; i++) g.fillRect(40 + i * 6, -4.5, 2, 9);
+    g.fillStyle = css(bcol); for (let i = 0; i < 4; i++) g.fillRect(45 + i * 3.8, -4, 2, 8); g.fillRect(65.5, -3.5, 1.5, 7);
     if (L.charm && CHARMS[L.charm]) { const a = Math.sin(t * 3.1) * .4 + Math.sin(t * 7.3) * .05; g.save(); g.translate(26, 6); g.rotate(a); g.strokeStyle = '#9a9ab0'; g.lineWidth = .8; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 9); g.stroke(); g.translate(0, 14); g.rotate(-a * .5); drawCharm2(g, CHARMS[L.charm][0], css(bcol), t); g.restore(); }
     g.restore();
   }
