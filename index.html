@@ -727,6 +727,40 @@ h1 span{color:var(--c)}
 #timer{text-shadow:0 0 12px var(--c)}
 #board,#feed li,#top,#meters{background:#04040bd0;border-color:var(--border)}
 #rotate{background:#070712}
+/* Pause sheet: wide 2-column layout on landscape phones. Desktop stays the stacked 480px box. */
+@media (max-height:519px) and (min-width:680px){
+  #pPause{
+    display:flex;flex-direction:column;justify-content:center;
+    min-height:100%;height:100%
+  }
+  #pPause .pausebox{
+    width:min(760px,94vw);
+    max-height:none;overflow:hidden;
+    display:grid;grid-template-columns:1.05fr 0.95fr;
+    gap:12px;align-items:start;
+    padding:10px 12px
+  }
+  #pPause .pausebox > div:first-child{grid-column:1;grid-row:1}
+  #pPause #pauseStats{grid-column:1;grid-row:2;gap:6px}
+  #pPause #pauseStats div{padding:6px 4px}
+  #pPause .pausebox > .row:has(#pdiff){grid-column:1;grid-row:3}
+  #pPause .pausebox > .row:has(#parena){grid-column:1;grid-row:4}
+  #pPause #pauseResume{
+    grid-column:2;grid-row:1 / span 2;align-self:stretch;
+    min-height:64px;width:100%
+  }
+  #pPause .playrow{
+    grid-column:2;grid-row:3 / span 2;
+    gap:8px;align-content:start
+  }
+  #pPause .playrow .btn{min-height:48px}
+  #pPause .pausebox > .note{grid-column:2;grid-row:5;margin:0}
+  #pPause .row{
+    margin-top:0;flex-direction:column;align-items:stretch;gap:4px
+  }
+  #pPause .seg{width:100%}
+  #pPause .seg button{flex:1 1 0;min-width:0;padding:0 6px}
+}
 
 
 </style>
