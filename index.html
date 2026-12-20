@@ -71,10 +71,13 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #rareVig{position:absolute;inset:0;box-shadow:inset 0 0 90px 10px #ffc23d66;opacity:0;transition:opacity .3s}#rareVig.on{opacity:1}
 #ann .a.r{color:#fff6dc;text-shadow:0 2px 0 #0b0618,0 0 18px #ffc23d,0 0 4px #ffc23d}
 #ann{position:absolute;top:22%;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
-#cdHud{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-size:clamp(64px,12vw,128px);font-weight:700;line-height:1;letter-spacing:.06em;color:#fff;text-shadow:0 2px 0 #0b0618,0 0 22px var(--c),0 0 10px var(--p),0 0 3px #fff;pointer-events:none;z-index:4;animation:cdPop .28s ease-out}
+#cdBox{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:42px;pointer-events:none;z-index:4;max-width:min(92vw,520px)}
+#cdHud{position:relative;font-size:clamp(64px,12vw,128px);font-weight:700;line-height:1;letter-spacing:.06em;color:#fff;text-shadow:0 2px 0 #0b0618,0 0 22px var(--c),0 0 10px var(--p),0 0 3px #fff;animation:cdPop .28s ease-out}
 #cdHud.go{font-size:clamp(52px,10vw,112px);letter-spacing:.12em;color:var(--l);text-shadow:0 2px 0 #0b0618,0 0 26px var(--l),0 0 8px var(--l),0 0 3px #fff}
-@keyframes cdPop{0%{transform:translate(-50%,-50%) scale(1.55);opacity:.15}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
-@media (max-height:519px){#cdHud{top:40%;font-size:clamp(44px,18vh,84px)}#cdHud.go{font-size:clamp(38px,15vh,72px)}}
+#cdTeam{--teamc:#22f0ff;margin:0;padding:6px 16px;border-radius:999px;border:2px solid var(--teamc);background:#0b0618e0;color:var(--teamc);font-weight:700;font-size:clamp(13px,2.2vw,20px);line-height:1.2;letter-spacing:.1em;text-transform:uppercase;text-align:center;white-space:nowrap;text-shadow:0 0 12px var(--teamc),0 1px 0 #0b0618;box-shadow:0 0 18px color-mix(in srgb,var(--teamc) 55%,transparent),inset 0 0 10px color-mix(in srgb,var(--teamc) 22%,transparent)}
+#cdTeam small{display:block;margin-top:2px;font-size:.72em;letter-spacing:.14em;opacity:.92;font-weight:700}
+@keyframes cdPop{0%{transform:scale(1.55);opacity:.15}100%{transform:scale(1);opacity:1}}
+@media (max-height:519px){#cdBox{top:44%;gap:28px}#cdHud{font-size:clamp(44px,18vh,84px)}#cdHud.go{font-size:clamp(38px,15vh,72px)}#cdTeam{padding:4px 12px;font-size:clamp(11px,3.4vh,15px);letter-spacing:.08em}#cdTeam small{font-size:.7em}}
 @media (prefers-reduced-motion:reduce){#cdHud{animation:none}}
 #ann .a{font-size:clamp(28px,6vw,52px);font-weight:700;line-height:1.05;text-transform:uppercase;color:#fff;text-shadow:0 2px 0 #0b0618,0 0 18px var(--p),0 0 4px var(--p);animation:pop 1.7s forwards}
 #ann .a.s{font-size:clamp(20px,4vw,32px);text-shadow:0 0 14px var(--beam),0 0 3px var(--beam)}
@@ -1848,7 +1851,10 @@ h1 span{color:var(--c)}
   <ul id="feed"></ul>
   <div id="rareVig"></div><div id="rareMark" hidden><i></i><span></span></div>
   <div id="ann"></div>
-  <div id="cdHud" hidden></div>
+  <div id="cdBox" hidden>
+    <div id="cdHud"></div>
+    <div id="cdTeam" hidden></div>
+  </div>
   <div id="xh"></div><div id="dot"></div><div id="hit"></div>
   <div id="meters"><div id="sty"><b id="styv">0</b> style</div><div class="bar" id="dashbar"><i id="dashb"></i></div><span id="dashlbl">dash</span></div>
   <div id="dring"></div>
@@ -4903,12 +4909,36 @@ function resetMatch() {
   if (typeof resetSimClock === 'function') resetSimClock();
 }
 // 5s match countdown: 5-4-3-2-1-GO. Training is a 60s timed round, so it uses the same hold.
-function cdHide() { const el = $('cdHud'); if (el) { el.hidden = true; el.textContent = ''; el.classList.remove('go'); } }
+function cdTeamHide() {
+  const el = $('cdTeam'); if (!el) return;
+  el.hidden = true; el.textContent = ''; el.removeAttribute('style'); el.removeAttribute('data-hex'); el.removeAttribute('aria-label');
+}
+function cdTeamShow() {
+  const el = $('cdTeam'); if (!el) return;
+  if (!TM() || !player.team) { cdTeamHide(); return; }
+  const t = player.team, name = TEAMN[t] || '', col = hex(TEAMC[t]);
+  el.hidden = false;
+  el.style.setProperty('--teamc', col);
+  el.dataset.hex = col;
+  el.setAttribute('aria-label', 'You are ' + name + ' team ' + col);
+  el.textContent = 'YOU ARE ' + name.toUpperCase() + ' TEAM';
+  const sm = document.createElement('small');
+  sm.textContent = col.toUpperCase();
+  el.appendChild(sm);
+}
+function cdHide() {
+  const box = $('cdBox'), el = $('cdHud');
+  if (box) box.hidden = true;
+  if (el) { el.hidden = true; el.textContent = ''; el.classList.remove('go'); }
+  cdTeamHide();
+}
 function cdClear() { cdOn = false; cdLeft = 0; cdShown = 0; cdGoT = 0; cdHide(); }
 function cdShow(txt, go) {
-  const el = $('cdHud'); if (!el) return;
+  const box = $('cdBox'), el = $('cdHud'); if (!el) return;
+  if (box) box.hidden = false;
   el.hidden = false; el.textContent = txt; el.classList.toggle('go', !!go);
   el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+  if (go) cdTeamHide(); else cdTeamShow();
 }
 function cdStart() {
   cdClear();
@@ -5028,6 +5058,7 @@ function pause() {
   state = 'paused'; pauseAt = performance.now(); fireHeld = false; jumpHeld = false; joy.id = null; lookId = null; stick.style.display = 'none';
   for (const k in keys) keys[k] = false;
   if (typeof resetSimClock === 'function') resetSimClock();
+  if (typeof cdTeamHide === 'function') cdTeamHide();
   showMenu('pause');
   if (document.pointerLockElement) document.exitPointerLock();
 }
@@ -5089,7 +5120,7 @@ $('exitMatch').addEventListener('click', () => {
 $('play').addEventListener('click', () => {
   if ($('menu').classList.contains('over') && typeof endXpStop === 'function') endXpStop();
   initAudio();
-  if (state === 'paused') { state = 'play'; hideMenu(); capturePlay(); musicStart(); if (typeof resetSimClock === 'function') resetSimClock(); }
+  if (state === 'paused') { state = 'play'; hideMenu(); capturePlay(); musicStart(); if (typeof resetSimClock === 'function') resetSimClock(); if (cdOn && typeof cdTeamShow === 'function') cdTeamShow(); }
   else if (modeOnMain()) { panel('pMain'); quickStart(mode); }
   else { panel('pMode'); if (window.bcEnterFs) window.bcEnterFs(); }
 });
