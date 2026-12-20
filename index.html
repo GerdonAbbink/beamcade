@@ -284,7 +284,7 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
 #menu .card:has(#pMode:not([hidden])){width:min(820px,calc(94vw / var(--z,1)))}
 #menu .card:has(#pCustom:not([hidden])){width:min(600px,calc(94vw / var(--z,1)))}
 #menu .card:has(#pSettings:not([hidden])){width:min(820px,calc(94vw / var(--z,1)))}
-#pShop>.back,#pShop>.stick,#pWeek>.back,#pWeek>.stick,#pMode>.back,#pSettings>.back,#pCustom>.back{width:440px;max-width:100%;margin-left:auto;margin-right:auto}
+#pShop>.back,#pWeek>.back,#pWeek>.stick,#pMode>.back,#pSettings>.back,#pCustom>.back{width:440px;max-width:100%;margin-left:auto;margin-right:auto}
 /* shop: categories side by side */
 #shop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 26px;align-items:start}
 #shop .cat .prev{aspect-ratio:5/1}
@@ -838,7 +838,6 @@ h1 span{color:var(--c)}
       <button class="btn alt back">Back</button>
     </div>
     <div id="pShop" class="panel" hidden>
-      <div class="stick"><h2>Shop</h2></div>
       <div class="feat" id="shopFeat"></div>
       <div class="glowpad shopcats" id="shopTabs"></div>
       <div id="shop"></div>
