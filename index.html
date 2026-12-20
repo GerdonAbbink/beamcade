@@ -4145,10 +4145,9 @@ vmFit();
   // barrel runs from the body into the muzzle housing, so its end never pokes out past the coils
   const barrel = new THREE.Mesh(new THREE.CylinderGeometry(.03, .034, .36, 12), dark); barrel.rotation.x = Math.PI / 2; barrel.position.set(0, .03, -.43);
   const collar = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .05, 16), dark); collar.rotation.x = Math.PI / 2; collar.position.set(0, .03, -.29);
-  const rail = new THREE.Mesh(new THREE.BoxGeometry(.03, .022, .34), dark); rail.position.set(0, .112, -.44); // top spine joins body to muzzle
   const shroud = new THREE.Mesh(new THREE.CylinderGeometry(.07, .085, .08, 16), dark); shroud.rotation.x = Math.PI / 2; shroud.position.set(0, .03, -.62);
   const lip = new THREE.Mesh(new THREE.TorusGeometry(.085, .012, 6, 20), dark); lip.position.set(0, .03, -.66);
-  vm.add(body, grip, barrel, collar, rail, shroud, lip);
+  vm.add(body, grip, barrel, collar, shroud, lip);
 }
 const coils = [];
 for (let i = 0; i < 4; i++) {
@@ -5324,9 +5323,10 @@ function drawPrev(cv, L, only, t, clear) {
     const rbg = gs[3] === 'rainbow', em = gs[3] === 'beam' ? bcol : rbg ? 0xff2bd6 : gs[3], pulse = gs[3] === 'beam' ? .55 + .45 * Math.sin(t * 6) : 1;
     g.save(); g.translate(gx, gy); g.scale(sc, sc);
     g.shadowColor = css(em); g.shadowBlur = 10 * pulse; if (rbg) { const gr = g.createLinearGradient(0, 0, 66, 0); for (let i = 0; i <= 6; i++) gr.addColorStop(i / 6, `hsl(${(i / 6 * 300 + t * 90) % 360},100%,60%)`); g.fillStyle = gr; } else g.fillStyle = css(gs[2]);
-    g.fillRect(0, -6, 40, 12); g.fillRect(36, -3, 30, 6); g.save(); g.translate(8, 6); g.rotate(.3); g.fillRect(0, 0, 8, 16); g.restore();
+    // body, collar, thin barrel, flared muzzle: the barrel ends inside the muzzle, never past the rings
+    g.fillRect(0, -6, 40, 12); g.fillRect(40, -5, 3, 10); g.fillRect(43, -2.5, 16, 5); g.beginPath(); g.moveTo(59, -4); g.lineTo(66, -5.5); g.lineTo(66, 5.5); g.lineTo(59, 4); g.fill(); g.save(); g.translate(8, 6); g.rotate(.3); g.fillRect(0, 0, 8, 16); g.restore();
     g.shadowBlur = 0; g.globalAlpha = pulse; g.fillStyle = css(em); g.fillRect(2, -1.5, 34, 3); g.globalAlpha = 1;
-    g.fillStyle = css(bcol); for (let i = 0; i < 4; i++) g.fillRect(40 + i * 6, -4.5, 2, 9);
+    g.fillStyle = css(bcol); for (let i = 0; i < 4; i++) g.fillRect(45 + i * 3.8, -4, 2, 8); g.fillRect(65.5, -3.5, 1.5, 7);
     g.restore();
   }
   if (only === 'dfx') {
