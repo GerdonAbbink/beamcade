@@ -1401,8 +1401,14 @@ h1 span{color:var(--c)}
 
 /* desktop Profile keeps the 3-column bento; landscape rail stays hidden */
 @media (min-width:900px) and (min-height:520px){
-  #profTabs,#lookCats{display:none!important}
+  #profTabs{display:none!important}
   #pProfile .pbody > #profTabs{display:none!important}
+  /* desktop Looks card: one tab per category (G, 2026-12-20) */
+  #lookCats{display:flex!important;flex-wrap:wrap;gap:6px;margin:0 0 10px;padding:6px 4px}
+  #lookCats .chip{min-height:34px;padding:4px 14px;font-weight:700}
+  #pProfile #looks{display:block}
+  #pProfile #looks .cat>h3{display:none}
+  #pProfile #looks .cat .prev,#pProfile #looks .cat .prev.big{aspect-ratio:3/1}
 }
 
 /* Weekly Trials: compact two-tab layout on short landscape screens only */
@@ -4714,6 +4720,7 @@ const PROF_LAND = '(max-height:519px) and (min-width:680px)';
 const LOOK_TABS = [['beam', 'Beam'], ['trail', 'Trails'], ['xhair', 'Crosshair'], ['gun', 'Gun'], ['kfx', 'Kill FX'], ['dfx', 'Dash FX']];
 let lookCat = 'beam', profTab = 'overview';
 const isProfLand = () => matchMedia(PROF_LAND).matches;
+const isProfDesk = () => matchMedia('(min-width:900px) and (min-height:520px)').matches; // desktop: Looks card has category tabs
 function setProfTab(tab) {
   profTab = tab || 'overview';
   const panelEl = $('pProfile'); if (panelEl) panelEl.dataset.ptab = profTab;
@@ -4740,7 +4747,8 @@ function placeMedalNote() {
 function syncProfLand() {
   const land = isProfLand();
   drawLookCats();
-  for (const c of document.querySelectorAll('#looks .cat')) c.hidden = land && c.dataset.cat !== lookCat;
+  const tabbed = land || isProfDesk();
+  for (const c of document.querySelectorAll('#looks .cat')) c.hidden = tabbed && c.dataset.cat !== lookCat;
   const note = $('looks') && $('looks').querySelector('.note'); if (note) note.hidden = land;
   placeXsRow();
   placeMedalNote();
