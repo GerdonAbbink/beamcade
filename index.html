@@ -315,6 +315,10 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
 /* customize: modes in a 4 wide grid */
 #mode{grid-template-columns:repeat(4,auto)}#mode button{padding:0 12px}
 #pCustom #custPlay{max-width:440px;margin-left:auto;margin-right:auto}
+#wxRow{flex-wrap:wrap;align-items:center}
+#wxPick{flex-wrap:wrap;justify-content:flex-end;max-width:100%}
+#wxPick button{padding:0 10px}
+#wxNote{margin:6px 0 0;text-align:left}
 /* weekly track: more tiers in view */
 #pWeek .pbody>.note{max-width:560px;margin-left:auto;margin-right:auto}
 .wt{flex-basis:132px}.wcard{height:148px}
@@ -1146,6 +1150,19 @@ h1 span{color:var(--c)}
   #bcDock{display:grid}
   .navrail{display:none}
 }
+/* customize landscape: keep Weather (incl. Snow/Wind) on screen with the other match options */
+@media (max-height:519px) and (min-width:680px){
+  #pCustom .pbody{padding-top:4px;padding-bottom:4px}
+  #pCustom .row{margin-top:6px;gap:8px}
+  #pCustom .seg button{min-height:36px;padding:0 8px;font-size:13px}
+  #pCustom #mode{grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,540px)}
+  #pCustom #mode button{padding:0 6px;min-height:34px;font-size:12px}
+  #pCustom #wxPick{width:min(100%,560px)}
+  #pCustom #wxPick button{min-height:34px;padding:0 7px;font-size:12px}
+  #pCustom #custPlay{margin-top:8px;min-height:40px}
+  #pCustom .note{margin-top:4px;font-size:12px}
+  #pCustom input[type=range]{height:36px}
+}
 @media (prefers-reduced-motion:reduce){
   #menu button,#hud button{transition:none}
   #menu button:not(:disabled):hover{transform:none}
@@ -1779,6 +1796,7 @@ h1 span{color:var(--c)}
       <div class="row"><span>Mode</span><div class="seg" id="mode"><button data-m="0" class="on">Free-for-all</button><button data-m="1">Team battle</button><button data-m="2">Capture flag</button><button data-m="3">Last standing</button><button data-m="4">King of the hill</button><button data-m="5">Rail race</button><button data-m="6">Training range</button></div></div>
       <div class="row"><span>Night</span><div class="seg" id="nightPick"><button data-v="random">Random</button><button data-v="day">Day</button><button data-v="night">Night</button></div></div>
       <div class="row" id="wxRow"><span>Weather</span><div class="seg" id="wxPick"><button data-v="random">Random</button><button data-v="clear">Clear</button><button data-v="rain">Rain</button><button data-v="fog">Fog</button><button data-v="storm">Storm</button><button data-v="snow">Snow</button><button data-v="wind">Wind</button></div></div>
+      <p class="note" id="wxNote" hidden>Indoor maps stay Clear. Weather applies on Battlefield and Rooftops.</p>
       <div class="row" id="tcRow"><span>Teams</span><div class="seg" id="tcount"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
       <label class="row" id="tsRow">Players per team <span class="val" id="tsizev"></span><input id="tsize" type="range" min="1" max="4" step="1" value="3"></label>
       <p class="note" id="tsNote" style="margin-top:0"></p>
@@ -4470,7 +4488,7 @@ function resetMatch() {
 }
 let backTo = null; // page that Back returns to (Shop opened from Profile goes back to Profile)
 // one menu page at a time: main, mode picker, shop, profile, customize or settings
-function panel(id) { for (const p of document.querySelectorAll('#menu .panel')) p.hidden = p.id !== id; document.querySelector('#menu .card').classList.toggle('sub', id !== 'pMain'); document.querySelector('#menu .card').classList.toggle('wide', id === 'pProfile'); document.querySelector('#menu .corner').hidden = id !== 'pMain'; for (const b of document.querySelectorAll('.pbody')) b.scrollTop = 0; if (id === 'pShop') { shopSel = {}; drawShop(); } if (id === 'pProfile') { drawProfile(); drawLooks(); setProfTab(profTab); } if (id === 'pMode') { drawModePick(); setQdiffUI(); } if (id === 'pWeek') drawWeek(true); if (id === 'pCustom' && wasQuick && !cust) { wasQuick = false; rebuild(); } $('menu').scrollTop = 0; }
+function panel(id) { for (const p of document.querySelectorAll('#menu .panel')) p.hidden = p.id !== id; document.querySelector('#menu .card').classList.toggle('sub', id !== 'pMain'); document.querySelector('#menu .card').classList.toggle('wide', id === 'pProfile'); document.querySelector('#menu .corner').hidden = id !== 'pMain'; for (const b of document.querySelectorAll('.pbody')) b.scrollTop = 0; if (id === 'pShop') { shopSel = {}; drawShop(); } if (id === 'pProfile') { drawProfile(); drawLooks(); setProfTab(profTab); } if (id === 'pMode') { drawModePick(); setQdiffUI(); } if (id === 'pWeek') drawWeek(true); if (id === 'pCustom' && wasQuick && !cust) { wasQuick = false; rebuild(); } if (id === 'pCustom') drawArena(); $('menu').scrollTop = 0; }
 document.querySelector('#menu .corner').addEventListener('click', e => { const n = e.target.closest('[data-p]'); if (n) panel(n.dataset.p); });
 document.querySelector('#menu .card').addEventListener('click', e => {
   const n = e.target.closest('[data-p]'); if (n) { backTo = n.dataset.from || null; panel(n.dataset.p); return; }
@@ -4829,7 +4847,9 @@ function drawArena() {
   [...$('arena').children].forEach(b => b.classList.toggle('on', +b.dataset.a === arena));
   [...$('theme').children].forEach(b => b.classList.toggle('on', b.dataset.t === theme));
   $('themeRow').hidden = arena !== 0;
-  $('wxRow').hidden = !OUTDOOR.includes(arena);
+  const outdoor = OUTDOOR.includes(arena);
+  $('wxRow').hidden = false;
+  if ($('wxNote')) $('wxNote').hidden = outdoor;
   [...$('nightPick').children].forEach(b => b.classList.toggle('on', b.dataset.v === nightPick));
   [...$('wxPick').children].forEach(b => b.classList.toggle('on', b.dataset.v === wxPick));
 }
