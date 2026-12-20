@@ -4914,16 +4914,29 @@ $('theme').addEventListener('click', e => { const b = e.target.closest('button')
 
 // ---------- ranking: every match earns XP, XP fills levels, levels give ranks ----------
 const RANKS = [[1, 'Rookie'], [3, 'Spark'], [6, 'Pulse'], [10, 'Arc'], [15, 'Laser'], [21, 'Plasma'], [28, 'Nova'], [36, 'Beam legend']];
-const needXP = l => 100 + (l - 1) * 50;
-const rankOf = l => RANKS.filter(r => l >= r[0]).pop()[1];
-let rk = {lvl: 1, xp: 0};
-try { const v = JSON.parse(localStorage.getItem('beamcade-rank') || 'null'); if (v) rk = v; } catch (e) {}
+const RK_CURVE = 2; // v2: higher base + quadratic so a level takes real play, not one match
+const needXP = l => { l = Math.max(1, Math.floor(+l || 1)); return 800 + (l - 1) * 260 + (l - 1) * (l - 1) * 20; };
+const rankOf = l => (RANKS.filter(r => l >= r[0]).pop() || RANKS[0])[1];
+const xpPct = () => { const need = needXP(rk.lvl); return need > 0 ? Math.max(0, Math.min(100, Math.round((+rk.xp || 0) / need * 100))) : 0; };
+function normRank(v) {
+  const o = v && typeof v === 'object' ? v : {};
+  let lvl = Math.max(1, Math.floor(+o.lvl || 1)), xp = Math.max(0, Math.floor(+o.xp || 0));
+  if (!Number.isFinite(lvl)) lvl = 1; if (!Number.isFinite(xp)) xp = 0;
+  let guard = 0; while (xp >= needXP(lvl) && guard++ < 9999) { xp -= needXP(lvl); lvl++; }
+  return {lvl, xp, v: RK_CURVE};
+}
+let rk = {lvl: 1, xp: 0, v: RK_CURVE}, rankCurveOld = true;
+try { const v = JSON.parse(localStorage.getItem('beamcade-rank') || 'null'); rankCurveOld = !v || (v.v | 0) < RK_CURVE; rk = normRank(v); } catch (e) { rk = normRank(null); }
+try { localStorage.setItem('beamcade-rank', JSON.stringify(rk)); } catch (e) {}
 let lastXP = 0;
 function addXP(n) {
+  n = Math.max(0, Math.floor(+n || 0));
   lastXP = n;
+  rk = normRank(rk);
   const oldRank = rankOf(rk.lvl); let ups = 0;
   rk.xp += n;
   while (rk.xp >= needXP(rk.lvl)) { rk.xp -= needXP(rk.lvl); rk.lvl++; ups++; }
+  rk.v = RK_CURVE;
   try { localStorage.setItem('beamcade-rank', JSON.stringify(rk)); } catch (e) {}
   drawRank();
   if (ups) { announce('Level ' + rk.lvl, 'g'); tone(500, 1500, .4, 'triangle', .15); }
@@ -4932,8 +4945,9 @@ function addXP(n) {
   return `+${n} XP` + (ups ? ` · Level up! Now level ${rk.lvl}` : '') + (nr !== oldRank ? ` · New rank: ${nr}` : '');
 }
 function drawRank() {
-  const next = RANKS.find(r => r[0] > rk.lvl);
-  $('rank').innerHTML = `<b>Level ${rk.lvl}</b> · ${rankOf(rk.lvl)} rank<div class="xp"><i style="width:${Math.round(rk.xp / needXP(rk.lvl) * 100)}%"></i></div><small>${rk.xp} / ${needXP(rk.lvl)} XP to level ${rk.lvl + 1}${next ? ' · ' + next[1] + ' rank at level ' + next[0] : ''}</small>`;
+  rk = normRank(rk);
+  const next = RANKS.find(r => r[0] > rk.lvl), need = needXP(rk.lvl);
+  $('rank').innerHTML = `<b>Level ${rk.lvl}</b> · ${rankOf(rk.lvl)} rank<div class="xp"><i style="width:${xpPct()}%"></i></div><small>${rk.xp} / ${need} XP to level ${rk.lvl + 1}${next ? ' · ' + next[1] + ' rank at level ' + next[0] : ''}</small>`;
 }
 function placeHomeRank() {
   const rank = $('rank'), daily = $('daily'), rail = $('navRail'), side = document.querySelector('#pMain .heroSide');
@@ -5233,8 +5247,8 @@ Storage.prototype.setItem = function (k, v) {
   lsSet.call(this, k, v);
   if (this === localStorage && syncKey(k)) { const m = syncMeta(); (m.tt || (m.tt = {}))[k] = Date.now(); lsSet.call(this, 'beamcade-sync', JSON.stringify(m)); syncLocalSeq++; syncWant = true; }
 };
-const xpTot = r => { let t = (r && r.xp) || 0; for (let l = 1; l < ((r && r.lvl) || 1); l++) t += needXP(l); return t; };
-const xpRank = t => { let lvl = 1; while (t >= needXP(lvl)) { t -= needXP(lvl); lvl++; } return {lvl, xp: t}; };
+const xpTot = r => { const n = normRank(r); let t = n.xp; for (let l = 1; l < n.lvl; l++) t += needXP(l); return t; };
+const xpRank = t => { t = Math.max(0, Math.floor(+t || 0)); let lvl = 1, guard = 0; while (t >= needXP(lvl) && guard++ < 9999) { t -= needXP(lvl); lvl++; } return {lvl, xp: t, v: RK_CURVE}; };
 const jp = (v, d) => { try { return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
 function syncMerge(L, C, lt, ct, base) {
   const M = {}, keys = new Set([...Object.keys(L), ...Object.keys(C)]), num = v => +v || 0;
@@ -5244,9 +5258,9 @@ function syncMerge(L, C, lt, ct, base) {
     if (k === 'beamcade-bank') M[k] = String(Math.max(0, Math.round(num(b) + num(a) - (base.bank || 0))));
     else if (k === 'beamcade-rank') M[k] = JSON.stringify(xpRank(Math.max(0, xpTot(jp(b, {})) + xpTot(jp(a, {})) - (base.xp || 0))));
     else if (k === 'beamcade-week') {
-      const x = jp(a, {}), y = jp(b, {});
-      if (x.w !== y.w) M[k] = (x.w || 0) > (y.w || 0) ? a : b;
-      else M[k] = JSON.stringify({w: x.w, p: Math.max(0, (y.p || 0) + (x.p || 0) - (base.wkw === x.w ? base.wkp || 0 : 0)), got: [...new Set([...(x.got || []), ...(y.got || [])])].sort((m, n) => m - n)});
+      const x = cleanWeek(jp(a, {})), y = cleanWeek(jp(b, {}));
+      if (x.w !== y.w) M[k] = JSON.stringify((x.w || 0) > (y.w || 0) ? x : y);
+      else M[k] = JSON.stringify({w: x.w, p: Math.max(0, (y.p || 0) + (x.p || 0) - (base.wkw === x.w ? base.wkp || 0 : 0)), got: [...new Set([...(x.got || []), ...(y.got || [])])].sort((m, n) => m - n), v: WK_CURVE});
     } else if (k === 'beamcade-owned') {
       const x = jp(a, {}) || {}, y = jp(b, {}) || {}, o = {};
       for (const c of new Set([...Object.keys(x), ...Object.keys(y)])) o[c] = [...new Set([...(x[c] || []), ...(y[c] || [])])];
@@ -5313,8 +5327,10 @@ function drawProfile() {
   const best = (() => { try { return +(localStorage.getItem('beamcade-best') || 0); } catch (e) { return 0; } })();
   const st = bd.stats || {}, got = Object.keys(bd.got || {}).length;
   const tile = (v, l, c) => `<div class="${c || ''}"><b>${v}</b><small>${l}</small></div>`;
-  $('prof').innerHTML = `<div class="lv"><i>${rk.lvl}</i><div><b>${rankOf(rk.lvl)} rank</b><small>Level ${rk.lvl} · ${rk.xp} / ${needXP(rk.lvl)} XP</small></div></div><div class="xp"><i style="width:${Math.round(rk.xp / needXP(rk.lvl) * 100)}%"></i></div>` +
-    `<div class="tiles">${tile(bank.toLocaleString(), 'Style to spend', 'bank')}${tile(best.toLocaleString(), 'Best match')}${tile(st.head || 0, 'Headshots')}${tile(st.midair || 0, 'Midair kills')}${tile(got + ' / ' + BADGES.length, 'Badges')}${tile((needXP(rk.lvl) - rk.xp).toLocaleString(), 'XP to level ' + (rk.lvl + 1))}</div>`;
+  rk = normRank(rk);
+  const need = needXP(rk.lvl), left = Math.max(0, need - rk.xp);
+  $('prof').innerHTML = `<div class="lv"><i>${rk.lvl}</i><div><b>${rankOf(rk.lvl)} rank</b><small>Level ${rk.lvl} · ${rk.xp} / ${need} XP</small></div></div><div class="xp"><i style="width:${xpPct()}%"></i></div>` +
+    `<div class="tiles">${tile(bank.toLocaleString(), 'Style to spend', 'bank')}${tile(best.toLocaleString(), 'Best match')}${tile(st.head || 0, 'Headshots')}${tile(st.midair || 0, 'Midair kills')}${tile(got + ' / ' + BADGES.length, 'Badges')}${tile(left.toLocaleString(), 'XP to level ' + (rk.lvl + 1))}</div>`;
 }
 function applyLook() {
   player.base = beamColor(); if (!player.team) player.color = player.base; coilOn.set(player.base); tipGlow.material.color.set(player.base);
@@ -5330,11 +5346,47 @@ function beamColor() { return BEAMS[lk.beam][1]; }
 function addBank(n) { bank += n; saveShop(); }
 // weekly unlock track: 15 tiers, points = XP from finished matches, resets Monday. Rewards are the same for everyone in a given week.
 // item tiers give weekly-only items (negative price), never shop items, so the track stays the only way to get them
-const WK_TIERS = 15, WK_STEP = 300, WK_ITEM = {3: [5000, 30000], 6: [25000, 70000], 9: [50000, 150000], 12: [90000, 260000], 15: [150000, 600000]};
-let wk = {w: 0, p: 0, got: []};
-try { const o = JSON.parse(localStorage.getItem('beamcade-week') || 'null'); if (o) wk = o; } catch (e) {}
-function wkCheck() { const w = weekOf(Date.now()); if (wk.w !== w) wk = {w, p: 0, got: []}; }
+const WK_TIERS = 15, WK_CURVE = 2, WK_OLD_STEP = 300, WK_ITEM = {3: [5000, 30000], 6: [25000, 70000], 9: [50000, 150000], 12: [90000, 260000], 15: [150000, 600000]};
+const wkNeed = t => { t = Math.max(1, Math.min(WK_TIERS, Math.floor(+t || 1))); return 700 + (t - 1) * 80; }; // points to finish this tier
+const wkCum = t => { t = Math.max(0, Math.min(WK_TIERS, Math.floor(+t || 0))); let s = 0; for (let i = 1; i <= t; i++) s += wkNeed(i); return s; };
+const WK_TOTAL = wkCum(WK_TIERS);
+function wkTierOf(p) { p = Math.max(0, Math.floor(+p || 0)); let t = 0; while (t < WK_TIERS && p >= wkCum(t + 1)) t++; return t; }
+function wkInto(p) { p = Math.max(0, Math.floor(+p || 0)); const t = wkTierOf(p); return t >= WK_TIERS ? wkNeed(WK_TIERS) : Math.max(0, p - wkCum(t)); }
+function wkSpan(p) { const t = wkTierOf(p); return t >= WK_TIERS ? wkNeed(WK_TIERS) : wkNeed(t + 1); }
+function migrateWeekPts(p) {
+  p = Math.max(0, Math.floor(+p || 0));
+  const oldTier = Math.min(WK_TIERS, Math.floor(p / WK_OLD_STEP)), frac = oldTier >= WK_TIERS ? 1 : (p % WK_OLD_STEP) / WK_OLD_STEP;
+  let n = wkCum(oldTier); if (oldTier < WK_TIERS) n += Math.round(frac * wkNeed(oldTier + 1));
+  return n;
+}
+function cleanWeek(o) {
+  const src = o && typeof o === 'object' ? o : {};
+  const ww = +src.w || 0;
+  let p = Math.max(0, Math.floor(+src.p || 0)); if (!Number.isFinite(p)) p = 0;
+  const got = Array.isArray(src.got) ? [...new Set(src.got.map(x => Math.floor(+x)).filter(x => x >= 1 && x <= WK_TIERS))].sort((a, b) => a - b) : [];
+  if ((src.v | 0) < WK_CURVE) p = migrateWeekPts(p);
+  return {w: ww, p, got, v: WK_CURVE};
+}
+function normWeek(o) {
+  const now = weekOf(Date.now()), c = cleanWeek(o);
+  if (c.w !== now) return {w: now, p: 0, got: [], v: WK_CURVE};
+  return c;
+}
+let wk = {w: 0, p: 0, got: [], v: WK_CURVE}, weekCurveOld = true;
+try { const o = JSON.parse(localStorage.getItem('beamcade-week') || 'null'); weekCurveOld = !o || (o.v | 0) < WK_CURVE; wk = normWeek(o); } catch (e) { wk = normWeek(null); }
+function wkCheck() { const w = weekOf(Date.now()); if (!wk || wk.w !== w) wk = {w, p: 0, got: [], v: WK_CURVE}; else wk = normWeek(wk); }
 function wkSave() { try { localStorage.setItem('beamcade-week', JSON.stringify(wk)); } catch (e) {} }
+wkSave();
+try {
+  if (rankCurveOld || weekCurveOld) {
+    const m = JSON.parse(localStorage.getItem('beamcade-sync') || 'null');
+    if (m && m.base) {
+      if (rankCurveOld) m.base.xp = xpTot(rk);
+      if (weekCurveOld) { m.base.wkw = wk.w || 0; m.base.wkp = wk.p || 0; }
+      localStorage.setItem('beamcade-sync', JSON.stringify(m));
+    }
+  }
+} catch (e) {}
 function wkRewards(w) {
   let a = Math.floor(w / 864e5) * 2654435761 >>> 0; const rnd = () => { a = a + 0x6D2B79F5 >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const pool = []; for (const [k, , list] of CATS) list.forEach((x, i) => { if (x[1] < 0) pool.push([k, i, -x[1], x[0]]); });
@@ -5346,14 +5398,14 @@ function wkRewards(w) {
   }
   return out;
 }
-const wkTier = () => Math.min(WK_TIERS, Math.floor(wk.p / WK_STEP));
+const wkTier = () => wkTierOf(wk.p);
 function wkGive(rw) {
   if (rw.item) { const o = owned[rw.k] || (owned[rw.k] = [0]); if (o.includes(rw.i)) { const st = Math.round(rw.price / 2); bank += st; saveShop(); return `${rw.name} (owned, +${st.toLocaleString()} style)`; } o.push(rw.i); saveShop(); return rw.name + ' unlocked'; }
   bank += rw.style; saveShop(); return `+${rw.style.toLocaleString()} style`;
 }
 function weekAdd(n) {
-  wkCheck(); if (n <= 0) return '';
-  const before = wkTier(); wk.p += n; const after = wkTier(), rws = wkRewards(wk.w), notes = [];
+  wkCheck(); n = Math.max(0, Math.floor(+n || 0)); if (n <= 0) return '';
+  const before = wkTier(); wk.p = Math.max(0, Math.floor(+wk.p || 0)) + n; const after = wkTier(), rws = wkRewards(wk.w), notes = [];
   for (let t = 1; t <= after; t++) if (!wk.got.includes(t)) { wk.got.push(t); notes.push(`Tier ${t}: ${wkGive(rws[t - 1])}`); }
   wkSave(); drawWeekBtn();
   if (after > before) { announce('Weekly tier ' + after, 'g'); }
@@ -5364,9 +5416,9 @@ function drawWeekBtn() { wkCheck(); const tr = wkTier(); $('navWeek').innerHTML 
 function drawWeek(scroll) {
   wkCheck(); const rws = wkRewards(wk.w), tr = wkTier();
   $('wkHead').textContent = `Tier ${tr} of ${WK_TIERS} · ${wk.p.toLocaleString()} points`;
-  $('wkInfo').textContent = tr >= WK_TIERS ? `Track done! New one in ${wkDaysLeft()} days` : `${(WK_STEP - wk.p % WK_STEP).toLocaleString()} to tier ${tr + 1} · ${wkDaysLeft()} days left`;
+  $('wkInfo').textContent = tr >= WK_TIERS ? `Track done! New one in ${wkDaysLeft()} days` : `${Math.max(0, wkNeed(tr + 1) - wkInto(wk.p)).toLocaleString()} to tier ${tr + 1} · ${wkDaysLeft()} days left`;
   $('wtrack').innerHTML = rws.map((rw, j) => {
-    const t = j + 1, fill = Math.max(0, Math.min(1, (wk.p - j * WK_STEP) / WK_STEP)), cls = wk.got.includes(t) ? 'got' : t === tr + 1 ? 'next' : '';
+    const t = j + 1, span = wkNeed(t), fill = Math.max(0, Math.min(1, (wk.p - wkCum(j)) / span)), cls = wk.got.includes(t) ? 'got' : t === tr + 1 ? 'next' : '';
     const own = rw.item && (owned[rw.k] || []).includes(rw.i) && !wk.got.includes(t);
     const body = rw.item ? `<canvas data-k="${rw.k}" data-i="${rw.i}"></canvas><span>${esc(rw.name)}</span><small>${own ? 'Owned: gives style' : 'Weekly only'}</small>` : `<b>+${rw.style.toLocaleString()}</b><span>style</span>`;
     return `<div class="wt ${cls}"><div class="wcard${rw.item ? ' item' : ''}">${body}</div><div class="wbar"><i style="width:${fill * 100}%"></i></div><div class="wnum">Tier ${t}</div></div>`;
@@ -6099,26 +6151,26 @@ function drawTrials() {
   const cards = [];
   cards.push({title: 'DAILY CHALLENGE', desc: ch.t, p: Math.min(chal.p, ch.n), g: ch.n, done: chal.done, reward: 'Daily progress'});
   const tr = wkTier(), next = Math.min(WK_TIERS, tr + 1);
-  cards.push({title: 'WEEKLY TRACK', desc: tr >= WK_TIERS ? 'All 15 tiers unlocked this week.' : `Reach tier ${next} with match XP.`, p: tr >= WK_TIERS ? WK_TIERS : wk.p % WK_STEP, g: tr >= WK_TIERS ? WK_TIERS : WK_STEP, done: tr >= WK_TIERS, reward: 'Style or weekly-only look'});
+  cards.push({title: 'WEEKLY TRACK', desc: tr >= WK_TIERS ? 'All 15 tiers unlocked this week.' : `Reach tier ${next} with match XP.`, p: tr >= WK_TIERS ? wkNeed(WK_TIERS) : wkInto(wk.p), g: tr >= WK_TIERS ? wkNeed(WK_TIERS) : wkSpan(wk.p), done: tr >= WK_TIERS, reward: 'Style or weekly-only look'});
   for (const id of ['midair', 'head', 'rail', 'streak']) {
     const b = BADGES.find(x => x[0] === id), need = NEED[id] || 1, p = Math.min((bd.stats && bd.stats[id]) || 0, need);
     cards.push({title: b[1].toUpperCase(), desc: b[2], p, g: need, done: !!bd.got[id], reward: 'Badge'});
   }
   el.innerHTML = cards.map(t => {
-    const pct = Math.round(t.p / t.g * 100), claimed = t.done;
+    const pct = t.g > 0 ? Math.max(0, Math.min(100, Math.round(t.p / t.g * 100))) : 0, claimed = t.done;
     return `<div class="trial bc-hover-card${claimed ? ' claimed' : ''}"><div class="trialhd"><b>${esc(t.title)}</b><span>${t.p}/${t.g}</span></div><div class="note" style="margin:0">${esc(t.desc)}</div><div class="prog"><i style="width:${pct}%;background:${claimed ? 'var(--ok)' : 'linear-gradient(90deg,var(--c),var(--p),var(--l))'}"></i></div><div class="trialft"><small style="color:var(--p)">${esc(t.reward)}</small><button type="button" class="btn alt" disabled>${claimed ? 'CLAIMED' : 'IN PROGRESS'}</button></div></div>`;
   }).join('');
 }
 function drawMile() {
   const el = $('wkMile'); if (!el) return;
   wkCheck();
-  const pct = Math.min(100, Math.round(wk.p / (WK_TIERS * WK_STEP) * 100));
-  const marks = [3, 6, 9, 15].map(t => `<div class="${wk.got.includes(t) || wkTier() >= t ? 'got' : ''}"><div>${t * WK_STEP}</div><div>TIER ${t}</div></div>`).join('');
-  el.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;margin-bottom:8px"><span style="color:var(--c)">WEEKLY MILESTONE TRACK</span><span style="color:var(--l)">${wk.p.toLocaleString()} / ${(WK_TIERS * WK_STEP).toLocaleString()} PTS</span></div><div class="bar"><i style="width:${pct}%"></i></div><div class="milegrid">${marks}</div>`;
+  const pct = WK_TOTAL > 0 ? Math.min(100, Math.round((+wk.p || 0) / WK_TOTAL * 100)) : 0;
+  const marks = [3, 6, 9, 15].map(t => `<div class="${wk.got.includes(t) || wkTier() >= t ? 'got' : ''}"><div>${wkCum(t).toLocaleString()}</div><div>TIER ${t}</div></div>`).join('');
+  el.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;margin-bottom:8px"><span style="color:var(--c)">WEEKLY MILESTONE TRACK</span><span style="color:var(--l)">${(+wk.p || 0).toLocaleString()} / ${WK_TOTAL.toLocaleString()} PTS</span></div><div class="bar"><i style="width:${pct}%"></i></div><div class="milegrid">${marks}</div>`;
   const resetTxt = 'RESETS IN ' + wkDaysLeft() + ' DAY' + (wkDaysLeft() > 1 ? 'S' : '');
   if ($('wkReset')) $('wkReset').textContent = resetTxt;
   if ($('wkLandReset')) $('wkLandReset').textContent = resetTxt;
-  if ($('wkLandPts')) $('wkLandPts').textContent = `${wk.p.toLocaleString()} / ${(WK_TIERS * WK_STEP).toLocaleString()} PTS`;
+  if ($('wkLandPts')) $('wkLandPts').textContent = `${(+wk.p || 0).toLocaleString()} / ${WK_TOTAL.toLocaleString()} PTS`;
   if ($('wkLandFill')) $('wkLandFill').style.width = pct + '%';
 }
 const WK_LAND_MQ = '(max-height: 519px) and (min-width: 680px)';
