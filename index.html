@@ -639,6 +639,14 @@ h1 span{color:var(--c)}
 #pMain .heroMain .mut,
 #pMain .heroSide #rank,
 #pMain .heroSide #daily{order:3}
+@media (min-width:900px) and (min-height:520px){
+  #pMain #mutName{order:0}
+  #pMain #quickModes{order:1}
+  #pMain .playrow{order:2}
+  #pMain #navWeek{order:3}
+  #pMain #daily{order:4}
+  #navRail #rank{margin:0 0 8px}
+}
 #menu.over #pMain .hero > :not(.playrow),
 #menu.over #pMain .navrail,
 #menu.over #pMain #pwaPrompt,
@@ -1212,9 +1220,9 @@ h1 span{color:var(--c)}
           </div>
         </div>
         <div class="navrail" id="navRail">
+          <button type="button" class="btn alt" data-p="pShop">Neon Shop</button>
           <button type="button" data-p="pMulti"><b>MULTIPLAYER</b><span><small style="color:var(--c)">LOCAL BOTS</small> <span class="keycap">1</span></span></button>
           <button type="button" data-p="pWeek"><b>WEEKLY TRIALS</b><span><small style="color:var(--l)" id="railWeek">TRACK</small> <span class="keycap">2</span></span></button>
-          <button type="button" class="btn alt" data-p="pShop">Neon Shop</button>
           <button type="button" data-p="pProfile"><b>PROFILE &amp; MEDALS</b><span><small style="color:var(--v)" id="railRank">RANK</small> <span class="keycap">4</span></span></button>
           <button type="button" data-p="pScore"><b>LAST SCOREBOARD</b><span><small style="color:var(--c)">ROUND</small> <span class="keycap">5</span></span></button>
         </div>
@@ -3744,6 +3752,14 @@ function drawRank() {
   const next = RANKS.find(r => r[0] > rk.lvl);
   $('rank').innerHTML = `<b>Level ${rk.lvl}</b> · ${rankOf(rk.lvl)} rank<div class="xp"><i style="width:${Math.round(rk.xp / needXP(rk.lvl) * 100)}%"></i></div><small>${rk.xp} / ${needXP(rk.lvl)} XP to level ${rk.lvl + 1}${next ? ' · ' + next[1] + ' rank at level ' + next[0] : ''}</small>`;
 }
+function placeHomeRank() {
+  const rank = $('rank'), rail = $('navRail'), side = document.querySelector('#pMain .heroSide');
+  if (!rank || !rail || !side) return;
+  if (matchMedia('(min-width:900px) and (min-height:520px)').matches) rail.insertBefore(rank, rail.firstChild);
+  else side.insertBefore(rank, $('daily'));
+}
+placeHomeRank();
+addEventListener('resize', placeHomeRank);
 drawRank();
 
 // ---------- unlockable looks, paid for with banked style points ----------
