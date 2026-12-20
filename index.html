@@ -206,7 +206,7 @@ body.xh2 #dot::before,body.xh2 #dot::after{content:'';position:absolute;backgrou
 body.xh3 #xh{box-sizing:border-box;padding:3px;border-radius:3px;transform:rotate(45deg) scale(.8);background:conic-gradient(from -45deg,var(--xc,var(--c)) calc(var(--k,1)*360deg),#ffffff2a 0);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}body.xh3 #xh.full{background:var(--xc,var(--c))}
 .stick h2,.stick .bank,.stick .note{display:table;margin-left:auto;margin-right:auto;background:#0b0618ee;border:1px solid #ffffff1a;border-radius:10px;padding:2px 14px}
 .stick h2{margin-bottom:6px}.stick .bank{margin-bottom:6px}
-.card.sub>h1,.card.sub>.tag,.card.sub>#result{display:none}.card.nohead>h1,.card.nohead>.tag{display:none}
+.card.sub>h1,.card.sub>.tag,.card.sub>#result,.card.sub>#end{display:none}.card.nohead>h1,.card.nohead>.tag{display:none}
 .stick{position:sticky;top:calc(-16px - env(safe-area-inset-top));z-index:2;background:transparent;padding:8px 0 6px;margin:0 -2px}
 .nav .btn{min-height:56px;font-size:20px}.nav .btn:only-child,.nav .btn[hidden]+.btn,.nav:has(.btn[hidden]) .btn{grid-column:1/-1}
 #menu{scrollbar-color:var(--p) #0b0618;scrollbar-width:thin}
@@ -284,6 +284,22 @@ body.touch #pw{bottom:auto;top:calc(76px + env(safe-area-inset-top))}
 #result li b{margin-left:auto}
 #result li.me{color:var(--c);font-weight:700}
 #result p{margin:8px 0 0;opacity:.8;font-size:14px}
+#end{margin:8px auto 0;width:min(640px,100%)}
+#end[hidden]{display:none!important}
+#end .endbox{padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#101026;box-shadow:0 0 18px rgba(0,240,255,.18);text-align:left}
+#end .endhd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 6px}
+#end .endhd b{font-size:13px;letter-spacing:.12em;color:var(--l);text-shadow:0 0 10px var(--l)}
+#end .endhd span{font-size:12px;color:var(--c);font-weight:800}
+#end .endlab{display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--muted)}
+#end .endlab b{color:var(--ink);font-weight:800}
+#end .endbar{height:10px;margin:3px 0 8px;border-radius:6px;background:#ffffff1a;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff14}
+#end .endbar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,var(--c),#fff 70%,var(--p));box-shadow:0 0 10px var(--c)}
+#end .endbar.wk i{background:linear-gradient(90deg,var(--l),#fff 65%,var(--p));box-shadow:0 0 10px var(--l)}
+#endReward{min-height:1.3em;margin:2px 0 0;text-align:center;font-weight:800;font-size:14px;color:var(--l);text-shadow:0 0 12px #d9ff0088}
+#endReward.on{animation:endRewardPop .32s ease}
+#end.flash .endbox{box-shadow:0 0 22px rgba(255,42,133,.45);border-color:var(--p)}
+@keyframes endRewardPop{0%{transform:scale(1.18);opacity:0}100%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){#endReward.on{animation:none}}
 body.touch #ann{top:16%}body.touch #ann .a{font-size:clamp(18px,4.2vw,28px)}body.touch #ann .a.s{font-size:clamp(14px,3vw,18px)}
 body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px + env(safe-area-inset-bottom));transform:none;gap:8px}body.touch #meters span{display:none}body.touch .bar{width:56px}
 @media (max-width:560px){#goal{display:none}#board{font-size:13px;min-width:110px}}
@@ -740,6 +756,7 @@ h1 span{color:var(--c)}
 #menu.over #navCustom{display:none}
 #overMenu[hidden]{display:none!important}
 #menu.over #result{width:min(980px,100%);margin:0 auto}
+#menu.over #end{width:min(980px,100%);margin-left:auto;margin-right:auto}
 #scoreRematch{width:100%}
 #scoreLast .playrow{
   display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;
@@ -1161,6 +1178,24 @@ h1 span{color:var(--c)}
 @media (max-height:360px) and (min-width:680px) and (pointer:coarse){
   #pMulti .mpcard,#pMulti .mpcard.on{min-height:0}
   #pMain #navCustom,#pMain #offlinePlay,#pMain #play{min-height:44px}
+}
+@media (max-height:519px){
+  #end{margin:4px auto 0}
+  #end .endbox{padding:5px 8px;border-radius:8px}
+  #end .endhd{margin:0 0 3px}
+  #end .endhd b,#end .endhd span,#end .endlab{font-size:10px}
+  #end .endbar{height:7px;margin:2px 0 4px}
+  #endReward{min-height:1.15em;font-size:11px}
+}
+@media (max-height:519px) and (min-width:680px){
+  #menu.over #end{flex:none;width:100%;margin:3px 0 0}
+  #menu.over #podium{margin:0 0 4px}
+  #menu.over #result{overflow:auto}
+}
+@media (max-height:430px) and (min-width:680px){
+  #menu.over #podium{display:none}
+  #menu.over #end .endhd{margin:0 0 2px}
+  #menu.over #endReward{min-height:1.05em;font-size:10px}
 }
 @media (max-width:679px){
   #menu.over #overMenu,
@@ -1795,6 +1830,7 @@ h1 span{color:var(--c)}
   </div>
   <div class="card">
     <div id="result" hidden></div>
+    <div id="end" hidden></div>
     <div id="pMain" class="panel">
       <div class="homegrid">
         <div class="hero">
@@ -4728,6 +4764,7 @@ function showMenu(mode) {
   $('restart').hidden = mode !== 'pause'; $('photo').hidden = mode !== 'pause'; $('exitMatch').hidden = mode !== 'pause';
   $('arenaRow').hidden = mode === 'pause'; $('themeRow').hidden = mode === 'pause' || arena !== 0;
   $('result').hidden = mode !== 'over';
+  if ($('end')) $('end').hidden = mode !== 'over';
   vm.visible = false; $('zw').hidden = true;
 }
 function hideMenu() {
@@ -4743,7 +4780,7 @@ function menuBots() {
     else if (!e.alive) e.respT = Math.min(e.respT || .5, .5);
   });
 }
-function startMatch() { if (window.bcEnterFs) window.bcEnterFs(); night = nightPick === 'random' ? Math.random() < NIGHTCHANCE : nightPick === 'night'; torchOn = true; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(true); if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; buildArena(); setWeather(); resetMatch(); state = 'play'; hideMenu(); requestLock(); announce(mutLive ? mut[0] + '. Fight' : 'Fight', ''); sfx.ann(); musicStart();
+function startMatch() { if (typeof endXpStop === 'function') endXpStop(); if (window.bcEnterFs) window.bcEnterFs(); night = nightPick === 'random' ? Math.random() < NIGHTCHANCE : nightPick === 'night'; torchOn = true; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(true); if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; buildArena(); setWeather(); resetMatch(); state = 'play'; hideMenu(); requestLock(); announce(mutLive ? mut[0] + '. Fight' : 'Fight', ''); sfx.ann(); musicStart();
   // the voice reads out today's mutator, night and weather as the match starts
   say([mutLive ? mut[0] : '', night ? 'Night battle' : '', {rain: 'Rain', fog: 'Thick fog', storm: 'Thunderstorm', snow: 'Snow', wind: 'Strong wind'}[weather] || '', 'Fight'].filter(Boolean).join('. '), true); }
 // ---------- photo mode ----------
@@ -4822,8 +4859,10 @@ function endMatch() {
   addBank(player.style);
   const hsNote = mode === 5 ? '' : addScore(player.style);
   if (mode !== 5 && mode !== 6) fbSubmit(player.style);
-  const xpNote = mode === 6 ? addXP(10 + train.hits * 3) : mode === 5 ? addXP(race.idx * 5 + (won ? 40 : 0)) : addXP(25 + player.score * 10 + Math.floor(player.style / 20) + (won ? 50 : 0) + effDiff() * 10);
-  const wkNote = weekAdd(lastXP);
+  wkCheck();
+  lastEndPre = {lvl: rk.lvl, xp: rk.xp, wp: wk.p, wt: wkTier()};
+  if (mode === 6) addXP(10 + train.hits * 3); else if (mode === 5) addXP(race.idx * 5 + (won ? 40 : 0)); else addXP(25 + player.score * 10 + Math.floor(player.style / 20) + (won ? 50 : 0) + effDiff() * 10);
+  weekAdd(lastXP);
   if (won && effDiff() >= 1) chalAdd('win', 1);
   if (won) {
     if (player.deaths === 0) stat('flawless');
@@ -4834,7 +4873,7 @@ function endMatch() {
   }
   say(won ? 'Victory' : title.replace(/!/g, ''));
   musicStop(); applyMut(false);
-  $('result').innerHTML = `<h2>${title}</h2><ol>${rank.map((e, i) => `<li class="${e === player ? 'me' : ''}"><span>${i + 1}</span><span style="color:${hex(e.color)}">${esc(e.name)}</span><b>${e.score}</b></li>`).join('')}</ol><p>${player.score} frags, ${player.deaths} deaths, ${player.style} style${newBest ? ' (new best)' : best ? ' (best ' + best + ')' : ''}</p><p>${xpNote} · +${player.style} style for the shop</p>${wkNote}${hsNote}`;
+  $('result').innerHTML = `<h2>${title}</h2><ol>${rank.map((e, i) => `<li class="${e === player ? 'me' : ''}"><span>${i + 1}</span><span style="color:${hex(e.color)}">${esc(e.name)}</span><b>${e.score}</b></li>`).join('')}</ol><p>${player.score} frags, ${player.deaths} deaths, ${player.style} style${newBest ? ' (new best)' : best ? ' (best ' + best + ')' : ''} · +${player.style} style for the shop</p>${hsNote}`;
   showMenu('over');
   setTeams(false); resetFlags(false); zoneR = 999; $('zw').hidden = true; $('spec').hidden = true; $('board').hidden = false; race.group.clear(); race.cps = []; ghostMesh.visible = false; trainClear();
   restoreCust(); menuBots();
@@ -4850,6 +4889,7 @@ $('exitMatch').addEventListener('click', () => {
   state = 'menu'; showMenu('menu');
 });
 $('play').addEventListener('click', () => {
+  if ($('menu').classList.contains('over') && typeof endXpStop === 'function') endXpStop();
   initAudio();
   if (window.bcEnterFs) window.bcEnterFs();
   if (state === 'paused') { state = 'play'; hideMenu(); requestLock(); musicStart(); if (typeof resetSimClock === 'function') resetSimClock(); }
@@ -5102,15 +5142,17 @@ function normRank(v) {
 let rk = {lvl: 1, xp: 0, v: RK_CURVE}, rankCurveOld = true;
 try { const v = JSON.parse(localStorage.getItem('beamcade-rank') || 'null'); rankCurveOld = !v || (v.v | 0) < RK_CURVE; rk = normRank(v); } catch (e) { rk = normRank(null); }
 try { localStorage.setItem('beamcade-rank', JSON.stringify(rk)); } catch (e) {}
-let lastXP = 0;
+let lastXP = 0, lastRankGain = null, lastWkGain = null, lastEndPre = null;
 function addXP(n) {
   n = Math.max(0, Math.floor(+n || 0));
   lastXP = n;
   rk = normRank(rk);
   const oldRank = rankOf(rk.lvl); let ups = 0;
+  const beforeLvl = rk.lvl, beforeXp = rk.xp;
   rk.xp += n;
   while (rk.xp >= needXP(rk.lvl)) { rk.xp -= needXP(rk.lvl); rk.lvl++; ups++; }
   rk.v = RK_CURVE;
+  lastRankGain = {n, beforeLvl, beforeXp, afterLvl: rk.lvl, afterXp: rk.xp, ups};
   try { localStorage.setItem('beamcade-rank', JSON.stringify(rk)); } catch (e) {}
   drawRank();
   if (ups) { announce('Level ' + rk.lvl, 'g'); tone(500, 1500, .4, 'triangle', .15); }
@@ -5578,12 +5620,168 @@ function wkGive(rw) {
   bank += rw.style; saveShop(); return `+${rw.style.toLocaleString()} style`;
 }
 function weekAdd(n) {
-  wkCheck(); n = Math.max(0, Math.floor(+n || 0)); if (n <= 0) return '';
-  const before = wkTier(); wk.p = Math.max(0, Math.floor(+wk.p || 0)) + n; const after = wkTier(), rws = wkRewards(wk.w), notes = [];
-  for (let t = 1; t <= after; t++) if (!wk.got.includes(t)) { wk.got.push(t); notes.push(`Tier ${t}: ${wkGive(rws[t - 1])}`); }
+  wkCheck(); n = Math.max(0, Math.floor(+n || 0));
+  if (n <= 0) { lastWkGain = {n: 0, beforeP: wk.p, afterP: wk.p, before: wkTier(), after: wkTier(), rewards: []}; return ''; }
+  const beforeP = Math.max(0, Math.floor(+wk.p || 0)), before = wkTier();
+  wk.p = beforeP + n; const after = wkTier(), rws = wkRewards(wk.w), notes = [], rewards = [];
+  for (let t = 1; t <= after; t++) if (!wk.got.includes(t)) {
+    wk.got.push(t);
+    const rw = rws[t - 1], text = wkGive(rw);
+    notes.push(`Tier ${t}: ${text}`);
+    rewards.push({t, text, item: !!rw.item, name: rw.item ? rw.name : text});
+  }
+  lastWkGain = {n, beforeP, afterP: wk.p, before, after, rewards};
   wkSave(); drawWeekBtn();
   if (after > before) { announce('Weekly tier ' + after, 'g'); }
   return `<p class="hsn">+${n} weekly track points · tier ${after} of ${WK_TIERS}${notes.length ? '<br>' + notes.join('<br>') : ''}</p>`;
+}
+const endXp = {gen: 0, stops: []};
+function endXpStop() {
+  endXp.gen++;
+  for (const stop of endXp.stops) try { stop(); } catch (e) {}
+  endXp.stops = [];
+  const box = $('end');
+  if (box) { box.classList.remove('flash'); box.dataset.phase = 'idle'; }
+}
+function endXpLater(ms, gen) {
+  return new Promise(res => {
+    const id = setTimeout(() => { endXp.stops = endXp.stops.filter(s => s.id !== id); res(endXp.gen === gen); }, ms);
+    const stop = () => { clearTimeout(id); res(false); };
+    stop.id = id; endXp.stops.push(stop);
+  });
+}
+function endXpTween(el, a, b, ms, gen) {
+  return new Promise(res => {
+    if (!el || endXp.gen !== gen) { res(false); return; }
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || ms <= 0) { el.style.width = b + '%'; res(endXp.gen === gen); return; }
+    const t0 = performance.now(); let raf = 0, done = false;
+    const finish = ok => { if (done) return; done = true; if (raf) cancelAnimationFrame(raf); endXp.stops = endXp.stops.filter(s => s !== stop); res(ok); };
+    const stop = () => finish(false);
+    endXp.stops.push(stop);
+    const step = now => {
+      if (endXp.gen !== gen || !el.isConnected) { finish(false); return; }
+      const k = Math.min(1, (now - t0) / ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      el.style.width = (a + (b - a) * e).toFixed(2) + '%';
+      if (k < 1) raf = requestAnimationFrame(step); else finish(true);
+    };
+    raf = requestAnimationFrame(step);
+  });
+}
+const endXpMs = (from, to) => Math.max(180, Math.min(460, 150 + Math.abs(to - from) * 3.1));
+function endXpPaint() {
+  const box = $('end'); if (!box) return;
+  box.innerHTML = `<div class="endbox"><div class="endhd"><b>MATCH XP</b><span id="endGain">+0 XP</span></div><div class="endlab"><b id="endLv">LEVEL 1</b><span id="endXpN">0 / 800</span></div><div class="endbar"><i id="endXpFill"></i></div><div class="endlab"><b id="endTier">TIER 0</b><span id="endWkN">0 / 700</span></div><div class="endbar wk"><i id="endWkFill"></i></div><div id="endReward"> </div></div>`;
+}
+function endXpSetLv(lvl, xp) {
+  const need = needXP(lvl), pct = Math.max(0, Math.min(100, xp / need * 100));
+  if ($('endLv')) $('endLv').textContent = 'LEVEL ' + lvl + ' · ' + rankOf(lvl).toUpperCase();
+  if ($('endXpN')) $('endXpN').textContent = Math.round(xp) + ' / ' + need;
+  if ($('endXpFill')) $('endXpFill').style.width = pct + '%';
+  return pct;
+}
+function endXpSetWk(p, fullTier) {
+  const pts = Math.max(0, Math.min(WK_TOTAL, Math.floor(+p || 0))), done = pts >= WK_TOTAL;
+  if (fullTier) {
+    const need = wkNeed(fullTier);
+    if ($('endTier')) $('endTier').textContent = 'TIER ' + fullTier + ' / ' + WK_TIERS;
+    if ($('endWkN')) $('endWkN').textContent = need + ' / ' + need;
+    if ($('endWkFill')) $('endWkFill').style.width = '100%';
+    if ($('end')) $('end').dataset.tier = String(fullTier);
+    return 100;
+  }
+  const into = wkInto(pts), span = wkSpan(pts), pct = span ? into / span * 100 : 100;
+  const showTier = done ? WK_TIERS : Math.min(WK_TIERS, wkTierOf(pts) + 1);
+  if ($('endTier')) $('endTier').textContent = done ? 'TIER ' + WK_TIERS + ' · TRACK DONE' : 'TIER ' + showTier + ' / ' + WK_TIERS;
+  if ($('endWkN')) $('endWkN').textContent = done ? WK_TOTAL.toLocaleString() + ' PTS' : Math.round(into) + ' / ' + span;
+  if ($('endWkFill')) $('endWkFill').style.width = pct + '%';
+  if ($('end')) $('end').dataset.tier = String(wkTierOf(pts));
+  return pct;
+}
+function endXpReward(text, gen) {
+  const el = $('endReward'), box = $('end');
+  if (!el || endXp.gen !== gen) return false;
+  el.textContent = text; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  if (box) { box.classList.add('flash'); box.dataset.phase = 'reward'; }
+  try { tone(620, 1400, .18, 'triangle', .12); } catch (e) {}
+  return true;
+}
+async function endXpRunLv(pre, gain, gen) {
+  let lvl = pre.lvl, xp = pre.xp, remain = gain.n;
+  endXpSetLv(lvl, xp);
+  while (remain > 0 && endXp.gen === gen) {
+    const need = needXP(lvl), room = need - xp, step = Math.min(remain, room);
+    const from = xp / need * 100, to = (xp + step) / need * 100;
+    if ($('end')) $('end').dataset.phase = 'fill';
+    if ($('endXpN')) $('endXpN').textContent = Math.round(xp) + ' / ' + need;
+    const ok = await endXpTween($('endXpFill'), from, to, endXpMs(from, to), gen); if (!ok) return;
+    xp += step; remain -= step;
+    if ($('endXpN')) $('endXpN').textContent = Math.round(xp) + ' / ' + need;
+    if (xp >= need) {
+      lvl++; xp = 0;
+      if ($('endLv')) { $('endLv').textContent = 'LEVEL ' + lvl + ' · ' + rankOf(lvl).toUpperCase() + ' · UP'; $('end').dataset.phase = 'level'; }
+      try { tone(500, 1500, .22, 'triangle', .12); } catch (e) {}
+      if (!await endXpLater(240, gen)) return;
+      endXpSetLv(lvl, 0);
+      if (remain > 0 && !await endXpLater(70, gen)) return;
+    }
+  }
+  if (endXp.gen === gen) endXpSetLv(gain.afterLvl, gain.afterXp);
+}
+async function endXpRunWk(gain, gen) {
+  let p = Math.max(0, Math.floor(+gain.beforeP || 0)), remain = Math.max(0, Math.floor(+gain.n || 0)), unlocked = 0;
+  const rewards = gain.rewards || [];
+  endXpSetWk(p);
+  if (p >= WK_TOTAL) { if ($('endReward')) $('endReward').textContent = 'WEEKLY TRACK COMPLETE'; return; }
+  while (remain > 0 && p < WK_TOTAL && endXp.gen === gen) {
+    const beforeTier = wkTierOf(p), into = wkInto(p), span = wkSpan(p), room = Math.max(0, span - into);
+    const step = Math.min(remain, room || remain, WK_TOTAL - p);
+    const from = span ? into / span * 100 : 100, to = span ? (into + step) / span * 100 : 100;
+    if ($('end')) $('end').dataset.phase = 'fill';
+    const ok = await endXpTween($('endWkFill'), from, to, endXpMs(from, to) * (unlocked ? .78 : 1), gen); if (!ok) return;
+    p += step; remain -= step;
+    const afterTier = wkTierOf(p);
+    if (afterTier > beforeTier) {
+      const t = afterTier, rw = rewards.find(r => r.t === t);
+      endXpSetWk(p, t);
+      const label = rw ? ('TIER ' + t + ' UNLOCKED · ' + rw.text) : ('TIER ' + t + ' UNLOCKED');
+      if (!endXpReward(label.toUpperCase(), gen)) return;
+      unlocked++;
+      if (!await endXpLater(unlocked > 2 ? 220 : 300, gen)) return;
+      if ($('end')) $('end').classList.remove('flash');
+      if (p < WK_TOTAL) {
+        if ($('end')) $('end').dataset.phase = 'reset';
+        endXpSetWk(p);
+        if (remain > 0 && !await endXpLater(70, gen)) return;
+      }
+    } else endXpSetWk(p);
+  }
+  if (endXp.gen !== gen) return;
+  endXpSetWk(gain.afterP);
+  if ($('endReward')) {
+    $('endReward').classList.remove('on');
+    $('endReward').textContent = rewards.length ? rewards.map(r => 'T' + r.t + ' ' + r.text).join(' · ').toUpperCase() : ('+' + gain.n + ' WEEKLY PTS · TIER ' + gain.after);
+  }
+}
+async function playEndXp() {
+  const box = $('end'); if (!box) return;
+  endXpStop();
+  const gen = endXp.gen, pre = lastEndPre || {lvl: rk.lvl, xp: rk.xp, wp: wk.p, wt: wkTier()};
+  const rankGain = lastRankGain || {n: lastXP, beforeLvl: pre.lvl, beforeXp: pre.xp, afterLvl: rk.lvl, afterXp: rk.xp, ups: 0};
+  const wkGain = lastWkGain || {n: lastXP, beforeP: pre.wp, afterP: wk.p, before: pre.wt, after: wkTier(), rewards: []};
+  box.hidden = false; endXpPaint();
+  box.dataset.phase = 'start'; box.dataset.tier = String(wkGain.before); box.dataset.gain = String(wkGain.n);
+  if ($('endGain')) $('endGain').textContent = '+' + (rankGain.n || 0) + ' XP';
+  endXpSetLv(pre.lvl, pre.xp); endXpSetWk(pre.wp);
+  if ((rankGain.n || 0) <= 0 && (wkGain.n || 0) <= 0) { box.dataset.phase = 'done'; return; }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    endXpSetLv(rankGain.afterLvl, rankGain.afterXp); endXpSetWk(wkGain.afterP);
+    if ($('endReward')) $('endReward').textContent = (wkGain.rewards || []).map(r => 'T' + r.t + ' ' + r.text).join(' · ').toUpperCase() || ('+' + wkGain.n + ' WEEKLY PTS');
+    box.dataset.phase = 'done'; box.dataset.tier = String(wkGain.after); return;
+  }
+  await Promise.all([endXpRunLv(pre, rankGain, gen), endXpRunWk(wkGain, gen)]);
+  if (endXp.gen !== gen || !$('end')) return;
+  $('end').dataset.phase = 'done'; $('end').dataset.tier = String(wkGain.after); $('end').classList.remove('flash');
 }
 function wkDaysLeft() { return Math.max(1, Math.ceil((wk.w + 7 * 864e5 - Date.now()) / 864e5)); }
 function drawWeekBtn() { wkCheck(); const tr = wkTier(); $('navWeek').innerHTML = `Weekly track<small>Tier ${tr} of ${WK_TIERS} · ${wkDaysLeft()} day${wkDaysLeft() > 1 ? 's' : ''} left</small>`; }
@@ -6481,6 +6679,7 @@ function drawTabBoard() {
 const _panel = panel;
 panel = function (id) {
   _panel(id);
+  if (id !== 'pMain' && typeof endXpStop === 'function') endXpStop();
   document.querySelector('#menu .corner').hidden = true;
   $('menu').classList.toggle('pause', id === 'pPause');
   document.querySelector('#menu .card').scrollTop = 0;
@@ -6502,11 +6701,14 @@ showMenu = function (modeName) {
   $('menu').classList.toggle('over', modeName === 'over');
   $('bcDock').hidden = modeName === 'pause';
   if ($('overMenu')) $('overMenu').hidden = modeName !== 'over';
+  if ($('end')) $('end').hidden = modeName !== 'over';
+  if (modeName !== 'over' && typeof endXpStop === 'function') endXpStop();
   if (modeName === 'pause') { panel('pPause'); $('pauseBadge').textContent = mode === 6 ? 'PAUSED · TRAINING RANGE' : 'PAUSED · OFFLINE BOT PRACTICE'; }
   if (modeName === 'menu') { drawQuickModes(); drawPwaPrompt(); drawChrome(); if ($('bcScreen')) $('bcScreen').textContent = 'MAIN MENU'; }
   if (modeName === 'over') { drawLastScore(); if ($('bcScreen')) $('bcScreen').textContent = 'SCOREBOARD'; }
 };
 $('overMenu') && $('overMenu').addEventListener('click', () => {
+  if (typeof endXpStop === 'function') endXpStop();
   initAudio();
   state = 'menu';
   showMenu('menu');
@@ -6519,6 +6721,7 @@ endMatch = function () {
   _endMatch();
   const old = $('result').innerHTML;
   $('result').innerHTML = podiumHTML(lastRound.rank) + scoreTable(lastRound.rank) + old;
+  if (typeof playEndXp === 'function') playEndXp();
 };
 
 // shot / hit / air-kill tracking for the scoreboard (does not change combat rules)
@@ -6577,7 +6780,7 @@ resetSimClock();
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
-window.__bc = {ents, player, get state() { return state; }, startMatch, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])})};
+window.__bc = {ents, player, get state() { return state; }, startMatch, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL};
 }
 </script>
 <script>
