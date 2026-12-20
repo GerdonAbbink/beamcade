@@ -712,11 +712,80 @@ h1 span{color:var(--c)}
 @media (max-width:679px){
   #shop{grid-template-columns:repeat(2,minmax(0,1fr))}
   #trials{grid-template-columns:1fr}
+  .mpmodes{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .playrow{flex-direction:column;align-items:stretch}
+}
+@media (max-width:639px){
   .setlayout{grid-template-columns:1fr}
   .settabs{flex-direction:row;overflow-x:auto;overflow-y:visible;flex-wrap:nowrap;padding:12px 10px;margin:-12px -10px}
   #setTabs .chip{width:auto;justify-content:center}
-  .mpmodes{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .playrow{flex-direction:column;align-items:stretch}
+}
+/* Settings landscape phones: keep the two-column rail and fit every pane with no scroll */
+@media (max-height:519px) and (min-width:640px){
+  #menu .card:has(#pSettings:not([hidden])){padding:6px 12px 8px}
+  #menu.pause .card.sub:has(#pSettings:not([hidden])){
+    overflow:hidden;display:flex;flex-direction:column;min-height:0;height:100%
+  }
+  #pSettings.panel.framed:not([hidden]){min-height:0;overflow:hidden}
+  #pSettings .pbody{
+    padding:8px 12px 8px;
+    overflow:hidden;
+  }
+  #pSettings .setlayout{
+    grid-template-columns:156px minmax(0,1fr);
+    gap:8px;
+    align-items:stretch;
+    min-height:0;
+    height:100%;
+  }
+  #pSettings .settabs{
+    flex-direction:column;
+    flex-wrap:nowrap;
+    overflow:visible;
+    gap:6px;
+    padding:8px 6px;
+    margin:-8px -6px;
+  }
+  #pSettings #setTabs .chip{
+    width:100%;
+    justify-content:flex-start;
+    min-height:40px;
+    height:40px;
+    padding:0 8px;
+  }
+  #pSettings .setpane{
+    padding:8px 10px;
+    gap:6px;
+    min-height:0;
+    overflow:hidden;
+  }
+  #pSettings .setpane .pane.on{gap:6px;min-height:0}
+  #pSettings .row{margin-top:6px}
+  #pSettings .help{margin:6px 0 0}
+  #pSettings .note{margin-top:6px}
+  #pSettings .pane[data-pane="crosshair"].on{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(168px,240px);
+    grid-template-areas:
+      "title title"
+      "note preview"
+      "slider preview";
+    column-gap:12px;
+    row-gap:6px;
+    align-items:center;
+  }
+  #pSettings .pane[data-pane="crosshair"] h3{grid-area:title}
+  #pSettings .pane[data-pane="crosshair"] .note{grid-area:note;margin:0}
+  #pSettings .pane[data-pane="crosshair"] #xsRowSet{grid-area:slider;margin-top:0;flex-wrap:nowrap}
+  #pSettings .pane[data-pane="crosshair"] #xsRowSet input[type=range]{flex:1 1 auto;width:auto;min-width:96px}
+  #pSettings .pane[data-pane="crosshair"] #xhPrev{
+    grid-area:preview;
+    height:auto;
+    min-height:96px;
+    max-height:132px;
+    align-self:stretch;
+  }
+  #pSettings > .back{margin-top:6px}
 }
 @media (pointer:coarse){
   #menu button,.mpcard{min-height:48px}
