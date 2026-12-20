@@ -3945,8 +3945,11 @@ $('exitMatch').addEventListener('click', () => {
 $('play').addEventListener('click', () => {
   initAudio();
   if (state === 'paused') { state = 'play'; hideMenu(); requestLock(); musicStart(); if (typeof resetSimClock === 'function') resetSimClock(); }
+  else if (modeOnMain()) { panel('pMain'); quickStart(mode); }
   else panel('pMode');
 });
+// Desktop: mode chips sit on the main menu, so Play starts right away. Phones hide the chips and keep the mode screen.
+function modeOnMain() { const q = $('quickModes'); const phone = matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) < 600; return !!q && !phone && !$('pMain').hidden && getComputedStyle(q).display !== 'none' && q.getClientRects().length > 0; }
 $('restart').addEventListener('click', () => { initAudio(); startMatch(); });
 $('mode').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
