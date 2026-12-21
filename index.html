@@ -2408,16 +2408,25 @@ function addPad(x, z, dx, dz, vy, push, col, tramp) {
   const add = (mat) => new THREE.MeshBasicMaterial(Object.assign({color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide}, mat));
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.4, 32), add({})); ring.rotation.x = -Math.PI / 2;
   const disc = new THREE.Mesh(new THREE.CircleGeometry(1.0, 32), add({opacity: .35})); disc.rotation.x = -Math.PI / 2;
-  // a thin halo ring that bobs up and down over the pad
-  const cone = new THREE.Mesh(new THREE.TorusGeometry(1.15, .06, 8, 40), add({opacity: .8})); cone.rotation.x = Math.PI / 2; cone.position.y = .9;
+  // launch dir: torus +Z aligns with this; halo bobs along it
+  const ld = new THREE.Vector3(dx * push, vy, dz * push);
+  if (!(Math.hypot(dx * push, dz * push) > 0) || ld.lengthSq() < 1e-12) ld.set(0, 1, 0); else ld.normalize();
+  const cone = new THREE.Mesh(new THREE.TorusGeometry(1.15, .06, 8, 40), add({opacity: .8}));
+  cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), ld); cone.position.copy(ld).multiplyScalar(.9);
   if (tramp) {
     // a trampoline: dark mat, colored frame, little legs
     ring.material = new THREE.MeshLambertMaterial({color: col}); disc.material = new THREE.MeshLambertMaterial({color: 0x2a2440});
     ring.position.y = disc.position.y = .35; cone.visible = false;
     for (let i = 0; i < 4; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(.15, .35, .15), new THREE.MeshLambertMaterial({color: 0x3b2a4a})); l.position.set(Math.cos(i * Math.PI / 2 + .78) * 1.2, .17, Math.sin(i * Math.PI / 2 + .78) * 1.2); g.add(l); }
   }
-  g.add(ring, disc, cone); world.add(g);
-  pads.push({x, z, dx, dz, vy, push, cone, disc: tramp ? {material: {}} : disc});
+  g.add(ring, disc, cone);
+  if (Math.hypot(dx * push, dz * push) > 0.01) {
+    const chev = new THREE.Group(), y = tramp ? .38 : .04;
+    const mk = (sx) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.07, .025, .52), add({opacity: .72})); m.position.set(sx * .15, y, .06); m.rotation.y = sx * .72; return m; };
+    chev.add(mk(1), mk(-1)); chev.rotation.y = Math.atan2(dx, dz); g.add(chev);
+  }
+  world.add(g);
+  pads.push({x, z, dx, dz, vy, push, cone, disc: tramp ? {material: {}} : disc, ld});
 }
 function floorPlane(color) { const f = new THREE.Mesh(new THREE.PlaneGeometry(84, 84), new THREE.MeshLambertMaterial({color})); f.rotation.x = -Math.PI / 2; world.add(f); }
 function stars(color) {
@@ -7184,7 +7193,7 @@ function frame(now) {
   if (state === 'photo') photoFly(rdt); else updateCamera(dt, alpha);
   if (state !== 'photo') { updBeams(dt); updGlints(dt); updFancy(dt); updHitFx(dt); updParticles(dt); updAmbient(dt); updTron(dt); updWeather(dt); }
   for (const p of portals) { p.swirl.material.rotation = gt * 3; p.disc.material.opacity = .22 + .12 * Math.sin(gt * 5); }
-  for (const p of pads) { const k = .5 + .5 * Math.sin(gt * 4 + p.x); p.cone.material.opacity = .1 + .12 * k; p.cone.position.y = .9 + Math.sin(gt * 2.5 + p.x) * .7; p.disc.material.opacity = .25 + .2 * k; }
+  for (const p of pads) { const k = .5 + .5 * Math.sin(gt * 4 + p.x); p.cone.material.opacity = .1 + .12 * k; p.cone.position.copy(p.ld).multiplyScalar(.9 + Math.sin(gt * 2.5 + p.x) * .7); p.disc.material.opacity = .25 + .2 * k; }
   const camP = camera.getWorldPosition(scCamP);
   for (const it of items) { if (it.shape && !touch) it.shape.rotation.y = Math.atan2(camP.x - it.icon.position.x, camP.z - it.icon.position.z) + Math.sin(gt * 2 + it.x) * .25; it.icon.position.y = it.y + 1.2 + Math.sin(gt * 3 + it.x) * .15; it.cone.material.opacity = it.t > 0 ? .04 : .1 + .06 * Math.sin(gt * 4); }
   for (const f of flashes) f.intensity = Math.max(0, f.intensity - rdt * 10);
