@@ -4163,7 +4163,10 @@ function updItems(dt) {
 
 // ---------- king of the hill ----------
 const HILLWIN = 60, HILLCAP = 3; // stand alone 3s to claim the hill
-const onHill = e => hill && e.alive && Math.abs(e.pos.x - hill.x) < hill.w / 2 && Math.abs(e.pos.z - hill.z) < hill.d / 2 && e.pos.y > hill.top - .3 && e.pos.y < hill.top + 3;
+// 3D capture box: hill footprint, 2x player height tall, so jumping on the hill keeps capturing
+// (low gravity jumps reach ~3 m; the old 3 m cap dropped you out mid-jump)
+const HILLH = HGT * 2;
+const onHill = e => hill && e.alive && Math.abs(e.pos.x - hill.x) < hill.w / 2 && Math.abs(e.pos.z - hill.z) < hill.d / 2 && e.pos.y > hill.top - .3 && e.pos.y < hill.top + HILLH;
 let hillOwner = null, hillCap = 0, hillCapper = null, hillContested = false;
 function resetHillCap() { hillCap = 0; hillCapper = null; hillContested = false; }
 function updHill(dt) {
