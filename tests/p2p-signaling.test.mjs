@@ -55,7 +55,12 @@ function testLeave() {
   let out = hub.leave('g1');
   assert(out.length === 1 && out[0].to === 'h1' && out[0].msg.t === 'peer-left' && out[0].msg.id === 'g1', 'peer-left');
   out = hub.leave('h1');
-  assert(out.some(a => a.to === 'g2' && a.msg.t === 'host-left'), 'host-left to remaining guest');
+  assert(out.some(a => a.to === 'g2' && a.msg && a.msg.t === 'host-left'), 'host-left to remaining guest');
+  assert(out.some(a => a.to === 'g2' && a.close === 4000 && a.reason === 'Host left'), 'close remaining guest');
+  assert(hub.hostId == null && hub.peers.size === 0 && hub.destroyed, 'host leave destroys room');
+  assert(!hub.list().some(p => p.role === 'host'), 'no host transfer');
+  out = hub.hello(peer('g2'), {role: 'guest', name: 'Cy'});
+  assert(out[0].msg.t === 'error' && /no host/.test(out[0].msg.msg), 'destroyed room has no host');
 }
 
 function testNoHostAndSecondHost() {
@@ -77,6 +82,9 @@ function testWorkerFiles() {
   assert(/webSocketMessage/.test(worker) && /webSocketClose/.test(worker) && /webSocketError/.test(worker), 'WS hibernation handlers');
   assert(/\/health/.test(worker) && /p2p-signaling/.test(worker), 'health route');
   assert(/\/ice/.test(worker), 'ice route');
+  assert(/destroyRoom/.test(worker) && /HOST_LEFT_CODE/.test(worker) && /HOST_LEFT_REASON/.test(worker), 'RoomDO closes guests on host leave');
+  assert(/clearRoomStorage/.test(worker) && /deleteAll/.test(worker), 'RoomDO clears storage');
+  assert(/unregister/.test(worker), 'host leave unregisters lobby');
 }
 
 const tests = [

@@ -163,6 +163,7 @@ function bindTransport(t) {
   });
   t.on('error', m => {
     if (helloWait) helloWait.fail(m);
+    else if (!hostSess && isHostGoneNotice(m)) dropGuestToLobby();
     else note(String(m || 'connection error'));
   });
   t.on('welcome', w => {
@@ -475,6 +476,20 @@ window.__mpSim = function (dt) {
   if (xh) { xh.style.setProperty('--k', ch.toFixed(3)); xh.classList.toggle('full', ch >= 1); }
 };
 
+function isHostGoneNotice(msg) {
+  return /host left|room closed/i.test(String(msg || ''));
+}
+
+function dropGuestToLobby() {
+  window.__mpLeave();
+  try { if (bc.cdClear) bc.cdClear(); } catch (e) {}
+  try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
+  try { bc.state = 'menu'; } catch (e) {}
+  try { if (bc.showMenu) bc.showMenu('menu'); } catch (e) {}
+  try { if (bc.panel) bc.panel('pMulti'); } catch (e) {}
+  note('Host left — room closed');
+}
+
 window.__mpLeave = function () {
   window.__mpOn = false;
   mpMatch = null; pending = []; snaps = []; localSimEnt = null;
@@ -488,6 +503,16 @@ window.__mpLeave = function () {
   showRoomCode('');
   window.__mpMenu = false;
 };
+
+function leaveOnPageHide() {
+  if (window.__mpOn || hostSess || (transport && transport !== net)) {
+    try { window.__mpLeave(); } catch (e) {}
+  }
+}
+try {
+  window.addEventListener('pagehide', leaveOnPageHide);
+  window.addEventListener('beforeunload', leaveOnPageHide);
+} catch (e) {}
 
 async function connectWith(hello) {
   hostSess = null;

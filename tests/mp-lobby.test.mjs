@@ -124,7 +124,7 @@ function testLobbyUi() {
   assert(/beamcade-recent-rooms/.test(mp) || /rememberRecentRoom/.test(mp), 'recent persist wired');
   assert(/fetchLobbies/.test(mp) && /pickOpenLobby/.test(mp) && /isPublic: true/.test(mp), 'quick play lobby flow');
   assert(/saveMpStats/.test(mp) && /loadMpStats/.test(mp), 'stats wired');
-  assert(/beamcade-v22/.test(sw), 'sw bumped');
+  assert(/beamcade-v23/.test(sw), 'sw bumped');
   assert(/class RoomDO/.test(worker) && /no host/.test(signal) && /\/lobbies/.test(worker), 'worker handshake + lobbies');
 }
 
