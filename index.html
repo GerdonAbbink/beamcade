@@ -795,6 +795,9 @@ h1 span{color:var(--c)}
 #menu.over #pMain .playrow > button,
 #menu.over #play,
 #menu.over #overMenu{width:100%;margin:0}
+/* space between match XP box and the end buttons (G, 2026-12-21) */
+#menu.over #pMain .playrow{margin-top:16px}
+@media (max-height:519px){#menu.over #pMain .playrow{margin-top:10px}}
 #menu.over #overMenu{grid-column:1;grid-row:1}
 #menu.over #play{grid-column:2;grid-row:1}
 #menu.over #play{background:var(--l);color:var(--bg);border-radius:var(--bevel)}
@@ -1164,7 +1167,7 @@ h1 span{color:var(--c)}
   #menu.over .scoreboard.teams th,
   #menu.over .scoreboard.teams td{padding:3px 5px}
   #menu.over .scoreboard.teams[data-n="4"]{gap:4px}
-  #menu.over #pMain .playrow{margin-top:6px}
+  #menu.over #pMain .playrow{margin-top:10px}
   #menu.over #play{position:static;z-index:auto}
   #pScore.panel.framed:not([hidden]){overflow:hidden}
   #pScore .pbody{overflow:hidden;padding-top:4px;padding-bottom:4px}
