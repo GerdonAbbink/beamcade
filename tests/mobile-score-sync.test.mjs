@@ -129,7 +129,7 @@ function loadHarness({storage, firestore, user} = {}) {
     drawRank() { rankEl.innerHTML = 'LV ' + ctx.rk.lvl; },
     drawChrome() {},
     drawBadges() {},
-    drawWeekBtn() {},
+    wkCheck() {},
     drawShop() {},
     drawWeek() {},
     drawLooks() {},
