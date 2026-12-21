@@ -44,7 +44,7 @@ export function defaultP2pUrl() {
     const s = localStorage.getItem('beamcade-p2p-url');
     if (s) return s.replace(/\/$/, '');
   } catch (e) {}
-  return '';
+  return 'https://beamcade-p2p.gerdon262.workers.dev';
 }
 
 export function wsRoomUrl(httpBase, code) {

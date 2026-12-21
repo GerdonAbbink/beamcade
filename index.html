@@ -2099,7 +2099,7 @@ h1 span{color:var(--c)}
               <button type="button" data-v="p2p">P2P Host (Cloudflare)</button>
               <button type="button" data-v="ded" class="on">Dedicated Server</button>
             </div>
-            <label class="row mpP2p" style="margin-top:0">Signaling Worker URL <input id="mpP2pUrl" type="text" maxlength="200" placeholder="https://beamcade-p2p.example.workers.dev" aria-label="P2P signaling Worker URL"></label>
+            <label class="row mpP2p" style="margin-top:0">Signaling Worker URL <input id="mpP2pUrl" type="text" maxlength="200" placeholder="https://beamcade-p2p.gerdon262.workers.dev" aria-label="P2P signaling Worker URL"></label>
             <label class="row mpDed" style="margin-top:0">Server URL <input id="mpServer" type="text" maxlength="200" placeholder="https://server.gerdonabbink.nl" aria-label="Multiplayer server URL"></label>
             <div class="playrow mpDed">
               <button class="btn" id="mpQuick">Quick Play</button>
@@ -7486,8 +7486,8 @@ function drawMulti() {
   if ($('mpP2pUrl') && !$('mpP2pUrl').value) {
     try {
       const q = new URLSearchParams(location.search).get('p2p');
-      $('mpP2pUrl').value = (q || localStorage.getItem('beamcade-p2p-url') || '');
-    } catch (e) { $('mpP2pUrl').value = ''; }
+      $('mpP2pUrl').value = (q || localStorage.getItem('beamcade-p2p-url') || 'https://beamcade-p2p.gerdon262.workers.dev');
+    } catch (e) { $('mpP2pUrl').value = 'https://beamcade-p2p.gerdon262.workers.dev'; }
   }
   setMpNetUI(mpNetMode());
 }

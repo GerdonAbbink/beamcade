@@ -10,4 +10,4 @@ Install it as an app: open the link, then use your browser's Install option (on 
 
 Dedicated-server multiplayer: run `server/` (see `server/VPS-INSTALL.md`), then set the Server URL on the Multiplayer screen or open `?server=https://your-host`.
 
-P2P Host multiplayer: deploy `cf-worker/` (see `cf-worker/DEPLOY.md`), then pick **P2P Host (Cloudflare)** on the Multiplayer screen, paste the Worker URL, Host Room, and share the `BEAM-xxx` code. Or open `?p2p=https://your-worker.workers.dev`.
+P2P Host multiplayer: pick **P2P Host (Cloudflare)** on the Multiplayer screen (default Worker `https://beamcade-p2p.gerdon262.workers.dev`), Host Room, and share the `BEAM-xxx` code. Override with `?p2p=https://your-worker.workers.dev` or `localStorage` key `beamcade-p2p-url`. To deploy your own Worker, see `cf-worker/DEPLOY.md`.
