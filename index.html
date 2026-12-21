@@ -261,6 +261,9 @@ body.dring #dring{display:block}body.dring #dashbar,body.dring #dashlbl{display:
 #pw span{background:#0b0618c0;border:1px solid;border-radius:8px;padding:2px 8px;font-size:13px;font-weight:700}
 body.touch #pw{bottom:auto;top:calc(76px + env(safe-area-inset-top))}
 #zw{position:absolute;left:0;right:0;bottom:22%;text-align:center;font-size:clamp(20px,4vw,30px);font-weight:700;color:#ff3355;text-shadow:0 0 14px #ff3355}
+#mpHud{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);margin-top:52px;background:#0b0618b8;border:1px solid #ffffff22;border-radius:10px;padding:4px 10px;font-size:12px;letter-spacing:.04em}
+#mpServer{width:100%;background:var(--bgDeep);color:var(--c);border:1px solid var(--border);border-radius:6px;padding:10px 12px;font-weight:700;min-height:44px}
+#mpCodeShow{font-size:22px;font-weight:800;letter-spacing:.12em;color:var(--l);cursor:pointer}
 #looks{margin-top:16px;text-align:left}
 #theme button,#arena button{padding:0 10px}
 #mutName{flex:1}
@@ -1877,6 +1880,7 @@ h1 span{color:var(--c)}
   <div id="rfxo"></div><div id="dead" hidden><b id="deadby"></b><span>Respawning…</span></div>
   <div id="spec" hidden><b id="specname"></b><span>Tap or click to watch someone else</span><button class="btn alt" id="specskip">Skip to results</button></div>
   <div id="pw"></div>
+  <div id="mpHud" hidden></div>
   <div id="flash"></div>
   <div id="zw" hidden>Get back inside the zone!</div>
 </div>
@@ -1942,7 +1946,7 @@ h1 span{color:var(--c)}
         </div>
         <div class="navrail" id="navRail">
           <button type="button" class="btn alt" data-p="pShop">Neon Shop</button>
-          <button type="button" data-p="pMulti"><b>MULTIPLAYER</b><span><small style="color:var(--c)">LOCAL BOTS</small> <span class="keycap">1</span></span></button>
+          <button type="button" data-p="pMulti"><b>MULTIPLAYER</b><span><small style="color:var(--c)">LIVE / BOTS</small> <span class="keycap">1</span></span></button>
           <button type="button" data-p="pWeek"><b>WEEKLY TRIALS</b><span><small style="color:var(--l)" id="railWeek">TRACK</small> <span class="keycap">2</span></span></button>
           <button type="button" data-p="pProfile"><b>PROFILE &amp; MEDALS</b><span><small style="color:var(--v)" id="railRank">RANK</small> <span class="keycap">4</span></span></button>
           <button type="button" data-p="pScore"><b>LAST SCOREBOARD</b><span><small style="color:var(--c)">ROUND</small> <span class="keycap">5</span></span></button>
@@ -2089,19 +2093,21 @@ h1 span{color:var(--c)}
     </div>
     <div id="pMulti" class="panel" hidden>
       <div class="mplayout">
-        <p class="note" style="margin-top:0">For now BeamCade runs local bot matches. Quick Match and private setup use the same arenas and modes as offline play. Live player lobbies are not connected yet.</p>
+        <p class="note" style="margin-top:0">Dedicated server multiplayer. Quick Play fills a room (bots backfill empty seats). Private rooms use a short code. Offline bot practice stays on Play / Practice.</p>
         <div class="mpmodes" id="mpModes"></div>
         <div class="mpdetail">
           <div class="psec mpbar">
+            <label class="row" style="margin-top:0">Server URL <input id="mpServer" type="text" maxlength="200" placeholder="https://mp.example.com" aria-label="Multiplayer server URL"></label>
             <div class="playrow">
-              <button class="btn" id="mpQuick">Quick match</button>
-              <button type="button" class="chip" id="mpRegion">LOCAL · BOTS</button>
+              <button class="btn" id="mpQuick">Quick Play</button>
+              <button type="button" class="chip" id="mpRegion">SERVER</button>
             </div>
             <div class="playrow">
-              <button class="btn alt" id="mpPrivate" data-p="pCustom">Create private lobby</button>
-              <input id="lobbyCode" type="text" maxlength="12" placeholder="ARCADE CODE" aria-label="Arcade lobby code">
-              <button class="btn alt" id="mpJoin">Join code</button>
+              <button class="btn alt" id="mpPrivate">Create Private Room</button>
+              <input id="lobbyCode" type="text" maxlength="12" placeholder="BEAM-7K2" aria-label="Room code">
+              <button class="btn alt" id="mpJoin">Join Room</button>
             </div>
+            <p id="mpCodeShow" hidden title="Copy room code"></p>
           </div>
           <p id="mpNote" hidden></p>
           <div id="mpLobbies"></div>
@@ -2842,6 +2848,60 @@ function buildArena() {
   const [ta, tb] = towers.diag.map(i => towers.find(t => t.i === i));
   flags[1].home.set(ta.x, ta.h, ta.z); flags[2].home.set(tb.x, tb.h, tb.z);
   for (const t of [1, 2]) { flags[t].base.position.copy(flags[t].home); flags[t].base.position.y += .03; flags[t].pos.copy(flags[t].home); }
+}
+// multiplayer: rebuild the visible arena from the shared sim map so collision matches the server
+function buildArenaFromSim(map) {
+  world.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) for (const m of [].concat(o.material)) { if (m.map && m.map !== glowTex) m.map.dispose(); if (m.dispose) m.dispose(); }
+  });
+  world.clear();
+  [items, movers, towers, boxes, ramps, floaters, portals, pads, spawns, waypoints, rampEnds, towerTops].forEach(a => { a.length = 0; });
+  hill = null; ambient = null; signMeshes = [];
+  boxes.push({min: [-42, -2, -42], max: [42, 0, 42]});
+  const T = THEMES[theme] || THEMES.neon;
+  scene.background.set(T.bg); scene.fog.color.set(T.bg); scene.fog.near = 35; scene.fog.far = 125;
+  solidMat = new THREE.MeshLambertMaterial({color: T.solid, side: THREE.DoubleSide});
+  world.add(new THREE.HemisphereLight(T.sky, T.gnd, .85));
+  floorPlane(T.floor);
+  const cols = T.cols || [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff];
+  for (const b of map.boxes) {
+    if (b.min[1] < -1) continue;
+    const w = b.w != null ? b.w : (b.max[0] - b.min[0]);
+    const d = b.d != null ? b.d : (b.max[2] - b.min[2]);
+    const h = b.h != null ? b.h : (b.max[1] - b.min[1]);
+    const x = b.x != null ? b.x : (b.min[0] + b.max[0]) / 2;
+    const z = b.z != null ? b.z : (b.min[2] + b.max[2]) / 2;
+    const y = b.y != null ? b.y : b.min[1];
+    addBox(x, z, w, d, y, h, cols[0]);
+  }
+  for (const r of map.ramps) addRamp(r.axis, r.a0, r.a1, r.c0, r.c1, r.h, cols[1], cols[2]);
+  for (const p of map.pads) addPad(p.x, p.z, p.dx, p.dz, p.vy, p.push, cols[0]);
+  for (const p of map.portals) addPortal(p.x, p.z, p.nx, p.nz, cols[0]);
+  (map.spawns || []).forEach(s => spawns.push(s));
+  (map.towers || []).forEach(t => { towers.push(t); towerTops.push(new V(t.x, t.h, t.z)); });
+  towers.diag = map.towers && map.towers.diag ? map.towers.diag : [0, 1];
+  (map.floaters || []).forEach(f => floaters.push(f));
+  (map.waypoints || []).forEach(w => waypoints.push(new V(w.x, w.y || 0, w.z)));
+  (map.rampEnds || []).forEach(re => rampEnds.push({r: re.r, lo: new V(re.lo.x, re.lo.y, re.lo.z), hi: new V(re.hi.x, re.hi.y, re.hi.z)}));
+  (map.items || []).forEach(it => { addItemSpot(it.x, it.z, it.y); const spot = items[items.length - 1]; if (spot && it.kind) { spot.kind = it.kind; } });
+  hills = (map.hills || []).map(h => ({x: h.x, z: h.z, w: h.w, d: h.d, top: h.top, ap: new V(h.ap.x, h.ap.y || 0, h.ap.z)}));
+  hill = hills[0] || map.hill;
+  hillMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide}));
+  hillMesh.rotation.x = -Math.PI / 2; hillMesh.visible = false; world.add(hillMesh);
+  hillRingMesh = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 48), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide}));
+  hillRingMesh.rotation.x = -Math.PI / 2; hillRingMesh.visible = false; world.add(hillRingMesh);
+  hillPillar = new THREE.Group(); hillPillar.visible = false;
+  const pTex = pillarTex(), pMat = o => new THREE.MeshBasicMaterial({color: 0xffffff, map: pTex, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false});
+  const pOuter = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, PILLAR_H, 24, 1, true), pMat(.45));
+  const pCore = new THREE.Mesh(new THREE.CylinderGeometry(.3, .38, PILLAR_H, 12, 1, true), pMat(.9));
+  pOuter.position.y = pCore.position.y = PILLAR_H / 2;
+  hillPillar.add(pOuter, pCore); hillPillar.userData = {outer: pOuter, core: pCore}; world.add(hillPillar); if (hill) placeHill(hill);
+  if (map.flags && map.flags[1] && map.flags[2]) {
+    flags[1].home.set(map.flags[1].home.x, map.flags[1].home.y, map.flags[1].home.z);
+    flags[2].home.set(map.flags[2].home.x, map.flags[2].home.y, map.flags[2].home.z);
+    for (const t of [1, 2]) { flags[t].base.position.copy(flags[t].home); flags[t].base.position.y += .03; flags[t].pos.copy(flags[t].home); }
+  }
 }
 
 // ---------- ray tests ----------
@@ -5173,6 +5233,7 @@ function endMatch() {
 }
 // leave the match without results (offline only)
 $('exitMatch').addEventListener('click', () => {
+  if (window.__mpLeave) window.__mpLeave();
   cdClear(); musicStop(); applyMut(false); endT = 0; weather = 'clear';
   setTeams(false); resetFlags(false); zoneR = 999; $('zw').hidden = true; $('spec').hidden = true; $('board').hidden = false; race.group.clear(); race.cps = []; ghostMesh.visible = false; trainClear();
   restoreCust(); menuBots(); player.inMatch = false; player.alive = false;
@@ -6744,6 +6805,7 @@ function renderInterp(alpha) {
   }
 }
 function sim(dt) {
+  if (window.__mpOn && typeof window.__mpSim === 'function') { window.__mpSim(dt); return; }
   gt += dt;
   if (state === 'play') cdTick(dt);
   const hold = cdOn;
@@ -7133,21 +7195,25 @@ $('pauseResume') && $('pauseResume').addEventListener('click', () => $('play').c
 
 function drawMulti() {
   $('mpModes').innerHTML = MODES.map(([n, d], i) => `<button type="button" class="mpcard bc-hover-card${i === mode ? ' on' : ''}" data-mm="${i}"><b>${esc(n)}</b><div class="note" style="margin:4px 0 0">${esc(d)}</div></button>`).join('');
-  const recent = hs.slice().sort((a, b) => b.t - a.t).slice(0, 4);
-  $('mpLobbies').innerHTML = '<div class="kicker" style="margin:8px 0">LOCAL PRACTICE LOBBIES</div>' +
-    (recent.length ? recent.map((x, i) => `<div class="lobby bc-hover-card"><div><b>${esc((MODES[x.m] || ['Match'])[0])}</b><div class="note" style="margin:0">${esc(ANAMES[x.a] || '')} · ${x.s} style · ${new Date(x.t).toLocaleDateString()}</div></div><button type="button" class="btn alt" data-re="${x.m}">PLAY</button></div>`).join('')
-      : '<div class="lobby"><div><b>No local rounds yet</b><div class="note" style="margin:0">Start a Quick Match to fill this list with your recent bot lobbies.</div></div></div>');
+  if ($('mpServer') && !$('mpServer').value) {
+    try {
+      const q = new URLSearchParams(location.search).get('server');
+      $('mpServer').value = (q || localStorage.getItem('beamcade-server') || 'http://127.0.0.1:8787');
+    } catch (e) { $('mpServer').value = 'http://127.0.0.1:8787'; }
+  }
+  $('mpLobbies').innerHTML = '<div class="kicker" style="margin:8px 0">DEDICATED SERVER</div><div class="lobby"><div><b>Quick Play / private rooms</b><div class="note" style="margin:0">Set the server URL, pick a mode, then Quick Play or share a room code. Empty seats fill with bots.</div></div></div>';
 }
 $('mpModes') && $('mpModes').addEventListener('click', e => { const b = e.target.closest('[data-mm]'); if (!b) return; mode = +b.dataset.mm; setModeUI(); save(); drawMulti(); drawQuickModes(); });
-$('mpQuick') && $('mpQuick').addEventListener('click', () => { initAudio(); quickStart(mode); });
-$('mpPrivate') && $('mpPrivate').addEventListener('click', () => {});
-$('mpJoin') && $('mpJoin').addEventListener('click', () => {
-  const code = ($('lobbyCode').value || '').trim().toUpperCase();
-  $('mpNote').hidden = false;
-  $('mpNote').textContent = code ? 'Arcade code ' + code + ' cannot connect yet — this build has no live lobbies. Use Quick Match or Create private lobby for a local bot round.' : 'Enter an arcade code, or start a local Quick Match.';
-});
+$('mpQuick') && $('mpQuick').addEventListener('click', () => { initAudio(); if (window.__mpQuick) window.__mpQuick(); else { $('mpNote').hidden = false; $('mpNote').textContent = 'Multiplayer client still loading…'; } });
+$('mpPrivate') && $('mpPrivate').addEventListener('click', () => { initAudio(); if (window.__mpPrivate) window.__mpPrivate(); });
+$('mpJoin') && $('mpJoin').addEventListener('click', () => { initAudio(); if (window.__mpJoin) window.__mpJoin(); });
 $('mpLobbies') && $('mpLobbies').addEventListener('click', e => { const b = e.target.closest('[data-re]'); if (!b) return; initAudio(); quickStart(+b.dataset.re); });
 $('lobbyCode') && $('lobbyCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase(); });
+$('mpServer') && $('mpServer').addEventListener('change', e => { try { localStorage.setItem('beamcade-server', e.target.value.trim()); } catch (er) {} });
+$('mpCodeShow') && $('mpCodeShow').addEventListener('click', async () => {
+  const t = $('mpCodeShow').textContent || '';
+  try { await navigator.clipboard.writeText(t); $('mpNote').hidden = false; $('mpNote').textContent = 'Copied ' + t; } catch (e) {}
+});
 
 function accOf(e) { return e.shots ? Math.round(e.hits / e.shots * 100) + '%' : '—'; }
 function isSelf(e) { return e === player || e.isSelf || e.name === 'You' || e.name === 'YOU'; }
@@ -7232,7 +7298,7 @@ showMenu = function (modeName) {
   if ($('overMenu')) $('overMenu').hidden = modeName !== 'over';
   if ($('end')) $('end').hidden = modeName !== 'over';
   if (modeName !== 'over' && typeof endXpStop === 'function') endXpStop();
-  if (modeName === 'pause') { panel('pPause'); $('pauseBadge').textContent = mode === 6 ? 'PAUSED · TRAINING RANGE' : 'PAUSED · OFFLINE BOT PRACTICE'; }
+  if (modeName === 'pause') { panel('pPause'); $('pauseBadge').textContent = window.__mpOn ? 'PAUSED · MULTIPLAYER' : mode === 6 ? 'PAUSED · TRAINING RANGE' : 'PAUSED · OFFLINE BOT PRACTICE'; }
   if (modeName === 'menu') { drawQuickModes(); drawPwaPrompt(); drawChrome(); if ($('bcScreen')) $('bcScreen').textContent = 'MAIN MENU'; }
   if (modeName === 'over') { drawLastScore(); if ($('bcScreen')) $('bcScreen').textContent = 'SCOREBOARD'; }
 };
@@ -7308,9 +7374,10 @@ resetSimClock();
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
-window.__bc = {ents, player, flags, caps, get state() { return state; }, startMatch, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL};
+window.__bc = {ents, player, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get arena() { return arena; }, set arena(v) { arena = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName};
 }
 </script>
+<script type="module" src="./mp-client.js"></script>
 <script>
 // force landscape (G, 2026-12-19): lock where the browser allows it (installed app / fullscreen on Android); iOS can't lock, so the #rotate screen covers portrait and the match pauses
 (function () {

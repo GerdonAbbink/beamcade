@@ -1,0 +1,852 @@
+// BeamCade shared simulation. Pure JS: no Three.js, DOM, or Audio.
+// Fixed 60 Hz tick. Seeded mulberry32 for deterministic maps, towers, pickups.
+
+export const TICK_HZ = 60;
+export const TICK_DT = 1 / 60;
+export const SNAP_HZ = 25;
+export const MAX_PLAYERS = 8;
+export const LAG_TICKS = 15;
+export const MAX_REWIND_MS = 200;
+
+export const G = 24, MAXS = 9.5, GACC = 11, RECHARGE = 1.1;
+export const JUMP = 8.2, FRIC = 6.5, STOP = 2.5, AACC = 12, AIRCAP = 1.0;
+export const DASH = 12, DASHCD = 2.2, TEAMFRAGS = 20, FRAGS = 15;
+export const SPAWNPROT = 3, SPAWNLOCK = 0.8, MATCH = 180;
+export const RAD = 0.55, HGT = 1.8, EYE = 1.6;
+export const CAPS = 3, LIVES = 3, HILLWIN = 60, HILLCAP = 3, HILLH = HGT * 2, HILLMOVE = 20;
+export const TRAIN = 60;
+export const MAX_SPEED = 30;
+export const HIT_RAD = 0.55;
+
+export const BOT_NAMES = ['Hex', 'Volt', 'Nova', 'Rook', 'Zap', 'Ion', 'Flux'];
+export const BOT_COLORS = [0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff, 0x3dffb0, 0xff5e78, 0xffd166];
+export const ITEMKEYS = ['ghost', 'over', 'shield', 'speed', 'style'];
+export const ITEMS = {
+  ghost: {name: 'Ghost', dur: 5}, over: {name: 'Overcharge', dur: 10}, shield: {name: 'Shield', dur: 0},
+  speed: {name: 'Speed boost', dur: 8}, style: {name: 'Double style', dur: 15}
+};
+export const SK = [
+  {react: .6, err: .035, turn: 2.8, cone: .09, move: .55},
+  {react: .38, err: .022, turn: 4.2, cone: .06, move: .8},
+  {react: .22, err: .012, turn: 6.0, cone: .04, move: 1}
+];
+const SPAWNS = [[-34, -6], [34, 6], [-14, 34], [14, -34], [-16, 16, 6], [16, -16, 6], [-20, 0, 0], [20, 0], [0, -24], [0, 24], [-34, 14], [34, -14]];
+
+export function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+export function dirOf(yaw, pitch) {
+  const cp = Math.cos(pitch);
+  return {x: -Math.sin(yaw) * cp, y: Math.sin(pitch), z: -Math.cos(yaw) * cp};
+}
+export function angDiff(a, b) {
+  return ((a - b + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+}
+
+function box(x, z, w, d, y, h) {
+  return {min: [x - w / 2, y, z - d / 2], max: [x + w / 2, y + h, z + d / 2], x, z, w, d, y, h};
+}
+
+export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
+  const rng = mulberry32(seed >>> 0);
+  const boxes = [{min: [-42, -2, -42], max: [42, 0, 42], x: 0, z: 0, w: 84, d: 84, y: -2, h: 2}];
+  const ramps = [], pads = [], portals = [], spawns = [], floaters = [], towers = [], movers = [], items = [];
+  const addBox = (x, z, w, d, y, h) => { const b = box(x, z, w, d, y, h); boxes.push(b); return b; };
+  const solid = (x, z, w, d, y, h) => addBox(x, z, w, d, y, h);
+  const addRamp = (axis, a0, a1, c0, c1, h) => { ramps.push({axis, a0, a1, c0, c1, h}); };
+  const addPad = (x, z, dx, dz, vy, push) => { pads.push({x, z, dx, dz, vy, push}); };
+  const addPortal = (x, z, nx, nz) => { portals.push({x, z, nx, nz}); };
+  const addFloat = (x, z, w, d, top) => { addBox(x, z, w, d, top - .5, .5); floaters.push({x, z, top}); };
+  const addMover = (w, d, h, fn) => {
+    const cur = fn(0);
+    const b = {min: [cur.x - w / 2, cur.y - h, cur.z - d / 2], max: [cur.x + w / 2, cur.y, cur.z + d / 2]};
+    boxes.push(b);
+    movers.push({b, fn, w, d, h, last: {...cur}, cur: {...cur}});
+  };
+
+  const layout = (o = {}) => {
+    const corners = [[1, 1, 'x'], [-1, -1, 'x'], [1, -1, 'z'], [-1, 1, 'z']];
+    const diag = rng() < .5 ? [0, 1] : [2, 3], pick = new Set(diag), n = 2 + Math.floor(rng() * 3);
+    const rest = [0, 1, 2, 3].filter(i => !pick.has(i)).sort(() => rng() - .5);
+    while (pick.size < n) pick.add(rest.pop());
+    corners.forEach(([sx, sz, ax], i) => {
+      const cx = 28 * sx, cz = 28 * sz;
+      if (!pick.has(i)) { if (o.extra) o.extra(cx, cz, sx, sz); return; }
+      const S = 8 + Math.floor(rng() * 4), hr = rng(), h = mode === 5 ? 4 + Math.floor(hr * 3) : 3 + Math.floor(hr * 5), q = S / 2, Lr = 2 * h;
+      const lo = 22.6 + q, hi = 37.5 - q, at = () => rng() < .25 ? 40 - q : lo + rng() * (hi - lo);
+      const tx = sx * at(), tz = sz * at();
+      addBox(tx, tz, S, S, 0, h);
+      const fa = ax === 'x' ? Math.abs(tx) - q : Math.abs(tz) - q, fc = ax === 'x' ? Math.abs(tz) - q : Math.abs(tx) - q;
+      const off = .5 + rng() * (S - 5), sc = ax === 'x' ? sz : sx, sg = ax === 'x' ? sx : sz;
+      const k0 = Math.min((fc + off) * sc, (fc + off + 4) * sc), k1 = Math.max((fc + off) * sc, (fc + off + 4) * sc);
+      addRamp(ax, sg * (fa - Lr), sg * fa, k0, k1, h);
+      addPad(20 * sx, 20 * sz, sx * .7071, sz * .7071, 18, 9);
+      const look = mode === 5 ? i < 2 : rng() < .5;
+      if (look) addBox(tx + sx * (q - 1.5), tz + sz * (q - 1.5), 3, 3, h, 1.2);
+      towers.push({x: tx, z: tz, h, S, i, sx, sz, look});
+      spawns.push([tx, tz, h]);
+    });
+    towers.diag = diag;
+    const mc = o.mesa ?? 10, mq = 3, mh = 2;
+    for (const s of [1, -1]) {
+      const x = s * mc, z = s * mc;
+      addBox(x, z, mq * 2, mq * 2, 0, mh);
+      addRamp('x', s * (mc - mq - 2 * mh), s * (mc - mq), mc * s - 1.5, mc * s + 1.5, mh);
+      addBox(x, s * (mc - mq - 1), 2, 2, 0, 1.2);
+      spawns.push([x, z, mh]);
+    }
+    addPad(0, 11, 0, -1, 15, 7); addPad(0, -11, 0, 1, 15, 7);
+    addPad(-10, 10, -.7071, .7071, 18, 7); addPad(10, -10, .7071, -.7071, 18, 7);
+    addPortal(0, 36, 0, -1); addPortal(0, -36, 0, 1);
+    spawns.push(...SPAWNS);
+  };
+
+  let hill;
+  if (arena === 1) {
+    addBox(0, -41, 84, 2, 0, 24); addBox(0, 41, 84, 2, 0, 24); addBox(-41, 0, 2, 80, 0, 24); addBox(41, 0, 2, 80, 0, 24);
+    layout({mesa: 9, extra: (x, z) => solid(x, z, 5, 5, 0, 2.5)});
+    addBox(0, 0, 12, 12, 3.4, .6);
+    for (const [x, z] of [[5, 5], [-5, 5], [5, -5], [-5, -5]]) addBox(x, z, 1, 1, 0, 3.4);
+    for (let i = 1; i <= 7; i++) addBox(6 + .8 * i - .4, 0, .8, 4, 0, 4 - .5 * i);
+    addRamp('x', -14, -6, -2, 2, 4);
+    [[16, 0], [-16, 0], [0, 16], [0, -16]].forEach(([x, z]) => solid(x, z, 2.5, 2.5, 0, 9));
+    [[-14, 24, 'x'], [14, -24, 'x'], [24, 14, 'z'], [-24, -14, 'z']].forEach(([x, z, ax]) => {
+      for (let i = -1; i <= 1; i++) addBox(ax === 'x' ? x + i * 2 : x, ax === 'z' ? z + i * 2 : z, 2, 2, 0, 2);
+      addBox(x, z, 2, 2, 2, 2);
+    });
+    addFloat(-16, 16, 6, 6, 6); addFloat(16, -16, 6, 6, 6);
+    for (const x of [-30, 30]) {
+      addFloat(x, 0, 5, 5, 3.5);
+      for (const [dx, dz] of [[2, 2], [-2, 2], [2, -2], [-2, -2]]) addBox(x + dx, dz, .4, .4, 0, 3);
+    }
+    [[38, -20, 1.6], [-38, 22, 1.4], [6, 38, 1.2], [-37, -4, 1.1]].forEach(([x, z, r]) => solid(x, z, r * 1.6, r * 1.6, 0, r * 2));
+    spawns.push([0, 0, 4]);
+    hill = {x: 0, z: 0, w: 12, d: 12, top: 4, ap: {x: 13.5, y: 0, z: 0}};
+    addMover(3.2, 3.2, 2, t => ({x: Math.cos(t * .12) * 20, y: 2, z: Math.sin(t * .12) * 20}));
+  } else if (arena === 2) {
+    addBox(0, -41, 84, 2, 0, 8); addBox(0, 41, 84, 2, 0, 8); addBox(-41, 0, 2, 80, 0, 8); addBox(41, 0, 2, 80, 0, 8);
+    layout({mesa: 13.5, extra: (x, z, sx, sz) => { addBox(x - sx * 2, z, 1.2, 7, 0, 1.6); addBox(x + sx, z + sz * 2, 2, 2, 0, 2); addBox(x + sx * 1.5, z - sz * 1.5, 2, 2, 0, 2); }});
+    addBox(0, 0, 10, 6, 0, 2.5);
+    addBox(0, 3.4, 10.4, .8, 0, 1.2); addBox(0, -3.4, 10.4, .8, 0, 1.2);
+    addBox(-1.2, 0, 4, 3.6, 2.5, 1.4);
+    addBox(3.3, .6, 5, .5, 3.1, .5);
+    for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 5 + .8 * i - .4; addBox(x, -1.5, .8, 3, 0, h); addBox(-x, 1.5, .8, 3, 0, h); }
+    for (const [x, z] of [[16, 0], [-16, 0], [0, 16], [0, -16]]) addBox(x, z, 2.5, 2.5, 0, 7);
+    for (const [x, z, w, d] of [[-14, 24, 8, 1.2], [14, -24, 8, 1.2], [24, 14, 1.2, 8], [-24, -14, 1.2, 8]]) addBox(x, z, w, d, 0, 1.6);
+    for (const [x, z] of [[8, 22], [-8, -22], [22, -8], [-22, 8]]) addBox(x, z, 2, 2, 0, 2);
+    for (const [x, z] of [[-16, 16], [16, -16]]) {
+      addFloat(x, z, 6, 6, 6);
+      for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .35, .35, 0, 5.5);
+    }
+    for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
+    spawns.push([3, -2, 2.5]);
+    hill = {x: 0, z: 0, w: 10, d: 6, top: 2.5, ap: {x: 9.5, y: 0, z: -1.5}};
+    for (const [dx, dz] of [[2.2, 2.2], [-2.2, 2.2], [2.2, -2.2], [-2.2, -2.2]]) addBox(-8 + dx, -8 + dz, .25, .25, 0, 7);
+    addMover(4, 4, .5, t => ({x: -8, y: .5 + 5.5 * (.5 - .5 * Math.cos(t * .5)), z: -8}));
+  } else if (arena === 3) {
+    for (const [x, z, w, d] of [[0, -41, 84, 2], [0, 41, 84, 2], [-41, 0, 2, 80], [41, 0, 2, 80]]) addBox(x, z, w, d, 0, 1.4);
+    layout({});
+    addBox(0, 0, 10, 6, 0, 2.5);
+    for (let i = 1; i <= 4; i++) { const hh = 2.5 - .5 * i, x = 5 + .8 * i - .4; addBox(x, -1.5, .8, 3, 0, hh); addBox(-x, 1.5, .8, 3, 0, hh); }
+    for (const [x, z] of [[16, 0], [-16, 0], [0, 16], [0, -16]]) addBox(x, z, 2.5, 2.5, 0, 7);
+    for (const [x, z, w, d] of [[-14, 24, 6, 2], [14, -24, 6, 2], [24, 14, 2, 6], [-24, -14, 2, 6]]) addBox(x, z, w, d, 0, 1.6);
+    for (const [x, z] of [[-16, 16], [16, -16]]) {
+      addFloat(x, z, 6, 6, 6);
+      for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .35, .35, 0, 5.5);
+    }
+    for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
+    addMover(4, 3, .5, t => ({x: Math.sin(t * .25) * 22, y: 7.5, z: -6}));
+    spawns.push([3, -2, 2.5]);
+    hill = {x: 0, z: 0, w: 10, d: 6, top: 2.5, ap: {x: 9.5, y: 0, z: -1.5}};
+  } else {
+    addBox(0, -41, 84, 2, 0, 10); addBox(0, 41, 84, 2, 0, 10); addBox(-41, 0, 2, 80, 0, 10); addBox(41, 0, 2, 80, 0, 10);
+    addBox(0, 0, 12, 12, 0, 2.5);
+    for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 6 + .8 * i - .4; addBox(x, 0, .8, 4, 0, h); addBox(-x, 0, .8, 4, 0, h); }
+    for (const [x, z] of [[16, 0], [-16, 0], [0, 16], [0, -16]]) addBox(x, z, 2.5, 2.5, 0, 9);
+    addBox(-14, 24, 8, 1.2, 0, 1.6); addBox(14, -24, 8, 1.2, 0, 1.6); addBox(24, 14, 1.2, 8, 0, 1.6); addBox(-24, -14, 1.2, 8, 0, 1.6);
+    addFloat(-16, 16, 6, 6, 6); addFloat(16, -16, 6, 6, 6);
+    addFloat(-30, 0, 5, 5, 3.5); addFloat(30, 0, 5, 5, 3.5);
+    layout({extra: (x, z, sx, sz) => { addBox(x, z, 6, 6, 0, 1.5); addBox(x - sx * 1.5, z - sz * 1.5, 1.5, 1.5, 1.5, 2); }});
+    spawns.push([0, 0, 2.5]);
+    hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: {x: 11, y: 0, z: 0}};
+    addMover(6, 6, .5, t => ({x: -8, y: 6, z: Math.sin(t * .25) * 28}));
+  }
+
+  const rampY = (r, x, z) => {
+    const a = r.axis === 'x' ? x : z, c = r.axis === 'x' ? z : x;
+    if (c < r.c0 || c > r.c1) return null;
+    const t = (a - r.a0) / (r.a1 - r.a0);
+    return t < 0 || t > 1 ? null : r.h * t;
+  };
+  const waypoints = [];
+  for (let i = 0; i < 300 && waypoints.length < 40; i++) {
+    const x = (rng() * 2 - 1) * 36, z = (rng() * 2 - 1) * 36;
+    if (!boxes.some(b => b.max[1] > .6 && b.min[1] < 2 && x > b.min[0] - 1.2 && x < b.max[0] + 1.2 && z > b.min[2] - 1.2 && z < b.max[2] + 1.2) && !ramps.some(r => rampY(r, x, z) !== null)) waypoints.push({x, y: 0, z});
+  }
+  pads.forEach(p => { waypoints.push({x: p.x, y: 0, z: p.z}); waypoints.push({x: p.x, y: 0, z: p.z}); });
+  portals.forEach(p => waypoints.push({x: p.x - p.nx * .5, y: 0, z: p.z - p.nz * .5}));
+  const rampEnds = [];
+  for (const r of ramps) {
+    const m = (r.c0 + r.c1) / 2, d = Math.sign(r.a1 - r.a0);
+    rampEnds.push(r.axis === 'x' ? {r, lo: {x: r.a0 - d * 1.5, y: 0, z: m}, hi: {x: r.a1 + d * 2, y: r.h, z: m}} : {r, lo: {x: m, y: 0, z: r.a0 - d * 1.5}, hi: {x: m, y: r.h, z: r.a1 + d * 2}});
+  }
+  const towerTops = towers.map(t => ({x: t.x, y: t.h, z: t.z}));
+  const mid = spawns[spawns.length - 1];
+  [[0, 26, 0], [0, -26, 0], ...floaters.filter(f => f.top < 4).map(f => [f.x, f.z, f.top]), mid].forEach(([x, z, y]) => {
+    items.push({x, z, y: y || 0, kind: ITEMKEYS[Math.floor(rng() * ITEMKEYS.length)], t: 0});
+    waypoints.push({x, y: 0, z});
+  });
+  const hills = [hill];
+  for (const [x, z] of [[0, 26], [0, -26], [26, 0], [-26, 0], [22, 22], [-22, -22]]) {
+    if (boxes.some(b => b.max[1] > .3 && b.min[1] < 3 && x + 4 > b.min[0] && x - 4 < b.max[0] && z + 3 > b.min[2] && z - 3 < b.max[2]) || ramps.some(rr => rampY(rr, x, z) !== null)) continue;
+    hills.push({x, z, w: 8, d: 6, top: 0, ap: {x, y: 0, z}});
+  }
+  const [ta, tb] = (towers.diag || [0, 1]).map(i => towers.find(t => t.i === i) || towers[0]);
+  const flags = [
+    null,
+    {team: 1, home: {x: ta ? ta.x : -28, y: ta ? ta.h : 5, z: ta ? ta.z : -28}},
+    {team: 2, home: {x: tb ? tb.x : 28, y: tb ? tb.h : 5, z: tb ? tb.z : 28}}
+  ];
+  flags[1].pos = {...flags[1].home}; flags[2].pos = {...flags[2].home};
+  flags[1].carrier = flags[2].carrier = null; flags[1].dropT = flags[2].dropT = 0;
+
+  let race = [];
+  if (mode === 5) {
+    const pts = [...towers.map(t => [t.x, t.h, t.z]), ...floaters.map(f => [f.x, f.top, f.z]), [mid[0], mid[2] || 0, mid[1]]];
+    pts.sort((a, b) => Math.atan2(a[2], a[0]) - Math.atan2(b[2], b[0]));
+    pts.push(pts[0]);
+    race = pts.map(([x, y, z]) => ({x, y: y + 1.6, z}));
+  }
+
+  return {seed, arena, mode, boxes, ramps, pads, portals, spawns, floaters, towers, movers, items, waypoints, rampEnds, towerTops, hills, hill, flags, race, rng};
+}
+
+function overlap(e, b) {
+  return e.x + RAD > b.min[0] && e.x - RAD < b.max[0] && e.z + RAD > b.min[2] && e.z - RAD < b.max[2] && e.y + HGT > b.min[1] && e.y < b.max[1];
+}
+function rampY(r, x, z) {
+  const a = r.axis === 'x' ? x : z, c = r.axis === 'x' ? z : x;
+  if (c < r.c0 || c > r.c1) return null;
+  const t = (a - r.a0) / (r.a1 - r.a0);
+  return t < 0 || t > 1 ? null : r.h * t;
+}
+function rampTop(r, x, z, R) {
+  const a = r.axis === 'x' ? x : z, c = r.axis === 'x' ? z : x;
+  if (c + R < r.c0 || c - R > r.c1) return null;
+  if (a + R < Math.min(r.a0, r.a1) || a - R > Math.max(r.a0, r.a1)) return null;
+  const far = r.a1 > r.a0 ? Math.min(a + R, r.a1) : Math.max(a - R, r.a1);
+  return r.h * Math.max(0, Math.min(1, (far - r.a0) / (r.a1 - r.a0)));
+}
+function rayBox(o, d, b) {
+  const O = [o.x, o.y, o.z], D = [d.x, d.y, d.z];
+  let tmin = 0, tmax = 1e9;
+  for (let k = 0; k < 3; k++) {
+    if (Math.abs(D[k]) < 1e-9) { if (O[k] < b.min[k] || O[k] > b.max[k]) return Infinity; continue; }
+    let t1 = (b.min[k] - O[k]) / D[k], t2 = (b.max[k] - O[k]) / D[k];
+    if (t1 > t2) { const s = t1; t1 = t2; t2 = s; }
+    if (t1 > tmin) tmin = t1;
+    if (t2 < tmax) tmax = t2;
+    if (tmin > tmax) return Infinity;
+  }
+  return tmin;
+}
+function rayRamp(o, d, r) {
+  const k = r.h / (r.a1 - r.a0), oa = r.axis === 'x' ? o.x : o.z, da = r.axis === 'x' ? d.x : d.z;
+  const den = d.y - k * da; if (Math.abs(den) < 1e-9) return Infinity;
+  const s = (k * (oa - r.a0) - o.y) / den; if (s <= 0) return Infinity;
+  return rampY(r, o.x + d.x * s, o.z + d.z * s) === null ? Infinity : s;
+}
+export function rayWorld(map, o, d, max) {
+  let t = max;
+  for (const b of map.boxes) { const s = rayBox(o, d, b); if (s < t) t = s; }
+  for (const r of map.ramps) { const s = rayRamp(o, d, r); if (s < t) t = s; }
+  return t;
+}
+export function rayEnt(o, d, e, max, rad) {
+  const ax = e.x, ay = e.y + .4, az = e.z, Lh = 1.05;
+  const wx = o.x - ax, wy = o.y - ay, wz = o.z - az;
+  const B = d.y * Lh, Cc = Lh * Lh, D = d.x * wx + d.y * wy + d.z * wz, E = Lh * wy;
+  const den = Cc - B * B;
+  let s, t;
+  if (den < 1e-6) { s = 0; t = E / Cc; }
+  else { s = (B * E - Cc * D) / den; t = (E - B * D) / den; }
+  t = Math.max(0, Math.min(1, t));
+  s = Math.max(0, B * t - D);
+  t = Math.max(0, Math.min(1, (B * s + E) / Cc));
+  const px = o.x + d.x * s - ax, py = o.y + d.y * s - (ay + Lh * t), pz = o.z + d.z * s - az;
+  return (px * px + py * py + pz * pz < rad * rad && s < max) ? s : Infinity;
+}
+
+function accelerate(e, wx, wz, wishspeed, acc, cap, dt) {
+  const cur = e.vx * wx + e.vz * wz;
+  const add = Math.min(wishspeed, cap) - cur;
+  if (add <= 0) return;
+  const as = Math.min(acc * dt * wishspeed, add);
+  e.vx += as * wx; e.vz += as * wz;
+}
+
+function collide(map, e, dt) {
+  const g0 = e.ground; e.ground = false;
+  const anyOverlap = () => map.boxes.some(b => overlap(e, b));
+  for (const [a, k] of [['x', 0], ['z', 2]]) {
+    const pre = map.ramps.map(r => rampTop(r, e.x, e.z, RAD));
+    e[a] += e[a === 'x' ? 'vx' : 'vz'] * dt;
+    for (const b of map.boxes) {
+      if (!overlap(e, b)) continue;
+      const rise = b.max[1] - e.y;
+      if ((g0 || e.vy <= 0) && rise > 0 && rise <= .6) {
+        const oy = e.y; e.y = b.max[1];
+        if (!anyOverlap()) continue;
+        e.y = oy;
+      }
+      const mid = (b.min[k] + b.max[k]) / 2;
+      e[a] = e[a] < mid ? b.min[k] - RAD - 1e-4 : b.max[k] + RAD + 1e-4;
+      if (a === 'x') e.vx = 0; else e.vz = 0;
+    }
+    map.ramps.forEach((r, i) => {
+      const y = rampTop(r, e.x, e.z, RAD), y0 = pre[i];
+      if (y !== null && e.y < y - .6 && (y0 === null || e.y >= y0 - .6 || y > y0 + 1e-6)) {
+        e[a] -= e[a === 'x' ? 'vx' : 'vz'] * dt;
+        if (a === 'x') e.vx = 0; else e.vz = 0;
+      }
+    });
+  }
+  e.y += e.vy * dt;
+  for (const r of map.ramps) {
+    const y = rampTop(r, e.x, e.z, RAD * .5);
+    if (y === null || e.vy > .5) continue;
+    if (e.y < y + (g0 ? .35 : 0) && e.y > y - .7) { e.y = y; e.vy = Math.min(0, e.vy); e.ground = true; }
+  }
+  for (const b of map.boxes) {
+    if (!overlap(e, b)) continue;
+    if (e.vy <= 0) { e.y = b.max[1]; e.ground = true; } else e.y = b.min[1] - HGT - 1e-4;
+    e.vy = 0;
+  }
+}
+
+export function physics(map, e, dt) {
+  const inp = e.inp, sy = Math.sin(e.yaw), cy = Math.cos(e.yaw);
+  let wx = -sy * inp.fwd + cy * inp.side, wz = -cy * inp.fwd - sy * inp.side;
+  let wl = Math.hypot(wx, wz);
+  if (wl > 1e-3) { wx /= wl; wz /= wl; } else { wx = wz = 0; }
+  const wish = MAXS * (e.pw && e.pw.speed > 0 ? 1.4 : 1) * Math.min(1, wl);
+  if (e.ground) {
+    if (inp.jump) { e.vy = JUMP; e.ground = false; }
+    else {
+      const sp = Math.hypot(e.vx, e.vz);
+      if (sp < .05) { e.vx = e.vz = 0; }
+      else { const drop = Math.max(sp, STOP) * FRIC * dt, k = Math.max(sp - drop, 0) / sp; e.vx *= k; e.vz *= k; }
+    }
+  }
+  if (e.ground) accelerate(e, wx, wz, wish, GACC, wish, dt);
+  else accelerate(e, wx, wz, wish, AACC, AIRCAP, dt);
+  if (inp.dash && e.dashCd <= 0) {
+    let dx = wx, dz = wz;
+    if (!wl) { dx = -sy; dz = -cy; }
+    e.vx += dx * DASH; e.vz += dz * DASH; e.vy = Math.max(e.vy, 2.5);
+    e.dashCd = DASHCD; e.ground = false;
+  }
+  inp.dash = false;
+  const hs = Math.hypot(e.vx, e.vz);
+  if (hs > MAX_SPEED) { e.vx *= MAX_SPEED / hs; e.vz *= MAX_SPEED / hs; }
+  e.vy -= G * dt;
+  collide(map, e, dt);
+  if (e.ground && e.y < .1) for (const p of map.pads) {
+    if ((e.x - p.x) ** 2 + (e.z - p.z) ** 2 < 1.6 ** 2) {
+      e.vy = p.vy; e.vx = p.dx * p.push + e.vx * .3; e.vz = p.dz * p.push + e.vz * .3; e.ground = false;
+    }
+  }
+  e.prtCd = Math.max(0, (e.prtCd || 0) - dt);
+  if (e.prtCd <= 0) map.portals.forEach((p, i) => {
+    const rx = e.x - p.x, rz = e.z - p.z, along = rx * p.nx + rz * p.nz, side = Math.abs(rx * p.nz - rz * p.nx);
+    if (along < .4 && along > -.6 && side < 1.3 && e.y < 1.6 && e.vx * p.nx + e.vz * p.nz < 0) {
+      const q = map.portals[i ^ 1], rot = Math.atan2(q.nx, q.nz) - Math.atan2(-p.nx, -p.nz), c = Math.cos(rot), s = Math.sin(rot);
+      const vx = e.vx * c + e.vz * s, vz = -e.vx * s + e.vz * c;
+      e.vx = vx; e.vz = vz; e.yaw += rot;
+      e.x = q.x + q.nx * 1.2; e.y = Math.max(e.y, 0); e.z = q.z + q.nz * 1.2;
+      e.prtCd = .6;
+    }
+  });
+  const LIM = 40 - RAD;
+  if (e.x > LIM) { e.x = LIM; e.vx = Math.min(0, e.vx); } else if (e.x < -LIM) { e.x = -LIM; e.vx = Math.max(0, e.vx); }
+  if (e.z > LIM) { e.z = LIM; e.vz = Math.min(0, e.vz); } else if (e.z < -LIM) { e.z = -LIM; e.vz = Math.max(0, e.vz); }
+  if (e.y < -10) { e.x = 0; e.y = 3; e.z = 0; e.vx = e.vy = e.vz = 0; }
+}
+
+function mkEnt(id, name, bot) {
+  return {
+    id, name, bot: !!bot, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0,
+    ground: false, alive: false, respT: 0, charge: 1, dashCd: 0, score: 0, deaths: 0,
+    prot: 0, lock: 0, inMatch: true, team: 0, lives: LIVES, out: false, flag: null,
+    zoneT: 0, hillT: 0, raceIdx: 0, pw: {}, rare: null, streak: 0, lastKill: -9, multi: 0,
+    inp: {fwd: 0, side: 0, jump: false, dash: false, fire: false},
+    ai: {think: 0, seen: 0, st: 0, sd: 1, fw: 0, hop: false, errT: 0, ex: 0, ey: 0, cx: 0, cy: 0, wp: null, wpT: 0, stuck: 0, tgt: null},
+    lastSeq: 0, human: !bot, uid: null, color: bot ? BOT_COLORS[id % BOT_COLORS.length] : 0x22f0ff
+  };
+}
+
+function foe(a, b) { return !a.team || a.team !== b.team; }
+
+export function createMatch(opts = {}) {
+  const mode = opts.mode | 0;
+  const arena = opts.arena | 0;
+  const seed = (opts.seed == null ? 1 : opts.seed) >>> 0;
+  const map = buildMap({seed, arena, mode});
+  const rng = map.rng;
+  const ents = [];
+  const events = [];
+  const history = [];
+  let tick = 0, gt = 0, timeLeft = mode === 6 ? TRAIN : MATCH, ended = false, winner = null;
+  let zoneR = 999, hill = map.hill, hillOwner = null, hillCap = 0, hillCapper = null, hillMoveT = HILLMOVE;
+  const caps = [0, 0, 0];
+  const flags = map.flags;
+  let recharge = mode === 5 ? 0.5 : mode === 6 ? 0.7 : RECHARGE;
+  const train = {tg: [], hits: 0};
+  const TM = mode === 1 || mode === 2, LS = mode === 3, SOLO = mode === 5 || mode === 6;
+  const skill = SK[Math.max(0, Math.min(2, opts.diff == null ? 1 : opts.diff))];
+
+  function emit(kind, a, b, extra) { events.push({kind, a, b, extra: extra || {}, tick}); }
+
+  function spawn(e) {
+    const others = ents.filter(o => o !== e && o.alive);
+    let list = mode === 2 ? map.spawns.filter(s => ![flags[1], flags[2]].some(f => Math.hypot(f.home.x - s[0], f.home.z - s[1]) < 5)) : map.spawns;
+    if (zoneR < 200) {
+      const inZ = (x, z, m) => Math.hypot(x, z) < zoneR - m;
+      let l = list.filter(s => inZ(s[0], s[1], 4));
+      if (l.length < 4) l = l.concat(map.waypoints.filter(w => inZ(w.x, w.z, 3)).map(w => [w.x, w.z, 0]));
+      if (!l.length) l = [map.spawns[map.spawns.length - 1]];
+      list = l;
+    }
+    const scored = list.map(s => {
+      let m = 1e9; for (const o of others) m = Math.min(m, Math.hypot(o.x - s[0], o.z - s[1]));
+      return [m + rng() * 8, s];
+    }).sort((a, b) => b[0] - a[0]);
+    const s = scored[Math.floor(rng() * Math.min(2, scored.length))][1];
+    e.x = s[0]; e.y = s[2] || 0; e.z = s[1]; e.vx = e.vy = e.vz = 0;
+    e.yaw = Math.atan2(s[0], s[1]); e.pitch = 0;
+    e.pw = {}; e.alive = true; e.charge = 1; e.prot = SPAWNPROT; e.lock = SPAWNLOCK; e.dashCd = 0; e.ground = false;
+    e.ai.tgt = null; e.raceIdx = e.raceIdx || 0;
+    emit(3, e.id, 255, {x: e.x, y: e.y, z: e.z});
+  }
+
+  function dropFlag(v) {
+    const f = v.flag; v.flag = null; if (!f) return;
+    f.carrier = null; f.pos = {x: v.x, y: Math.max(0, v.y), z: v.z}; f.dropT = 15;
+  }
+  const atHome = f => !f.carrier && Math.hypot(f.pos.x - f.home.x, f.pos.z - f.home.z) < .1 && Math.abs((f.pos.y || 0) - f.home.y) < .2;
+
+  function down(v) {
+    v.pw = {}; v.rare = null; v.alive = false; v.respT = 1.4; v.deaths++; v.streak = 0; v.zoneT = 0;
+    if (v.flag) dropFlag(v);
+    if (LS) {
+      v.lives--;
+      if (v.lives <= 0) {
+        v.out = true;
+        const left = ents.filter(e => e.inMatch && !e.out);
+        if (left.length <= 1 && !ended) { ended = true; winner = left[0] ? left[0].id : null; emit(5, winner == null ? 255 : winner, 255, {mode}); }
+      }
+    }
+  }
+
+  function kill(v, k) {
+    down(v);
+    k.score++; k.streak++;
+    k.multi = gt - k.lastKill < 3 ? k.multi + 1 : 1; k.lastKill = gt;
+    emit(2, k.id, v.id, {score: k.score});
+    if ((mode === 1 ? teamTotal(k.team) >= TEAMFRAGS : mode === 0 && k.score >= FRAGS) && !ended) {
+      ended = true; winner = k.id; emit(5, k.id, 255, {mode, score: k.score});
+    }
+  }
+  function teamTotal(t) { return ents.reduce((n, e) => n + (e.inMatch && e.team === t ? e.score : 0), 0); }
+
+  function fire(sh, dir, rewind) {
+    if (!sh.alive || sh.lock > 0 || sh.charge < 1) return null;
+    sh.prot = 0; sh.charge = 0;
+    const o = {x: sh.x, y: sh.y + EYE, z: sh.z};
+    let hs = rayWorld(map, o, dir, 250), hit = null;
+    const targets = rewind || ents;
+    for (const e of targets) {
+      const live = rewind ? e : e;
+      if ((live.id ?? e.id) === sh.id || !(rewind ? e.alive : e.alive) || !foe(sh, e)) continue;
+      const s = rayEnt(o, dir, rewind ? {x: e.x, y: e.y, z: e.z} : e, hs, HIT_RAD);
+      if (s < hs) { hs = s; hit = e; }
+    }
+    if (mode === 6) {
+      for (const t of train.tg) {
+        const ocx = t.x - o.x, ocy = t.y - o.y, ocz = t.z - o.z;
+        const along = ocx * dir.x + ocy * dir.y + ocz * dir.z; if (along < 0) continue;
+        const d2 = ocx * ocx + ocy * ocy + ocz * ocz - along * along, rr = (t.r + .15) ** 2;
+        if (d2 > rr) continue;
+        const s = along - Math.sqrt(rr - d2);
+        if (s < hs) { hs = s; hit = null; t.dead = true; sh.score++; train.hits++; }
+      }
+      train.tg = train.tg.filter(t => !t.dead);
+      while (train.tg.length < 6) trainAdd();
+    }
+    const end = {x: o.x + dir.x * hs, y: o.y + dir.y * hs, z: o.z + dir.z * hs};
+    if (!hit) {
+      const cx = sh.x, cy = sh.y + .9, cz = sh.z;
+      const ax = cx - end.x, ay = cy - end.y, az = cz - end.z, dd = Math.hypot(ax, ay, az);
+      if (dd < 3.5) {
+        const k = 12 * (1 - dd / 3.5) / Math.max(dd, .01);
+        sh.vx += ax * k; sh.vy += ay * k; sh.vz += az * k;
+        if (ay * k > .5) sh.ground = false;
+      }
+    }
+    emit(1, sh.id, hit ? hit.id : 255, {ex: end.x, ey: end.y, ez: end.z});
+    if (hit) {
+      const victim = rewind ? ents.find(e => e.id === hit.id) : hit;
+      if (victim && victim.alive) {
+        if (victim.prot > 0) { /* shield spawn */ }
+        else if (victim.pw && victim.pw.shield) victim.pw.shield = false;
+        else if (mode !== 5) kill(victim, sh);
+      }
+    }
+    return {hit: hit ? hit.id : null, end};
+  }
+
+  function trainAdd() {
+    train.tg.push({
+      x: (rng() * 2 - 1) * 28, y: 2 + rng() * 9, z: (rng() * 2 - 1) * 28,
+      r: rng() < .3 ? .9 : .6, ph: rng() * 6, w: .5 + rng() * 1.2,
+      ax: (rng() * 2 - 1) * 6, az: (rng() * 2 - 1) * 6, ay: rng() * 2, life: 6 + rng() * 4
+    });
+  }
+
+  function visible(a, b) {
+    const o = {x: a.x, y: a.y + EYE, z: a.z};
+    const dx = b.x - o.x, dy = b.y + 1.1 - o.y, dz = b.z - o.z, len = Math.hypot(dx, dy, dz) || 1;
+    return rayWorld(map, o, {x: dx / len, y: dy / len, z: dz / len}, len) >= len - .05;
+  }
+
+  function botThink(b, dt) {
+    const inp = b.inp, ai = b.ai;
+    inp.fwd = 0; inp.side = 0; inp.jump = false; inp.fire = false;
+    ai.think -= dt;
+    if (ai.think <= 0) {
+      ai.think = .15 + rng() * .1;
+      let best = null, bd = 1e9;
+      for (const e of ents) {
+        if (e === b || !e.alive || !foe(b, e) || e.out) continue;
+        let d = Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z);
+        if (e === ai.tgt) d *= .7;
+        if (d < bd && d < 90 && visible(b, e)) { bd = d; best = e; }
+      }
+      if (best !== ai.tgt) { ai.tgt = best; ai.seen = 0; }
+    }
+    const tg = ai.tgt;
+    if (tg && tg.alive) {
+      ai.seen += dt;
+      const dx = tg.x - b.x, dy = tg.y + 1.1 - (b.y + EYE), dz = tg.z - b.z, hd = Math.hypot(dx, dz), dist = Math.hypot(hd, dy);
+      ai.errT -= dt;
+      if (ai.errT <= 0) {
+        ai.errT = .25 + rng() * .35;
+        const m = skill.err * (1 + Math.hypot(tg.vx, tg.vz) / 12 + (tg.ground ? 0 : .4));
+        ai.ex = (rng() * 2 - 1) * m; ai.ey = (rng() * 2 - 1) * m * .6;
+      }
+      const f = Math.min(1, dt * 5);
+      ai.cx += (ai.ex - ai.cx) * f; ai.cy += (ai.ey - ai.cy) * f;
+      const yaw = Math.atan2(-dx, -dz), pitch = Math.atan2(dy, hd || 1e-6);
+      const errCap = skill.cone * .45;
+      const wy = yaw + Math.max(-errCap, Math.min(errCap, ai.cx)), wp = pitch + Math.max(-errCap, Math.min(errCap, ai.cy));
+      const max = skill.turn * dt;
+      b.yaw += Math.max(-max, Math.min(max, angDiff(wy, b.yaw)));
+      b.pitch += Math.max(-max, Math.min(max, wp - b.pitch));
+      ai.st -= dt;
+      if (ai.st <= 0) {
+        ai.st = .45 + rng() * 1.0; ai.sd = rng() < .5 ? -1 : 1;
+        ai.fw = dist > 28 ? 1 : dist < 9 ? -1 : (rng() * 2 - 1) * .5;
+        ai.hop = rng() < .4 * skill.move;
+      }
+      inp.side = ai.sd * skill.move; inp.fwd = ai.fw * skill.move; inp.jump = ai.hop;
+      if (b.dashCd <= 0 && rng() < dt * .3 * skill.move) inp.dash = true;
+      const face = dirOf(b.yaw, b.pitch);
+      const aimDot = (face.x * dx + face.y * dy + face.z * dz) / (dist || 1);
+      if (b.charge >= 1 && ai.seen > skill.react && aimDot >= Math.cos(skill.cone) && visible(b, tg)) {
+        inp.fire = true; ai.seen = skill.react * .5;
+      }
+    } else {
+      ai.tgt = null;
+      ai.wpT -= dt;
+      if (!ai.wp || ai.wpT <= 0 || Math.hypot(ai.wp.x - b.x, ai.wp.z - b.z) < 2) {
+        ai.wp = map.waypoints[Math.floor(rng() * map.waypoints.length)] || {x: 0, y: 0, z: 0};
+        ai.wpT = 7;
+      }
+      const wy = Math.atan2(-(ai.wp.x - b.x), -(ai.wp.z - b.z));
+      b.yaw += Math.max(-5 * dt, Math.min(5 * dt, angDiff(wy, b.yaw)));
+      inp.fwd = 1; inp.jump = ai.hop && skill.move > .6;
+    }
+    if (Math.hypot(b.x, b.z) > zoneR - 4) {
+      const wy = Math.atan2(b.x, b.z);
+      b.yaw += Math.max(-5 * dt, Math.min(5 * dt, angDiff(wy, b.yaw)));
+      inp.fwd = 1;
+    }
+    if (mode === 2 && b.team) {
+      const mine = flags[b.team], theirs = flags[3 - b.team];
+      const g = b.flag ? mine.home : theirs.pos;
+      const wy = Math.atan2(-(g.x - b.x), -(g.z - b.z));
+      b.yaw += Math.max(-5 * dt, Math.min(5 * dt, angDiff(wy, b.yaw)));
+      inp.fwd = 1;
+    }
+    if (mode === 4 && hill && !(Math.abs(b.x - hill.x) < hill.w / 2 && Math.abs(b.z - hill.z) < hill.d / 2)) {
+      const wy = Math.atan2(-(hill.x - b.x), -(hill.z - b.z));
+      b.yaw += Math.max(-4 * dt, Math.min(4 * dt, angDiff(wy, b.yaw)));
+      inp.fwd = 1;
+    }
+    const sp = Math.hypot(b.vx, b.vz);
+    if ((inp.fwd || inp.side) && sp < 1.5 && b.ground) ai.stuck += dt; else ai.stuck = 0;
+    if (ai.stuck > .3) inp.jump = true;
+    if (ai.stuck > 1.2) { ai.wp = null; ai.stuck = 0; }
+  }
+
+  function updMovers() {
+    for (const m of map.movers) {
+      const p = m.fn(gt);
+      const dx = p.x - m.last.x, dy = p.y - m.last.y, dz = p.z - m.last.z;
+      for (const e of ents) {
+        if (!e.alive || !e.ground) continue;
+        if (Math.abs(e.y - m.b.max[1]) < .08 && e.x > m.b.min[0] - RAD && e.x < m.b.max[0] + RAD && e.z > m.b.min[2] - RAD && e.z < m.b.max[2] + RAD) {
+          e.x += dx; e.y += dy; e.z += dz;
+        }
+      }
+      m.b.min[0] = p.x - m.w / 2; m.b.max[0] = p.x + m.w / 2; m.b.min[2] = p.z - m.d / 2; m.b.max[2] = p.z + m.d / 2; m.b.min[1] = p.y - m.h; m.b.max[1] = p.y;
+      m.last.x = p.x; m.last.y = p.y; m.last.z = p.z;
+    }
+  }
+
+  function updFlags(dt) {
+    if (mode !== 2) return;
+    for (const t of [1, 2]) {
+      const f = flags[t];
+      if (f.carrier) { const c = ents.find(e => e.id === f.carrier); if (c) f.pos = {x: c.x, y: c.y + .4, z: c.z}; }
+      else if (!atHome(f)) { f.dropT -= dt; if (f.dropT <= 0) f.pos = {...f.home}; }
+      for (const e of ents) {
+        if (!e.alive || !e.inMatch || f.carrier) continue;
+        if (Math.hypot(e.x - f.pos.x, e.z - f.pos.z) > 1.5 || Math.abs(e.y - f.pos.y) > 1.6) continue;
+        if (e.team === t) {
+          if (!atHome(f)) f.pos = {...f.home};
+          else if (e.flag) {
+            const g = e.flag; e.flag = null; g.carrier = null; g.pos = {...g.home};
+            caps[t]++;
+            if (caps[t] >= CAPS && !ended) { ended = true; winner = e.id; emit(5, e.id, 255, {mode, caps: caps[t]}); }
+          }
+        } else if (!e.flag) { f.carrier = e.id; e.flag = f; }
+      }
+    }
+  }
+
+  function updZone(dt) {
+    if (mode === 2 || SOLO) zoneR = 999;
+    else if (LS) zoneR = Math.max(9, 60 - (MATCH - timeLeft) * 51 / 150);
+    else zoneR = timeLeft < 30 ? 15 + 45 * timeLeft / 30 : 999;
+    for (const e of ents) {
+      if (!e.alive || !e.inMatch) continue;
+      if (Math.hypot(e.x, e.z) > zoneR) {
+        e.zoneT = (e.zoneT || 0) + dt;
+        if (e.zoneT > 2) { down(e); emit(2, 255, e.id, {zone: true}); }
+      } else e.zoneT = 0;
+    }
+  }
+
+  function updItems() {
+    for (const it of map.items) {
+      if (it.t > 0) { it.t -= TICK_DT; if (it.t <= 0) { it.kind = ITEMKEYS[Math.floor(rng() * ITEMKEYS.length)]; it.t = 0; } continue; }
+      for (const e of ents) {
+        if (!e.alive || !e.inMatch || SOLO) continue;
+        if (Math.hypot(e.x - it.x, e.z - it.z) > 1.4 || Math.abs(e.y - it.y) > 1.8) continue;
+        const d = ITEMS[it.kind]; e.pw = e.pw || {};
+        if (it.kind === 'shield') e.pw.shield = true; else e.pw[it.kind] = d.dur;
+        it.t = 20;
+        break;
+      }
+    }
+  }
+
+  function onHill(e) {
+    return hill && e.alive && Math.abs(e.x - hill.x) < hill.w / 2 && Math.abs(e.z - hill.z) < hill.d / 2 && e.y > hill.top - .3 && e.y < hill.top + HILLH;
+  }
+  function updHill(dt) {
+    if (mode !== 4 || !hill) return;
+    hillMoveT -= dt;
+    if (hillMoveT <= 0 && map.hills.length > 1) {
+      hillMoveT = HILLMOVE;
+      const nx = map.hills.filter(h => h !== hill);
+      hill = nx[Math.floor(rng() * nx.length)];
+      hillOwner = null; hillCap = 0; hillCapper = null;
+    }
+    const on = ents.filter(e => e.inMatch && onHill(e)), solo = on.length === 1 ? on[0] : null;
+    const contested = on.length > 1;
+    if (!contested) {
+      if (solo) {
+        if (solo.id === hillOwner) { hillCap = 0; hillCapper = null; }
+        else {
+          if (hillCapper !== solo.id) { hillCapper = solo.id; hillCap = 0; }
+          hillCap += dt;
+          if (hillCap >= HILLCAP) { hillOwner = solo.id; hillCap = 0; hillCapper = null; }
+        }
+      } else { hillCap = 0; hillCapper = null; }
+    }
+    const kingOn = hillOwner != null && solo && solo.id === hillOwner;
+    if (kingOn) {
+      const owner = ents.find(e => e.id === hillOwner);
+      if (owner) {
+        owner.hillT = (owner.hillT || 0) + dt;
+        if (owner.hillT >= 1) { owner.hillT -= 1; owner.score++; }
+        if (owner.score >= HILLWIN && !ended) { ended = true; winner = owner.id; emit(5, owner.id, 255, {mode}); }
+      }
+    }
+  }
+
+  function updRace() {
+    if (mode !== 5 || !map.race.length) return;
+    for (const e of ents) {
+      if (!e.alive || !e.inMatch) continue;
+      const c = map.race[e.raceIdx];
+      if (c && Math.hypot(e.x - c.x, e.y + .9 - c.y, e.z - c.z) < 2.4) {
+        e.raceIdx++;
+        if (e.raceIdx >= map.race.length && !ended) { ended = true; winner = e.id; emit(5, e.id, 255, {mode}); }
+      }
+    }
+  }
+
+  function recordHistory() {
+    history.push({
+      tick,
+      ents: ents.map(e => ({id: e.id, x: e.x, y: e.y, z: e.z, yaw: e.yaw, pitch: e.pitch, alive: e.alive, team: e.team}))
+    });
+    while (history.length > LAG_TICKS) history.shift();
+  }
+
+  function rewindEnts(pingMs) {
+    const ms = Math.max(0, Math.min(MAX_REWIND_MS, pingMs || 0));
+    const back = Math.min(LAG_TICKS - 1, Math.round(ms / 1000 * TICK_HZ));
+    const frame = history[Math.max(0, history.length - 1 - back)];
+    return frame ? frame.ents : ents;
+  }
+
+  function addPlayer({id, name, bot, uid} = {}) {
+    if (ents.length >= MAX_PLAYERS) return null;
+    const slot = id == null ? (ents.length ? Math.max(...ents.map(e => e.id)) + 1 : 0) : id;
+    if (ents.some(e => e.id === slot)) return null;
+    const e = mkEnt(slot, name || (bot ? BOT_NAMES[slot % BOT_NAMES.length] : 'Player'), bot);
+    e.uid = uid || null;
+    if (TM) e.team = (slot % 2) + 1;
+    ents.push(e);
+    spawn(e);
+    emit(6, e.id, 255, {name: e.name, bot: e.bot});
+    return e;
+  }
+
+  function removePlayer(id) {
+    const i = ents.findIndex(e => e.id === id);
+    if (i < 0) return;
+    const e = ents[i];
+    if (e.flag) dropFlag(e);
+    ents.splice(i, 1);
+    emit(7, id, 255, {});
+  }
+
+  function applyInput(id, input) {
+    const e = ents.find(x => x.id === id);
+    if (!e) return;
+    e.lastSeq = input.seq >>> 0;
+    e.yaw = input.yaw;
+    e.pitch = Math.max(-1.5, Math.min(1.5, input.pitch));
+    e.inp.fwd = Math.max(-1, Math.min(1, input.fwd || 0));
+    e.inp.side = Math.max(-1, Math.min(1, input.side || 0));
+    e.inp.jump = !!(input.buttons & 1);
+    if (input.buttons & 2) e.inp.dash = true;
+    e.inp.fire = !!(input.buttons & 4);
+    e._ping = input.ping || 0;
+  }
+
+  function step() {
+    if (ended) { tick++; return; }
+    const dt = TICK_DT;
+    gt += dt; tick++;
+    if (mode !== 5) { timeLeft -= dt; if (timeLeft <= 0 && !ended) { ended = true; emit(5, 255, 255, {mode, time: true}); } }
+    for (const b of ents) if (b.bot && b.alive) botThink(b, dt);
+    updMovers();
+    for (const e of ents) if (e.alive) physics(map, e, dt);
+    updFlags(dt); updZone(dt); updItems(); updHill(dt); updRace();
+    if (mode === 6) {
+      for (const t of train.tg) {
+        t.ph += dt * t.w; t.life -= dt;
+        t.x += Math.sin(t.ph) * 0; // drift via phase offsets
+        if (t.life <= 0) { t.dead = true; }
+      }
+      train.tg = train.tg.filter(t => !t.dead);
+      while (train.tg.length < 6) trainAdd();
+    }
+    for (const e of ents) {
+      if (e.alive) {
+        e.charge = Math.min(1, e.charge + dt / recharge * (e.pw && e.pw.over > 0 ? 2 : 1));
+        if (e.pw) for (const k of ['ghost', 'over', 'speed', 'style']) if (e.pw[k] > 0) e.pw[k] -= dt;
+        e.dashCd = Math.max(0, e.dashCd - dt); e.prot = Math.max(0, e.prot - dt); e.lock = Math.max(0, e.lock - dt);
+        if (e.inp.fire) fire(e, dirOf(e.yaw, e.pitch), e.human ? rewindEnts(e._ping) : null);
+        e.inp.fire = false;
+      } else if (e.inMatch && !e.out) { e.respT -= dt; if (e.respT <= 0) spawn(e); }
+    }
+    recordHistory();
+  }
+
+  function snapshotFor(playerId) {
+    const me = ents.find(e => e.id === playerId);
+    return {
+      tick,
+      lastProcessedSeq: me ? me.lastSeq : 0,
+      timeLeft,
+      ents: ents.map(e => ({
+        id: e.id, x: e.x, y: e.y, z: e.z, yaw: e.yaw, pitch: e.pitch,
+        flags: (e.alive ? 1 : 0) | (e.ground ? 2 : 0) | (e.bot ? 4 : 0) | (e.prot > 0 ? 8 : 0) | (e.out ? 32 : 0),
+        charge: e.charge, score: e.score, team: e.team, deaths: e.deaths, name: e.name
+      })),
+      events: events.splice(0, events.length)
+    };
+  }
+
+  function hashState() {
+    let h = 2166136261;
+    const mix = n => { h ^= (n * 1000) | 0; h = Math.imul(h, 16777619); };
+    mix(tick); mix(timeLeft);
+    for (const e of ents) { mix(e.x); mix(e.y); mix(e.z); mix(e.yaw); mix(e.score); mix(e.alive ? 1 : 0); }
+    for (const b of map.boxes) { mix(b.min[0]); mix(b.max[1]); }
+    return h >>> 0;
+  }
+
+  if (mode === 6) while (train.tg.length < 6) trainAdd();
+  recordHistory();
+
+  return {
+    map, ents, flags, caps, mode, arena, seed,
+    get tick() { return tick; },
+    get timeLeft() { return timeLeft; },
+    get ended() { return ended; },
+    get winner() { return winner; },
+    get zoneR() { return zoneR; },
+    addPlayer, removePlayer, applyInput, step, fire, snapshotFor, hashState, spawn,
+    rewindEnts, physics: (e, dt) => physics(map, e, dt)
+  };
+}
+
+export function cloneEnt(e) {
+  return JSON.parse(JSON.stringify({
+    id: e.id, x: e.x, y: e.y, z: e.z, vx: e.vx, vy: e.vy, vz: e.vz, yaw: e.yaw, pitch: e.pitch,
+    ground: e.ground, alive: e.alive, charge: e.charge, dashCd: e.dashCd, prot: e.prot, lock: e.lock,
+    inp: e.inp, pw: e.pw, prtCd: e.prtCd
+  }));
+}
+
+export function applyEnt(e, s) {
+  e.x = s.x; e.y = s.y; e.z = s.z; e.vx = s.vx; e.vy = s.vy; e.vz = s.vz;
+  e.yaw = s.yaw; e.pitch = s.pitch; e.ground = s.ground; e.alive = s.alive;
+  e.charge = s.charge; e.dashCd = s.dashCd; e.prot = s.prot; e.lock = s.lock;
+  e.pw = s.pw || {}; e.prtCd = s.prtCd;
+}
