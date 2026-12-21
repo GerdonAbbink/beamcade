@@ -69,6 +69,7 @@ async function main() {
       await sleep(100);
     }
     assert(health && health.ok, 'health failed: ' + boot);
+    assert(health.tickHz === 60 && health.snapHz === 30, 'health rates tick=' + health.tickHz + ' snap=' + health.snapHz);
 
     const mm = await fetch(base + '/matchmake', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({mode: 0})}).then(r => r.json());
     assert(mm.ok && mm.ws, 'matchmake');

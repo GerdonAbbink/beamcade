@@ -1,7 +1,7 @@
 // BeamCade binary multiplayer codec. Pure JS, no DOM / Three.js / Audio.
 // Shared by index.html (ES module) and the Node.js game server.
 
-export const PROTO_VER = 1;
+export const PROTO_VER = 2;
 
 export const C_HELLO = 1;
 export const C_INPUT = 2;
@@ -142,7 +142,7 @@ export function encodeWelcome({playerId, slot, room, code, mode, arena, seed, ti
   v.setUint8(3, mode & 255);
   v.setUint8(4, arena & 255);
   v.setUint8(5, tickHz || 60);
-  v.setUint8(6, snapHz || 25);
+  v.setUint8(6, snapHz || 30);
   v.setUint8(7, 0);
   v.setUint32(8, seed >>> 0, true);
   v.setUint32(12, 0, true);
@@ -184,11 +184,22 @@ export function encodeEvent(ev) {
   return cat([new Uint8Array(buf), extra]);
 }
 
+// Snapshot header: type, tick, ack, timeLeft, nEnts, then local-player physics
+// (vx, vy, vz, dashCd ms, onGround). Shared entity/event bytes follow.
+export const SNAP_HEAD = 22;
+export const SNAP_ENT = 16;
+
+export function qDashCd(v) {
+  return Math.max(0, Math.min(65535, Math.round((v || 0) * 1000)));
+}
+export function uDashCd(n) { return (n || 0) / 1000; }
+
 export function encodeSnapshot(snap) {
   const ents = snap.ents || [];
   const evs = snap.events || [];
-  const head = 12;
-  const per = 16;
+  const loc = snap.local || {};
+  const head = SNAP_HEAD;
+  const per = SNAP_ENT;
   let evBytes = 0;
   const evParts = [];
   for (const ev of evs) {
@@ -210,7 +221,13 @@ export function encodeSnapshot(snap) {
   v.setUint32(5, snap.lastProcessedSeq >>> 0, true);
   v.setUint16(9, Math.max(0, Math.min(65535, Math.round((snap.timeLeft || 0) * 10))), true);
   v.setUint8(11, ents.length & 255);
-  let o = 12;
+  v.setInt16(12, qPos(loc.vx || 0), true);
+  v.setInt16(14, qPos(loc.vy || 0), true);
+  v.setInt16(16, qPos(loc.vz || 0), true);
+  v.setUint16(18, qDashCd(loc.dashCd), true);
+  v.setUint8(20, loc.onGround ? 1 : 0);
+  v.setUint8(21, 0);
+  let o = head;
   for (const e of ents) {
     v.setUint8(o, e.id & 255);
     v.setInt16(o + 1, qPos(e.x), true);
@@ -229,6 +246,32 @@ export function encodeSnapshot(snap) {
   const out = new Uint8Array(buf);
   for (const p of evParts) { out.set(p, o); o += p.byteLength; }
   return buf;
+}
+
+// Encode shared entity/event bytes once; patch per-client ack + local physics.
+export function encodeSnapshotShared(snap) {
+  return encodeSnapshot({
+    tick: snap.tick,
+    lastProcessedSeq: 0,
+    timeLeft: snap.timeLeft,
+    ents: snap.ents,
+    events: snap.events,
+    local: {vx: 0, vy: 0, vz: 0, dashCd: 0, onGround: false}
+  });
+}
+
+export function patchSnapshotClient(shared, {lastProcessedSeq, local} = {}) {
+  const src = shared instanceof ArrayBuffer ? new Uint8Array(shared) : shared instanceof Uint8Array ? shared : new Uint8Array(shared);
+  const out = src.slice();
+  const v = new DataView(out.buffer, out.byteOffset, out.byteLength);
+  const loc = local || {};
+  v.setUint32(5, (lastProcessedSeq || 0) >>> 0, true);
+  v.setInt16(12, qPos(loc.vx || 0), true);
+  v.setInt16(14, qPos(loc.vy || 0), true);
+  v.setInt16(16, qPos(loc.vz || 0), true);
+  v.setUint16(18, qDashCd(loc.dashCd), true);
+  v.setUint8(20, loc.onGround ? 1 : 0);
+  return out.buffer;
 }
 
 export function decode(buf) {
@@ -292,8 +335,15 @@ export function decode(buf) {
     const lastProcessedSeq = view.getUint32(5, true);
     const timeLeft = view.getUint16(9, true) / 10;
     const n = view.getUint8(11);
+    const local = {
+      vx: uPos(view.getInt16(12, true)),
+      vy: uPos(view.getInt16(14, true)),
+      vz: uPos(view.getInt16(16, true)),
+      dashCd: uDashCd(view.getUint16(18, true)),
+      onGround: view.getUint8(20) !== 0
+    };
     const ents = [];
-    let i = 12;
+    let i = SNAP_HEAD;
     for (let k = 0; k < n; k++) {
       ents.push({
         id: view.getUint8(i),
@@ -308,7 +358,7 @@ export function decode(buf) {
         team: view.getUint8(i + 14),
         deaths: view.getUint8(i + 15)
       });
-      i += 16;
+      i += SNAP_ENT;
     }
     const ne = view.getUint8(i); i += 1;
     const events = [];
@@ -321,7 +371,7 @@ export function decode(buf) {
       try { extra = JSON.parse(new TextDecoder().decode(bytes) || '{}'); } catch (e) {}
       events.push({kind, a, b, extra});
     }
-    return {type, tick, lastProcessedSeq, timeLeft, ents, events};
+    return {type, tick, lastProcessedSeq, timeLeft, local, ents, events};
   }
   throw new Error('unknown packet ' + type);
 }

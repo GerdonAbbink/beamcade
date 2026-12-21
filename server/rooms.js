@@ -1,8 +1,11 @@
 import {createMatch, MAX_PLAYERS, TICK_HZ, SNAP_HZ, BOT_NAMES} from '../sim.js';
+import {encodeSnapshotShared, patchSnapshotClient} from '../protocol.js';
 import {writeRankedResult} from './firebase.js';
 
 const EMPTY_CLOSE_MS = 30000;
 const CODE_ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const FIXED_DT = 1000 / TICK_HZ;
+const MAX_STEPS = 5;
 
 function rid() {
   return Math.random().toString(36).slice(2, 10);
@@ -17,11 +20,33 @@ export class RoomManager {
   constructor() {
     this.rooms = new Map();
     this.byCode = new Map();
-    this.timer = setInterval(() => this.tickAll(), 1000 / TICK_HZ);
     this.snapEvery = Math.max(1, Math.round(TICK_HZ / SNAP_HZ));
+    this._acc = 0;
+    this._last = performance.now();
+    this._timer = null;
+    this._wake = () => this.loop();
+    this.loop();
   }
 
-  stop() { clearInterval(this.timer); }
+  stop() {
+    if (this._timer) clearTimeout(this._timer);
+    this._timer = null;
+  }
+
+  loop() {
+    const now = performance.now();
+    this._acc += now - this._last;
+    this._last = now;
+    let n = 0;
+    while (this._acc >= FIXED_DT && n < MAX_STEPS) {
+      this.tickAll();
+      this._acc -= FIXED_DT;
+      n++;
+    }
+    if (n >= MAX_STEPS) this._acc = 0;
+    const wait = Math.max(0, FIXED_DT - this._acc);
+    this._timer = setTimeout(this._wake, wait);
+  }
 
   humanCount(room) {
     let n = 0;
@@ -198,16 +223,19 @@ export class RoomManager {
       if (room.match.ended) this.maybeRanked(room);
       if (room.snapI % this.snapEvery !== 0) continue;
       const shared = room.match.snapshotFor(-1);
-      const events = shared.events;
+      const body = encodeSnapshotShared(shared);
       for (const s of room.seats) {
         if (!s || !s.human || !s.ws || s.ws.readyState !== 1) continue;
-        const ent = room.match.ents.find(e => e.id === s.id);
-        s.ws._sendSnap && s.ws._sendSnap({
+        const loc = room.match.localPhysics(s.id);
+        const buf = patchSnapshotClient(body, {lastProcessedSeq: loc.lastSeq, local: loc});
+        if (s.ws._sendSnapBuf) s.ws._sendSnapBuf(buf);
+        else if (s.ws._sendSnap) s.ws._sendSnap({
           tick: shared.tick,
-          lastProcessedSeq: ent ? ent.lastSeq : 0,
+          lastProcessedSeq: loc.lastSeq,
           timeLeft: shared.timeLeft,
+          local: loc,
           ents: shared.ents,
-          events
+          events: shared.events
         });
       }
     }

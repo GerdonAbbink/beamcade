@@ -1,4 +1,4 @@
-import {encodeHello, encodeInput, encodePing, encodeSnapshot, encodeWelcome, encodePong, decode, C_HELLO, C_INPUT, S_SNAPSHOT, BTN_FIRE, BTN_JUMP} from '../protocol.js';
+import {encodeHello, encodeInput, encodePing, encodeSnapshot, encodeSnapshotShared, patchSnapshotClient, encodeWelcome, encodePong, decode, C_HELLO, C_INPUT, S_SNAPSHOT, BTN_FIRE, BTN_JUMP} from '../protocol.js';
 
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
 
@@ -22,6 +22,7 @@ function testInput() {
 function testSnapshot() {
   const snap = {
     tick: 12, lastProcessedSeq: 7, timeLeft: 33.3,
+    local: {vx: 3.5, vy: -1.25, vz: 0.75, dashCd: 1.2, onGround: true},
     ents: [{id: 0, x: 1.25, y: 2.5, z: -3.75, yaw: 1.1, pitch: -0.3, flags: 5, charge: 0.5, score: 4, team: 1, deaths: 2}],
     events: [{kind: 2, a: 0, b: 1, extra: {score: 4}}]
   };
@@ -32,10 +33,27 @@ function testSnapshot() {
   assert(Math.abs(m.ents[0].x - 1.25) < 0.02 && Math.abs(m.ents[0].z + 3.75) < 0.02, 'snap pos');
   assert(m.ents[0].score === 4 && m.ents[0].deaths === 2, 'snap score');
   assert(m.events.length === 1 && m.events[0].kind === 2 && m.events[0].extra.score === 4, 'snap event');
+  assert(Math.abs(m.local.vx - 3.5) < 0.02 && Math.abs(m.local.vy + 1.25) < 0.02 && Math.abs(m.local.vz - 0.75) < 0.02, 'snap local vel');
+  assert(Math.abs(m.local.dashCd - 1.2) < 0.002 && m.local.onGround === true, 'snap local dash/ground');
+}
+
+function testSharedPatch() {
+  const snap = {
+    tick: 4, lastProcessedSeq: 0, timeLeft: 10,
+    ents: [{id: 1, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, flags: 1, charge: 1, score: 0, team: 0, deaths: 0}],
+    events: []
+  };
+  const shared = encodeSnapshotShared(snap);
+  const a = decode(patchSnapshotClient(shared, {lastProcessedSeq: 11, local: {vx: 1, vy: 2, vz: 3, dashCd: 0.5, onGround: false}}));
+  const b = decode(patchSnapshotClient(shared, {lastProcessedSeq: 22, local: {vx: -1, vy: 0, vz: 0.5, dashCd: 0, onGround: true}}));
+  assert(a.lastProcessedSeq === 11 && b.lastProcessedSeq === 22, 'per-client ack');
+  assert(Math.abs(a.local.vx - 1) < 0.02 && Math.abs(b.local.vx + 1) < 0.02, 'per-client vel');
+  assert(a.local.onGround === false && b.local.onGround === true, 'per-client ground');
+  assert(a.ents[0].id === 1 && b.ents[0].id === 1, 'shared ents survive patch');
 }
 
 function testWelcomePong() {
-  const w = decode(encodeWelcome({playerId: 'abc', slot: 3, room: 'r1', code: 'BEAM-7K2', mode: 1, arena: 2, seed: 99, tickHz: 60, snapHz: 25}));
+  const w = decode(encodeWelcome({playerId: 'abc', slot: 3, room: 'r1', code: 'BEAM-7K2', mode: 1, arena: 2, seed: 99, tickHz: 60, snapHz: 30}));
   assert(w.playerId === 'abc' && w.slot === 3 && w.code === 'BEAM-7K2' && w.seed === 99 && w.arena === 2, 'welcome');
   const ping = encodePing(123456);
   assert(decode(ping).t === 123456, 'ping');
@@ -47,6 +65,7 @@ const tests = [
   ['hello', testHello],
   ['input', testInput],
   ['snapshot', testSnapshot],
+  ['shared-patch', testSharedPatch],
   ['welcome-pong', testWelcomePong]
 ];
 let failed = 0;

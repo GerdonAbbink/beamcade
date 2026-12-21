@@ -75,6 +75,10 @@ function attachSend(ws) {
     if (ws.readyState !== 1) return;
     try { ws.send(encodeSnapshot(snap)); } catch (e) {}
   };
+  ws._sendSnapBuf = buf => {
+    if (ws.readyState !== 1) return;
+    try { ws.send(buf); } catch (e) {}
+  };
   ws._send = buf => {
     if (ws.readyState !== 1) return;
     try { ws.send(buf); } catch (e) {}
@@ -166,10 +170,8 @@ async function handleWs(ws, req, presetCode) {
         if (!client.room || client.slot == null) return;
         const seat = client.room.seats[client.slot];
         if (!seat) return;
-        if (msg.seq <= seat.lastSeq && seat.lastSeq !== 0) return;
-        seat.lastSeq = msg.seq;
         msg.ping = client.ping || msg.ping || 0;
-        client.room.match.applyInput(client.slot, msg);
+        client.room.match.queueInput(client.slot, msg);
       }
     } catch (e) {
       console.warn('[ws] message error', e.message);

@@ -1,0 +1,71 @@
+// Pure multiplayer sync helpers. No DOM / Three.js.
+export const RECON_SNAP_M = 1.5;
+export const RECON_EASE_MS = 100;
+export const INTERP_SNAPS = 2;
+
+export function wrapAngle(a) {
+  let x = a;
+  while (x > Math.PI) x -= Math.PI * 2;
+  while (x < -Math.PI) x += Math.PI * 2;
+  return x;
+}
+
+export function angDiff(a, b) {
+  return wrapAngle(a - b);
+}
+
+export function lerpYaw(a, b, k) {
+  return a + angDiff(b, a) * k;
+}
+
+export function lerpPitch(a, b, k) {
+  return a + (b - a) * k;
+}
+
+export function reconDist(ax, ay, az, bx, by, bz) {
+  return Math.hypot(ax - bx, ay - by, az - bz);
+}
+
+export function shouldHardSnap(dist) {
+  return dist > RECON_SNAP_M;
+}
+
+export function easeRecon(err, ageMs, easeMs = RECON_EASE_MS) {
+  const k = Math.max(0, 1 - Math.max(0, ageMs) / easeMs);
+  return {x: err.x * k, y: err.y * k, z: err.z * k, k};
+}
+
+export function interpTick(latestTick, tickHz, snapHz, snaps = INTERP_SNAPS) {
+  const every = Math.max(1, Math.round((tickHz || 60) / (snapHz || 30)));
+  return (latestTick || 0) - snaps * every;
+}
+
+export function findSnapPair(snaps, renderTick) {
+  if (!snaps || !snaps.length) return null;
+  if (snaps.length === 1) return {a: snaps[0], b: snaps[0], k: 1};
+  let a = snaps[0], b = snaps[snaps.length - 1];
+  for (let i = 0; i < snaps.length - 1; i++) {
+    const ta = snaps[i].snap.tick, tb = snaps[i + 1].snap.tick;
+    if (ta <= renderTick && tb >= renderTick) { a = snaps[i]; b = snaps[i + 1]; break; }
+    if (tb < renderTick) { a = snaps[i]; b = snaps[i + 1]; }
+  }
+  const span = Math.max(1, (b.snap.tick - a.snap.tick) || 1);
+  const k = Math.max(0, Math.min(1, (renderTick - a.snap.tick) / span));
+  return {a, b, k};
+}
+
+export function restoreLocalPhysics(e, me, local) {
+  const loc = local || {};
+  e.x = me.x; e.y = me.y; e.z = me.z;
+  e.yaw = me.yaw; e.pitch = me.pitch;
+  e.vx = loc.vx || 0; e.vy = loc.vy || 0; e.vz = loc.vz || 0;
+  e.ground = loc.onGround != null ? !!loc.onGround : !!(me.flags & 2);
+  e.dashCd = loc.dashCd || 0;
+}
+
+export function boardSignature(ents, names) {
+  return (ents || []).map(e => {
+    const n = names && names[e.id] ? names[e.id].name : '';
+    return e.id + ':' + e.score + ':' + e.deaths + ':' + e.team + ':' + (e.flags & 1) + ':' + n;
+  }).join('|');
+}

@@ -2,8 +2,10 @@
 import {NetTransport, httpJson, defaultServerUrl} from './net.js';
 import {createMatch, buildMap, TICK_DT, dirOf, EYE} from './sim.js';
 import {BTN_JUMP, BTN_DASH, BTN_FIRE, FL_ALIVE, FL_BOT, EV_SHOT, EV_KILL, EV_END} from './protocol.js';
-
-const INTERP_MS = 100;
+import {
+  RECON_EASE_MS, lerpYaw, lerpPitch, reconDist, shouldHardSnap, easeRecon,
+  interpTick, findSnapPair, restoreLocalPhysics, boardSignature
+} from './mp-sync.js';
 
 function waitBc() {
   return new Promise(ok => {
@@ -44,6 +46,14 @@ let snaps = [];
 let lastSnap = null;
 let names = {};
 let status = 'idle';
+let tickHz = 60;
+let snapHz = 30;
+let predAcc = 0;
+let edgeButtons = 0;
+let reconErr = {x: 0, y: 0, z: 0};
+let reconAt = 0;
+let boardKey = '';
+const remoteMesh = new Map();
 
 async function idToken() {
   try {
@@ -69,11 +79,18 @@ function bindNet() {
   net.on('welcome', w => {
     bc.mode = w.mode;
     bc.arena = w.arena;
+    tickHz = w.tickHz || 60;
+    snapHz = w.snapHz || 30;
     const map = buildMap({seed: w.seed, arena: w.arena, mode: w.mode});
     bc.buildArenaFromSim(map);
     mpMatch = createMatch({seed: w.seed, arena: w.arena, mode: w.mode});
     pending = [];
     snaps = [];
+    predAcc = 0;
+    edgeButtons = 0;
+    reconErr = {x: 0, y: 0, z: 0};
+    boardKey = '';
+    remoteMesh.clear();
     window.__mpOn = true;
     window.__mpSlot = w.slot;
     if (w.code) {
@@ -85,11 +102,12 @@ function bindNet() {
   net.on('match', info => {
     names = {};
     (info.names || []).forEach(n => { if (n) names[n.id] = n; });
+    maybeDrawBoard(lastSnap);
   });
   net.on('snapshot', snap => {
     lastSnap = snap;
-    snaps.push({t: performance.now(), snap});
-    while (snaps.length > 12) snaps.shift();
+    snaps.push({snap});
+    while (snaps.length > 16) snaps.shift();
     reconcile(snap);
     applyEvents(snap.events || []);
     if (snap.timeLeft != null) bc.timeLeft = snap.timeLeft;
@@ -99,9 +117,7 @@ function bindNet() {
 function startMpPlay() {
   bc.cdClear && bc.cdClear();
   bc.resetMatch();
-  // remap seats: local player is ents[0] visually, others use bot meshes
-  const slot = window.__mpSlot | 0;
-  bc.ents.forEach((e, i) => {
+  bc.ents.forEach((e) => {
     e.inMatch = false;
     e.alive = false;
     if (e.mesh) e.mesh.visible = false;
@@ -129,61 +145,111 @@ function localInput() {
   }
   let buttons = 0;
   if (keys.Space || bc.jumpHeld()) buttons |= BTN_JUMP;
-  if (bc.dashReq()) { buttons |= BTN_DASH; bc.setDashReq(false); }
-  if (bc.firePressed()) { buttons |= BTN_FIRE; bc.setFirePressed(false); }
+  if (bc.dashReq()) { edgeButtons |= BTN_DASH; bc.setDashReq(false); }
+  if (bc.firePressed()) { edgeButtons |= BTN_FIRE; bc.setFirePressed(false); }
+  buttons |= edgeButtons;
   return {fwd, side, buttons, yaw: bc.player.yaw, pitch: bc.player.pitch, tick: mpMatch ? mpMatch.tick : 0};
 }
 
-function applyLocalPredict(inp) {
-  const p = bc.player;
-  if (!mpMatch) return;
+function localEnt() {
+  if (!mpMatch) return null;
   let e = mpMatch.ents.find(x => x.id === (window.__mpSlot | 0));
-  if (!e) {
-    e = mpMatch.addPlayer({id: window.__mpSlot | 0, name: 'You', bot: false});
-  }
+  if (!e) e = mpMatch.addPlayer({id: window.__mpSlot | 0, name: 'You', bot: false});
   localSimEnt = e;
+  return e;
+}
+
+function applyPredictInput(e, inp) {
   e.yaw = inp.yaw; e.pitch = inp.pitch;
   e.inp.fwd = inp.fwd; e.inp.side = inp.side;
   e.inp.jump = !!(inp.buttons & BTN_JUMP);
   if (inp.buttons & BTN_DASH) e.inp.dash = true;
-  if (e.alive) mpMatch.physics(e, TICK_DT);
-  p.pos.set(e.x, e.y, e.z);
+  mpMatch.predictLocal(e);
+}
+
+function visualLocalPos(e) {
+  const age = performance.now() - reconAt;
+  const off = easeRecon(reconErr, age, RECON_EASE_MS);
+  return {x: e.x + off.x, y: e.y + off.y, z: e.z + off.z};
+}
+
+function presentLocal(e) {
+  const p = bc.player;
+  const vis = visualLocalPos(e);
+  p.pos.set(vis.x, vis.y, vis.z);
   p.vel.set(e.vx, e.vy, e.vz);
   p.ground = e.ground;
   p.charge = e.charge;
   p.alive = e.alive;
+  p.dashCd = e.dashCd;
+  if (mpMatch && bc.syncVisualMovers) bc.syncVisualMovers(mpMatch.map);
+}
+
+function applyLocalPredict(inp) {
+  const e = localEnt();
+  if (!e) return;
+  applyPredictInput(e, inp);
+  presentLocal(e);
+}
+
+function meshForRemote(id) {
+  if (remoteMesh.has(id)) return remoteMesh.get(id);
+  const used = new Set(remoteMesh.values());
+  const meshEnt = (bc.bots || []).find(b => !used.has(b));
+  if (!meshEnt) return null;
+  remoteMesh.set(id, meshEnt);
+  meshEnt._mpId = id;
+  return meshEnt;
+}
+
+function dropMissingRemotes(liveIds) {
+  for (const [id, meshEnt] of [...remoteMesh.entries()]) {
+    if (liveIds.has(id)) continue;
+    remoteMesh.delete(id);
+    meshEnt.inMatch = false;
+    meshEnt.alive = false;
+    meshEnt._mpId = null;
+    if (meshEnt.mesh) meshEnt.mesh.visible = false;
+  }
+}
+
+function maybeDrawBoard(snap) {
+  if (!snap) return;
+  const key = boardSignature(snap.ents, names);
+  if (key === boardKey) return;
+  boardKey = key;
+  bc.drawBoard && bc.drawBoard();
 }
 
 function reconcile(snap) {
   const slot = window.__mpSlot | 0;
   const me = (snap.ents || []).find(e => e.id === slot);
   if (me && mpMatch) {
-    let e = mpMatch.ents.find(x => x.id === slot);
-    if (!e) e = mpMatch.addPlayer({id: slot, name: 'You', bot: false});
-    e.x = me.x; e.y = me.y; e.z = me.z; e.yaw = me.yaw; e.pitch = me.pitch;
-    e.alive = !!(me.flags & FL_ALIVE); e.charge = me.charge; e.score = me.score; e.deaths = me.deaths;
+    const e = localEnt();
+    const prev = {x: bc.player.pos.x, y: bc.player.pos.y, z: bc.player.pos.z};
+    restoreLocalPhysics(e, me, snap.local);
+    e.alive = !!(me.flags & FL_ALIVE);
+    e.charge = me.charge; e.score = me.score; e.deaths = me.deaths;
+    mpMatch.syncToTick(snap.tick);
     pending = pending.filter(p => p.seq > snap.lastProcessedSeq);
-    for (const inp of pending) {
-      e.yaw = inp.yaw; e.pitch = inp.pitch;
-      e.inp.fwd = inp.fwd; e.inp.side = inp.side;
-      e.inp.jump = !!(inp.buttons & BTN_JUMP);
-      if (inp.buttons & BTN_DASH) e.inp.dash = true;
-      if (e.alive) mpMatch.physics(e, TICK_DT);
+    for (const inp of pending) applyPredictInput(e, inp);
+    const dist = reconDist(prev.x, prev.y, prev.z, e.x, e.y, e.z);
+    if (shouldHardSnap(dist) || !e.alive) {
+      reconErr = {x: 0, y: 0, z: 0};
+    } else {
+      reconErr = {x: prev.x - e.x, y: prev.y - e.y, z: prev.z - e.z};
     }
-    bc.player.pos.set(e.x, e.y, e.z);
-    bc.player.alive = e.alive;
+    reconAt = performance.now();
+    presentLocal(e);
     bc.player.score = e.score;
     bc.player.deaths = e.deaths;
-    bc.player.charge = e.charge;
   }
-  // remotes
-  const used = new Set([0]);
-  let botI = 0;
+  const live = new Set();
   for (const se of snap.ents || []) {
     if (se.id === slot) continue;
-    const meshEnt = bc.bots[botI++];
-    if (!meshEnt) break;
-    used.add(meshEnt);
+    live.add(se.id);
+    const meshEnt = meshForRemote(se.id);
+    if (!meshEnt) continue;
     meshEnt.inMatch = true;
     meshEnt.alive = !!(se.flags & FL_ALIVE);
     meshEnt.score = se.score;
@@ -194,37 +260,26 @@ function reconcile(snap) {
     meshEnt._tx = se.x; meshEnt._ty = se.y; meshEnt._tz = se.z; meshEnt._tyaw = se.yaw; meshEnt._tpitch = se.pitch;
     if (meshEnt.mesh) meshEnt.mesh.visible = meshEnt.alive;
   }
-  for (let i = botI; i < bc.bots.length; i++) {
-    bc.bots[i].inMatch = false; bc.bots[i].alive = false;
-    if (bc.bots[i].mesh) bc.bots[i].mesh.visible = false;
-  }
-  bc.drawBoard && bc.drawBoard();
+  dropMissingRemotes(live);
+  maybeDrawBoard(snap);
 }
 
 function interpRemotes() {
-  if (snaps.length < 2) {
-    for (const e of bc.bots) {
-      if (!e.inMatch || e._tx == null) continue;
-      e.pos.set(e._tx, e._ty, e._tz); e.yaw = e._tyaw; e.pitch = e._tpitch;
-    }
-    return;
-  }
-  const target = performance.now() - INTERP_MS;
-  let a = snaps[0], b = snaps[snaps.length - 1];
-  for (let i = 0; i < snaps.length - 1; i++) {
-    if (snaps[i].t <= target && snaps[i + 1].t >= target) { a = snaps[i]; b = snaps[i + 1]; break; }
-  }
-  const span = Math.max(1, b.t - a.t), k = Math.max(0, Math.min(1, (target - a.t) / span));
+  if (!snaps.length) return;
+  const latest = snaps[snaps.length - 1];
+  const renderTick = interpTick(latest.snap.tick, tickHz, snapHz);
+  const pair = findSnapPair(snaps, renderTick);
+  if (!pair) return;
   const slot = window.__mpSlot | 0;
-  let botI = 0;
+  const {a, b, k} = pair;
   for (const se of b.snap.ents || []) {
     if (se.id === slot) continue;
-    const meshEnt = bc.bots[botI++];
-    if (!meshEnt) break;
+    const meshEnt = remoteMesh.get(se.id);
+    if (!meshEnt) continue;
     const prev = (a.snap.ents || []).find(x => x.id === se.id) || se;
     meshEnt.pos.set(prev.x + (se.x - prev.x) * k, prev.y + (se.y - prev.y) * k, prev.z + (se.z - prev.z) * k);
-    meshEnt.yaw = prev.yaw + (se.yaw - prev.yaw) * k;
-    meshEnt.pitch = se.pitch;
+    meshEnt.yaw = lerpYaw(prev.yaw, se.yaw, k);
+    meshEnt.pitch = lerpPitch(prev.pitch || 0, se.pitch || 0, k);
   }
 }
 
@@ -245,6 +300,8 @@ function applyEvents(events) {
         li.textContent = (names[ev.a] && names[ev.a].name || ('#' + ev.a)) + ' beamed ' + (names[ev.b] && names[ev.b].name || ('#' + ev.b));
         feed.prepend(li); setTimeout(() => li.remove(), 4000);
       }
+      boardKey = '';
+      maybeDrawBoard(lastSnap);
     }
     if (ev.kind === EV_END) {
       hud('MATCH OVER', true);
@@ -254,12 +311,18 @@ function applyEvents(events) {
 
 window.__mpSim = function (dt) {
   if (!window.__mpOn || bc.state !== 'play') return;
-  const inp = localInput();
-  bc.player.inp.fwd = inp.fwd; bc.player.inp.side = inp.side;
-  const seq = net.sendInput(inp);
-  if (seq) pending.push({...inp, seq});
-  applyLocalPredict(inp);
+  predAcc += dt;
   interpRemotes();
+  if (localSimEnt) presentLocal(localSimEnt);
+  while (predAcc >= TICK_DT) {
+    predAcc -= TICK_DT;
+    const inp = localInput();
+    bc.player.inp.fwd = inp.fwd; bc.player.inp.side = inp.side;
+    const seq = net.sendInput(inp);
+    if (seq) pending.push({...inp, seq});
+    edgeButtons = 0;
+    applyLocalPredict(inp);
+  }
   const ch = bc.player.charge;
   const xh = document.getElementById('xh');
   if (xh) { xh.style.setProperty('--k', ch.toFixed(3)); xh.classList.toggle('full', ch >= 1); }
@@ -267,7 +330,8 @@ window.__mpSim = function (dt) {
 
 window.__mpLeave = function () {
   window.__mpOn = false;
-  mpMatch = null; pending = []; snaps = [];
+  mpMatch = null; pending = []; snaps = []; localSimEnt = null;
+  remoteMesh.clear();
   net.leave();
   hud('', false);
   const el = document.getElementById('mpCodeShow');
