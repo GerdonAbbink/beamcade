@@ -7,6 +7,9 @@ function testHello() {
   const m = decode(buf);
   assert(m.type === C_HELLO, 'hello type');
   assert(m.name === 'Ada' && m.playerId === 'p1' && m.token === 'tok' && m.room === 'BEAM-7K2' && m.mode === 2, 'hello fields');
+  assert(m.bots === true && m.privateRoom === false, 'legacy hello keeps bots on');
+  const off = decode(encodeHello({name: 'Ada', room: '', mode: 0, bots: false, privateRoom: true}));
+  assert(off.bots === false && off.privateRoom === true, 'hello can request a private no-bots room');
 }
 
 function testInput() {

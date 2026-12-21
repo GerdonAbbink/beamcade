@@ -81,7 +81,7 @@ function cat(parts) {
   return out.buffer;
 }
 
-export function encodeHello({name, playerId, token, room, mode} = {}) {
+export function encodeHello({name, playerId, token, room, mode, bots, privateRoom} = {}) {
   const a = encStr(name || 'Player');
   const b = encStr(playerId || '');
   const c = encStr(token || '');
@@ -91,7 +91,8 @@ export function encodeHello({name, playerId, token, room, mode} = {}) {
   v.setUint8(0, C_HELLO);
   v.setUint8(1, PROTO_VER);
   v.setUint8(2, mode == null ? 255 : mode & 255);
-  v.setUint8(3, 0);
+  // bit0: no bots, bit1: create private room. 0 keeps legacy Quick Play / bots-on.
+  v.setUint8(3, (bots === false ? 1 : 0) | (privateRoom ? 2 : 0));
   return cat([new Uint8Array(buf), a, b, c, d]);
 }
 
@@ -281,9 +282,14 @@ export function decode(buf) {
   const type = view.getUint8(0);
   const o = {i: 1};
   if (type === C_HELLO) {
-    const ver = view.getUint8(1), mode = view.getUint8(2);
+    const ver = view.getUint8(1), mode = view.getUint8(2), flags = view.getUint8(3);
     o.i = 4;
-    return {type, ver, mode, name: decStr(view, o), playerId: decStr(view, o), token: decStr(view, o), room: decStr(view, o)};
+    return {
+      type, ver, mode,
+      bots: (flags & 1) === 0,
+      privateRoom: !!(flags & 2),
+      name: decStr(view, o), playerId: decStr(view, o), token: decStr(view, o), room: decStr(view, o)
+    };
   }
   if (type === C_INPUT) {
     return {

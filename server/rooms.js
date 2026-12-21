@@ -61,6 +61,7 @@ export class RoomManager {
       mode: room.mode,
       arena: room.arena,
       private: room.private,
+      bots: room.bots !== false,
       humans: this.humanCount(room),
       seats: room.seats.filter(Boolean).length,
       max: MAX_PLAYERS
@@ -76,7 +77,7 @@ export class RoomManager {
     return null;
   }
 
-  createRoom({mode = 0, arena, privateRoom = false} = {}) {
+  createRoom({mode = 0, arena, privateRoom = false, bots = true} = {}) {
     const id = rid();
     let code = null;
     if (privateRoom) {
@@ -89,7 +90,7 @@ export class RoomManager {
     const seed = (Math.random() * 0xffffffff) >>> 0;
     const room = {
       id, code, mode: mode | 0, arena: arena == null ? (Math.random() * 7) | 0 : Math.max(0, Math.min(6, arena | 0)),
-      private: !!privateRoom, seed,
+      private: !!privateRoom, seed, bots: bots !== false,
       match: null,
       seats: Array(MAX_PLAYERS).fill(null),
       emptyAt: 0, ended: false, snapI: 0, rankedWritten: false
@@ -106,6 +107,7 @@ export class RoomManager {
   }
 
   backfill(room) {
+    if (room.bots === false) return;
     const humans = this.humanCount(room);
     if (humans <= 0) return;
     // fill every empty seat so one human can start immediately

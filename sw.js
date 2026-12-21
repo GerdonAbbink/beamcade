@@ -1,5 +1,5 @@
 // BeamCade offline cache: keeps the game, three.js and the font so it starts without internet
-const CACHE = 'beamcade-v14';
+const CACHE = 'beamcade-v15';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './sim.js', './protocol.js', './net.js', './mp-client.js', './mp-sync.js', 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
 const CACHE_HOSTS = { 'cdnjs.cloudflare.com': 1, 'fonts.googleapis.com': 1, 'fonts.gstatic.com': 1 };
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
