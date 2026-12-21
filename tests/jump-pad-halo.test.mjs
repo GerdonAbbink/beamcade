@@ -127,7 +127,8 @@ function testSourceHooks() {
 
   assert(/e\.vy = p\.vy; e\.vx = p\.dx \* p\.push \+ e\.vx \* \.3; e\.vz = p\.dz \* p\.push \+ e\.vz \* \.3/.test(sim), 'sim.js pad launch stays directional');
   assert(/e\.vel\.y = p\.vy \* PADMUL; e\.vel\.x = p\.dx \* p\.push \* PADMUL/.test(html), 'index.html pad launch stays directional');
-  assert(/beamcade-v15/.test(sw), 'sw cache bumped for halo change');
+  const cacheVer = +(sw.match(/beamcade-v(\d+)/) || [])[1];
+  assert(cacheVer >= 16, 'sw cache bumped for menu html change');
 }
 
 const tests = [

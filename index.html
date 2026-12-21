@@ -144,7 +144,6 @@ input[type=range]{width:55%;accent-color:var(--c);height:44px}
 .help{margin:16px 0 0;font-size:14px;opacity:.85;line-height:1.5;text-align:left;padding-left:18px}
 .note{font-size:13px;opacity:.6;margin-top:12px}
 #result{margin:0 0 16px}
-.wk-btn{display:block;width:100%;margin-top:8px;min-height:52px}.wk-btn small{display:block;font-size:12px;opacity:.75;font-weight:500}
 .wtop{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 6px;font-size:14px}.wtop button{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--border);background:var(--surface-90);color:var(--c);font:inherit;font-size:20px;cursor:pointer}
 .wt{flex:0 0 118px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:stretch}
 .wcard{margin:0 5px;height:132px;border:1px solid #ffffff2a;border-radius:10px;background:var(--surface-90);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px;text-align:center;font-size:12.5px;line-height:1.2;position:relative}
@@ -554,13 +553,6 @@ h1 span{color:var(--c)}
 }
 #pMain .playrow > button{width:100%;margin:0}
 #play{min-height:52px;font-size:16px;padding:12px 28px}
-.navrail > .btn.alt{
-  width:100%;justify-content:center;
-  background:rgba(255,42,133,.16);color:var(--ink);
-  border:1px solid var(--p);border-left:1px solid var(--p);
-  border-radius:var(--bevel);box-shadow:none;
-  min-height:48px;font-size:13px;padding:10px 20px
-}
 #pwaPrompt{
   display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
   padding:10px 14px;border-radius:8px;background:rgba(139,92,246,.16);border:1px solid var(--v);margin-top:12px
@@ -781,8 +773,7 @@ h1 span{color:var(--c)}
 #pMain .heroMain,
 #pMain .heroSide{display:contents}
 #pMain .playrow{order:1}
-#pMain .nav,
-#pMain #navWeek{order:2}
+#pMain .nav{order:2}
 #pMain .heroMain .mut,
 #pMain .heroSide #rank,
 #pMain .heroSide #daily{order:3}
@@ -790,7 +781,6 @@ h1 span{color:var(--c)}
   #pMain #mutName{order:0;margin-top:0}
   #pMain #quickModes{order:2}
   #pMain .playrow{order:3}
-  #pMain #navWeek{order:4}
   #navRail #rank,
   #navRail #daily{margin:0 0 8px}
   #pMain .hero{gap:8px}
@@ -904,7 +894,7 @@ h1 span{color:var(--c)}
   #bcScreen{max-width:min(40vw,240px);font-size:14px;line-height:1.2}
   #bcChrome .meta{gap:6px}
   #bcChrome .rk{padding:4px 8px;font-size:10px}
-  #pMain .kicker,#pMain .note,#pMain .nav,#pMain #navWeek,#pMain .mut,#pMain #rank,#pMain #daily,#pMain #offlinePlay{display:none}
+  #pMain .kicker,#pMain .note,#pMain .nav,#pMain .mut,#pMain #rank,#pMain #daily,#pMain #offlinePlay{display:none}
   #pMain h1{font-size:clamp(28px,8vw,42px)}
   #pMain .hero{padding:10px;gap:8px}
   #pMain .tag{margin:4px 0 6px;font-size:14px}
@@ -1095,7 +1085,7 @@ h1 span{color:var(--c)}
   #pMain h1{font-size:clamp(28px,8vw,42px);line-height:1}
   #pMain .tag{margin:2px 0 0;font-size:14px}
   #pMain .kicker{display:none}
-  #pMain .note,#pMain .nav,#pMain #navWeek,#pMain #quickModes{display:none}
+  #pMain .note,#pMain .nav,#pMain #quickModes{display:none}
   #pMode .pbody{overflow:hidden;padding:8px 2px 4px}
   #pMode .pbody > .note{display:none}
   #pMode .row{margin-top:0;gap:10px;flex-wrap:wrap}
@@ -1934,7 +1924,6 @@ h1 span{color:var(--c)}
           </div>
           <div class="glowpad modechips" id="quickModes"></div>
           <div class="row" id="mainTrainRow" hidden><span>Training</span><div class="seg trainDiffSeg" id="mainTrainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div></div>
-          <button class="btn alt wk-btn" data-p="pWeek" id="navWeek">Weekly track</button>
           <div class="mut loading" id="mutName"><div class="ic skl"></div><div style="flex:1"><i class="skl" style="width:55%"></i><i class="skl big"></i><i class="skl" style="width:85%"></i></div></div>
           </div>
           <div class="playrow">
@@ -1949,9 +1938,9 @@ h1 span{color:var(--c)}
           </div>
         </div>
         <div class="navrail" id="navRail">
-          <button type="button" class="btn alt" data-p="pShop">Neon Shop</button>
           <button type="button" data-p="pMulti"><b>MULTIPLAYER</b><span><small style="color:var(--c)">LIVE / BOTS</small> <span class="keycap">1</span></span></button>
           <button type="button" data-p="pWeek"><b>WEEKLY TRIALS</b><span><small style="color:var(--l)" id="railWeek">TRACK</small> <span class="keycap">2</span></span></button>
+          <button type="button" data-p="pShop"><b>NEON SHOP</b><span><small style="color:var(--p)">STYLE</small> <span class="keycap">3</span></span></button>
           <button type="button" data-p="pProfile"><b>PROFILE &amp; MEDALS</b><span><small style="color:var(--v)" id="railRank">RANK</small> <span class="keycap">4</span></span></button>
           <button type="button" data-p="pScore"><b>LAST SCOREBOARD</b><span><small style="color:var(--c)">ROUND</small> <span class="keycap">5</span></span></button>
         </div>
@@ -6215,7 +6204,7 @@ function syncRedraw() {
   try { drawRank(); } catch (e) {}
   try { drawChrome(); } catch (e) {}
   try { drawBadges(); } catch (e) {}
-  try { drawWeekBtn(); } catch (e) {}
+  try { wkCheck(); } catch (e) {}
   try { if (!$('pShop').hidden) drawShop(); } catch (e) {}
   try { if (!$('pWeek').hidden) drawWeek(); } catch (e) {}
   try { if (!$('pProfile').hidden) { drawProfile(); drawLooks(); } else drawScores(); } catch (e) {}
@@ -6384,7 +6373,7 @@ function weekAdd(n) {
     rewards.push({t, text, item: !!rw.item, name: rw.item ? rw.name : text});
   }
   lastWkGain = {n, beforeP, afterP: wk.p, before, after, rewards};
-  wkSave(); drawWeekBtn();
+  wkSave();
   if (after > before) { announce('Weekly tier ' + after, 'g'); }
   return `<p class="hsn">+${n} weekly track points · tier ${after} of ${WK_TIERS}${notes.length ? '<br>' + notes.join('<br>') : ''}</p>`;
 }
@@ -6555,7 +6544,6 @@ async function playEndXp() {
   $('end').dataset.phase = 'done'; $('end').dataset.tier = String(wkGain.after); $('end').classList.remove('flash');
 }
 function wkDaysLeft() { return Math.max(1, Math.ceil((wk.w + 7 * 864e5 - Date.now()) / 864e5)); }
-function drawWeekBtn() { wkCheck(); const tr = wkTier(); $('navWeek').innerHTML = `Weekly track<small>Tier ${tr} of ${WK_TIERS} · ${wkDaysLeft()} day${wkDaysLeft() > 1 ? 's' : ''} left</small>`; }
 function drawWeek(scroll) {
   wkCheck(); const rws = wkRewards(wk.w), tr = wkTier();
   $('wkHead').textContent = `Tier ${tr} of ${WK_TIERS} · ${wk.p.toLocaleString()} points`;
@@ -6574,7 +6562,7 @@ $('wkPrevLand') && $('wkPrevLand').addEventListener('click', () => $('wkPrev').c
 $('wkNextLand') && $('wkNextLand').addEventListener('click', () => $('wkNext').click());
 $('wtrack').addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $('wtrack').scrollLeft += e.deltaY; e.preventDefault(); } }, {passive: false});
 document.addEventListener('keydown', e => { if ($('menu').hidden || $('pWeek').hidden) return; if (wkLandOn() && $('pWeek').dataset.wkview === 'trials') return; if (e.key === 'ArrowLeft') $('wkPrev').click(); if (e.key === 'ArrowRight') $('wkNext').click(); });
-drawWeekBtn();
+wkCheck();
 // PWA: install to the home screen and play offline. Needs the game on its own web address; inside the Claude viewer this is off.
 let instEv = null;
 const standalone = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone;
@@ -7262,7 +7250,7 @@ function drawChrome() {
   if ($('railWeek')) { wkCheck(); $('railWeek').textContent = 'TIER ' + wkTier(); }
 }
 function drawDock(id) {
-  for (const b of document.querySelectorAll('#bcDock [data-p]')) b.classList.toggle('on', b.dataset.p === id || (id === 'pMode' && b.dataset.p === 'pMain'));
+  for (const b of document.querySelectorAll('#bcDock [data-p], #navRail [data-p]')) b.classList.toggle('on', b.dataset.p === id || (id === 'pMode' && b.dataset.p === 'pMain'));
   if ($('bcScreen')) $('bcScreen').textContent = SCREEN_LABEL[id] || 'MENU';
 }
 function drawQuickModes() {
