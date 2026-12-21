@@ -1,6 +1,6 @@
 // BeamCade P2P signaling Worker. SQLite Durable Object RoomDO, hibernatable WS.
 import {iceServers} from './ice.js';
-import {normalizeCode, rid, RoomHub} from './signal.js';
+import {normalizeCode, rid, RoomHub, HOST_LEFT_CODE, HOST_LEFT_REASON} from './signal.js';
 import {LobbyDirectory} from './lobby.js';
 
 function allowedOrigins(env) {
@@ -138,12 +138,51 @@ export class RoomDO {
   }
 
   flush(actions) {
-    for (const a of actions || []) this.sendTo(a.to, a.msg);
+    for (const a of actions || []) {
+      if (a.msg) this.sendTo(a.to, a.msg);
+      if (a.close != null) this.closePeer(a.to, a.close, a.reason || HOST_LEFT_REASON);
+    }
+  }
+
+  closePeer(id, code, reason) {
+    const ws = this.sockets().get(id);
+    if (!ws) return;
+    try { ws.close(code == null ? HOST_LEFT_CODE : code, reason || HOST_LEFT_REASON); } catch (e) {}
   }
 
   async persist() {
+    if (this.hub.destroyed || !this.hub.hostId) {
+      await this.clearRoomStorage();
+      return;
+    }
     await this.state.storage.put('meta', this.hub.meta || {});
     await this.state.storage.put('hostId', this.hub.hostId || '');
+  }
+
+  async clearRoomStorage() {
+    try {
+      if (this.state.storage.deleteAll) await this.state.storage.deleteAll();
+      else {
+        await this.state.storage.delete('meta');
+        await this.state.storage.delete('hostId');
+      }
+    } catch (e) {
+      try { await this.state.storage.delete('meta'); } catch (er) {}
+      try { await this.state.storage.delete('hostId'); } catch (er) {}
+    }
+  }
+
+  async destroyRoom(hostId) {
+    const code = (this.hub.meta && this.hub.meta.code) || '';
+    const actions = this.hub.leave(hostId);
+    this.flush(actions);
+    if (!this.hub.destroyed) this.flush(this.hub.destroy(hostId));
+    await this.clearRoomStorage();
+    if (code) {
+      try { await lobbyCall(this.env, '/unregister', {code}); } catch (e) {}
+    } else {
+      await this.syncLobby();
+    }
   }
 
   lobbyPayload() {
@@ -208,6 +247,17 @@ export class RoomDO {
       this.flush(actions);
       return;
     }
+    if (msg && msg.t === 'leave') {
+      const hostGone = att.role === 'host' || id === this.hub.hostId;
+      if (hostGone) await this.destroyRoom(id);
+      else {
+        this.flush(this.hub.leave(id));
+        await this.persist();
+        await this.syncLobby();
+      }
+      try { ws.close(1000, 'left'); } catch (e) {}
+      return;
+    }
     this.flush(this.hub.route(id, msg));
     if (msg && (msg.t === 'ping' || msg.t === 'meta') && this.hub.meta && this.hub.meta.isPublic) {
       await this.syncLobby();
@@ -217,9 +267,13 @@ export class RoomDO {
   async webSocketClose(ws) {
     const att = ws.deserializeAttachment() || {};
     if (!att.id) return;
-    this.flush(this.hub.leave(att.id));
-    await this.persist();
-    await this.syncLobby();
+    const hostGone = att.role === 'host' || att.id === this.hub.hostId;
+    if (hostGone) await this.destroyRoom(att.id);
+    else if (!this.hub.destroyed) {
+      this.flush(this.hub.leave(att.id));
+      await this.persist();
+      await this.syncLobby();
+    }
     try { ws.close(); } catch (e) {}
   }
 

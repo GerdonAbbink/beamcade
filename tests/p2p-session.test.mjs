@@ -114,7 +114,13 @@ function testUiAndSw() {
   assert(/id="lobbyCode"/.test(html) && /Join Room/.test(html), 'join room');
   assert(/get\('p2p'\)/.test(mp) && /get\('server'\)/.test(mp), 'query overrides stay under the hood');
   assert(/return 'p2p'/.test(mp), 'default net mode is p2p');
-  assert(/beamcade-v22/.test(sw) && /p2p\.js/.test(sw) && /mp-client\.js/.test(sw), 'sw cache includes p2p.js');
+  assert(/beamcade-v23/.test(sw) && /p2p\.js/.test(sw) && /mp-client\.js/.test(sw), 'sw cache includes p2p.js');
+  assert(/Host left — room closed/.test(p2p) && /Host left — room closed/.test(mp), 'guest host-left notice');
+  assert(/pagehide/.test(mp) && /beforeunload/.test(mp), 'host unload leaves');
+  assert(/t: 'leave'/.test(p2p), 'clean leave signal');
+  assert(/code === 4000/.test(p2p), 'guest treats 4000 as host left');
+  assert(/_hostGone/.test(p2p) && /ice-restart/.test(p2p), 'no ice restart after host gone');
+  assert(/dropGuestToLobby/.test(mp) && /pMulti/.test(mp), 'guest returns to multiplayer');
   assert(/from '\.\/p2p\.js'/.test(mp), 'mp-client imports p2p');
   assert(/ordered:\s*false,\s*maxRetransmits:\s*0/.test(p2p), 'unreliable state dc');
   assert(/createDataChannel\('events',\s*\{ordered:\s*true\}\)/.test(p2p), 'reliable events dc');

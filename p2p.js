@@ -426,6 +426,7 @@ export class P2PHost extends Emitter {
     this.ws = await openSignal(wsRoomUrl(this.workerUrl, this.code));
     this.ws.onmessage = ev => this._onSignal(ev.data);
     this.ws.onclose = () => { this.connected = false; this.emit('status', 'disconnected'); };
+    this.ws.onerror = () => { try { this.leave(); } catch (e) {} };
     this._sendSig({
       t: 'hello', role: 'host', name: this.name, code: this.code,
       mode: this.mode, arena: this.arena, bots: this.bots, seed: this.seed,
@@ -629,9 +630,13 @@ export class P2PHost extends Emitter {
     this._want = false;
     clearInterval(this._hb);
     clearInterval(this._sigPing);
+    this._hb = 0;
+    this._sigPing = 0;
     for (const peer of this.peers.values()) { if (peer.pc) try { peer.pc.close(); } catch (e) {} }
     this.peers.clear();
-    try { if (this.ws) this.ws.close(); } catch (e) {}
+    this._sendSig({t: 'leave'});
+    try { if (this.ws) this.ws.close(1000, 'Host left'); } catch (e) {}
+    this.ws = null;
     this.connected = false;
     this.emit('status', 'left');
   }
@@ -664,6 +669,7 @@ export class P2PGuest extends Emitter {
     this._dcTimer = 0;
     this._openedAt = 0;
     this.pendingIce = [];
+    this._hostGone = false;
   }
 
   async start() {
@@ -672,8 +678,14 @@ export class P2PGuest extends Emitter {
     this.ice = await fetchIce(this.workerUrl);
     this.ws = await openSignal(wsRoomUrl(this.workerUrl, this.code));
     this.ws.onmessage = ev => this._onSignal(ev.data);
-    this.ws.onclose = () => {
+    this.ws.onclose = ev => {
       this.connected = false;
+      const code = ev && ev.code;
+      const reason = String((ev && ev.reason) || '');
+      if (this._want && (code === 4000 || /host left/i.test(reason))) {
+        this._dropHost();
+        return;
+      }
       this.emit('status', 'disconnected');
     };
     this._sendSig({t: 'hello', role: 'guest', name: this.name, code: this.code});
@@ -707,7 +719,7 @@ export class P2PGuest extends Emitter {
       this.playerId = msg.id;
       return;
     }
-    if (msg.t === 'host-left') { this.emit('error', 'host left'); this.leave(); return; }
+    if (msg.t === 'host-left' || msg.t === 'room-destroyed') { this._dropHost(); return; }
     if (msg.t === 'offer') { await this._onOffer(msg); return; }
     if (msg.t === 'ice') { await this._onIce(msg); return; }
     if (msg.t === 'relay') { this._onRelay(msg); return; }
@@ -722,6 +734,7 @@ export class P2PGuest extends Emitter {
       pc.ondatachannel = ev => this._bindDc(ev.channel);
       pc.onicecandidate = e => { if (e.candidate) this._sendSig({t: 'ice', to: this.hostId, candidate: e.candidate}); };
       pc.oniceconnectionstatechange = () => {
+        if (!this._want || this._hostGone) return;
         const st = pc.iceConnectionState;
         if (st === 'disconnected' || st === 'failed') this._sendSig({t: 'ice-restart', to: this.hostId});
       };
@@ -824,8 +837,7 @@ export class P2PGuest extends Emitter {
     this._hb = setInterval(() => {
       this._sendEvents({t: 'ping', ts: Date.now()});
       if (this._lastPong && Date.now() - this._lastPong > HB_TIMEOUT_MS) {
-        this.emit('error', 'heartbeat timeout');
-        this.leave();
+        this._dropHost();
       }
     }, HB_MS);
   }
@@ -845,13 +857,26 @@ export class P2PGuest extends Emitter {
 
   resync() {}
 
+  _dropHost() {
+    if (this._hostGone) return;
+    this._hostGone = true;
+    this.emit('error', 'Host left — room closed');
+    this.leave();
+  }
+
   leave() {
     this._want = false;
     clearInterval(this._hb);
     clearInterval(this._sigPing);
     clearTimeout(this._dcTimer);
+    this._hb = 0;
+    this._sigPing = 0;
+    this._dcTimer = 0;
     try { if (this.pc) this.pc.close(); } catch (e) {}
-    try { if (this.ws) this.ws.close(); } catch (e) {}
+    this.pc = null;
+    this._sendSig({t: 'leave'});
+    try { if (this.ws) this.ws.close(1000, 'left'); } catch (e) {}
+    this.ws = null;
     this.connected = false;
     this.emit('status', 'left');
   }

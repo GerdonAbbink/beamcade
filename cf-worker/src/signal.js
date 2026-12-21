@@ -1,6 +1,8 @@
 // Pure RoomDO signaling hub. No Cloudflare APIs — unit-testable in Node.
 
 export const MAX_PEERS = 8;
+export const HOST_LEFT_CODE = 4000;
+export const HOST_LEFT_REASON = 'Host left';
 
 export function normalizeCode(code) {
   return String(code || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 16);
@@ -24,6 +26,7 @@ export class RoomHub {
     this.peers = new Map();
     this.meta = {};
     this.hostId = null;
+    this.destroyed = false;
   }
 
   list() {
@@ -57,6 +60,7 @@ export class RoomHub {
       from.role = 'host';
       from.name = name;
       this.hostId = from.id;
+      this.destroyed = false;
       this.peers.set(from.id, from);
       this.meta = {
         code: msg.code || this.meta.code || '',
@@ -73,7 +77,7 @@ export class RoomHub {
       return out;
     }
 
-    if (!this.hostId || !this.peers.has(this.hostId)) {
+    if (this.destroyed || !this.hostId || !this.peers.has(this.hostId)) {
       out.push({to: from.id, msg: {t: 'error', msg: 'no host'}});
       return out;
     }
@@ -97,6 +101,8 @@ export class RoomHub {
     const t = msg.t;
 
     if (t === 'hello') return this.hello(from, msg);
+    if (t === 'leave') return this.leave(fromId);
+    if (this.destroyed || !this.hostId) return out;
     if (t === 'ping') {
       out.push({to: fromId, msg: {t: 'pong', ts: msg.ts || 0}});
       return out;
@@ -127,10 +133,24 @@ export class RoomHub {
     if (!peer) return out;
     this.peers.delete(id);
     if (peer.role === 'host' || id === this.hostId) {
-      this.hostId = null;
-      for (const p of this.peers.values()) out.push({to: p.id, msg: {t: 'host-left', id}});
-    } else if (this.hostId && this.peers.has(this.hostId)) {
+      return this.destroy(id);
+    }
+    if (this.hostId && this.peers.has(this.hostId)) {
       out.push({to: this.hostId, msg: {t: 'peer-left', id, name: peer.name}});
+    }
+    return out;
+  }
+
+  destroy(hostId) {
+    const guests = [...this.peers.values()].filter(p => p.id !== hostId && p.role !== 'host');
+    this.peers.clear();
+    this.hostId = null;
+    this.meta = {};
+    this.destroyed = true;
+    const out = [];
+    for (const p of guests) {
+      out.push({to: p.id, msg: {t: 'host-left', id: hostId || '', reason: HOST_LEFT_REASON, closed: true}});
+      out.push({to: p.id, close: HOST_LEFT_CODE, reason: HOST_LEFT_REASON});
     }
     return out;
   }
