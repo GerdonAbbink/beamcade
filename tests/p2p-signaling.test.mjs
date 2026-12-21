@@ -69,6 +69,7 @@ function testNoHostAndSecondHost() {
 
 function testWorkerFiles() {
   assert(/new_sqlite_classes\s*=\s*\["RoomDO"\]/.test(wrangler), 'sqlite RoomDO migration');
+  assert(/new_sqlite_classes\s*=\s*\["LobbyDO"\]/.test(wrangler), 'sqlite LobbyDO migration');
   assert(/ALLOWED_ORIGINS\s*=\s*"https:\/\/gerdonabbink.github.io"/.test(wrangler), 'CORS origin');
   assert(/compatibility_date/.test(wrangler), 'compatibility_date');
   assert(/class RoomDO/.test(worker), 'RoomDO class');

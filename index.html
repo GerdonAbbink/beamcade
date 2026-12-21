@@ -680,15 +680,65 @@ h1 span{color:var(--c)}
 #pauseStats b{display:block;font-size:16px;font-variant-numeric:tabular-nums}
 #pauseStats small{font-size:9px;color:var(--muted)}
 .mpmodes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.mplayout{display:block}
-.mpdetail{display:contents}
+.mplayout{display:flex;flex-direction:column;gap:8px}
+.mpdetail{display:flex;flex-direction:column;gap:8px;min-width:0}
 .mpcard{padding:12px;text-align:left;color:var(--ink);cursor:pointer;min-height:72px}
 .mpcard.on{background:rgba(0,240,255,.12);box-shadow:0 0 18px rgba(0,240,255,.25);min-height:78px}
 .mpbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px;margin:10px 0}
+#pMulti .mpact{
+  display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;align-items:stretch
+}
+#pMulti .mpact .btn,#pMulti #lobbyCode{
+  width:100%;min-height:48px;margin:0;padding:8px 10px;font-size:14px
+}
 #lobbyCode{
   background:var(--bgDeep);color:var(--l);border:1px solid var(--border);border-radius:6px;
-  padding:10px 12px;font-weight:800;letter-spacing:.08em;min-height:48px;width:min(220px,100%);text-transform:uppercase
+  padding:10px 12px;font-weight:800;letter-spacing:.08em;min-height:48px;width:100%;text-transform:uppercase;text-align:center
 }
+#pMulti .mprow{
+  display:flex;align-items:center;gap:8px;padding:8px 10px;min-height:48px;
+  background:var(--surface-88);border:1px solid var(--border);border-radius:10px
+}
+#pMulti .mprow > small{
+  flex:none;font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--c);text-transform:uppercase;min-width:92px
+}
+#pMulti .mprow .grow{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#mpRecentPills{display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-width:0}
+#mpRecentPills .chip{min-height:36px;cursor:pointer}
+#mpRecentEmpty{margin:0;font-size:12px;opacity:.55}
+#mpPlayerName{font-weight:800;color:#fff}
+#mpLoadChip{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:999px;
+  border:1px solid #ffffff22;background:#0b0618;font-size:12px
+}
+#mpLoadChip i{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
+#mpQuick{
+  width:100%;min-height:44px
+}
+#mpStats{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;text-align:center
+}
+#mpStats div{background:rgba(255,255,255,.04);padding:6px 4px;border-radius:6px}
+#mpStats b{display:block;font-size:16px;font-variant-numeric:tabular-nums;color:var(--l)}
+#mpStats small{font-size:9px;color:var(--muted);letter-spacing:.08em}
+#pMulti #mpCodeShow{margin:0;font-weight:800;letter-spacing:.08em;color:var(--l);cursor:pointer}
+#pMulti.panel.framed:not([hidden]){display:flex;flex-direction:column;min-height:0}
+#pMulti #mpLoadout{flex:none;min-height:40px;padding:6px 12px}
+#pMulti #mpQuick{flex:1 1 auto}
+#mpQuickActs{display:flex;gap:6px;flex:1 1 auto;min-width:0}
+#mpRefresh{flex:none;min-height:40px;padding:6px 12px}
+#mpLobbies{
+  display:flex;flex-direction:column;gap:4px;width:100%;
+  max-height:132px;overflow:auto
+}
+#mpLobbies .lobby{
+  margin:0;padding:6px 8px;min-height:36px
+}
+#mpLobbies .lobby b{font-size:13px}
+#mpLobbies .lobby small{opacity:.7;font-size:11px}
+#mpLobbies .lobby .btn{flex:none;min-height:32px;padding:4px 10px;font-size:12px}
+#mpLobbyEmpty{margin:0;font-size:12px;opacity:.55}
+#roomVisRow[hidden]{display:none!important}
 .setlayout{grid-template-columns:minmax(180px,220px) minmax(0,1fr)}
 .setpane{min-width:0}
 #pSettings .row{flex-wrap:wrap}
@@ -992,63 +1042,30 @@ h1 span{color:var(--c)}
   #pSettings > .back{margin-top:6px}
 }
 @media (max-height:519px) and (min-width:680px){
+  #pMulti.panel.framed:not([hidden]){display:flex;flex-direction:column;min-height:0;overflow:hidden}
   #pMulti .pbody{
     display:flex;flex-direction:column;overflow:hidden;
-    padding:18px 18px 16px
+    padding:6px 8px 4px;flex:1 1 auto;min-height:0
   }
-  #pMulti .mplayout{
-    display:flex;flex-direction:column;justify-content:center;
-    gap:6px;flex:1 1 auto;min-height:0;height:100%;align-items:stretch;
-    overflow:visible
+  #pMulti .mplayout,#pMulti .mpdetail{
+    display:flex;flex-direction:column;gap:4px;flex:1 1 auto;min-height:0;overflow:hidden
   }
-  #pMulti .mpdetail{width:min(420px,100%);margin:0 auto}
-  #pMulti .mpmodes{
-    grid-column:1;grid-row:1 / span 2;
-    grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(48px,1fr);
-    gap:4px;height:100%;align-content:stretch;
-    margin:0;padding:0;overflow:visible
-  }
-  #pMulti .mpcard,#pMulti .mpcard.on{
-    min-height:48px;padding:4px 8px;
-    display:flex;flex-direction:column;justify-content:center
-  }
-  #pMulti .mpcard b,#pMulti .mpcard .note{flex:none}
-  #pMulti .mpcard .note{
-    margin:1px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
-  }
-  #pMulti .mpdetail{
-    display:flex;flex-direction:column;gap:4px;
-    grid-column:2;grid-row:1;min-width:0;min-height:0;overflow:hidden
-  }
-  #pMulti .mplayout > .note{
-    grid-column:2;grid-row:2;margin:0;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis
-  }
-  #pMulti .mpbar{
-    display:flex;flex-direction:column;gap:4px;
-    margin:0;padding:6px;flex:none
-  }
-  #pMulti .playrow{
-    flex-direction:row;flex-wrap:nowrap;align-items:stretch;gap:6px
-  }
-  #pMulti .mpbar .playrow:last-child{
-    display:flex;flex-direction:column;align-items:stretch;gap:4px
-  }
-  #pMulti #lobbyCode{width:100%;min-width:0;padding:8px 10px}
-  #pMulti #mpJoin,#pMulti #mpHost{width:100%;padding-left:12px;padding-right:12px}
-  #pMulti #mpNote{flex:none;margin:0;padding:6px 8px}
-  #pMulti #mpLobbies{flex:1 1 auto;min-height:0;overflow:hidden}
-  #pMulti #mpLobbies .kicker{margin:0 0 4px!important}
-  #pMulti .lobby{padding:4px 8px;margin-bottom:0;align-items:center}
-  #pMulti .lobby .note{display:none}
-  #pMulti #mpLobbies .lobby:nth-child(n+3){display:none}
-  #pMulti:has(#mpNote:not([hidden])) #mpLobbies{display:none}
-  #pMulti:has(#mpNote:not([hidden])) .mplayout > .note{display:none}
-  #pMulti:has(#mpNote:not([hidden])) .mpdetail{grid-row:1 / span 2}
+  #pMulti .mpact{gap:6px}
+  #pMulti .mpact .btn,#pMulti #lobbyCode{min-height:40px;font-size:12px;padding:4px 8px}
+  #pMulti .mprow{min-height:36px;padding:4px 8px;gap:6px}
+  #pMulti .mprow > small{min-width:64px;font-size:9px}
+  #mpRecentPills .chip{min-height:32px;padding:4px 8px}
+  #pMulti #mpLoadout,#pMulti #mpQuick,#pMulti #mpRefresh{min-height:32px;padding:4px 10px;font-size:12px}
+  #mpLobbies{max-height:52px}
+  #mpLobbies .lobby{padding:3px 6px;min-height:28px}
+  #mpLobbyEmpty{font-size:11px}
+  #mpStats b{font-size:13px}
+  #pMulti #mpNote{flex:none;margin:0;padding:4px 8px}
+  #pMulti > .back{margin-top:4px;min-height:36px}
 }
 @media (max-height:400px) and (min-width:680px){
-  #pMulti .mplayout > .note{display:none}
-  #pMulti .mpdetail{grid-row:1 / span 2}
+  #pMulti .mprow{min-height:32px;padding:3px 6px}
+  #pMulti .mpact .btn,#pMulti #lobbyCode{min-height:36px}
 }
 /* Play screen (#pMain) only: landscape phones keep a 2-column hero with full context and no scroll */
 @media (max-height:519px) and (min-width:680px){
@@ -1236,19 +1253,13 @@ h1 span{color:var(--c)}
   #pMain #play{min-height:44px}
   #pMulti .pbody{overflow:hidden}
   #pMulti .mplayout{min-height:0;overflow:hidden}
-  #pMulti .mpmodes{
-    grid-auto-rows:minmax(0,1fr);
-    overflow:hidden
-  }
-  #pMulti .mpcard,#pMulti .mpcard.on{min-height:0;height:100%;padding:2px 6px}
-  #pMulti .mpcard .note{margin:0;font-size:10px}
   #pShop #shopTabs{overflow-x:hidden;overflow-y:auto}
   #pShop #shopTabs .chip{min-height:28px;max-height:32px}
   #pSettings .setlayout{grid-template-columns:140px minmax(0,1fr)}
   #pProfile .pbody{padding:8px 8px 8px 12px}
 }
 @media (max-height:360px) and (min-width:680px) and (pointer:coarse){
-  #pMulti .mpcard,#pMulti .mpcard.on{min-height:0}
+  #pMulti .mprow{min-height:30px}
   #pMain #navCustom,#pMain #offlinePlay,#pMain #play{min-height:44px}
 }
 @media (max-height:519px){
@@ -1416,6 +1427,8 @@ h1 span{color:var(--c)}
   #pCustom #tcRow,#pCustom #botsRow,#pCustom #trainDiffRow{grid-row:4}
   #pCustom #tsRow{grid-row:5}
   #pCustom #diffRow{grid-column:1;grid-row:5}
+  #pCustom #custHostNote{display:none}
+  #pCustom #roomVisRow{grid-column:1 / -1;grid-row:6;align-items:center}
   #pCustom #tsNote{display:none}
   #pCustom .row,#pCustom label.row{margin-top:0;gap:4px;font-size:11px}
   #pCustom .seg{flex-wrap:wrap;max-width:100%}
@@ -1428,6 +1441,12 @@ h1 span{color:var(--c)}
 }
 @media (max-height:400px) and (min-width:680px){
   #pCustom #wxNote{font-size:9px;line-height:1.15}
+  #pCustom .pbody{row-gap:1px;padding:2px 6px 2px}
+  #pCustom .seg button{min-height:24px}
+  #pCustom #roomVisRow{min-height:26px;margin:0}
+  #pCustom #roomVis button{min-height:24px}
+  #pCustom .backrow{margin-top:2px}
+  #pCustom .backrow>.btn{min-height:32px}
 }
 
 /* Profile / Me: hide landscape-only controls on every other layout, including desktop */
@@ -2016,6 +2035,7 @@ h1 span{color:var(--c)}
     </div>
     <div id="pCustom" class="panel" hidden>
       <p class="note" id="custHostNote" hidden>Hosting an online room. Pick map, time, weather, and bots, then Host Match. A random room key is created when the match starts.</p>
+      <div class="row" id="roomVisRow" hidden><span>Room Visibility</span><div class="seg" id="roomVis"><button type="button" data-v="private" class="on">Private</button><button type="button" data-v="public">Public</button></div></div>
       <div class="row" id="arenaRow"><span>Arena</span><div class="seg" id="arena"><button data-a="0" class="on">Neon</button><button data-a="1">Playroom</button><button data-a="2">Battlefield</button><button data-a="3">Rooftops</button><button data-a="4">Orbital Dock</button><button data-a="5">Skatepark</button><button data-a="6">Pinball</button></div></div>
       <div class="row" id="themeRow"><span>Theme</span><div class="seg" id="theme"><button data-t="neon" class="on">Neon</button><button data-t="sunset">Sunset</button><button data-t="ice">Ice</button><button data-t="lava">Lava</button></div></div>
       <div class="row" id="modeRow"><span>Mode</span><div class="seg" id="mode"><button data-m="0" class="on">Free-for-all</button><button data-m="1">Team battle</button><button data-m="2">Capture flag</button><button data-m="3">Last standing</button><button data-m="4">King of the hill</button><button data-m="5">Rail race</button><button data-m="6">Training range</button></div></div>
@@ -2094,20 +2114,51 @@ h1 span{color:var(--c)}
         <p class="note" id="pauseNote" style="margin:0">Arena and bot skill apply when you restart the round.</p>
       </div>
     </div>
-    <div id="pMulti" class="panel" hidden data-net="p2p">
-      <div class="mplayout">
-        <div class="mpdetail">
-          <div class="psec mpbar">
-            <div class="playrow">
+    <div id="pMulti" class="panel framed" hidden data-net="p2p">
+      <div class="pbody">
+        <div class="mplayout">
+          <div class="mpdetail">
+            <div class="mpact">
               <button class="btn" id="mpHost">Host Room</button>
-            </div>
-            <div class="playrow">
-              <input id="lobbyCode" type="text" maxlength="12" placeholder="BEAM-XXXX" aria-label="Room code">
+              <input id="lobbyCode" type="text" maxlength="12" placeholder="BEAM-XXXX" aria-label="Room key">
               <button class="btn alt" id="mpJoin">Join Room</button>
             </div>
             <p id="mpCodeShow" hidden title="Copy room code"></p>
+            <div class="mprow" id="mpRecent">
+              <small>Recent</small>
+              <div class="grow" id="mpRecentPills"></div>
+              <p class="note" id="mpRecentEmpty">No recent rooms yet</p>
+            </div>
+            <div class="mprow" id="mpPlayer">
+              <small>Player</small>
+              <div class="grow">
+                <b id="mpPlayerName">Player</b>
+                <span id="mpLoadChip"><i id="mpBeamDot"></i><span id="mpLoadText">Cyan · Standard</span></span>
+              </div>
+              <button type="button" class="btn alt" id="mpLoadout" data-p="pShop" data-from="pMulti">Loadout</button>
+            </div>
+            <div class="mprow" id="mpQuickRow">
+              <small>Public</small>
+              <div id="mpQuickActs">
+                <button type="button" class="btn volt" id="mpQuick">Quick Play</button>
+                <button type="button" class="btn alt" id="mpRefresh">Refresh</button>
+              </div>
+            </div>
+            <div class="mprow" id="mpLobbyWrap" style="align-items:stretch;flex-direction:column">
+              <div id="mpLobbies"></div>
+              <p class="note" id="mpLobbyEmpty">No public lobbies open — host one as Public or hit Quick Play</p>
+            </div>
+            <div class="mprow" id="mpRecord">
+              <small>Record</small>
+              <div id="mpStats">
+                <div><b id="mpWins">0</b><small>WINS</small></div>
+                <div><b id="mpKills">0</b><small>KILLS</small></div>
+                <div><b id="mpKd">0.00</b><small>K/D</small></div>
+                <div><b id="mpStreak">0</b><small>BEST STREAK</small></div>
+              </div>
+            </div>
+            <p id="mpNote" hidden></p>
           </div>
-          <p id="mpNote" hidden></p>
         </div>
       </div>
       <button class="btn alt back">Back</button>
@@ -5320,11 +5371,19 @@ function setQdiffUI() { [...$('qdiff').children].forEach(b => b.classList.toggle
 $('qdiff').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; qdiff = +b.dataset.d; setQdiffUI(); save(); });
 bindTrainDiff('mainTrainDiff'); bindTrainDiff('qtrainDiff'); bindTrainDiff('trainDiff'); bindTrainDiff('ptrainDiff');
 let hostCust = false;
-function hostCustOpts() { return {arena, mode, botCount, bots: botCount > 0}; }
+let hostPublic = false;
+function hostCustOpts() { return {arena, mode, botCount, bots: botCount > 0, isPublic: !!hostPublic}; }
 function drawHostCustUI() {
   if ($('custPlay')) $('custPlay').textContent = hostCust ? 'Host Match' : 'Play';
   if ($('custHostNote')) $('custHostNote').hidden = !hostCust;
+  if ($('roomVisRow')) $('roomVisRow').hidden = !hostCust;
+  if ($('roomVis')) for (const b of $('roomVis').children) b.classList.toggle('on', (b.dataset.v === 'public') === !!hostPublic);
 }
+$('roomVis') && $('roomVis').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  hostPublic = b.dataset.v === 'public';
+  drawHostCustUI();
+});
 $('custPlay').addEventListener('click', () => {
   initAudio();
   if (hostCust) {
@@ -7523,10 +7582,68 @@ function mpNetMode() {
 }
 function drawMulti() {
   if ($('pMulti')) $('pMulti').dataset.net = mpNetMode();
+  drawMpLobby();
+  if (typeof window.__mpRefreshLobbies === 'function') window.__mpRefreshLobbies();
 }
-$('mpHost') && $('mpHost').addEventListener('click', () => { initAudio(); hostCust = true; backTo = 'pMulti'; panel('pCustom'); drawHostCustUI(); });
+function drawMpLobby() {
+  let hide = false;
+  try { hide = localStorage.getItem('beamcade-hide-room') === '1'; } catch (e) {}
+  try { if (typeof hideRoomKey === 'boolean') hide = hideRoomKey; } catch (e) {}
+  const rec = (typeof window.__mpRecentRooms === 'function' ? window.__mpRecentRooms() : null);
+  let rooms = rec;
+  if (!rooms) {
+    try { rooms = JSON.parse(localStorage.getItem('beamcade-recent-rooms') || '[]'); } catch (e) { rooms = []; }
+  }
+  rooms = (Array.isArray(rooms) ? rooms : []).filter(r => r && r.code).slice(0, 3);
+  const pills = $('mpRecentPills'), empty = $('mpRecentEmpty');
+  if (pills) {
+    pills.innerHTML = rooms.map(r => {
+      const shown = hide ? 'HIDDEN' : r.code;
+      return `<button type="button" class="chip" data-rejoin="${esc(r.code)}">${esc(shown)}</button>`;
+    }).join('');
+  }
+  if (empty) empty.hidden = rooms.length > 0;
+  if ($('mpPlayerName')) $('mpPlayerName').textContent = (typeof fbName === 'function' ? fbName() : 'Player') || 'Player';
+  const beam = BEAMS[lk.beam] || BEAMS[0];
+  const gun = GUNS[lk.gun] || GUNS[0];
+  const bfx = BFX[lk.bfx] || BFX[0];
+  if ($('mpBeamDot')) { $('mpBeamDot').style.background = hex(beam[1]); $('mpBeamDot').style.color = hex(beam[1]); }
+  if ($('mpLoadText')) $('mpLoadText').textContent = beam[0] + ' · ' + bfx[0] + ' · ' + gun[0];
+  let stats = {wins: 0, kills: 0, deaths: 0, bestStreak: 0};
+  try { stats = Object.assign(stats, JSON.parse(localStorage.getItem('beamcade-mp-stats') || 'null') || {}); } catch (e) {}
+  const kd = !(stats.deaths | 0) ? (stats.kills | 0).toFixed(2) : ((stats.kills | 0) / (stats.deaths | 0)).toFixed(2);
+  if ($('mpWins')) $('mpWins').textContent = String(stats.wins | 0);
+  if ($('mpKills')) $('mpKills').textContent = String(stats.kills | 0);
+  if ($('mpKd')) $('mpKd').textContent = kd;
+  if ($('mpStreak')) $('mpStreak').textContent = String(stats.bestStreak | 0);
+  const lobbies = Array.isArray(window.__mpLobbies) ? window.__mpLobbies : [];
+  const box = $('mpLobbies'), emptyL = $('mpLobbyEmpty');
+  if (box) {
+    box.innerHTML = lobbies.map(r => {
+      const n = (r.players | 0) + '/' + (r.maxPlayers == null ? 8 : r.maxPlayers | 0);
+      const bots = r.bots === false ? 'No bots' : 'Bots';
+      return `<div class="lobby"><div><b>${esc(r.hostName || 'Player')}</b><small> · ${esc(r.map || 'Neon')} · ${n} · ${bots}</small></div><button type="button" class="btn alt" data-joinlobby="${esc(r.code || '')}">Join</button></div>`;
+    }).join('');
+  }
+  if (emptyL) emptyL.hidden = lobbies.length > 0;
+}
+window.__mpDrawLobby = drawMpLobby;
+$('mpHost') && $('mpHost').addEventListener('click', () => { initAudio(); hostCust = true; hostPublic = false; backTo = 'pMulti'; panel('pCustom'); drawHostCustUI(); });
 $('mpJoin') && $('mpJoin').addEventListener('click', () => { initAudio(); if (window.__mpJoin) window.__mpJoin(); });
+$('mpQuick') && $('mpQuick').addEventListener('click', () => { initAudio(); if (window.__mpQuick) window.__mpQuick(); else { $('mpNote').hidden = false; $('mpNote').textContent = 'Multiplayer client still loading…'; } });
+$('mpRefresh') && $('mpRefresh').addEventListener('click', () => { if (window.__mpRefreshLobbies) window.__mpRefreshLobbies(); });
+$('mpLobbies') && $('mpLobbies').addEventListener('click', e => {
+  const b = e.target.closest('[data-joinlobby]'); if (!b) return;
+  initAudio();
+  if (window.__mpJoinCode) window.__mpJoinCode(b.dataset.joinlobby);
+});
+$('mpRecentPills') && $('mpRecentPills').addEventListener('click', e => {
+  const b = e.target.closest('[data-rejoin]'); if (!b) return;
+  initAudio();
+  if (window.__mpJoinCode) window.__mpJoinCode(b.dataset.rejoin);
+});
 $('lobbyCode') && $('lobbyCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase(); });
+$('lobbyCode') && $('lobbyCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('mpJoin') && $('mpJoin').click(); } });
 $('mpCodeShow') && $('mpCodeShow').addEventListener('click', async () => {
   const t = window.__mpCode || $('mpCodeShow').textContent || '';
   try { await navigator.clipboard.writeText(t); $('mpNote').hidden = false; $('mpNote').textContent = 'Copied!'; } catch (e) {}
@@ -7691,7 +7808,7 @@ try { hideRoomKey = localStorage.getItem('beamcade-hide-room') === '1'; } catch 
 function showFpsDefault() { return true; }
 function hideRoomKeyDefault() { return false; }
 function drawFpsBtn() { if (!$('fpsBtn')) return; $('fpsBtn').textContent = showFps ? 'On' : 'Off'; $('fpsBtn').classList.toggle('on', showFps); if ($('fpsHud')) $('fpsHud').hidden = !showFps; }
-function drawHideRoomBtn() { if (!$('hideRoomBtn')) return; $('hideRoomBtn').textContent = hideRoomKey ? 'On' : 'Off'; $('hideRoomBtn').classList.toggle('on', hideRoomKey); drawPauseRoom(); }
+function drawHideRoomBtn() { if (!$('hideRoomBtn')) return; $('hideRoomBtn').textContent = hideRoomKey ? 'On' : 'Off'; $('hideRoomBtn').classList.toggle('on', hideRoomKey); drawPauseRoom(); if (typeof drawMpLobby === 'function') drawMpLobby(); }
 $('fpsBtn') && $('fpsBtn').addEventListener('click', () => { showFps = !showFps; try { localStorage.setItem('beamcade-show-fps', showFps ? '1' : '0'); } catch (e) {} drawFpsBtn(); });
 $('hideRoomBtn') && $('hideRoomBtn').addEventListener('click', () => { hideRoomKey = !hideRoomKey; try { localStorage.setItem('beamcade-hide-room', hideRoomKey ? '1' : '0'); } catch (e) {} drawHideRoomBtn(); });
 drawFpsBtn(); drawHideRoomBtn();
