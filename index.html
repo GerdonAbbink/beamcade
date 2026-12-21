@@ -2099,7 +2099,7 @@ h1 span{color:var(--c)}
         <div class="mpmodes" id="mpModes"></div>
         <div class="mpdetail">
           <div class="psec mpbar">
-            <label class="row" style="margin-top:0">Server URL <input id="mpServer" type="text" maxlength="200" placeholder="https://mp.example.com" aria-label="Multiplayer server URL"></label>
+            <label class="row" style="margin-top:0">Server URL <input id="mpServer" type="text" maxlength="200" placeholder="https://server.gerdonabbink.nl" aria-label="Multiplayer server URL"></label>
             <div class="playrow">
               <button class="btn" id="mpQuick">Quick Play</button>
               <button type="button" class="chip" id="mpRegion">SERVER</button>
@@ -7387,8 +7387,8 @@ function drawMulti() {
   if ($('mpServer') && !$('mpServer').value) {
     try {
       const q = new URLSearchParams(location.search).get('server');
-      $('mpServer').value = (q || localStorage.getItem('beamcade-server') || 'http://127.0.0.1:8787');
-    } catch (e) { $('mpServer').value = 'http://127.0.0.1:8787'; }
+      $('mpServer').value = (q || localStorage.getItem('beamcade-server') || 'https://server.gerdonabbink.nl');
+    } catch (e) { $('mpServer').value = 'https://server.gerdonabbink.nl'; }
   }
   $('mpLobbies').innerHTML = '<div class="kicker" style="margin:8px 0">DEDICATED SERVER</div><div class="lobby"><div><b>Quick Play / private rooms</b><div class="note" style="margin:0">Set the server URL, pick a mode, then Quick Play or share a room code. Empty seats fill with bots.</div></div></div>';
 }
