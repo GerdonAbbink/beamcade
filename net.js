@@ -148,5 +148,5 @@ export function defaultServerUrl() {
     const s = localStorage.getItem('beamcade-server');
     if (s) return s.replace(/\/$/, '');
   } catch (e) {}
-  return 'http://127.0.0.1:8787';
+  return 'https://server.gerdonabbink.nl';
 }
