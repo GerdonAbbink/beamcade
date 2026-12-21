@@ -23,9 +23,11 @@ export function normalizeRoomCode(code) {
 
 export function makeRoomCode() {
   let s = '';
-  for (let i = 0; i < 3; i++) s += CODE_ALPH[Math.floor(Math.random() * CODE_ALPH.length)];
+  for (let i = 0; i < 4; i++) s += CODE_ALPH[Math.floor(Math.random() * CODE_ALPH.length)];
   return 'BEAM-' + s;
 }
+
+export function roomCodeAlphabet() { return CODE_ALPH; }
 
 export function shouldDropSnapshot(bufferedAmount) {
   return (bufferedAmount || 0) > SNAP_DROP_BYTES;
@@ -82,11 +84,13 @@ function rtcOk() {
 }
 
 export class HostMatch {
-  constructor({seed, arena = 0, mode = 0, bots = true, hostName = 'Host'} = {}) {
+  constructor({seed, arena = 0, mode = 0, bots = true, maxBots, hostName = 'Host'} = {}) {
     this.seed = (seed == null ? (Math.random() * 0xffffffff) : seed) >>> 0;
     this.arena = arena | 0;
     this.mode = mode | 0;
     this.bots = bots !== false;
+    this.maxBots = this.bots ? Math.max(0, Math.min(MAX_PLAYERS - 1, maxBots == null ? MAX_PLAYERS - 1 : maxBots | 0)) : 0;
+    if (this.maxBots <= 0) this.bots = false;
     this.match = createMatch({seed: this.seed, arena: this.arena, mode: this.mode});
     this.seats = Array(MAX_PLAYERS).fill(null);
     this.snapEvery = Math.max(1, Math.round(TICK_HZ / SNAP_HZ));
@@ -110,11 +114,14 @@ export class HostMatch {
   backfill() {
     if (!this.bots) return;
     if (this.humanCount() <= 0) return;
+    let nBot = 0;
+    for (const s of this.seats) if (s && s.bot) nBot++;
     for (let i = 0; i < MAX_PLAYERS; i++) {
+      if (nBot >= this.maxBots) break;
       if (this.seats[i]) continue;
       const name = BOT_NAMES[i % BOT_NAMES.length];
       const ent = this.match.addPlayer({id: i, name, bot: true});
-      if (ent) this.seats[i] = {id: i, human: false, name, bot: true, peerId: 'bot-' + i};
+      if (ent) { this.seats[i] = {id: i, human: false, name, bot: true, peerId: 'bot-' + i}; nBot++; }
     }
   }
 
@@ -236,8 +243,10 @@ export class P2PHost extends Emitter {
     this.mode = opt.mode | 0;
     this.arena = opt.arena == null ? 0 : opt.arena | 0;
     this.bots = opt.bots !== false;
+    this.maxBots = opt.maxBots == null ? (this.bots ? MAX_PLAYERS - 1 : 0) : Math.max(0, opt.maxBots | 0);
+    if (this.maxBots <= 0) this.bots = false;
     this.seed = (opt.seed == null ? (Math.random() * 0xffffffff) : opt.seed) >>> 0;
-    this.game = new HostMatch({seed: this.seed, arena: this.arena, mode: this.mode, bots: this.bots, hostName: this.name});
+    this.game = new HostMatch({seed: this.seed, arena: this.arena, mode: this.mode, bots: this.bots, maxBots: this.maxBots, hostName: this.name});
     this.ws = null;
     this.ice = PUBLIC_STUN.slice();
     this.peers = new Map();

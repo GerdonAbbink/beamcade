@@ -4,7 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {
   HostMatch, shouldDropSnapshot, shouldFallback, makeRoomCode, normalizeRoomCode,
-  b64enc, b64dec, DC_WAIT_MS, SNAP_DROP_BYTES, wsRoomUrl, defaultP2pUrl
+  b64enc, b64dec, DC_WAIT_MS, SNAP_DROP_BYTES, wsRoomUrl, defaultP2pUrl, roomCodeAlphabet
 } from '../p2p.js';
 import {encodeInput, decode, C_INPUT, S_SNAPSHOT, BTN_FIRE} from '../protocol.js';
 import {TICK_HZ, SNAP_HZ} from '../sim.js';
@@ -18,8 +18,13 @@ const p2p = fs.readFileSync(path.join(root, 'p2p.js'), 'utf8');
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
 
 function testCodes() {
-  const c = makeRoomCode();
-  assert(/^BEAM-[A-Z0-9]{3}$/.test(c), 'room code ' + c);
+  const alph = roomCodeAlphabet();
+  assert(!/[01OI]/.test(alph), 'alphabet skips 0/O/1/I');
+  for (let i = 0; i < 40; i++) {
+    const c = makeRoomCode();
+    assert(/^BEAM-[A-Z0-9]{4}$/.test(c), 'room code ' + c);
+    assert(!/[01OI]/.test(c.slice(5)), 'no ambiguous chars ' + c);
+  }
   assert(normalizeRoomCode('beam-7k2') === 'BEAM-7K2', 'normalize');
   assert(wsRoomUrl('https://p2p.example', 'beam-7k2') === 'wss://p2p.example/room/BEAM-7K2', 'ws url');
   assert(defaultP2pUrl() === 'https://beamcade-p2p.gerdon262.workers.dev', 'default p2p url');
@@ -98,17 +103,18 @@ function testBotsToggle() {
   assert(on.match.ents.some(e => e.bot), 'bots fill empty seats');
   const off = new HostMatch({seed: 1, arena: 0, mode: 0, bots: false, hostName: 'Ada'});
   assert(off.match.ents.every(e => !e.bot), 'no-bots custom match');
+  const few = new HostMatch({seed: 1, arena: 0, mode: 0, bots: true, maxBots: 2, hostName: 'Ada'});
+  assert(few.match.ents.filter(e => e.bot).length === 2, 'bot count cap');
 }
 
 function testUiAndSw() {
-  assert(/id="mpNetMode"/.test(html) && /P2P Host \(Cloudflare\)/.test(html) && /Dedicated Server/.test(html), 'mode selector');
-  assert(/id="mpP2pUrl"/.test(html) && /beamcade-p2p-url/.test(html), 'p2p url field + storage');
-  assert(/https:\/\/beamcade-p2p\.gerdon262\.workers\.dev/.test(html) && /https:\/\/beamcade-p2p\.gerdon262\.workers\.dev/.test(p2p), 'default worker url');
+  assert(!/id="mpNetMode"/.test(html) && !/id="mpP2pUrl"/.test(html) && !/id="mpServer"/.test(html), 'no mode toggle or url fields');
+  assert(/https:\/\/beamcade-p2p\.gerdon262\.workers\.dev/.test(p2p), 'default worker url');
   assert(/id="mpHost"/.test(html) && /Host Room/.test(html), 'host room button');
-  assert(/id="mpArena"/.test(html) && /id="mpBots"/.test(html), 'map + bots');
   assert(/id="lobbyCode"/.test(html) && /Join Room/.test(html), 'join room');
-  assert(/p2p=/.test(html) || /\?p2p=/.test(fs.readFileSync(path.join(root, 'README.md'), 'utf8')), 'p2p query');
-  assert(/beamcade-v18/.test(sw) && /p2p\.js/.test(sw), 'sw cache includes p2p.js');
+  assert(/get\('p2p'\)/.test(mp) && /get\('server'\)/.test(mp), 'query overrides stay under the hood');
+  assert(/return 'p2p'/.test(mp), 'default net mode is p2p');
+  assert(/beamcade-v19/.test(sw) && /p2p\.js/.test(sw) && /mp-client\.js/.test(sw), 'sw cache includes p2p.js');
   assert(/from '\.\/p2p\.js'/.test(mp), 'mp-client imports p2p');
   assert(/ordered:\s*false,\s*maxRetransmits:\s*0/.test(p2p), 'unreliable state dc');
   assert(/createDataChannel\('events',\s*\{ordered:\s*true\}\)/.test(p2p), 'reliable events dc');

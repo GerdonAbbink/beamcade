@@ -23,30 +23,34 @@ function note(msg) {
 }
 
 function serverUrl() {
-  const inp = document.getElementById('mpServer');
-  const v = (inp && inp.value.trim()) || defaultServerUrl();
-  try { localStorage.setItem('beamcade-server', v); } catch (e) {}
-  return v.replace(/\/$/, '');
+  return defaultServerUrl();
 }
 
 function p2pUrl() {
-  const inp = document.getElementById('mpP2pUrl');
-  const v = (inp && inp.value.trim()) || defaultP2pUrl();
-  try { if (v) localStorage.setItem('beamcade-p2p-url', v); } catch (e) {}
-  return v.replace(/\/$/, '');
+  return defaultP2pUrl();
 }
 
 function netMode() {
-  const seg = document.getElementById('mpNetMode');
-  const on = seg && seg.querySelector('button.on');
-  if (on && on.dataset.v) return on.dataset.v;
-  try { return localStorage.getItem('beamcade-mp-net') || 'ded'; } catch (e) { return 'ded'; }
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.get('p2p')) return 'p2p';
+    if (q.get('server')) return 'ded';
+  } catch (e) {}
+  return 'p2p';
 }
 
 function hostArena() {
-  const el = document.getElementById('mpArena');
-  if (!el) return 0;
-  return Math.max(0, Math.min(6, +el.value || 0));
+  return Math.max(0, Math.min(6, (bc && bc.arena) | 0));
+}
+
+function showRoomCode(code) {
+  window.__mpCode = code || '';
+  const el = document.getElementById('mpCodeShow');
+  if (el) {
+    el.hidden = !code;
+    el.textContent = code || '';
+  }
+  if (typeof window.__mpDrawRoom === 'function') window.__mpDrawRoom();
 }
 
 function hud(text, show) {
@@ -91,10 +95,7 @@ function playerName() {
 }
 
 function privateBotsOn() {
-  const seg = document.getElementById('mpBots');
-  if (!seg) return true;
-  const on = seg.querySelector('button.on');
-  return !on || on.dataset.v !== '0';
+  return true;
 }
 
 function bindTransport(t) {
@@ -115,6 +116,7 @@ function bindTransport(t) {
     snapHz = w.snapHz || 30;
     const map = buildMap({seed: w.seed, arena: w.arena, mode: w.mode});
     bc.buildArenaFromSim(map);
+    if (bc.applyMatchLook) bc.applyMatchLook();
     mpMatch = createMatch({seed: w.seed, arena: w.arena, mode: w.mode});
     pending = [];
     snaps = [];
@@ -125,10 +127,7 @@ function bindTransport(t) {
     remoteMesh.clear();
     window.__mpOn = true;
     window.__mpSlot = w.slot;
-    if (w.code) {
-      const el = document.getElementById('mpCodeShow');
-      if (el) { el.hidden = false; el.textContent = w.code; }
-    }
+    if (w.code) showRoomCode(w.code);
     startMpPlay();
   });
   t.on('match', info => {
@@ -170,6 +169,12 @@ function startMpPlay() {
 }
 
 function localInput() {
+  if (window.__mpMenu) {
+    edgeButtons = 0;
+    if (bc.setFirePressed) bc.setFirePressed(false);
+    if (bc.setDashReq) bc.setDashReq(false);
+    return {fwd: 0, side: 0, buttons: 0, yaw: bc.player.yaw, pitch: bc.player.pitch, tick: mpMatch ? mpMatch.tick : 0};
+  }
   const keys = bc.keys || {};
   let fwd = 0, side = 0;
   if (bc.touch) {
@@ -420,8 +425,8 @@ window.__mpLeave = function () {
   net.leave();
   transport = net;
   hud('', false);
-  const el = document.getElementById('mpCodeShow');
-  if (el) el.hidden = true;
+  showRoomCode('');
+  window.__mpMenu = false;
 };
 
 async function connectWith(hello) {
@@ -443,35 +448,38 @@ window.__mpQuick = async function () {
   } catch (e) { note('Quick Play failed: ' + e.message); }
 };
 
-window.__mpPrivate = async function () {
-  if (netMode() === 'p2p') return window.__mpHost();
+window.__mpPrivate = async function (opt = {}) {
+  if (netMode() === 'p2p') return window.__mpHost(opt);
   try {
     const base = serverUrl();
-    const bots = privateBotsOn();
-    const rm = await httpJson(base, '/rooms', {method: 'POST', body: {mode: bc.mode, bots, botFill: bots, maxBots: bots ? undefined : 0}});
-    const el = document.getElementById('mpCodeShow');
-    if (el) { el.hidden = false; el.textContent = rm.code; }
+    const botCount = opt.botCount != null ? Math.max(0, opt.botCount | 0) : 4;
+    const bots = botCount > 0;
+    const rm = await httpJson(base, '/rooms', {method: 'POST', body: {mode: bc.mode, bots, botFill: bots, maxBots: bots ? botCount : 0}});
+    showRoomCode(rm.code);
     note('Private room ' + rm.code + (bots ? '' : ' · no bots') + ' — share this code');
     await connectWith({room: rm.code, mode: bc.mode, bots});
   } catch (e) { note('Create room failed: ' + e.message); }
 };
 
-window.__mpHost = async function () {
+window.__mpHost = async function (opt = {}) {
+  if (netMode() === 'ded') return window.__mpPrivate(opt);
   const base = p2pUrl();
-  if (!base) { note('Set the signaling Worker URL'); return; }
+  if (!base) { note('P2P signaling unavailable'); return; }
   try {
     if (hostSess) hostSess.leave();
     const code = makeRoomCode();
-    const bots = privateBotsOn();
-    hostSess = new P2PHost({workerUrl: base, code, name: playerName(), mode: bc.mode, arena: hostArena(), bots});
+    const botCount = opt.botCount != null ? Math.max(0, opt.botCount | 0) : 4;
+    const bots = botCount > 0;
+    const arena = opt.arena != null ? opt.arena | 0 : hostArena();
+    const mode = opt.mode != null ? opt.mode | 0 : (bc.mode | 0);
+    hostSess = new P2PHost({workerUrl: base, code, name: playerName(), mode, arena, bots, maxBots: botCount});
     bindTransport(hostSess);
     hostSess.on('snapshot-host', snap => {
       lastSnap = snap;
       applyEvents(snap.events || []);
       if (snap.timeLeft != null) bc.timeLeft = snap.timeLeft;
     });
-    const el = document.getElementById('mpCodeShow');
-    if (el) { el.hidden = false; el.textContent = code; }
+    showRoomCode(code);
     note('Hosting ' + code + (bots ? '' : ' · no bots') + ' — share this code');
     await hostSess.start();
   } catch (e) { note('Host failed: ' + e.message); hostSess = null; }
@@ -482,7 +490,7 @@ window.__mpJoin = async function () {
   if (!code) { note('Enter a room code'); return; }
   if (netMode() === 'p2p') {
     const base = p2pUrl();
-    if (!base) { note('Set the signaling Worker URL'); return; }
+    if (!base) { note('P2P signaling unavailable'); return; }
     try {
       hostSess = null;
       const guest = new P2PGuest({workerUrl: base, code, name: playerName()});
@@ -504,8 +512,5 @@ try {
 } catch (e) {}
 try {
   const p = new URLSearchParams(location.search).get('p2p');
-  if (p) {
-    localStorage.setItem('beamcade-p2p-url', p);
-    localStorage.setItem('beamcade-mp-net', 'p2p');
-  }
+  if (p) localStorage.setItem('beamcade-p2p-url', p);
 } catch (e) {}
