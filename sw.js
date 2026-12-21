@@ -4,6 +4,7 @@ const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', 
 const CACHE_HOSTS = { 'cdnjs.cloudflare.com': 1, 'fonts.googleapis.com': 1, 'fonts.gstatic.com': 1 };
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('message', e => { if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting(); });
 function swBypass(url) {
   // Firebase Auth, Google Identity, gstatic SDK, Firestore: never cache or rewrite
   if (url.origin === self.location.origin) {
