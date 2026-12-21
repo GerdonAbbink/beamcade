@@ -1,11 +1,18 @@
 // BeamCade offline cache: keeps the game, three.js and the font so it starts without internet
-const CACHE = 'beamcade-v7';
+const CACHE = 'beamcade-v8';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
+const CACHE_HOSTS = { 'cdnjs.cloudflare.com': 1, 'fonts.googleapis.com': 1, 'fonts.gstatic.com': 1 };
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+function swBypass(url) {
+  // Firebase Auth, Google Identity, gstatic SDK, Firestore: never cache or rewrite
+  if (url.origin === self.location.origin) return /\/__\/auth(\/|$)|\/__\/firebase(\/|$)/.test(url.pathname);
+  return !CACHE_HOSTS[url.hostname];
+}
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
+  if (swBypass(url)) return;
   // the game page: try the network first so updates arrive, fall back to the cache offline
   if (e.request.mode === 'navigate' || url.pathname.endsWith('index.html')) {
     // on a slow connection, wait at most 2.5 s for the network, then start from the cached copy (the fresh one is still saved for next time)
@@ -15,6 +22,6 @@ self.addEventListener('fetch', e => {
       : net));
     return;
   }
-  // everything else (three.js, fonts, icons): cache first
+  // same-origin assets, three.js, fonts, icons: cache first
   e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(res => { if (res.ok || res.type === 'opaque') { const cp = res.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); } return res; })));
 });

@@ -5575,47 +5575,106 @@ function addScore(st) {
 // Paste the web app config from the Firebase console here. Online scores only work on the game's own site (GitHub Pages), not inside the Claude viewer.
 const FB_CONFIG = {apiKey: "AIzaSyBySG2SyRZuvuRH2ieZ_YbBw9pb2nK2YRg", authDomain: "beamcade-valtrix.firebaseapp.com", projectId: "beamcade-valtrix", storageBucket: "beamcade-valtrix.firebasestorage.app", messagingSenderId: "861179222345", appId: "1:861179222345:web:4450e66bbba60f39f8a298", measurementId: "G-888KE7LCGE"}; // web config is public by design; the Firestore rules protect the data
 const FB_V = '10.12.2', FB_MAX = 100000;
-const fb = {ok: false, user: null, err: '', mods: null, world: {}, loading: {}, gen: {}};
+const FB_GOOGLE_CLIENT = '861179222345-qpe0arqs5q4c185mbh8l40sb3vi0kmsp.apps.googleusercontent.com';
+const fb = {ok: false, user: null, err: '', mods: null, world: {}, loading: {}, gen: {}, busy: false, gisNext: false, gisP: null};
 const fbFramed = (() => { try { return window.top !== window; } catch (e) { return true; } })();
+function fbAuthRedraw() { if (!$('pProfile').hidden) drawProfile(); else drawScores(); }
+function fbAuthMsg(e) {
+  const code = (e && e.code) || (typeof e === 'string' ? e : '') || '';
+  if (code === 'auth/popup-blocked') return 'Pop-up blocked. Allow pop-ups, then tap Sign in again.';
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return 'Sign in cancelled.';
+  if (code === 'auth/network-request-failed') return 'Network error. Check connection and try again.';
+  if (code === 'auth/unauthorized-domain') return 'This site is not authorized for sign-in.';
+  if (code === 'auth/operation-not-supported-in-this-environment') return 'This browser blocked Google sign-in. Open BeamCade in Safari or Chrome.';
+  if (code === 'auth/account-exists-with-different-credential') return 'That email is already used with a different sign-in method.';
+  return 'Sign in failed.';
+}
+function fbAuthFail(e) { fb.busy = false; fb.err = fbAuthMsg(e); fbAuthRedraw(); }
+function fbGisReady() { try { return !!(window.google && google.accounts && google.accounts.oauth2); } catch (e) { return false; } }
+function fbLoadGis() {
+  if (fbGisReady()) return Promise.resolve();
+  if (fb.gisP) return fb.gisP;
+  fb.gisP = new Promise((ok, bad) => {
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+    s.onload = () => ok(); s.onerror = () => { fb.gisP = null; bad(new Error('gis')); };
+    document.head.appendChild(s);
+  });
+  return fb.gisP;
+}
+function fbIosPwa() { try { return navigator.standalone === true; } catch (e) { return false; } }
 async function fbInit() {
   if (!FB_CONFIG || fbFramed || fb.mods) return;
   try {
     const u = 'https://www.gstatic.com/firebasejs/' + FB_V + '/';
     const [app, auth, fs] = await Promise.all([import(u + 'firebase-app.js'), import(u + 'firebase-auth.js'), import(u + 'firebase-firestore.js')]);
     const a = app.initializeApp(FB_CONFIG);
-    fb.mods = {auth, fs, A: auth.getAuth(a), D: fs.getFirestore(a)}; fb.ok = true; mutLoad();
+    let A;
     try {
-      const cred = await auth.getRedirectResult(fb.mods.A);
-      if (cred && cred.user) fb.user = cred.user;
+      A = auth.initializeAuth(a, {persistence: [auth.indexedDBLocalPersistence, auth.browserLocalPersistence], popupRedirectResolver: auth.browserPopupRedirectResolver});
+    } catch (e) { A = auth.getAuth(a); }
+    fb.mods = {auth, fs, A, D: fs.getFirestore(a)}; fb.ok = true; mutLoad();
+    fbLoadGis().catch(() => {});
+    let pendingRedir = false;
+    try { pendingRedir = sessionStorage.getItem('beamcade-auth-redir') === '1'; sessionStorage.removeItem('beamcade-auth-redir'); } catch (e) {}
+    try {
+      const cred = await auth.getRedirectResult(A);
+      if (cred && cred.user) { fb.user = cred.user; fb.err = ''; }
+      else if (pendingRedir && !(A.currentUser && !A.currentUser.isAnonymous)) fb.err = 'Sign in did not finish. Tap Sign in again.';
     } catch (e) {
-      fb.err = 'Sign in failed.';
-      if (!$('pProfile').hidden) drawProfile(); else drawScores();
+      fb.err = fbAuthMsg(e);
     }
-    auth.onAuthStateChanged(fb.mods.A, u => { fb.user = u; fb.world = {}; fb.loading = {}; fb.gen.week = (fb.gen.week || 0) + 1; fb.gen.all = (fb.gen.all || 0) + 1; if (u) syncWant = true; if (!$('pProfile').hidden) drawProfile(); });
+    auth.onAuthStateChanged(A, u => { fb.user = u; fb.world = {}; fb.loading = {}; fb.gen.week = (fb.gen.week || 0) + 1; fb.gen.all = (fb.gen.all || 0) + 1; if (u) syncWant = true; if (!$('pProfile').hidden) drawProfile(); else if (hsScope === 'world') drawScores(); });
+    fbAuthRedraw();
   } catch (e) { fb.err = 'Online scores could not load.'; if (!$('pProfile').hidden) drawProfile(); }
 }
-function fbPrefersRedirect() {
+function fbSignInGis() {
+  const {auth, A} = fb.mods;
   try {
-    return matchMedia('(pointer:coarse)').matches
-      || matchMedia('(display-mode: standalone)').matches
-      || navigator.standalone === true;
-  } catch (e) { return false; }
+    const client = google.accounts.oauth2.initTokenClient({
+      client_id: FB_GOOGLE_CLIENT,
+      scope: 'openid email profile',
+      callback: tok => {
+        if (!tok || tok.error || !tok.access_token) { fbAuthFail(tok && tok.error === 'popup_closed_by_user' ? {code: 'auth/popup-closed-by-user'} : tok); return; }
+        auth.signInWithCredential(A, auth.GoogleAuthProvider.credential(null, tok.access_token)).then(r => {
+          fb.busy = false; fb.user = (r && r.user) || A.currentUser; fb.err = ''; fbAuthRedraw();
+        }).catch(fbAuthFail);
+      },
+      error_callback: err => {
+        const t = err && (err.type || err.message) || '';
+        fbAuthFail(/popup_closed|popup_failed_to_open/i.test(t) ? {code: t.indexOf('closed') >= 0 ? 'auth/popup-closed-by-user' : 'auth/popup-blocked'} : err);
+      }
+    });
+    client.requestAccessToken({prompt: 'select_account'});
+  } catch (e) { fbAuthFail(e); }
 }
-function fbAuthRedraw() { if (!$('pProfile').hidden) drawProfile(); else drawScores(); }
-function fbAuthFail() { fb.err = 'Sign in failed.'; fbAuthRedraw(); }
-async function fbSignIn() {
-  if (!fb.ok) return; const {auth, A} = fb.mods, pv = new auth.GoogleAuthProvider();
-  if (fbPrefersRedirect()) {
-    try { await auth.signInWithRedirect(A, pv); } catch (e) { fbAuthFail(); }
-    return;
+function fbSignIn() {
+  if (fb.busy) return;
+  if (!fb.ok || !fb.mods) { fb.err = fb.err || 'Sign in is still loading. Tap again in a moment.'; fbAuthRedraw(); return; }
+  const {auth, A} = fb.mods;
+  fb.err = '';
+  // iOS home-screen apps and a retry after a blocked pop-up use Google Identity Services in this tap (gesture stays intact).
+  if ((fb.gisNext || fbIosPwa()) && fbGisReady()) {
+    fb.gisNext = false; fb.busy = true; fbSignInGis(); return;
   }
-  try { await auth.signInWithPopup(A, pv); fb.user = A.currentUser; fb.err = ''; fbAuthRedraw(); }
-  catch (e) {
+  const pv = new auth.GoogleAuthProvider();
+  pv.setCustomParameters({prompt: 'select_account'});
+  fb.busy = true;
+  // Call signInWithPopup before any await so mobile Safari/Chrome keep the tap gesture.
+  auth.signInWithPopup(A, pv).then(cred => {
+    fb.busy = false; fb.user = (cred && cred.user) || A.currentUser; fb.err = ''; fbAuthRedraw();
+  }).catch(e => {
+    fb.busy = false;
     const code = (e && e.code) || '';
-    if (code === 'auth/popup-blocked' || code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' || /popup/.test(code)) {
-      try { await auth.signInWithRedirect(A, pv); } catch (er) { fbAuthFail(); }
-    } else fbAuthFail();
-  }
+    if (code === 'auth/popup-closed-by-user') { fb.err = 'Sign in cancelled.'; fbAuthRedraw(); return; }
+    if (code === 'auth/popup-blocked' || code === 'auth/cancelled-popup-request' || code === 'auth/operation-not-supported-in-this-environment' || /popup/.test(code)) {
+      if (fbGisReady()) { fb.gisNext = true; fb.err = 'Pop-up blocked. Tap Sign in again to continue.'; fbAuthRedraw(); return; }
+      fbLoadGis().catch(() => {});
+      fb.gisNext = true; fb.err = 'Pop-up blocked. Tap Sign in again to continue.'; fbAuthRedraw();
+      return;
+    }
+    fbAuthFail(e);
+  });
 }
 async function fbSignOut() {
   if (fb.ok && fb.mods) {
@@ -5693,7 +5752,7 @@ function acctHTML() {
   if (fbFramed) return '<p class="note">World scores work on the game\'s own site: gerdonabbink.github.io/beamcade</p>';
   if (!FB_CONFIG) return '<p class="note">World scores are not set up yet.</p>';
   if (!fb.ok) return `<p class="note">${fb.err || 'Loading...'}</p>`;
-  return `<div id="acct">${fbSignedIn() ? `<span>Signed in as <b>${esc(fbName())}</b></span><button class="btn alt" id="fbOut">Sign out</button>` : '<button class="btn" id="fbIn">Sign in with Google</button><span class="note" style="margin:0">to put your scores on the board</span>'}</div>`;
+  return `<div id="acct">${fbSignedIn() ? `<span>Signed in as <b>${esc(fbName())}</b></span><button type="button" class="btn alt" id="fbOut">Sign out</button>` : `<button type="button" class="btn" id="fbIn">Sign in with Google</button><span class="note" style="margin:0">${esc(fb.err || 'to put your scores on the board')}</span>`}</div>`;
 }
 function worldHTML() {
   const L = fb.world[hsTab];
