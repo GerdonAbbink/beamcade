@@ -9,7 +9,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
 const NAMES = ['Neon', 'Playroom', 'Battlefield', 'Rooftops', 'Orbital Dock', 'Skatepark', 'Pinball'];
-const OUTDOOR = [2, 3, 5];
+const INDOOR = [true, true, false, false, true, false, true];
 
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
 
@@ -28,15 +28,16 @@ function buttons(id) {
 }
 
 function testRegister() {
-  const namesLit = html.match(/const ANAMES = \[([^\]]+)\]/);
-  assert(namesLit, 'ANAMES missing');
-  const names = [...namesLit[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
-  assert(names.join('|') === NAMES.join('|'), 'ANAMES must list all 7 maps, got ' + names.join(','));
-
-  const outdoorLit = html.match(/const OUTDOOR = \[([^\]]+)\]/);
-  assert(outdoorLit, 'OUTDOOR missing');
-  const outdoor = outdoorLit[1].split(',').map(s => +s.trim()).filter(n => Number.isFinite(n));
-  assert(outdoor.join(',') === OUTDOOR.join(','), 'OUTDOOR must be Battlefield, Rooftops, Skatepark');
+  const mapsLit = html.match(/const MAPS = \[([\s\S]*?)\];/);
+  assert(mapsLit, 'MAPS missing');
+  const maps = [...mapsLit[1].matchAll(/\{name: '([^']+)', indoor: (true|false)\}/g)].map(m => ({name: m[1], indoor: m[2] === 'true'}));
+  assert(maps.length === 7, 'MAPS must list all 7 maps, got ' + maps.length);
+  maps.forEach((m, i) => {
+    assert(m.name === NAMES[i], 'MAPS name ' + NAMES[i]);
+    assert(m.indoor === INDOOR[i], NAMES[i] + ' indoor flag must be ' + INDOOR[i]);
+  });
+  assert(/const ANAMES = MAPS\.map\(m => m\.name\)/.test(html), 'ANAMES must come from MAPS');
+  assert(/function mapIndoor\(/.test(html), 'mapIndoor missing');
 
   for (const id of ['arena', 'parena']) {
     const btns = buttons(id);
@@ -50,7 +51,7 @@ function testRegister() {
   assert(/if \(arena === 4\) arenaDock\(\)/.test(html), 'buildArena must dispatch Orbital Dock');
   assert(/arena === 5\) arenaPark\(\)/.test(html), 'buildArena must dispatch Skatepark');
   assert(/arena === 6\) arenaPin\(\)/.test(html), 'buildArena must dispatch Pinball');
-  assert(/Math\.random\(\) \* ANAMES\.length/.test(html), 'Random map selection must use ANAMES.length');
+  assert(/Math\.random\(\) \* MAPS\.length/.test(html), 'Random map selection must use MAPS.length');
   assert(/function arenaDock\(/.test(html) && /function arenaPark\(/.test(html) && /function arenaPin\(/.test(html), 'new arena builders missing');
   for (const fn of ['arenaDock', 'arenaPark', 'arenaPin']) {
     const a = html.indexOf('function ' + fn);
@@ -62,7 +63,7 @@ function testRegister() {
     assert(/hill = \{/.test(src), fn + ' must set a KOTH centre');
     assert(/spawns\.push/.test(src), fn + ' must add spawn points');
   }
-  assert(/Indoor maps stay Clear/.test(html) && /Skatepark/.test(html), 'weather note must mention indoor maps and Skatepark');
+  assert(/id="wxNote"[^>]*>Indoor — no weather</.test(html), 'Customize must show Indoor — no weather');
 }
 
 function testSyntax() {
@@ -168,12 +169,15 @@ async function testBuild() {
     }
     assert(ready, 'game did not boot in headless Chrome');
 
-    const meta = await evalJs('({names: window.__bc.ANAMES, outdoor: window.__bc.OUTDOOR})');
+    const meta = await evalJs('({names: window.__bc.ANAMES, maps: window.__bc.MAPS})');
     assert(meta.names.join('|') === NAMES.join('|'), 'runtime ANAMES mismatch');
-    assert(meta.outdoor.join(',') === OUTDOOR.join(','), 'runtime OUTDOOR mismatch');
+    assert(meta.maps.length === 7, 'runtime MAPS length');
+    meta.maps.forEach((m, i) => {
+      assert(m.name === NAMES[i] && m.indoor === INDOOR[i], 'runtime MAPS ' + NAMES[i]);
+    });
 
     for (let a = 0; a < 7; a++) {
-      const indoor = !OUTDOOR.includes(a);
+      const indoor = INDOOR[a];
       const built = await evalJs(`(() => {
         const bc = window.__bc;
         bc.arena = ${a};
@@ -183,7 +187,7 @@ async function testBuild() {
         bc.wxPick = 'rain';
         bc.setWeather(true);
         const bits = bc.mapBits();
-        return {arena: bc.arena, weather: bc.weather, bits, outdoor: bc.OUTDOOR.includes(bc.arena)};
+        return {arena: bc.arena, weather: bc.weather, bits, indoor: bc.mapIndoor()};
       })()`);
       assert(built.arena === a, NAMES[a] + ' arena index');
       assert(built.bits.towers >= 2 && built.bits.towers <= 4, NAMES[a] + ' towers ' + built.bits.towers);

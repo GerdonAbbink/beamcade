@@ -355,6 +355,7 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
 #wxRow{flex-wrap:wrap;align-items:center}
 #wxPick{flex-wrap:wrap;justify-content:flex-end;max-width:100%}
 #wxPick button{padding:0 10px}
+#wxRow.locked #wxPick button:disabled{opacity:.38;cursor:not-allowed;filter:grayscale(.55);box-shadow:none;transform:none}
 #wxNote{margin:6px 0 0;text-align:left}
 /* weekly track: more tiers in view */
 #pWeek .pbody>.note{max-width:560px;margin-left:auto;margin-right:auto}
@@ -1430,7 +1431,7 @@ h1 span{color:var(--c)}
   #pCustom input[type=range]{height:28px}
 }
 @media (max-height:400px) and (min-width:680px){
-  #pCustom #wxNote{display:none}
+  #pCustom #wxNote{font-size:9px;line-height:1.15}
 }
 
 /* Profile / Me: hide landscape-only controls on every other layout, including desktop */
@@ -2022,7 +2023,7 @@ h1 span{color:var(--c)}
       <div class="row" id="modeRow"><span>Mode</span><div class="seg" id="mode"><button data-m="0" class="on">Free-for-all</button><button data-m="1">Team battle</button><button data-m="2">Capture flag</button><button data-m="3">Last standing</button><button data-m="4">King of the hill</button><button data-m="5">Rail race</button><button data-m="6">Training range</button></div></div>
       <div class="row" id="nightRow"><span>Night</span><div class="seg" id="nightPick"><button data-v="random">Random</button><button data-v="day">Day</button><button data-v="night">Night</button></div></div>
       <div class="row" id="wxRow"><span>Weather</span><div class="seg" id="wxPick"><button data-v="random">Random</button><button data-v="clear">Clear</button><button data-v="rain">Rain</button><button data-v="fog">Fog</button><button data-v="storm">Storm</button><button data-v="snow">Snow</button><button data-v="wind">Wind</button></div></div>
-      <p class="note" id="wxNote" hidden>Indoor maps stay Clear. Weather applies on Battlefield, Rooftops and Skatepark.</p>
+      <p class="note" id="wxNote" hidden>Indoor — no weather</p>
       <div class="row" id="tcRow"><span>Teams</span><div class="seg" id="tcount"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
       <label class="row" id="tsRow">Players per team <span class="val" id="tsizev"></span><input id="tsize" type="range" min="1" max="4" step="1" value="3"></label>
       <p class="note" id="tsNote" style="margin-top:0"></p>
@@ -2438,14 +2439,24 @@ function updAmbient(dt) {
     }
   }
 }
+// ---------- maps: indoor flag drives weather (future indoor maps inherit) ----------
+const MAPS = [
+  {name: 'Neon', indoor: true},
+  {name: 'Playroom', indoor: true},
+  {name: 'Battlefield', indoor: false},
+  {name: 'Rooftops', indoor: false},
+  {name: 'Orbital Dock', indoor: true},
+  {name: 'Skatepark', indoor: false},
+  {name: 'Pinball', indoor: true}
+];
+const ANAMES = MAPS.map(m => m.name);
+function mapIndoor(a) { a = a == null ? arena : a; const m = MAPS[a]; return !m || m.indoor !== false; }
 // ---------- weather (outdoor arenas only) ----------
-const ANAMES = ['Neon', 'Playroom', 'Battlefield', 'Rooftops', 'Orbital Dock', 'Skatepark', 'Pinball'];
-const OUTDOOR = [2, 3, 5]; // Battlefield, Rooftops, Skatepark
 let weather = 'clear', wx = null;
 let nightPick = 'random', wxPick = 'random'; // set in Customize
 function setWeather(preview) {
   weather = 'clear'; wx = null;
-  if (!OUTDOOR.includes(arena)) return;
+  if (mapIndoor()) return;
   const r = Math.random();
   weather = wxPick !== 'random' ? wxPick : preview ? 'clear' : r < .3 ? 'clear' : r < .46 ? 'rain' : r < .6 ? 'fog' : r < .72 ? 'storm' : r < .86 ? 'snow' : 'wind';
   if (weather === 'clear') return;
@@ -5213,7 +5224,7 @@ $('modePick').addEventListener('click', e => { const b = e.target.closest('[data
 // quick play: random map, theme, night and weather, 4 bots, its own bot skill. Customize values are kept aside and come back after the match.
 let cust = null, qdiff = 1, wasQuick = false;
 const custVals = () => ({mode, arena, theme, nightPick, wxPick, botCount, diff, tcount, tsize});
-function quickStart(m) { if (!cust) cust = custVals(); mode = m; arena = Math.floor(Math.random() * ANAMES.length); const tk = Object.keys(THEMES); theme = tk[Math.floor(Math.random() * tk.length)]; nightPick = 'random'; wxPick = 'random'; botCount = 4; tcount = 2; tsize = 3; diff = qdiff; wasQuick = true; startMatch(); }
+function quickStart(m) { if (!cust) cust = custVals(); mode = m; arena = Math.floor(Math.random() * MAPS.length); const tk = Object.keys(THEMES); theme = tk[Math.floor(Math.random() * tk.length)]; nightPick = 'random'; wxPick = 'random'; botCount = 4; tcount = 2; tsize = 3; diff = qdiff; wasQuick = true; startMatch(); }
 function restoreCust() { if (!cust) return; ({mode, arena, theme, nightPick, wxPick, botCount, diff, tcount, tsize} = cust); cust = null; }
 function setQdiffUI() { [...$('qdiff').children].forEach(b => b.classList.toggle('on', +b.dataset.d === qdiff)); }
 $('qdiff').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; qdiff = +b.dataset.d; setQdiffUI(); save(); });
@@ -5579,14 +5590,16 @@ function drawArena() {
   [...$('arena').children].forEach(b => b.classList.toggle('on', +b.dataset.a === arena));
   [...$('theme').children].forEach(b => b.classList.toggle('on', b.dataset.t === theme));
   $('themeRow').hidden = arena !== 0;
-  const outdoor = OUTDOOR.includes(arena);
+  const indoor = mapIndoor();
   $('wxRow').hidden = false;
-  if ($('wxNote')) $('wxNote').hidden = outdoor;
-  [...$('nightPick').children].forEach(b => b.classList.toggle('on', b.dataset.v === nightPick));
-  [...$('wxPick').children].forEach(b => b.classList.toggle('on', b.dataset.v === wxPick));
+  $('wxRow').classList.toggle('locked', indoor);
+  $('wxPick').setAttribute('aria-disabled', indoor ? 'true' : 'false');
+  if ($('wxNote')) { $('wxNote').hidden = !indoor; $('wxNote').textContent = 'Indoor — no weather'; }
+  [...$('nightPick').children].forEach(b => { b.disabled = false; b.classList.toggle('on', b.dataset.v === nightPick); });
+  [...$('wxPick').children].forEach(b => { b.disabled = indoor; b.classList.toggle('on', b.dataset.v === wxPick); });
 }
-$('nightPick').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; nightPick = b.dataset.v; rebuild(); });
-$('wxPick').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; wxPick = b.dataset.v; rebuild(); });
+$('nightPick').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; nightPick = b.dataset.v; rebuild(); });
+$('wxPick').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled || mapIndoor()) return; wxPick = b.dataset.v; rebuild(); });
 function rebuild() { night = nightPick === 'night'; buildArena(); setWeather(true); drawArena(); save(); ents.forEach(e => { if (e.alive) spawn(e); }); }
 $('arena').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; arena = +b.dataset.a; rebuild(); });
 $('theme').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; theme = b.dataset.t; rebuild(); });
@@ -7484,7 +7497,7 @@ resetSimClock();
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
-window.__bc = {ents, player, flags, caps, get state() { return state; }, startMatch, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, OUTDOOR, buildArena, setWeather, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null}; }};
+window.__bc = {ents, player, flags, caps, get state() { return state; }, startMatch, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null}; }};
 }
 </script>
 <script>
