@@ -1,0 +1,215 @@
+import {createMatch, MAX_PLAYERS, TICK_HZ, SNAP_HZ, BOT_NAMES} from '../sim.js';
+import {writeRankedResult} from './firebase.js';
+
+const EMPTY_CLOSE_MS = 30000;
+const CODE_ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function rid() {
+  return Math.random().toString(36).slice(2, 10);
+}
+function roomCode() {
+  let s = '';
+  for (let i = 0; i < 3; i++) s += CODE_ALPH[Math.floor(Math.random() * CODE_ALPH.length)];
+  return 'BEAM-' + s;
+}
+
+export class RoomManager {
+  constructor() {
+    this.rooms = new Map();
+    this.byCode = new Map();
+    this.timer = setInterval(() => this.tickAll(), 1000 / TICK_HZ);
+    this.snapEvery = Math.max(1, Math.round(TICK_HZ / SNAP_HZ));
+  }
+
+  stop() { clearInterval(this.timer); }
+
+  humanCount(room) {
+    let n = 0;
+    for (const s of room.seats) if (s && s.human) n++;
+    return n;
+  }
+
+  publicInfo(room) {
+    return {
+      id: room.id,
+      code: room.code,
+      mode: room.mode,
+      arena: room.arena,
+      private: room.private,
+      humans: this.humanCount(room),
+      seats: room.seats.filter(Boolean).length,
+      max: MAX_PLAYERS
+    };
+  }
+
+  findOpen(mode) {
+    for (const room of this.rooms.values()) {
+      if (room.private || room.ended) continue;
+      if (mode != null && room.mode !== mode) continue;
+      if (this.humanCount(room) < MAX_PLAYERS) return room;
+    }
+    return null;
+  }
+
+  createRoom({mode = 0, arena, privateRoom = false} = {}) {
+    const id = rid();
+    let code = null;
+    if (privateRoom) {
+      for (let i = 0; i < 20; i++) {
+        const c = roomCode();
+        if (!this.byCode.has(c)) { code = c; break; }
+      }
+      if (!code) code = 'BEAM-' + rid().slice(0, 3).toUpperCase();
+    }
+    const seed = (Math.random() * 0xffffffff) >>> 0;
+    const room = {
+      id, code, mode: mode | 0, arena: arena == null ? (Math.random() * 7) | 0 : Math.max(0, Math.min(6, arena | 0)),
+      private: !!privateRoom, seed,
+      match: null,
+      seats: Array(MAX_PLAYERS).fill(null),
+      emptyAt: 0, ended: false, snapI: 0, rankedWritten: false
+    };
+    room.match = createMatch({seed, arena: room.arena, mode: room.mode});
+    this.rooms.set(id, room);
+    if (code) this.byCode.set(code, room);
+    this.backfill(room);
+    return room;
+  }
+
+  getByCode(code) {
+    return this.byCode.get(String(code || '').toUpperCase()) || null;
+  }
+
+  backfill(room) {
+    const humans = this.humanCount(room);
+    if (humans <= 0) return;
+    // fill every empty seat so one human can start immediately
+    for (let i = 0; i < MAX_PLAYERS; i++) {
+      if (room.seats[i]) continue;
+      const name = BOT_NAMES[i % BOT_NAMES.length];
+      const ent = room.match.addPlayer({id: i, name, bot: true});
+      if (ent) room.seats[i] = {id: i, human: false, name, bot: true, ws: null, playerId: 'bot-' + i};
+    }
+  }
+
+  allocSeat(room) {
+    // prefer replacing a bot
+    for (let i = 0; i < MAX_PLAYERS; i++) {
+      if (room.seats[i] && !room.seats[i].human) {
+        room.match.removePlayer(i);
+        room.seats[i] = null;
+        return i;
+      }
+    }
+    for (let i = 0; i < MAX_PLAYERS; i++) if (!room.seats[i]) return i;
+    return -1;
+  }
+
+  join(room, client) {
+    // reclaim
+    if (client.playerId) {
+      for (let i = 0; i < MAX_PLAYERS; i++) {
+        const s = room.seats[i];
+        if (s && s.human && s.playerId === client.playerId) {
+          s.ws = client.ws;
+          s.disconnectedAt = 0;
+          client.slot = i;
+          client.room = room;
+          return s;
+        }
+      }
+    }
+    const slot = this.allocSeat(room);
+    if (slot < 0) return null;
+    const playerId = client.playerId || rid();
+    client.playerId = playerId;
+    client.slot = slot;
+    client.room = room;
+    const name = client.name || 'Player';
+    room.match.addPlayer({id: slot, name, bot: false, uid: client.uid || null});
+    const seat = {id: slot, human: true, name, bot: false, ws: client.ws, playerId, uid: client.uid || null, lastSeq: 0};
+    room.seats[slot] = seat;
+    room.emptyAt = 0;
+    this.backfill(room);
+    return seat;
+  }
+
+  leave(client, dropSeat) {
+    const room = client.room;
+    if (!room) return;
+    const slot = client.slot;
+    const seat = slot != null ? room.seats[slot] : null;
+    if (seat && seat.ws === client.ws) {
+      if (dropSeat) {
+        room.match.removePlayer(slot);
+        room.seats[slot] = null;
+      } else {
+        seat.ws = null;
+        seat.disconnectedAt = Date.now();
+      }
+    }
+    client.room = null;
+    if (this.humanCount(room) === 0 && !room.seats.some(s => s && s.human && s.ws)) {
+      // keep seat reclaim window; empty timer starts when no connected humans
+      const anyHuman = room.seats.some(s => s && s.human);
+      if (!anyHuman) room.emptyAt = Date.now();
+      else if (!room.seats.some(s => s && s.human && s.ws)) room.emptyAt = Date.now();
+    }
+    this.backfill(room);
+  }
+
+  closeRoom(room) {
+    for (const s of room.seats) {
+      if (s && s.ws) try { s.ws.close(); } catch (e) {}
+    }
+    this.rooms.delete(room.id);
+    if (room.code) this.byCode.delete(room.code);
+  }
+
+  async maybeRanked(room) {
+    if (room.rankedWritten || !room.match.ended) return;
+    room.rankedWritten = true;
+    const winner = room.match.winner;
+    const players = room.seats.filter(s => s && s.human).map(s => {
+      const e = room.match.ents.find(x => x.id === s.id) || {};
+      return {uid: s.uid, name: s.name, score: e.score || 0, deaths: e.deaths || 0, win: winner === s.id};
+    });
+    await writeRankedResult({room: room.id, mode: room.mode, arena: room.arena, seed: room.seed, players});
+  }
+
+  tickAll() {
+    const now = Date.now();
+    for (const room of [...this.rooms.values()]) {
+      // drop stale disconnected humans after 15s
+      for (let i = 0; i < MAX_PLAYERS; i++) {
+        const s = room.seats[i];
+        if (s && s.human && !s.ws && s.disconnectedAt && now - s.disconnectedAt > 15000) {
+          room.match.removePlayer(i);
+          room.seats[i] = null;
+        }
+      }
+      if (this.humanCount(room) === 0) {
+        if (!room.emptyAt) room.emptyAt = now;
+        if (now - room.emptyAt >= EMPTY_CLOSE_MS) { this.closeRoom(room); continue; }
+      } else room.emptyAt = 0;
+
+      room.match.step();
+      room.snapI++;
+      if (room.match.ended) this.maybeRanked(room);
+      if (room.snapI % this.snapEvery !== 0) continue;
+      const shared = room.match.snapshotFor(-1);
+      const events = shared.events;
+      for (const s of room.seats) {
+        if (!s || !s.human || !s.ws || s.ws.readyState !== 1) continue;
+        const ent = room.match.ents.find(e => e.id === s.id);
+        s.ws._sendSnap && s.ws._sendSnap({
+          tick: shared.tick,
+          lastProcessedSeq: ent ? ent.lastSeq : 0,
+          timeLeft: shared.timeLeft,
+          ents: shared.ents,
+          events
+        });
+      }
+    }
+  }
+}
