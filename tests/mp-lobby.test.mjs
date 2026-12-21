@@ -33,14 +33,14 @@ function memStore(init = {}) {
 function testRecentRooms() {
   const store = memStore();
   assert(loadRecentRooms(store).length === 0, 'empty recent');
-  rememberRecentRoom('beam-aa11', 'host', store, 10);
-  rememberRecentRoom('BEAM-BB22', 'guest', store, 20);
-  rememberRecentRoom('BEAM-CC33', 'host', store, 30);
-  rememberRecentRoom('BEAM-DD44', 'guest', store, 40);
+  rememberRecentRoom('beam-aa11', 'host', store, 10, {isPublic: true});
+  rememberRecentRoom('BEAM-BB22', 'guest', store, 20, {isPublic: true});
+  rememberRecentRoom('BEAM-CC33', 'host', store, 30, {isPublic: true});
+  rememberRecentRoom('BEAM-DD44', 'guest', store, 40, {isPublic: true});
   let list = loadRecentRooms(store);
   assert(list.length === 3, 'keeps last 3');
   assert(list[0].code === 'BEAM-DD44' && list[1].code === 'BEAM-CC33' && list[2].code === 'BEAM-BB22', 'newest first');
-  rememberRecentRoom('beam-bb22', 'host', store, 50);
+  rememberRecentRoom('beam-bb22', 'host', store, 50, {isPublic: true});
   list = loadRecentRooms(store);
   assert(list.length === 3, 'dedup keeps 3');
   assert(list[0].code === 'BEAM-BB22' && list[0].role === 'host', 'dedup moves to front');
@@ -49,6 +49,31 @@ function testRecentRooms() {
   assert(maskRoomKey('BEAM-BB22', false) === 'BEAM-BB22', 'unmasked');
   assert(maskRoomKey('BEAM-BB22', true) === 'HIDDEN', 'streamer mask');
   assert(maskRoomKey('', true) === '', 'empty mask');
+  assert(list.every(r => r.isPublic === true), 'recent rows are public');
+}
+
+function testPrivateRecentExcluded() {
+  const store = memStore();
+  rememberRecentRoom('BEAM-PUB1', 'host', store, 10, {isPublic: true});
+  rememberRecentRoom('BEAM-PRIV', 'host', store, 20, {isPublic: false});
+  rememberRecentRoom('BEAM-OMIT', 'guest', store, 30);
+  let list = loadRecentRooms(store);
+  assert(list.length === 1 && list[0].code === 'BEAM-PUB1', 'private and omitted stay out of recent');
+  assert(!JSON.parse(store.getItem(RECENT_ROOMS_KEY)).some(r => r.code === 'BEAM-PRIV' || r.code === 'BEAM-OMIT'), 'private not persisted');
+  store.setItem(RECENT_ROOMS_KEY, JSON.stringify([
+    {code: 'BEAM-OLDPRIV', role: 'host', ts: 5, isPublic: false},
+    {code: 'BEAM-OLDPUB', role: 'guest', ts: 6, isPublic: true},
+    {code: 'BEAM-UNTAGGED', role: 'host', ts: 7}
+  ]));
+  list = loadRecentRooms(store);
+  assert(list.length === 1 && list[0].code === 'BEAM-OLDPUB', 'load drops private and untagged');
+  const saved = JSON.parse(store.getItem(RECENT_ROOMS_KEY));
+  assert(saved.length === 1 && saved[0].code === 'BEAM-OLDPUB' && saved[0].isPublic === true, 'storage scrubbed');
+  assert(pickOpenLobby([
+    {code: 'BEAM-PRIV', isPublic: false, players: 1, maxPlayers: 8},
+    {code: 'BEAM-OPEN', isPublic: true, players: 2, maxPlayers: 8}
+  ]).code === 'BEAM-OPEN', 'quick play skips private');
+  assert(pickOpenLobby([{code: 'BEAM-PRIV', players: 1, maxPlayers: 8}]) == null, 'missing isPublic is not public');
 }
 
 function testOnlineRecord() {
@@ -76,7 +101,7 @@ function testOnlineRecord() {
 
 function testQuickPlayFlow() {
   assert(PUBLIC_ROOM_CODE === 'PUBLIC-1', 'public room');
-  assert(pickOpenLobby([{code: 'BEAM-FULL', players: 8, maxPlayers: 8}, {code: 'BEAM-OPEN', players: 2, maxPlayers: 8}]).code === 'BEAM-OPEN', 'pick open lobby');
+  assert(pickOpenLobby([{code: 'BEAM-FULL', isPublic: true, players: 8, maxPlayers: 8}, {code: 'BEAM-OPEN', isPublic: true, players: 2, maxPlayers: 8}]).code === 'BEAM-OPEN', 'pick open lobby');
   assert(pickOpenLobby([]) == null, 'no open lobby');
   assert(normalizeRoomCode('public-1') === 'PUBLIC-1', 'public normalize');
   assert(nextQuickPlayAction('join', null) === 'done', 'join ok');
@@ -124,12 +149,15 @@ function testLobbyUi() {
   assert(/beamcade-recent-rooms/.test(mp) || /rememberRecentRoom/.test(mp), 'recent persist wired');
   assert(/fetchLobbies/.test(mp) && /pickOpenLobby/.test(mp) && /isPublic: true/.test(mp), 'quick play lobby flow');
   assert(/saveMpStats/.test(mp) && /loadMpStats/.test(mp), 'stats wired');
-  assert(/beamcade-v23/.test(sw), 'sw bumped');
+  assert(/r\.isPublic === true/.test(html), 'lobby and recent UI hide private');
+  assert(/isPublic: pub/.test(mp) && /isPublic === true/.test(mp), 'client sends public only when selected');
+  assert(/beamcade-v24/.test(sw), 'sw bumped');
   assert(/class RoomDO/.test(worker) && /no host/.test(signal) && /\/lobbies/.test(worker), 'worker handshake + lobbies');
 }
 
 const tests = [
   ['recent-rooms', testRecentRooms],
+  ['private-recent', testPrivateRecentExcluded],
   ['online-record', testOnlineRecord],
   ['quick-play', testQuickPlayFlow],
   ['lobby-ui', testLobbyUi]

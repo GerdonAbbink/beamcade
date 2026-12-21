@@ -183,13 +183,48 @@ async function testGuestLeaveKeepsRoom() {
   assert(!room.hub.destroyed, 'guest leave does not destroy');
 }
 
+async function testPrivateRoomNeverListed() {
+  const env = fakeLobbyEnv();
+  const {room, state} = await readyRoom(env);
+  await join(room, state, 'h1', {
+    t: 'hello', role: 'host', name: 'Ada', code: 'BEAM-PRIV', isPublic: false
+  });
+  let listed = await env.LOBBY.get().fetch('https://lobby/list');
+  let data = await listed.json();
+  assert(!(data.lobbies || []).some(r => r.code === 'BEAM-PRIV'), 'private hello stays out of LobbyDO');
+  assert(!env.calls.some(c => /\/register/.test(c.url) && c.body && c.body.code === 'BEAM-PRIV' && c.body.isPublic === true), 'private hello does not register');
+
+  const envDef = fakeLobbyEnv();
+  const def = await readyRoom(envDef);
+  await join(def.room, def.state, 'h1', {t: 'hello', role: 'host', name: 'Ada', code: 'BEAM-DEF1'});
+  listed = await envDef.LOBBY.get().fetch('https://lobby/list');
+  data = await listed.json();
+  assert(def.room.hub.meta.isPublic === false, 'omitted isPublic is private');
+  assert(!(data.lobbies || []).some(r => r.code === 'BEAM-DEF1'), 'default private stays out of LobbyDO');
+
+  const envFlip = fakeLobbyEnv();
+  const flip = await readyRoom(envFlip);
+  const host = await join(flip.room, flip.state, 'h1', {
+    t: 'hello', role: 'host', name: 'Ada', code: 'BEAM-FLIP', isPublic: true, map: 'Neon'
+  });
+  listed = await envFlip.LOBBY.get().fetch('https://lobby/list');
+  data = await listed.json();
+  assert((data.lobbies || []).some(r => r.code === 'BEAM-FLIP' && r.isPublic === true), 'public room listed');
+  await flip.room.webSocketMessage(host, JSON.stringify({t: 'meta', meta: {isPublic: false}}));
+  listed = await envFlip.LOBBY.get().fetch('https://lobby/list');
+  data = await listed.json();
+  assert(flip.room.hub.meta.isPublic === false, 'meta flip is private');
+  assert(!(data.lobbies || []).some(r => r.code === 'BEAM-FLIP'), 'public to private removed from LobbyDO');
+}
+
 const tests = [
   ['hub-destroy', testHubDestroyNoTransfer],
   ['hub-leave-msg', testHubLeaveMessage],
   ['roomdo-close', testRoomDoHostClose],
   ['roomdo-leave-msg', testRoomDoHostLeaveMessage],
   ['roomdo-error', testRoomDoHostError],
-  ['guest-leave-keeps', testGuestLeaveKeepsRoom]
+  ['guest-leave-keeps', testGuestLeaveKeepsRoom],
+  ['private-not-listed', testPrivateRoomNeverListed]
 ];
 
 let failed = 0;

@@ -108,7 +108,12 @@ export class RoomHub {
       return out;
     }
     if (t === 'meta' && from.role === 'host') {
-      this.meta = {...this.meta, ...msg.meta, name: this.meta.name};
+      const patch = msg.meta && typeof msg.meta === 'object' ? msg.meta : {};
+      const next = {...this.meta, ...patch, name: this.meta.name};
+      next.isPublic = Object.prototype.hasOwnProperty.call(patch, 'isPublic')
+        ? patch.isPublic === true
+        : this.meta.isPublic === true;
+      this.meta = next;
       for (const p of this.peers.values()) {
         if (p.id !== fromId) out.push({to: p.id, msg: {t: 'meta', meta: this.meta}});
       }

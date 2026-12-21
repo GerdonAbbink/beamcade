@@ -4,7 +4,7 @@ import {createMatch, buildMap, TICK_DT, dirOf, EYE} from './sim.js';
 import {BTN_JUMP, BTN_DASH, BTN_FIRE, FL_ALIVE, FL_BOT, EV_SHOT, EV_KILL, EV_END} from './protocol.js';
 import {
   P2PHost, P2PGuest, defaultP2pUrl, makeRoomCode, normalizeRoomCode,
-  PUBLIC_ROOM_CODE, rememberRecentRoom, loadMpStats, saveMpStats,
+  PUBLIC_ROOM_CODE, rememberRecentRoom, loadRecentRooms, loadMpStats, saveMpStats,
   applyMpKill, applyMpMatchEnd, mpWonFromScores, nextQuickPlayAction,
   fetchLobbies, pickOpenLobby, mapNameOf
 } from './p2p.js';
@@ -48,7 +48,7 @@ function hostArena() {
   return Math.max(0, Math.min(6, (bc && bc.arena) | 0));
 }
 
-function showRoomCode(code, role) {
+function showRoomCode(code, role, opt) {
   window.__mpCode = code || '';
   const el = document.getElementById('mpCodeShow');
   if (el) {
@@ -56,7 +56,8 @@ function showRoomCode(code, role) {
     el.textContent = code || '';
   }
   if (code && role) {
-    try { rememberRecentRoom(code, role); } catch (e) {}
+    const pub = !!(opt && opt.isPublic === true);
+    try { rememberRecentRoom(code, role, undefined, undefined, {isPublic: pub}); } catch (e) {}
     if (typeof window.__mpDrawLobby === 'function') window.__mpDrawLobby();
   }
   if (typeof window.__mpDrawRoom === 'function') window.__mpDrawRoom();
@@ -185,7 +186,10 @@ function bindTransport(t) {
     remoteMesh.clear();
     window.__mpOn = true;
     window.__mpSlot = w.slot;
-    if (w.code) showRoomCode(w.code, hostSess ? 'host' : 'guest');
+    if (w.code) {
+      const pub = hostSess ? hostSess.isPublic === true : w.isPublic === true;
+      showRoomCode(w.code, hostSess ? 'host' : 'guest', {isPublic: pub});
+    }
     resetMpRun();
     startMpPlay();
   });
@@ -576,6 +580,7 @@ async function refreshLobbies() {
   return lobbies;
 }
 window.__mpRefreshLobbies = refreshLobbies;
+window.__mpRecentRooms = function () { return loadRecentRooms(); };
 
 window.__mpQuick = async function () {
   if (netMode() === 'p2p') {
@@ -623,7 +628,7 @@ window.__mpPrivate = async function (opt = {}) {
     const botCount = opt.botCount != null ? Math.max(0, opt.botCount | 0) : 4;
     const bots = botCount > 0;
     const rm = await httpJson(base, '/rooms', {method: 'POST', body: {mode: bc.mode, bots, botFill: bots, maxBots: bots ? botCount : 0}});
-    showRoomCode(rm.code, 'host');
+    showRoomCode(rm.code, 'host', {isPublic: false});
     note('Private room ' + rm.code + (bots ? '' : ' · no bots') + ' — share this code');
     await connectWith({room: rm.code, mode: bc.mode, bots});
   } catch (e) { note('Create room failed: ' + e.message); }

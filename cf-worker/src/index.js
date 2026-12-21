@@ -78,7 +78,7 @@ export class LobbyDO {
     if (request.method === 'POST' && url.pathname === '/register') {
       let body = {};
       try { body = await request.json(); } catch (e) {}
-      if (!body || body.isPublic === false) {
+      if (!body || body.isPublic !== true) {
         if (body && body.code) this.dir.unregister(body.code);
         await this.persist();
         return new Response(JSON.stringify({ok: true, listed: false}), {
@@ -203,7 +203,7 @@ export class RoomDO {
     const payload = this.lobbyPayload();
     if (!payload.code) return;
     try {
-      if (payload.isPublic && this.hub.hostId && this.hub.humanCount() > 0) {
+      if (payload.isPublic === true && this.hub.hostId && this.hub.humanCount() > 0) {
         await lobbyCall(this.env, '/register', payload);
       } else {
         await lobbyCall(this.env, '/unregister', {code: payload.code});
@@ -259,7 +259,8 @@ export class RoomDO {
       return;
     }
     this.flush(this.hub.route(id, msg));
-    if (msg && (msg.t === 'ping' || msg.t === 'meta') && this.hub.meta && this.hub.meta.isPublic) {
+    // meta can flip a public room to private; always sync so LobbyDO drops it
+    if (msg && (msg.t === 'ping' || msg.t === 'meta')) {
       await this.syncLobby();
     }
   }
@@ -301,7 +302,8 @@ export default {
     if (request.method === 'GET' && url.pathname === '/lobbies') {
       if (!env.LOBBY) return json(request, env, 500, {ok: false, error: 'no lobby binding'});
       const data = await lobbyCall(env, '/list');
-      return json(request, env, 200, {ok: true, lobbies: (data && data.lobbies) || []});
+      const lobbies = ((data && data.lobbies) || []).filter(r => r && r.isPublic === true);
+      return json(request, env, 200, {ok: true, lobbies});
     }
 
     const m = url.pathname.match(/^\/room\/([^/]+)$/);
