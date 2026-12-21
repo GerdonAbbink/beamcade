@@ -630,6 +630,11 @@ h1 span{color:var(--c)}
   margin-top:2px;font-size:12px;color:var(--muted);
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap
 }
+#secAccount .acctsync{
+  margin-top:2px;font-size:12px;color:var(--muted);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+#secAccount .acctsync.err{color:var(--p)}
 #secAccount .btn{flex:none;margin:0;min-height:44px;padding:8px 16px}
 #secAccount .btn.danger{min-height:44px}
 #prof .lv{margin-bottom:4px}
@@ -1507,6 +1512,7 @@ h1 span{color:var(--c)}
   #pProfile[data-ptab="overview"] #secAccount > h3,
   #pProfile[data-ptab="overview"] #secAccount .acctst,
   #pProfile[data-ptab="overview"] #secAccount .acctsub{display:none}
+  #pProfile[data-ptab="overview"] #secAccount .acctsync{font-size:10px;margin-top:1px}
   #pProfile[data-ptab="overview"] #secAccount.guest .acctmeta{display:none}
   #pProfile[data-ptab="overview"] #secAccount #acctCard{width:100%;min-width:0}
   #pProfile[data-ptab="overview"] #secAccount .acctrow{
@@ -5624,7 +5630,7 @@ async function fbInit() {
     } catch (e) {
       fb.err = fbAuthMsg(e);
     }
-    auth.onAuthStateChanged(A, u => { fb.user = u; fb.world = {}; fb.loading = {}; fb.gen.week = (fb.gen.week || 0) + 1; fb.gen.all = (fb.gen.all || 0) + 1; if (u) syncWant = true; if (!$('pProfile').hidden) drawProfile(); else if (hsScope === 'world') drawScores(); });
+    auth.onAuthStateChanged(A, u => { fb.user = u; fb.world = {}; fb.loading = {}; fb.gen.week = (fb.gen.week || 0) + 1; fb.gen.all = (fb.gen.all || 0) + 1; if (u && !u.isAnonymous) syncKick(); else { syncNote = ''; syncErr = false; } if (!$('pProfile').hidden) drawProfile(); else if (hsScope === 'world') drawScores(); });
     fbAuthRedraw();
   } catch (e) { fb.err = 'Online scores could not load.'; if (!$('pProfile').hidden) drawProfile(); }
 }
@@ -5637,7 +5643,7 @@ function fbSignInGis() {
       callback: tok => {
         if (!tok || tok.error || !tok.access_token) { fbAuthFail(tok && tok.error === 'popup_closed_by_user' ? {code: 'auth/popup-closed-by-user'} : tok); return; }
         auth.signInWithCredential(A, auth.GoogleAuthProvider.credential(null, tok.access_token)).then(r => {
-          fb.busy = false; fb.user = (r && r.user) || A.currentUser; fb.err = ''; fbAuthRedraw();
+          fb.busy = false; fb.user = (r && r.user) || A.currentUser; fb.err = ''; fbAuthRedraw(); syncKick();
         }).catch(fbAuthFail);
       },
       error_callback: err => {
@@ -5662,7 +5668,7 @@ function fbSignIn() {
   fb.busy = true;
   // Call signInWithPopup before any await so mobile Safari/Chrome keep the tap gesture.
   auth.signInWithPopup(A, pv).then(cred => {
-    fb.busy = false; fb.user = (cred && cred.user) || A.currentUser; fb.err = ''; fbAuthRedraw();
+    fb.busy = false; fb.user = (cred && cred.user) || A.currentUser; fb.err = ''; fbAuthRedraw(); syncKick();
   }).catch(e => {
     fb.busy = false;
     const code = (e && e.code) || '';
@@ -5682,6 +5688,7 @@ async function fbSignOut() {
     fb.user = (fb.mods.A && fb.mods.A.currentUser) || null;
   } else fb.user = null;
   fb.world = {}; fb.loading = {}; fb.gen.week = (fb.gen.week || 0) + 1; fb.gen.all = (fb.gen.all || 0) + 1; fb.err = '';
+  syncNote = ''; syncErr = false;
   if (!$('pProfile').hidden) drawProfile(); else drawScores();
 }
 const fbName = () => ((fb.user && fb.user.displayName) || 'Player').split(' ')[0].slice(0, 20);
@@ -5736,7 +5743,8 @@ function drawAccount() {
     const u = fb.user, provider = fbProviderLabel(u), bits = fbAccountBits(u);
     const who = bits.name || bits.email || 'Player';
     const emailBit = bits.email && bits.email !== who ? ' · ' + esc(bits.email) : '';
-    el.innerHTML = `<div class="acctrow"><div class="acctmeta"><div class="acctst">Signed in</div><div class="acctwho">${esc(who)}</div><div class="acctsub">Provider: ${esc(provider)}${emailBit}</div></div><button type="button" class="btn danger" id="fbOutProf">Sign Out</button></div>`;
+    const syncBit = syncNote ? `<div class="acctsync${syncErr ? ' err' : ''}">${esc(syncNote)}</div>` : '';
+    el.innerHTML = `<div class="acctrow"><div class="acctmeta"><div class="acctst">Signed in</div><div class="acctwho">${esc(who)}</div><div class="acctsub">Provider: ${esc(provider)}${emailBit}</div>${syncBit}</div><button type="button" class="btn danger" id="fbOutProf">Sign Out</button></div>`;
     return;
   }
   sec.classList.add('guest');
@@ -5752,7 +5760,7 @@ function acctHTML() {
   if (fbFramed) return '<p class="note">World scores work on the game\'s own site: gerdonabbink.github.io/beamcade</p>';
   if (!FB_CONFIG) return '<p class="note">World scores are not set up yet.</p>';
   if (!fb.ok) return `<p class="note">${fb.err || 'Loading...'}</p>`;
-  return `<div id="acct">${fbSignedIn() ? `<span>Signed in as <b>${esc(fbName())}</b></span><button type="button" class="btn alt" id="fbOut">Sign out</button>` : `<button type="button" class="btn" id="fbIn">Sign in with Google</button><span class="note" style="margin:0">${esc(fb.err || 'to put your scores on the board')}</span>`}</div>`;
+  return `<div id="acct">${fbSignedIn() ? `<span>Signed in as <b>${esc(fbName())}</b></span><button type="button" class="btn alt" id="fbOut">Sign out</button>${syncNote ? `<span class="note" style="margin:0">${esc(syncNote)}</span>` : ''}` : `<button type="button" class="btn" id="fbIn">Sign in with Google</button><span class="note" style="margin:0">${esc(fb.err || 'to put your scores on the board')}</span>`}</div>`;
 }
 function worldHTML() {
   const L = fb.world[hsTab];
@@ -5793,10 +5801,10 @@ async function fbSubmit(st) {
 // ---------- player profile in Firestore (players/<uid>) for signed-in players ----------
 // Shop items, style bank, XP/rank, badges, looks, settings, weekly track, scores and records follow your Google account.
 // Sync only runs on the main menu. Counters (style bank, XP, weekly points) add what each device earned since its last sync,
-// lists are joined, records keep the best, settings/looks keep the newest. If the cloud brought something new, the page reloads once.
+// lists are joined, records keep the best, settings/looks keep the newest. Cloud data is pulled and shown first; a failed write never blocks the pull.
 const SYNC_FIX = ['beamcade', 'beamcade-adapt', 'beamcade-badges', 'beamcade-bank', 'beamcade-best', 'beamcade-look', 'beamcade-owned', 'beamcade-rank', 'beamcade-scores', 'beamcade-train', 'beamcade-week', 'beamcade-xs'];
 const syncKey = k => SYNC_FIX.includes(k) || /^beamcade-(race2|ghost)-\d+$/.test(k);
-let syncWant = false, syncBusy = false, syncLocalSeq = 0, syncLastWrite = 0;
+let syncWant = false, syncBusy = false, syncLocalSeq = 0, syncLastWrite = 0, syncNote = '', syncErr = false;
 const SYNC_MIN_MS = 2100; // Firestore rules allow one players/<uid> write per 2s
 const lsSet = Storage.prototype.setItem;
 const syncMeta = () => { try { return JSON.parse(localStorage.getItem('beamcade-sync') || '{}'); } catch (e) { return {}; } };
@@ -5808,6 +5816,56 @@ Storage.prototype.setItem = function (k, v) {
 const xpTot = r => { const n = normRank(r); let t = n.xp; for (let l = 1; l < n.lvl; l++) t += needXP(l); return t; };
 const xpRank = t => { t = Math.max(0, Math.floor(+t || 0)); let lvl = 1, guard = 0; while (t >= needXP(lvl) && guard++ < 9999) { t -= needXP(lvl); lvl++; } return {lvl, xp: t, v: RK_CURVE}; };
 const jp = (v, d) => { try { return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+function syncSetNote(msg, err) {
+  syncNote = msg || ''; syncErr = !!err;
+  try { if (!$('pProfile').hidden) drawAccount(); else if (hsScope === 'world') drawScores(); } catch (e) {}
+}
+function syncKick() {
+  if (!fbSignedIn()) return;
+  syncWant = true;
+  plSync().catch(() => { syncBusy = false; syncWant = true; syncSetNote('Could not sync scores.', true); });
+}
+function syncTs(t) {
+  if (t == null) return Date.now();
+  if (typeof t === 'number' && isFinite(t)) return t;
+  if (typeof t.toMillis === 'function') { try { return t.toMillis(); } catch (e) {} }
+  if (t.seconds != null) return (+t.seconds) * 1000 + Math.floor((+t.nanoseconds || 0) / 1e6);
+  return Date.now();
+}
+function syncBoardScore(doc) {
+  if (!doc) return null;
+  const s = Math.floor(+doc.s || 0);
+  if (!(s > 0) || s > FB_MAX) return null;
+  return {s, m: Math.max(0, Math.min(6, Math.floor(+doc.m || 0))), a: Math.max(0, Math.min(9, Math.floor(+doc.a || 0))), t: syncTs(doc.t)};
+}
+function syncBackfillScores(M, boards) {
+  let list = jp(M['beamcade-scores'], []);
+  if (!Array.isArray(list)) list = [];
+  let best = +M['beamcade-best'] || 0, top = list.reduce((m, x) => Math.max(m, +(x && x.s) || 0), 0);
+  const wkNow = weekOf(Date.now());
+  for (const b of boards || []) {
+    const e = syncBoardScore(b); if (!e) continue;
+    best = Math.max(best, e.s);
+    const has = list.some(x => x && +x.s === e.s);
+    if (!has || e.s > top) { if (!has) list.push(e); top = Math.max(top, e.s); }
+  }
+  list.sort((a, b) => b.s - a.s);
+  M['beamcade-scores'] = JSON.stringify(list.filter((e, i) => i < 20 || weekOf(e.t) === wkNow));
+  if (best > 0) M['beamcade-best'] = String(Math.max(+M['beamcade-best'] || 0, best));
+  return M;
+}
+function syncCloudMap(c) {
+  const C = Object.assign({}, (c && c.d) || {});
+  if (C['beamcade-bank'] == null && c && c.bank != null) C['beamcade-bank'] = String(Math.max(0, Math.round(+c.bank || 0)));
+  if (C['beamcade-rank'] == null && c && c.xp != null) C['beamcade-rank'] = JSON.stringify(xpRank(c.xp));
+  return C;
+}
+function syncXpWrite(cloudXp, mergedXp) { return Math.max(0, Math.floor(Math.max(+cloudXp || 0, +mergedXp || 0))); }
+function syncBankWrite(cloudBank, mergedBank, exists) {
+  let b = Math.max(0, Math.min(100000000, Math.round(+mergedBank || 0)));
+  if (exists) b = Math.min(b, Math.max(0, Math.round(+cloudBank || 0)) + 10000000);
+  return b;
+}
 function syncMerge(L, C, lt, ct, base) {
   const M = {}, keys = new Set([...Object.keys(L), ...Object.keys(C)]), num = v => +v || 0;
   for (const k of keys) {
@@ -5838,37 +5896,104 @@ function syncMerge(L, C, lt, ct, base) {
   }
   return M;
 }
+function syncApply(M, T, uid) {
+  let changed = false;
+  for (const k in M) if (localStorage.getItem(k) !== M[k]) { lsSet.call(localStorage, k, M[k]); changed = true; }
+  const w = jp(M['beamcade-week'], {});
+  lsSet.call(localStorage, 'beamcade-sync', JSON.stringify({uid, tt: T, base: {bank: +M['beamcade-bank'] || 0, xp: xpTot(jp(M['beamcade-rank'], {})), wkw: w.w || 0, wkp: w.p || 0}}));
+  return changed;
+}
+function syncHydrate() {
+  try { hs = JSON.parse(localStorage.getItem('beamcade-scores') || '[]'); if (!Array.isArray(hs)) hs = []; } catch (e) { hs = []; }
+  try { rk = normRank(JSON.parse(localStorage.getItem('beamcade-rank') || 'null')); } catch (e) { rk = normRank(null); }
+  try { bank = +(localStorage.getItem('beamcade-bank') || 0) || 0; } catch (e) {}
+  try { const l = JSON.parse(localStorage.getItem('beamcade-look') || 'null'); if (l) Object.assign(lk, l); } catch (e) {}
+  try { const o = JSON.parse(localStorage.getItem('beamcade-owned') || 'null'); if (o) owned = o; } catch (e) {}
+  if (!owned) owned = {};
+  for (const [k] of CATS) { if (!owned[k] || !owned[k].includes(0)) owned[k] = [0, ...(owned[k] || [])]; if (!owned[k].includes(lk[k])) lk[k] = 0; }
+  bd = loadBd();
+  try { wk = normWeek(JSON.parse(localStorage.getItem('beamcade-week') || 'null')); } catch (e) { wk = normWeek(null); }
+  try { adapt = Math.max(0, Math.min(2, +(localStorage.getItem('beamcade-adapt') || 1))); } catch (e) {}
+  try { xs = +(localStorage.getItem('beamcade-xs') || 1) || 1; } catch (e) {}
+  try {
+    const s = JSON.parse(localStorage.getItem('beamcade') || '{}');
+    if (s.diff != null) diff = s.diff; if (s.qdiff != null) qdiff = s.qdiff; if (s.trainDiff != null) trainDiff = Math.max(0, Math.min(2, +s.trainDiff || 0));
+    if (s.sens) sens = s.sens; if (s.mode) mode = s.mode; if (s.arena != null) arena = s.arena; if (s.theme && THEMES[s.theme]) theme = s.theme;
+    if (s.dashRing) dashRing = true; if (s.nightPick) nightPick = s.nightPick; if (s.wxPick) wxPick = s.wxPick;
+    if (s.tcount) tcount = Math.max(2, Math.min(4, s.tcount)); if (s.tsize) tsize = Math.max(1, Math.min(4, s.tsize)); if (s.botCount) botCount = Math.max(1, Math.min(7, s.botCount));
+    if (s.vol != null) vol = s.vol;
+  } catch (e) {}
+  try { applyLook(); } catch (e) {}
+  try { applyXs(); } catch (e) {}
+}
+function syncRedraw() {
+  try { drawRank(); } catch (e) {}
+  try { drawChrome(); } catch (e) {}
+  try { drawBadges(); } catch (e) {}
+  try { drawWeekBtn(); } catch (e) {}
+  try { if (!$('pShop').hidden) drawShop(); } catch (e) {}
+  try { if (!$('pWeek').hidden) drawWeek(); } catch (e) {}
+  try { if (!$('pProfile').hidden) { drawProfile(); drawLooks(); } else drawScores(); } catch (e) {}
+}
+async function syncRead(fs, ref) {
+  const snap = await fs.getDoc(ref);
+  return snap && snap.exists() ? snap.data() : null;
+}
 async function plSync() {
-  if (!fb.ok || !fb.user || !fb.mods || syncBusy || state !== 'menu') return;
-  if (syncLastWrite && Date.now() - syncLastWrite < SYNC_MIN_MS) { syncWant = true; return; }
+  if (!fb.ok || !fbSignedIn() || !fb.mods || syncBusy) return;
+  if (state !== 'menu') { syncWant = true; return; }
   syncBusy = true; syncWant = false;
   const seq = syncLocalSeq;
   const {fs, D} = fb.mods, uid = fb.user.uid, ref = fs.doc(D, 'players', uid);
-  let M, T;
+  let M, T, cloud = {}, pulled = false;
+  syncSetNote('Syncing scores…', false);
   try {
-    await fs.runTransaction(D, async tx => {
-      const snap = await tx.get(ref), c = snap.exists() ? snap.data() : {}, ct = c.tt || {};
-      // Re-read local on every transaction attempt so a battle-mode switch during the round trip is not written back stale.
-      const L2 = syncSnap(), meta2 = syncMeta(), base2 = meta2.uid === uid ? meta2.base || {} : {}, lt2 = meta2.uid === uid ? meta2.tt || {} : {};
-      M = syncMerge(L2, c.d || {}, lt2, ct, base2); T = {};
+    // Pull first. A later write failure must never block applying cloud scores/profile.
+    cloud = (await syncRead(fs, ref)) || {};
+    const boards = [];
+    try { const a = await syncRead(fs, fs.doc(D, 'alltime', uid)); if (a) boards.push(a); } catch (e) {}
+    try { const w = await syncRead(fs, fs.doc(D, 'weeks', String(weekOf(Date.now())), 'scores', uid)); if (w) boards.push(w); } catch (e) {}
+    const meta = syncMeta(), base = meta.uid === uid ? meta.base || {} : {}, lt = meta.uid === uid ? meta.tt || {} : {}, ct = cloud.tt || {};
+    M = syncMerge(syncSnap(), syncCloudMap(cloud), lt, ct, base);
+    syncBackfillScores(M, boards);
+    T = {};
+    for (const k in M) T[k] = Math.max(lt[k] || 0, ct[k] || 0);
+    if (seq !== syncLocalSeq) {
+      const meta2 = syncMeta(), base2 = meta2.uid === uid ? meta2.base || {} : {}, lt2 = meta2.uid === uid ? meta2.tt || {} : {};
+      M = syncMerge(syncSnap(), syncCloudMap(cloud), lt2, ct, base2);
+      syncBackfillScores(M, boards);
+      T = {};
       for (const k in M) T[k] = Math.max(lt2[k] || 0, ct[k] || 0);
-      tx.set(ref, {d: M, tt: T, bank: Math.min(1e8, Math.round(+M['beamcade-bank'] || 0)), xp: xpTot(jp(M['beamcade-rank'], {})), t: fs.serverTimestamp()});
-    });
-  } catch (e) { syncBusy = false; syncWant = true; return; } // permission-denied / offline: retry later, never throw
-  syncLastWrite = Date.now();
-  // Mode (or any synced key) changed while Firestore was in flight: keep the live local values and do not reload.
-  if (seq !== syncLocalSeq) { syncBusy = false; syncWant = true; return; }
-  let changed = false;
+    }
+    syncApply(M, T, uid);
+    syncHydrate();
+    syncRedraw();
+    pulled = true;
+  } catch (e) {
+    syncBusy = false; syncWant = true; syncSetNote('Could not load cloud scores.', true); return;
+  }
+  const cloudXp = cloud.xp != null ? cloud.xp : xpTot(jp((cloud.d || {})['beamcade-rank'], {}));
+  const mergedXp = xpTot(jp(M['beamcade-rank'], {}));
+  const writeXp = syncXpWrite(cloudXp, mergedXp);
+  if (writeXp > mergedXp) {
+    M['beamcade-rank'] = JSON.stringify(xpRank(writeXp));
+    try { syncApply(M, T, uid); syncHydrate(); syncRedraw(); } catch (e) {}
+  }
+  const exists = cloud && (cloud.t != null || cloud.d != null || cloud.xp != null || cloud.bank != null);
+  const writeBank = syncBankWrite(cloud.bank, M['beamcade-bank'], exists);
+  const throttled = syncLastWrite && Date.now() - syncLastWrite < SYNC_MIN_MS;
+  if (throttled) { syncBusy = false; syncWant = true; if (pulled) syncSetNote('', false); return; }
   try {
-    for (const k in M) if (localStorage.getItem(k) !== M[k]) { lsSet.call(localStorage, k, M[k]); changed = true; }
-    const w = jp(M['beamcade-week'], {});
-    lsSet.call(localStorage, 'beamcade-sync', JSON.stringify({uid, tt: T, base: {bank: +M['beamcade-bank'] || 0, xp: xpTot(jp(M['beamcade-rank'], {})), wkw: w.w || 0, wkp: w.p || 0}}));
-  } catch (e) { syncBusy = false; syncWant = true; return; }
+    await fs.setDoc(ref, {d: M, tt: T, bank: writeBank, xp: writeXp, t: fs.serverTimestamp()});
+    syncLastWrite = Date.now();
+    syncSetNote('', false);
+  } catch (e) {
+    syncWant = true;
+    syncSetNote(pulled ? 'Scores loaded. Cloud save failed.' : 'Could not sync scores.', true);
+  }
   syncBusy = false;
-  if (changed) { if (state === 'menu') location.reload(); else syncReload = true; }
 }
-let syncReload = false;
-setInterval(() => { if (syncReload && state === 'menu') location.reload(); else if (syncWant) plSync().catch(() => { syncBusy = false; syncWant = true; }); }, 2500);
+setInterval(() => { if (syncWant) plSync().catch(() => { syncBusy = false; syncWant = true; syncSetNote('Could not sync scores.', true); }); }, 2500);
 fbInit();
 function drawScores() {
   const wk = weekOf(Date.now()), list = (hsTab === 'week' ? hs.filter(x => weekOf(x.t) === wk) : hs).slice().sort((a, b) => b.s - a.s).slice(0, 10);
