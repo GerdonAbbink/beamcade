@@ -29,6 +29,133 @@ export function makeRoomCode() {
 
 export function roomCodeAlphabet() { return CODE_ALPH; }
 
+export const PUBLIC_ROOM_CODE = 'PUBLIC-1';
+export const RECENT_ROOMS_KEY = 'beamcade-recent-rooms';
+export const MP_STATS_KEY = 'beamcade-mp-stats';
+export const RECENT_ROOMS_MAX = 3;
+
+function lsOf(store) {
+  if (store) return store;
+  try { return localStorage; } catch (e) { return null; }
+}
+
+export function isNoHostError(msg) {
+  return /no host/i.test(String(msg || ''));
+}
+
+export function isRoomHasHostError(msg) {
+  return /room has a host/i.test(String(msg || ''));
+}
+
+export function nextQuickPlayAction(phase, err) {
+  if (!err) return 'done';
+  if (phase === 'join' && isNoHostError(err)) return 'host';
+  if (phase === 'host' && isRoomHasHostError(err)) return 'rejoin';
+  return 'fail';
+}
+
+export function maskRoomKey(code, hide) {
+  if (!code) return '';
+  return hide ? 'HIDDEN' : String(code);
+}
+
+export function loadRecentRooms(store) {
+  const ls = lsOf(store);
+  try {
+    const raw = ls && ls.getItem(RECENT_ROOMS_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(list)) return [];
+    return list
+      .map(r => ({
+        code: normalizeRoomCode(r && r.code),
+        role: r && r.role === 'host' ? 'host' : 'guest',
+        ts: r && r.ts ? +r.ts : 0
+      }))
+      .filter(r => r.code)
+      .sort((a, b) => b.ts - a.ts)
+      .slice(0, RECENT_ROOMS_MAX);
+  } catch (e) { return []; }
+}
+
+export function rememberRecentRoom(code, role, store, ts) {
+  const ls = lsOf(store);
+  const key = normalizeRoomCode(code);
+  if (!key || !ls) return loadRecentRooms(ls);
+  const next = [{code: key, role: role === 'host' ? 'host' : 'guest', ts: ts == null ? Date.now() : +ts}]
+    .concat(loadRecentRooms(ls).filter(r => r.code !== key))
+    .slice(0, RECENT_ROOMS_MAX);
+  try { ls.setItem(RECENT_ROOMS_KEY, JSON.stringify(next)); } catch (e) {}
+  return next;
+}
+
+export function defaultMpStats() {
+  return {wins: 0, kills: 0, deaths: 0, bestStreak: 0};
+}
+
+export function loadMpStats(store) {
+  const ls = lsOf(store);
+  const base = defaultMpStats();
+  try {
+    const raw = ls && ls.getItem(MP_STATS_KEY);
+    const s = raw ? JSON.parse(raw) : null;
+    if (!s || typeof s !== 'object') return base;
+    return {
+      wins: Math.max(0, s.wins | 0),
+      kills: Math.max(0, s.kills | 0),
+      deaths: Math.max(0, s.deaths | 0),
+      bestStreak: Math.max(0, s.bestStreak | 0)
+    };
+  } catch (e) { return base; }
+}
+
+export function saveMpStats(stats, store) {
+  const ls = lsOf(store);
+  const next = {
+    wins: Math.max(0, (stats && stats.wins) | 0),
+    kills: Math.max(0, (stats && stats.kills) | 0),
+    deaths: Math.max(0, (stats && stats.deaths) | 0),
+    bestStreak: Math.max(0, (stats && stats.bestStreak) | 0)
+  };
+  try { if (ls) ls.setItem(MP_STATS_KEY, JSON.stringify(next)); } catch (e) {}
+  return next;
+}
+
+export function kdRatio(kills, deaths) {
+  const k = Math.max(0, kills | 0), d = Math.max(0, deaths | 0);
+  if (!d) return k.toFixed(2);
+  return (k / d).toFixed(2);
+}
+
+export function applyMpKill(stats, ev, slot) {
+  const next = {...defaultMpStats(), ...(stats || {})};
+  const me = slot | 0;
+  if ((ev && ev.a) === me) {
+    next.kills = (next.kills | 0) + 1;
+    next._streak = (next._streak | 0) + 1;
+    if (next._streak > (next.bestStreak | 0)) next.bestStreak = next._streak;
+  }
+  if ((ev && ev.b) === me) {
+    next.deaths = (next.deaths | 0) + 1;
+    next._streak = 0;
+  }
+  return next;
+}
+
+export function applyMpMatchEnd(stats, won) {
+  const next = {...defaultMpStats(), ...(stats || {})};
+  if (won) next.wins = (next.wins | 0) + 1;
+  next._streak = 0;
+  return next;
+}
+
+export function mpWonFromScores(ents, slot) {
+  const list = (Array.isArray(ents) ? ents : []).filter(Boolean);
+  const me = list.find(e => (e.id | 0) === (slot | 0));
+  if (!me) return false;
+  const my = me.score | 0;
+  return list.every(e => (e.score | 0) <= my);
+}
+
 export function shouldDropSnapshot(bufferedAmount) {
   return (bufferedAmount || 0) > SNAP_DROP_BYTES;
 }
@@ -260,6 +387,15 @@ export class P2PHost extends Emitter {
     this._hb = 0;
     this._sigPing = 0;
     this._want = false;
+    this.deferWelcome = !!opt.deferWelcome;
+    this._gameWelcomed = false;
+  }
+
+  _emitHostWelcome() {
+    if (this._gameWelcomed) return;
+    this._gameWelcomed = true;
+    this.emit('welcome', this.game.welcomeFor(this.game.seats[0], {code: this.code, playerId: 'host'}));
+    this.emit('match', {seed: this.seed, arena: this.arena, mode: this.mode, code: this.code, slot: 0, names: this.game.names()});
   }
 
   async start() {
@@ -277,8 +413,7 @@ export class P2PHost extends Emitter {
     this._sigPing = setInterval(() => this._sendSig({t: 'ping', ts: Date.now()}), SIG_PING_MS);
     this._hb = setInterval(() => this._heartbeat(), HB_MS);
     this._last = performance.now();
-    this.emit('welcome', this.game.welcomeFor(this.game.seats[0], {code: this.code, playerId: 'host'}));
-    this.emit('match', {seed: this.seed, arena: this.arena, mode: this.mode, code: this.code, slot: 0, names: this.game.names()});
+    if (!this.deferWelcome) this._emitHostWelcome();
   }
 
   _sendSig(msg) {
@@ -289,8 +424,8 @@ export class P2PHost extends Emitter {
     let msg;
     try { msg = typeof raw === 'string' ? JSON.parse(raw) : JSON.parse(new TextDecoder().decode(raw)); } catch (e) { return; }
     if (!msg || !msg.t) return;
-    if (msg.t === 'welcome') return;
-    if (msg.t === 'error') { this.emit('error', msg.msg); return; }
+    if (msg.t === 'welcome') { if (this.deferWelcome) this._emitHostWelcome(); return; }
+    if (msg.t === 'error') { this.emit('error', msg.msg); if (this.deferWelcome) this.leave(); return; }
     if (msg.t === 'peer-joined') { this._onGuest(msg); return; }
     if (msg.t === 'peer-left') { this._dropGuest(msg.id); return; }
     if (msg.t === 'answer') { this._onAnswer(msg); return; }
