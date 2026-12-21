@@ -896,6 +896,7 @@ export function createMatch(opts = {}) {
     consumeInputs();
     gt += dt; tick++;
     if (mode !== 5) { timeLeft -= dt; if (timeLeft <= 0 && !ended) { ended = true; emit(5, 255, 255, {mode, time: true}); } }
+    // 0 bots is valid: skip AI, keep timer / respawn / end flow on remaining humans
     for (const b of ents) if (b.bot && b.alive) botThink(b, dt);
     updMovers();
     for (const e of ents) if (e.alive) physics(map, e, dt);

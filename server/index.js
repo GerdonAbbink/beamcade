@@ -61,6 +61,13 @@ function readBody(req) {
   });
 }
 
+export function parseBotsFlag(src = {}) {
+  if (src.maxBots === 0 || src.maxBots === '0') return false;
+  if (src.bots === false || src.bots === 0 || src.bots === '0' || src.bots === 'false') return false;
+  if (src.botFill === false || src.botFill === 0 || src.botFill === '0' || src.botFill === 'false') return false;
+  return true;
+}
+
 function wsUrl(req) {
   const xf = req.headers['x-forwarded-proto'];
   const proto = (xf ? String(xf).split(',')[0].trim() : '') === 'https' ? 'wss' : 'ws';
@@ -124,7 +131,9 @@ async function handleWs(ws, req, presetCode) {
         }
         if (!room) {
           const mode = hello.mode === 255 || hello.mode == null ? 0 : hello.mode | 0;
-          room = rooms.findOpen(mode) || rooms.createRoom({mode, privateRoom: false});
+          const priv = !!(hello.privateRoom || hello.private);
+          if (priv) room = rooms.createRoom({mode, privateRoom: true, arena: hello.arena, bots: parseBotsFlag(hello)});
+          else room = rooms.findOpen(mode) || rooms.createRoom({mode, privateRoom: false});
         }
         const seat = rooms.join(room, client);
         if (!seat) return fail('room full');
@@ -210,7 +219,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'POST' && url.pathname === '/rooms') {
     const body = await readBody(req);
     const mode = +(body.mode ?? 0) || 0;
-    const room = rooms.createRoom({mode, privateRoom: true, arena: body.arena});
+    const room = rooms.createRoom({mode, privateRoom: true, arena: body.arena, bots: parseBotsFlag(body)});
     return json(res, 200, {
       ok: true,
       room: room.id,
@@ -218,6 +227,7 @@ const server = http.createServer(async (req, res) => {
       mode: room.mode,
       arena: room.arena,
       seed: room.seed,
+      bots: room.bots !== false,
       ws: wsUrl(req) + '/ws',
       wsRoom: wsUrl(req) + '/room/' + room.code
     });

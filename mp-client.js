@@ -67,6 +67,13 @@ function playerName() {
   try { return (bc.fbName && bc.fbName()) || 'Player'; } catch (e) { return 'Player'; }
 }
 
+function privateBotsOn() {
+  const seg = document.getElementById('mpBots');
+  if (!seg) return true;
+  const on = seg.querySelector('button.on');
+  return !on || on.dataset.v !== '0';
+}
+
 function bindNet() {
   net.on('status', s => {
     status = s;
@@ -357,11 +364,12 @@ window.__mpQuick = async function () {
 window.__mpPrivate = async function () {
   try {
     const base = serverUrl();
-    const rm = await httpJson(base, '/rooms', {method: 'POST', body: {mode: bc.mode}});
+    const bots = privateBotsOn();
+    const rm = await httpJson(base, '/rooms', {method: 'POST', body: {mode: bc.mode, bots, botFill: bots, maxBots: bots ? undefined : 0}});
     const el = document.getElementById('mpCodeShow');
     if (el) { el.hidden = false; el.textContent = rm.code; }
-    note('Private room ' + rm.code + ' — share this code');
-    await connectWith({room: rm.code, mode: bc.mode});
+    note('Private room ' + rm.code + (bots ? '' : ' · no bots') + ' — share this code');
+    await connectWith({room: rm.code, mode: bc.mode, bots});
   } catch (e) { note('Create room failed: ' + e.message); }
 };
 

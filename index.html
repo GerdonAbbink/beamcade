@@ -1043,6 +1043,8 @@ h1 span{color:var(--c)}
   }
   #pMulti #lobbyCode{grid-area:code;width:auto;min-width:0;padding:8px 10px}
   #pMulti #mpJoin{grid-area:join;flex:none;padding-left:12px;padding-right:12px}
+  #pMulti #mpBotsRow{margin:0;gap:6px;font-size:12px}
+  #pMulti #mpBots button{min-height:28px;padding:0 8px;font-size:12px}
   #pMulti #mpPrivate{grid-area:private;width:100%;padding-left:10px;padding-right:10px}
   #pMulti #mpNote{flex:none;margin:0;padding:6px 8px}
   #pMulti #mpLobbies{flex:1 1 auto;min-height:0;overflow:hidden}
@@ -2031,7 +2033,7 @@ h1 span{color:var(--c)}
       <div class="row" id="tcRow"><span>Teams</span><div class="seg" id="tcount"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
       <label class="row" id="tsRow">Players per team <span class="val" id="tsizev"></span><input id="tsize" type="range" min="1" max="4" step="1" value="3"></label>
       <p class="note" id="tsNote" style="margin-top:0"></p>
-      <label class="row" id="botsRow">Number of bots <span class="val" id="botsv"></span><input id="bots" type="range" min="1" max="7" step="1" value="4"></label>
+      <label class="row" id="botsRow">Number of bots <span class="val" id="botsv"></span><input id="bots" type="range" min="0" max="7" step="1" value="4"></label>
       <div class="row" id="diffRow"><span>Bot skill</span><div class="seg" id="diff"><button data-d="0">Easy</button><button data-d="1" class="on">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
       <div class="row" id="trainDiffRow" hidden><span>Training</span><div class="seg trainDiffSeg" id="trainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div></div>
       <div class="backrow"><button class="btn alt back">Back</button><button class="btn" id="custPlay">Play</button></div>
@@ -2095,7 +2097,7 @@ h1 span{color:var(--c)}
     </div>
     <div id="pMulti" class="panel" hidden>
       <div class="mplayout">
-        <p class="note" style="margin-top:0">Dedicated server multiplayer. Quick Play fills a room (bots backfill empty seats). Private rooms use a short code. Offline bot practice stays on Play / Practice.</p>
+        <p class="note" style="margin-top:0">Dedicated server multiplayer. Quick Play fills a room (bots backfill empty seats). Private rooms use a short code and can turn bots off. Offline bot practice stays on Play / Practice.</p>
         <div class="mpmodes" id="mpModes"></div>
         <div class="mpdetail">
           <div class="psec mpbar">
@@ -2104,6 +2106,7 @@ h1 span{color:var(--c)}
               <button class="btn" id="mpQuick">Quick Play</button>
               <button type="button" class="chip" id="mpRegion">SERVER</button>
             </div>
+            <div class="row" id="mpBotsRow"><span>Bots</span><div class="seg" id="mpBots"><button type="button" data-v="1" class="on">On</button><button type="button" data-v="0">No bots</button></div></div>
             <div class="playrow">
               <button class="btn alt" id="mpPrivate">Create Private Room</button>
               <input id="lobbyCode" type="text" maxlength="12" placeholder="BEAM-7K2" aria-label="Room code">
@@ -3926,7 +3929,7 @@ function ent(name, color, bot) {
 const player = ent('You', 0x22f0ff, false);
 const ents = [player];
 [['Hex', 0xff2bd6], ['Volt', 0xc6ff3d], ['Nova', 0xff9a2e], ['Rook', 0x9b6bff], ['Zap', 0x3dffb0], ['Ion', 0xff5e78], ['Flux', 0xffd166]].forEach(([n, c], i) => { const b = ent(n, c, true); b.slot = i; b.mesh = botMesh(n, c); ents.push(b); });
-let botCount = 4; // how many bots join a match, 1 to 7
+let botCount = 4; // how many bots join a match, 0 to 7
 let tcount = 2, tsize = 3; // team modes: number of teams and players per team; bots fill every seat but yours
 const NT = () => mode === 2 ? 2 : tcount, tseats = () => Math.min(8, NT() * tsize);
 const activeBot = b => (mode === 1 || mode === 2) ? b.slot < tseats() - 1 : b.slot < botCount;
@@ -4666,7 +4669,7 @@ function setTrainDiffUI() {
   for (const seg of document.querySelectorAll('.trainDiffSeg')) for (const b of seg.children) b.classList.toggle('on', +b.dataset.td === trainDiff);
   if ($('mainTrainRow')) $('mainTrainRow').hidden = mode !== 6;
   if ($('trainDiffRow')) $('trainDiffRow').hidden = mode !== 6;
-  if ($('diffRow')) $('diffRow').hidden = mode === 6;
+  if ($('diffRow')) $('diffRow').hidden = mode === 6 || botCount === 0;
   if ($('ptrainRow')) $('ptrainRow').hidden = mode !== 6;
   const pdiffRow = $('pdiff') && $('pdiff').closest('.row'); if (pdiffRow) pdiffRow.hidden = mode === 6;
   if ($('pauseNote')) $('pauseNote').textContent = mode === 6 ? 'Arena applies when you restart. Training difficulty updates live.' : 'Arena and bot skill apply when you restart the round.';
@@ -5482,6 +5485,7 @@ function drawTeams() {
   $('tsize').max = mx; $('tsize').value = tsize; $('tsizev').textContent = tsize;
   $('tsNote').textContent = `${NT()} teams of ${tsize}: you plus ${tseats() - 1} bots.`;
   setTrainDiffUI();
+  drawBots();
 }
 $('diff').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -5491,7 +5495,7 @@ function setDiffUI() { [...$('diff').children].forEach(b => b.classList.toggle('
 $('sens').addEventListener('input', e => { sens = +e.target.value; $('sensv').textContent = sens.toFixed(1); save(); });
 let dashRing = false;
 function save() { try { localStorage.setItem('beamcade', JSON.stringify({...(cust || custVals()), sens, vol, dashRing, qdiff, trainDiff})); } catch (e) {} }
-try { const s = JSON.parse(localStorage.getItem('beamcade') || '{}'); if (s.diff != null) diff = s.diff; if (s.qdiff != null) qdiff = s.qdiff; if (s.trainDiff != null) trainDiff = Math.max(0, Math.min(2, +s.trainDiff || 0)); if (s.sens) sens = s.sens; if (s.mode) mode = s.mode; if (s.arena != null) arena = Math.max(0, Math.min(ANAMES.length - 1, s.arena | 0)); if (s.theme && THEMES[s.theme]) theme = s.theme; if (s.dashRing) dashRing = true; if (s.nightPick) nightPick = s.nightPick; if (s.wxPick) wxPick = s.wxPick; if (s.tcount) tcount = Math.max(2, Math.min(4, s.tcount)); if (s.tsize) tsize = Math.max(1, Math.min(4, s.tsize)); if (s.botCount) botCount = Math.max(1, Math.min(7, s.botCount)); if (s.vol != null) vol = s.vol; else if (s.music === false && s.voiceOn === false) vol = 0; } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem('beamcade') || '{}'); if (s.diff != null) diff = s.diff; if (s.qdiff != null) qdiff = s.qdiff; if (s.trainDiff != null) trainDiff = Math.max(0, Math.min(2, +s.trainDiff || 0)); if (s.sens) sens = s.sens; if (s.mode) mode = s.mode; if (s.arena != null) arena = Math.max(0, Math.min(ANAMES.length - 1, s.arena | 0)); if (s.theme && THEMES[s.theme]) theme = s.theme; if (s.dashRing) dashRing = true; if (s.nightPick) nightPick = s.nightPick; if (s.wxPick) wxPick = s.wxPick; if (s.tcount) tcount = Math.max(2, Math.min(4, s.tcount)); if (s.tsize) tsize = Math.max(1, Math.min(4, s.tsize)); if (s.botCount != null) botCount = Math.max(0, Math.min(7, s.botCount | 0)); if (s.vol != null) vol = s.vol; else if (s.music === false && s.voiceOn === false) vol = 0; } catch (e) {}
 setDiffUI(); setModeUI(); setTrainDiffUI(); $('sens').value = sens;
 $('help').innerHTML = (touch
   ? ['Left thumb: move', 'Right thumb: drag to aim', 'Tap the screen or FIRE to shoot', 'JUMP to jump (hold to bunny-hop), DASH for a burst of speed']
@@ -6201,7 +6205,7 @@ function syncHydrate() {
     if (s.diff != null) diff = s.diff; if (s.qdiff != null) qdiff = s.qdiff; if (s.trainDiff != null) trainDiff = Math.max(0, Math.min(2, +s.trainDiff || 0));
     if (s.sens) sens = s.sens; if (s.mode) mode = s.mode; if (s.arena != null) arena = Math.max(0, Math.min(ANAMES.length - 1, s.arena | 0)); if (s.theme && THEMES[s.theme]) theme = s.theme;
     if (s.dashRing) dashRing = true; if (s.nightPick) nightPick = s.nightPick; if (s.wxPick) wxPick = s.wxPick;
-    if (s.tcount) tcount = Math.max(2, Math.min(4, s.tcount)); if (s.tsize) tsize = Math.max(1, Math.min(4, s.tsize)); if (s.botCount) botCount = Math.max(1, Math.min(7, s.botCount));
+    if (s.tcount) tcount = Math.max(2, Math.min(4, s.tcount)); if (s.tsize) tsize = Math.max(1, Math.min(4, s.tsize)); if (s.botCount != null) botCount = Math.max(0, Math.min(7, s.botCount | 0));
     if (s.vol != null) vol = s.vol;
   } catch (e) {}
   try { applyLook(); } catch (e) {}
@@ -7461,13 +7465,14 @@ function drawMulti() {
       $('mpServer').value = (q || localStorage.getItem('beamcade-server') || 'https://server.gerdonabbink.nl');
     } catch (e) { $('mpServer').value = 'https://server.gerdonabbink.nl'; }
   }
-  $('mpLobbies').innerHTML = '<div class="kicker" style="margin:8px 0">DEDICATED SERVER</div><div class="lobby"><div><b>Quick Play / private rooms</b><div class="note" style="margin:0">Set the server URL, pick a mode, then Quick Play or share a room code. Empty seats fill with bots.</div></div></div>';
+  $('mpLobbies').innerHTML = '<div class="kicker" style="margin:8px 0">DEDICATED SERVER</div><div class="lobby"><div><b>Quick Play / private rooms</b><div class="note" style="margin:0">Set the server URL, pick a mode, then Quick Play or share a room code. Quick Play fills empty seats with bots. Private rooms can turn bots off.</div></div></div>';
 }
 $('mpModes') && $('mpModes').addEventListener('click', e => { const b = e.target.closest('[data-mm]'); if (!b) return; mode = +b.dataset.mm; setModeUI(); save(); drawMulti(); drawQuickModes(); });
 $('mpQuick') && $('mpQuick').addEventListener('click', () => { initAudio(); if (window.__mpQuick) window.__mpQuick(); else { $('mpNote').hidden = false; $('mpNote').textContent = 'Multiplayer client still loading…'; } });
 $('mpPrivate') && $('mpPrivate').addEventListener('click', () => { initAudio(); if (window.__mpPrivate) window.__mpPrivate(); });
 $('mpJoin') && $('mpJoin').addEventListener('click', () => { initAudio(); if (window.__mpJoin) window.__mpJoin(); });
 $('mpLobbies') && $('mpLobbies').addEventListener('click', e => { const b = e.target.closest('[data-re]'); if (!b) return; initAudio(); quickStart(+b.dataset.re); });
+$('mpBots') && $('mpBots').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; [...$('mpBots').children].forEach(x => x.classList.toggle('on', x === b)); });
 $('lobbyCode') && $('lobbyCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase(); });
 $('mpServer') && $('mpServer').addEventListener('change', e => { try { localStorage.setItem('beamcade-server', e.target.value.trim()); } catch (er) {} });
 $('mpCodeShow') && $('mpCodeShow').addEventListener('click', async () => {
@@ -7620,7 +7625,7 @@ $('menu').addEventListener('click', e => {
 drawQuickModes(); drawDock('pMain'); drawChrome(); drawPwaPrompt(); applyXs();
 
 drawMut(); drawSnd(); drawArena(); drawBadges(); setDiffUI(); setModeUI();
-function drawBots() { $('bots').value = botCount; $('botsv').textContent = botCount; }
+function drawBots() { $('bots').value = botCount; $('botsv').textContent = botCount === 0 ? 'None' : botCount; if ($('diffRow') && !$('botsRow').hidden) $('diffRow').hidden = mode === 6 || botCount === 0; }
 $('tcount').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tcount = +b.dataset.v; drawTeams(); save(); if (state === 'menu') menuBots(); });
 $('tsize').addEventListener('input', e => { tsize = +e.target.value; drawTeams(); save(); if (state === 'menu') menuBots(); });
 $('bots').addEventListener('input', e => { botCount = +e.target.value; drawBots(); save(); if (state === 'menu') menuBots(); });
