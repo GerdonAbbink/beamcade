@@ -165,6 +165,55 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     addMover(4, 3, .5, t => ({x: Math.sin(t * .25) * 22, y: 7.5, z: -6}));
     spawns.push([3, -2, 2.5]);
     hill = {x: 0, z: 0, w: 10, d: 6, top: 2.5, ap: {x: 9.5, y: 0, z: -1.5}};
+  } else if (arena === 4) {
+    addBox(0, -41, 84, 2, 0, 18); addBox(0, 41, 84, 2, 0, 18); addBox(-41, 0, 2, 80, 0, 18); addBox(41, 0, 2, 80, 0, 18);
+    layout({mesa: 11, extra: (x, z) => addBox(x, z, 5.2, 5.2, 0, 2.2)});
+    addBox(0, 0, 12, 12, 0, 2.5);
+    for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 6 + .8 * i - .4; addBox(x, 0, .8, 4, 0, h); addBox(-x, 0, .8, 4, 0, h); }
+    for (const [x, z] of [[16, 0], [-16, 0], [0, 16], [0, -16]]) addBox(x, z, 2.2, 2.2, 0, 9);
+    for (const [x, z, w, d] of [[-14, 24, 8, 1.2], [14, -24, 8, 1.2], [24, 14, 1.2, 8], [-24, -14, 1.2, 8]]) addBox(x, z, w, d, 0, 1.6);
+    for (const [x, z] of [[-16, 16], [16, -16]]) {
+      addFloat(x, z, 6, 6, 6);
+      for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .3, .3, 0, 5.5);
+    }
+    for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
+    addMover(5.4, 3.2, .7, t => ({x: Math.sin(t * .22) * 18, y: 5.4 + Math.sin(t * .7) * .35, z: Math.cos(t * .22) * 10}));
+    spawns.push([0, 0, 2.5]);
+    hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: {x: 11, y: 0, z: 0}};
+  } else if (arena === 5) {
+    addBox(0, -41, 84, 2, 0, 2.4); addBox(0, 41, 84, 2, 0, 2.4); addBox(-41, 0, 2, 80, 0, 2.4); addBox(41, 0, 2, 80, 0, 2.4);
+    layout({mesa: 10, extra: (x, z, sx, sz) => {
+      addBox(x, z, 7, 3.2, 0, 1.4);
+      addRamp(sx === sz ? 'x' : 'z', (sx === sz ? x : z) - sx * 5, (sx === sz ? x : z) - sx * 1.6, (sx === sz ? z : x) - 1.6, (sx === sz ? z : x) + 1.6, 1.4);
+    }});
+    addBox(0, 0, 10, 6, 0, 2.5);
+    for (let i = 1; i <= 4; i++) { const hh = 2.5 - .5 * i, x = 5 + .8 * i - .4; addBox(x, -1.5, .8, 3, 0, hh); addBox(-x, 1.5, .8, 3, 0, hh); }
+    for (const [x, z] of [[16, 0], [-16, 0], [0, 16], [0, -16]]) addBox(x, z, 1.2, 1.2, 0, 8);
+    for (const [x, z, w, d] of [[-14, 24, 8, 1.1], [14, -24, 8, 1.1], [24, 14, 1.1, 8], [-24, -14, 1.1, 8]]) addBox(x, z, w, d, 0, 1.15);
+    for (const [x, z] of [[-16, 16], [16, -16]]) {
+      addFloat(x, z, 6, 6, 6);
+      for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .3, .3, 0, 5.5);
+    }
+    for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
+    addMover(4.2, 3.2, .5, t => ({x: Math.sin(t * .2) * 20, y: 6.2, z: -8 + Math.cos(t * .2) * 6}));
+    spawns.push([3, -2, 2.5]);
+    hill = {x: 0, z: 0, w: 10, d: 6, top: 2.5, ap: {x: 9.5, y: 0, z: -1.5}};
+  } else if (arena === 6) {
+    addBox(0, -41, 84, 2, 0, 14); addBox(0, 41, 84, 2, 0, 14); addBox(-41, 0, 2, 80, 0, 14); addBox(41, 0, 2, 80, 0, 14);
+    layout({mesa: 10.5, extra: (x, z) => solid(x, z, 4.4, 4.4, 0, 2.4)});
+    addBox(0, 0, 12, 12, 0, 2.5);
+    for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 6 + .8 * i - .4; addBox(x, 0, .8, 4, 0, h); addBox(-x, 0, .8, 4, 0, h); }
+    for (const [x, z] of [[16, 0], [-16, 0], [0, 16], [0, -16]]) addBox(x, z, 2.2, 2.2, 0, 9);
+    for (const [x, z, w, d] of [[-14, 24, 8, 1.2], [14, -24, 8, 1.2], [24, 14, 1.2, 8], [-24, -14, 1.2, 8]]) addBox(x, z, w, d, 0, 1.6);
+    addRamp('x', -18, -12, 8, 11, 1.6); addRamp('x', 12, 18, -11, -8, 1.6);
+    for (const [x, z] of [[-16, 16], [16, -16]]) {
+      addFloat(x, z, 6, 6, 6);
+      for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .28, .28, 0, 5.5);
+    }
+    for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
+    addMover(5.6, 1.2, .5, t => ({x: Math.sin(t * .35) * 16, y: 4.6, z: 14}));
+    spawns.push([0, 0, 2.5]);
+    hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: {x: 11, y: 0, z: 0}};
   } else {
     addBox(0, -41, 84, 2, 0, 10); addBox(0, 41, 84, 2, 0, 10); addBox(-41, 0, 2, 80, 0, 10); addBox(41, 0, 2, 80, 0, 10);
     addBox(0, 0, 12, 12, 0, 2.5);

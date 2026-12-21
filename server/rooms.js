@@ -63,7 +63,7 @@ export class RoomManager {
     }
     const seed = (Math.random() * 0xffffffff) >>> 0;
     const room = {
-      id, code, mode: mode | 0, arena: arena == null ? (Math.random() * 4) | 0 : arena | 0,
+      id, code, mode: mode | 0, arena: arena == null ? (Math.random() * 7) | 0 : Math.max(0, Math.min(6, arena | 0)),
       private: !!privateRoom, seed,
       match: null,
       seats: Array(MAX_PLAYERS).fill(null),

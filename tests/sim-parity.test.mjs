@@ -17,10 +17,18 @@ function testMapSeed() {
   assert(JSON.stringify(m1.towers) === JSON.stringify(m2.towers), 'same seed same towers');
   assert(JSON.stringify(m1.items.map(i => i.kind)) === JSON.stringify(m2.items.map(i => i.kind)), 'same seed same pickups');
   assert(JSON.stringify(m1.towers) !== JSON.stringify(m3.towers) || m1.boxes.length !== m3.boxes.length, 'different seed changes map');
-  for (const arena of [0, 1, 2, 3]) {
+  for (const arena of [0, 1, 2, 3, 4, 5, 6]) {
     const m = buildMap({seed: 7, arena, mode: 0});
     assert(m.boxes.length > 5 && m.spawns.length > 4 && m.pads.length >= 4, 'arena ' + arena + ' has geometry');
+    assert(m.movers.length === 1, 'arena ' + arena + ' has a mover');
   }
+  const dock = buildMap({seed: 7, arena: 4, mode: 0});
+  const neon = buildMap({seed: 7, arena: 0, mode: 0});
+  assert(dock.boxes.length !== neon.boxes.length || JSON.stringify(dock.towers) !== JSON.stringify(neon.towers) || dock.hill.w !== neon.hill.w, 'Orbital Dock must not reuse Neon geometry');
+  const park = buildMap({seed: 7, arena: 5, mode: 0});
+  assert(park.ramps.length > neon.ramps.length || park.boxes.length !== neon.boxes.length, 'Skatepark must not reuse Neon geometry');
+  const pin = buildMap({seed: 7, arena: 6, mode: 0});
+  assert(pin.ramps.length > neon.ramps.length, 'Pinball adds flipper ramps');
 }
 
 function runMatch(seed) {
