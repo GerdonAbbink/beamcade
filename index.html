@@ -302,6 +302,9 @@ body.touch #pw{bottom:auto;top:calc(76px + env(safe-area-inset-top))}
 #end .endlab b{color:var(--ink);font-weight:800}
 #end .endbar{height:10px;margin:3px 0 8px;border-radius:6px;background:#ffffff1a;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff14}
 #end .endbar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,var(--c),#fff 70%,var(--p));box-shadow:0 0 10px var(--c)}
+#end .endbar.go i{background-size:200% 100%;animation:endShine .6s linear infinite;box-shadow:0 0 16px var(--c),0 0 4px #fff}
+@keyframes endShine{from{background-position:100% 0}to{background-position:0 0}}
+#end .endbar.go{box-shadow:inset 0 0 0 1px #ffffff40,0 0 10px rgba(0,240,255,.35)}
 #end .endbar.wk i{background:linear-gradient(90deg,var(--l),#fff 65%,var(--p));box-shadow:0 0 10px var(--l)}
 #endReward{min-height:1.3em;margin:2px 0 0;text-align:center;font-weight:800;font-size:14px;color:var(--l);text-shadow:0 0 12px #d9ff0088}
 #endReward.on{animation:endRewardPop .32s ease}
@@ -5879,11 +5882,11 @@ function endXpLater(ms, gen) {
     stop.id = id; endXp.stops.push(stop);
   });
 }
-function endXpTween(el, a, b, ms, gen) {
+function endXpTween(el, a, b, ms, gen, onStep) {
   return new Promise(res => {
     if (!el || endXp.gen !== gen) { res(false); return; }
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce || ms <= 0) { el.style.width = b + '%'; res(endXp.gen === gen); return; }
+    if (reduce || ms <= 0) { el.style.width = b + '%'; if (onStep) onStep(1); res(endXp.gen === gen); return; }
     const t0 = performance.now(); let raf = 0, done = false;
     const finish = ok => { if (done) return; done = true; if (raf) cancelAnimationFrame(raf); endXp.stops = endXp.stops.filter(s => s !== stop); res(ok); };
     const stop = () => finish(false);
@@ -5892,11 +5895,13 @@ function endXpTween(el, a, b, ms, gen) {
       if (endXp.gen !== gen || !el.isConnected) { finish(false); return; }
       const k = Math.min(1, (now - t0) / ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
       el.style.width = (a + (b - a) * e).toFixed(2) + '%';
+      if (onStep) onStep(e);
       if (k < 1) raf = requestAnimationFrame(step); else finish(true);
     };
     raf = requestAnimationFrame(step);
   });
 }
+const endLvMs = (from, to) => Math.max(650, Math.min(1700, 450 + Math.abs(to - from) * 14));
 const endXpMs = (from, to) => Math.max(180, Math.min(460, 150 + Math.abs(to - from) * 3.1));
 function endXpPaint() {
   const box = $('end'); if (!box) return;
@@ -5943,7 +5948,14 @@ async function endXpRunLv(pre, gain, gen) {
     const from = xp / need * 100, to = (xp + step) / need * 100;
     if ($('end')) $('end').dataset.phase = 'fill';
     if ($('endXpN')) $('endXpN').textContent = Math.round(xp) + ' / ' + need;
-    const ok = await endXpTween($('endXpFill'), from, to, endXpMs(from, to), gen); if (!ok) return;
+    const bar = $('endXpFill') && $('endXpFill').parentNode, x0 = xp, g0 = gain.n - remain;
+    if (bar) bar.classList.add('go');
+    const ok = await endXpTween($('endXpFill'), from, to, endLvMs(from, to), gen, e => {
+      if ($('endXpN')) $('endXpN').textContent = Math.round(x0 + step * e) + ' / ' + need;
+      if ($('endGain')) $('endGain').textContent = '+' + Math.round(g0 + step * e) + ' XP';
+    });
+    if (bar) bar.classList.remove('go');
+    if (!ok) return;
     xp += step; remain -= step;
     if ($('endXpN')) $('endXpN').textContent = Math.round(xp) + ' / ' + need;
     if (xp >= need) {
@@ -5955,7 +5967,7 @@ async function endXpRunLv(pre, gain, gen) {
       if (remain > 0 && !await endXpLater(70, gen)) return;
     }
   }
-  if (endXp.gen === gen) endXpSetLv(gain.afterLvl, gain.afterXp);
+  if (endXp.gen === gen) { endXpSetLv(gain.afterLvl, gain.afterXp); if ($('endGain')) $('endGain').textContent = '+' + (gain.n || 0) + ' XP'; }
 }
 async function endXpRunWk(gain, gen) {
   let p = Math.max(0, Math.floor(+gain.beforeP || 0)), remain = Math.max(0, Math.floor(+gain.n || 0)), unlocked = 0;
@@ -6002,6 +6014,8 @@ async function playEndXp() {
   box.dataset.phase = 'start'; box.dataset.tier = String(wkGain.before); box.dataset.gain = String(wkGain.n);
   if ($('endGain')) $('endGain').textContent = '+' + (rankGain.n || 0) + ' XP';
   endXpSetLv(pre.lvl, pre.xp); endXpSetWk(pre.wp);
+  const reduceM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduceM && (rankGain.n || 0) > 0) { if ($('endGain')) $('endGain').textContent = '+0 XP'; if (!await endXpLater(550, gen)) return; }
   if ((rankGain.n || 0) <= 0 && (wkGain.n || 0) <= 0) { box.dataset.phase = 'done'; return; }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     endXpSetLv(rankGain.afterLvl, rankGain.afterXp); endXpSetWk(wkGain.afterP);
