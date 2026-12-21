@@ -17,7 +17,7 @@ export function lobbyEntry(raw = {}, now = Date.now()) {
     players: Math.max(1, Math.min(LOBBY_MAX_PLAYERS, raw.players == null ? 1 : raw.players | 0)),
     maxPlayers: Math.max(1, Math.min(LOBBY_MAX_PLAYERS, raw.maxPlayers == null ? LOBBY_MAX_PLAYERS : raw.maxPlayers | 0)),
     bots: raw.bots !== false,
-    isPublic: raw.isPublic !== false,
+    isPublic: raw.isPublic === true,
     updatedAt: raw.updatedAt == null ? now : +raw.updatedAt
   };
 }
@@ -25,7 +25,9 @@ export function lobbyEntry(raw = {}, now = Date.now()) {
 export class LobbyDirectory {
   constructor(rows = []) {
     this.rooms = new Map();
-    for (const row of rows || []) this.register(row, row && row.updatedAt);
+    for (const row of rows || []) {
+      if (row && row.isPublic === true) this.register(row, row.updatedAt);
+    }
   }
 
   snapshot() {
@@ -40,9 +42,14 @@ export class LobbyDirectory {
   }
 
   register(raw, now = Date.now()) {
-    if (!raw || raw.isPublic === false) return null;
+    // Falsy isPublic (omitted or private) is never listed. A public room that
+    // flips private is removed immediately.
+    if (!raw || raw.isPublic !== true) {
+      if (raw && raw.code) this.unregister(raw.code);
+      return null;
+    }
     const entry = lobbyEntry({...raw, isPublic: true}, now);
-    if (!entry) return null;
+    if (!entry || entry.isPublic !== true) return null;
     entry.updatedAt = now;
     this.rooms.set(entry.code, entry);
     return entry;
@@ -56,6 +63,11 @@ export class LobbyDirectory {
 
   list(now = Date.now(), staleMs = LOBBY_STALE_MS) {
     this.prune(now, staleMs);
-    return this.snapshot().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    for (const [code, row] of [...this.rooms.entries()]) {
+      if (!row || row.isPublic !== true) this.rooms.delete(code);
+    }
+    return this.snapshot()
+      .filter(r => r && r.isPublic === true)
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   }
 }

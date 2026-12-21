@@ -5204,6 +5204,23 @@ function requestLock(done) {
     else finishLock();
   } catch (e) { fallback(); }
 }
+// Auto fullscreen only on phones/tablets. Desktop (fine pointer, no mobile UA) stays windowed.
+function bcWantAutoFs(env) {
+  const nav = (env && env.nav) || {};
+  const mq = env && env.matchMedia;
+  let coarse = false, fine = false;
+  if (typeof mq === 'function') {
+    try { coarse = !!mq('(pointer: coarse)'); } catch (e) {}
+    try { fine = !!mq('(pointer: fine)'); } catch (e) {}
+  }
+  if (coarse) return true;
+  const ua = String(nav.userAgent || '');
+  if (/Android|iPhone|iPad|iPod|Mobile|Tablet|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua)) return true;
+  const touches = nav.maxTouchPoints | 0;
+  if (nav.platform === 'MacIntel' && touches > 1) return true;
+  if (touches > 0 && !fine) return true;
+  return false;
+}
 // Pointer lock must run before fullscreen: requestFullscreen consumes the click gesture (PR #52).
 // Wait until the lock attempt settles so the unadjustedMovement fallback still has activation.
 function capturePlay() {
@@ -7353,7 +7370,7 @@ function drawChrome() {
 }
 function drawDock(id) {
   for (const b of document.querySelectorAll('#bcDock [data-p], #navRail [data-p]')) b.classList.toggle('on', b.dataset.p === id || (id === 'pMode' && b.dataset.p === 'pMain'));
-  if ($('bcScreen')) $('bcScreen').textContent = SCREEN_LABEL[id] || 'MENU';
+  if ($('bcScreen')) $('bcScreen').textContent = id === 'pPause' ? pauseOverlayTitle(!!window.__mpOn) : (SCREEN_LABEL[id] || 'MENU');
 }
 function drawQuickModes() {
   const el = $('quickModes'); if (!el) return;
@@ -7549,6 +7566,11 @@ function drawPauseRoom() {
   if ($('mpCodeShow') && code) $('mpCodeShow').textContent = roomKeyShown(code);
 }
 window.__mpDrawRoom = drawPauseRoom;
+function pauseOverlayTitle(online) { return online ? 'MATCH MENU' : 'PAUSE'; }
+function pauseBadgeText(online, modeId) {
+  if (online) return 'MATCH MENU';
+  return modeId === 6 ? 'PAUSED · TRAINING RANGE' : 'PAUSED · OFFLINE BOT PRACTICE';
+}
 function drawPause() {
   const acc = player.shots ? Math.round(player.hits / player.shots * 100) : 0;
   $('pauseStats').innerHTML = `<div><b style="color:var(--c)">${player.score} / ${player.deaths}</b><small>FRAGS / DEATHS</small></div><div><b style="color:var(--l)">${acc}%</b><small>ACCURACY</small></div><div><b style="color:var(--p)">${player.style}</b><small>STYLE PTS</small></div>`;
@@ -7556,7 +7578,10 @@ function drawPause() {
   for (const b of $('parena').children) b.classList.toggle('on', +b.dataset.a === arena);
   setTrainDiffUI();
   const online = !!window.__mpOn;
-  if ($('pauseBadge')) $('pauseBadge').textContent = online ? 'MATCH LIVE · ONLINE MENU' : mode === 6 ? 'PAUSED · TRAINING RANGE' : 'PAUSED · OFFLINE BOT PRACTICE';
+  const badge = pauseBadgeText(online, mode);
+  const title = pauseOverlayTitle(online);
+  if ($('pauseBadge')) { $('pauseBadge').textContent = badge; $('pauseBadge').setAttribute('aria-label', title); }
+  if ($('pPause')) $('pPause').setAttribute('aria-label', title);
   if ($('restart')) $('restart').hidden = online;
   if ($('pdiff') && $('pdiff').parentElement) $('pdiff').parentElement.hidden = online;
   if ($('parena') && $('parena').parentElement) $('parena').parentElement.hidden = online;
@@ -7594,7 +7619,7 @@ function drawMpLobby() {
   if (!rooms) {
     try { rooms = JSON.parse(localStorage.getItem('beamcade-recent-rooms') || '[]'); } catch (e) { rooms = []; }
   }
-  rooms = (Array.isArray(rooms) ? rooms : []).filter(r => r && r.code).slice(0, 3);
+  rooms = (Array.isArray(rooms) ? rooms : []).filter(r => r && r.code && r.isPublic === true).slice(0, 3);
   const pills = $('mpRecentPills'), empty = $('mpRecentEmpty');
   if (pills) {
     pills.innerHTML = rooms.map(r => {
@@ -7616,7 +7641,7 @@ function drawMpLobby() {
   if ($('mpKills')) $('mpKills').textContent = String(stats.kills | 0);
   if ($('mpKd')) $('mpKd').textContent = kd;
   if ($('mpStreak')) $('mpStreak').textContent = String(stats.bestStreak | 0);
-  const lobbies = Array.isArray(window.__mpLobbies) ? window.__mpLobbies : [];
+  const lobbies = (Array.isArray(window.__mpLobbies) ? window.__mpLobbies : []).filter(r => r && r.isPublic === true);
   const box = $('mpLobbies'), emptyL = $('mpLobbyEmpty');
   if (box) {
     box.innerHTML = lobbies.map(r => {
@@ -7732,7 +7757,12 @@ showMenu = function (modeName) {
   if ($('overMenu')) $('overMenu').hidden = modeName !== 'over';
   if ($('end')) $('end').hidden = modeName !== 'over';
   if (modeName !== 'over' && typeof endXpStop === 'function') endXpStop();
-  if (modeName === 'pause') { panel('pPause'); $('pauseBadge').textContent = window.__mpOn ? 'MATCH LIVE · ONLINE MENU' : mode === 6 ? 'PAUSED · TRAINING RANGE' : 'PAUSED · OFFLINE BOT PRACTICE'; }
+  if (modeName === 'pause') {
+    panel('pPause');
+    const online = !!window.__mpOn;
+    if ($('pauseBadge')) { $('pauseBadge').textContent = pauseBadgeText(online, mode); $('pauseBadge').setAttribute('aria-label', pauseOverlayTitle(online)); }
+    if ($('bcScreen')) $('bcScreen').textContent = pauseOverlayTitle(online);
+  }
   if (modeName === 'menu') { drawQuickModes(); drawPwaPrompt(); drawChrome(); if ($('bcScreen')) $('bcScreen').textContent = 'MAIN MENU'; }
   if (modeName === 'over') { drawLastScore(); if ($('bcScreen')) $('bcScreen').textContent = 'SCOREBOARD'; }
   if ((modeName === 'menu' || modeName === 'over') && typeof swCheck === 'function') swCheck();
@@ -7848,11 +7878,12 @@ window.__bc = {ents, player, flags, caps, bots, get state() { return state; }, s
   addEventListener('touchend', lock, { passive: true });
   document.addEventListener('fullscreenchange', lock);
 })();
-// fullscreen assist: Android Chrome / desktop can hide the browser bar; iPhone Safari has no Fullscreen API
+// fullscreen assist: auto-enter only on mobile/touch. Desktop never auto-requests fullscreen.
+// Explicit #bcFs still enters fullscreen. iPhone Safari has no Fullscreen API.
 (function () {
   const root = document.documentElement;
-  const req = root.requestFullscreen || root.webkitRequestFullscreen;
-  const exit = document.exitFullscreen || document.webkitExitFullscreen;
+  const req = root.requestFullscreen || root.webkitRequestFullscreen || root.mozRequestFullScreen || root.msRequestFullscreen;
+  const exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
   const canFs = typeof req === 'function';
   const standalone = () => {
     try { return matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true; }
@@ -7863,8 +7894,12 @@ window.__bc = {ents, player, flags, caps, bots, get state() { return state; }, s
     try { return matchMedia('(max-height:360px) and (min-width:680px)').matches; }
     catch (e) { return false; }
   };
-  window.bcEnterFs = function () {
+  window.bcEnterFs = function (force) {
     if (!canFs || standalone() || isFs()) return;
+    if (!force && typeof bcWantAutoFs === 'function' && !bcWantAutoFs({
+      nav: navigator,
+      matchMedia: q => { try { return matchMedia(q).matches; } catch (e) { return false; } }
+    })) return;
     try { const r = req.call(root); if (r && r.catch) r.catch(() => {}); } catch (e) {}
   };
   const btn = document.getElementById('bcFs');
@@ -7879,7 +7914,7 @@ window.__bc = {ents, player, flags, caps, bots, get state() { return state; }, s
   if (btn) btn.addEventListener('click', () => {
     if (!canFs) return;
     if (isFs()) { try { const r = exit && exit.call(document); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
-    else window.bcEnterFs();
+    else window.bcEnterFs(true);
   });
   // bug #11 (G, 2026-12-21): Esc left fullscreen instead of only pausing. Keyboard Lock (Chromium, only while
   // fullscreen) hands Esc to the game; holding Esc ~2 s still exits fullscreen. Other browsers: Esc leaves

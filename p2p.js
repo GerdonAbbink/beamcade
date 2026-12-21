@@ -61,7 +61,7 @@ export function mapNameOf(arena) {
 
 export function pickOpenLobby(list) {
   const rows = Array.isArray(list) ? list : [];
-  return rows.find(r => r && r.code && (r.players | 0) < (r.maxPlayers == null ? 8 : r.maxPlayers | 0)) || null;
+  return rows.find(r => r && r.code && r.isPublic === true && (r.players | 0) < (r.maxPlayers == null ? 8 : r.maxPlayers | 0)) || null;
 }
 
 export async function fetchLobbies(httpBase) {
@@ -70,7 +70,8 @@ export async function fetchLobbies(httpBase) {
   try {
     const res = await fetch(base + '/lobbies');
     const data = await res.json();
-    return data && Array.isArray(data.lobbies) ? data.lobbies : [];
+    const rows = data && Array.isArray(data.lobbies) ? data.lobbies : [];
+    return rows.filter(r => r && r.isPublic === true);
   } catch (e) { return []; }
 }
 
@@ -79,30 +80,42 @@ export function maskRoomKey(code, hide) {
   return hide ? 'HIDDEN' : String(code);
 }
 
+function recentRow(r) {
+  return {
+    code: normalizeRoomCode(r && r.code),
+    role: r && r.role === 'host' ? 'host' : 'guest',
+    ts: r && r.ts ? +r.ts : 0,
+    isPublic: !!(r && r.isPublic === true)
+  };
+}
+
 export function loadRecentRooms(store) {
   const ls = lsOf(store);
   try {
     const raw = ls && ls.getItem(RECENT_ROOMS_KEY);
     const list = raw ? JSON.parse(raw) : [];
     if (!Array.isArray(list)) return [];
-    return list
-      .map(r => ({
-        code: normalizeRoomCode(r && r.code),
-        role: r && r.role === 'host' ? 'host' : 'guest',
-        ts: r && r.ts ? +r.ts : 0
-      }))
-      .filter(r => r.code)
-      .sort((a, b) => b.ts - a.ts)
-      .slice(0, RECENT_ROOMS_MAX);
+    const rows = list.map(recentRow).filter(r => r.code);
+    const pub = rows.filter(r => r.isPublic === true).sort((a, b) => b.ts - a.ts).slice(0, RECENT_ROOMS_MAX);
+    if (ls && rows.some(r => r.isPublic !== true)) {
+      try { ls.setItem(RECENT_ROOMS_KEY, JSON.stringify(pub)); } catch (e) {}
+    }
+    return pub;
   } catch (e) { return []; }
 }
 
-export function rememberRecentRoom(code, role, store, ts) {
+export function rememberRecentRoom(code, role, store, ts, opt) {
   const ls = lsOf(store);
   const key = normalizeRoomCode(code);
+  const pub = !!(opt && opt.isPublic === true);
   if (!key || !ls) return loadRecentRooms(ls);
-  const next = [{code: key, role: role === 'host' ? 'host' : 'guest', ts: ts == null ? Date.now() : +ts}]
-    .concat(loadRecentRooms(ls).filter(r => r.code !== key))
+  const prev = loadRecentRooms(ls).filter(r => r.code !== key);
+  if (!pub) {
+    try { ls.setItem(RECENT_ROOMS_KEY, JSON.stringify(prev)); } catch (e) {}
+    return prev;
+  }
+  const next = [{code: key, role: role === 'host' ? 'host' : 'guest', ts: ts == null ? Date.now() : +ts, isPublic: true}]
+    .concat(prev)
     .slice(0, RECENT_ROOMS_MAX);
   try { ls.setItem(RECENT_ROOMS_KEY, JSON.stringify(next)); } catch (e) {}
   return next;
@@ -361,7 +374,8 @@ export class HostMatch {
       arena: this.arena,
       seed: this.seed,
       tickHz: TICK_HZ,
-      snapHz: SNAP_HZ
+      snapHz: SNAP_HZ,
+      isPublic: extra.isPublic === true
     };
   }
 }
@@ -416,7 +430,7 @@ export class P2PHost extends Emitter {
   _emitHostWelcome() {
     if (this._gameWelcomed) return;
     this._gameWelcomed = true;
-    this.emit('welcome', this.game.welcomeFor(this.game.seats[0], {code: this.code, playerId: 'host'}));
+    this.emit('welcome', this.game.welcomeFor(this.game.seats[0], {code: this.code, playerId: 'host', isPublic: this.isPublic === true}));
     this.emit('match', {seed: this.seed, arena: this.arena, mode: this.mode, code: this.code, slot: 0, names: this.game.names()});
   }
 
@@ -512,7 +526,7 @@ export class P2PHost extends Emitter {
     if (peer.welcomed) return;
     peer.welcomed = true;
     peer.lastPong = Date.now();
-    const w = this.game.welcomeFor(peer.seat, {code: this.code, playerId: peer.id});
+    const w = this.game.welcomeFor(peer.seat, {code: this.code, playerId: peer.id, isPublic: this.isPublic === true});
     this._sendEvents(peer, w);
     this._sendEvents(peer, {t: 'match', seed: this.seed, arena: this.arena, mode: this.mode, code: this.code, slot: peer.seat.id, names: this.game.names()});
   }
