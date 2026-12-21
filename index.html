@@ -62,7 +62,8 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #board li i{width:10px;height:10px;border-radius:50%;flex:none}
 #board li b{margin-left:auto;font-variant-numeric:tabular-nums}
 #board li.me{color:var(--beam);font-weight:700}
-#feed{position:absolute;top:calc(10px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));margin:0;padding:0;list-style:none;font-size:14px;max-width:38vw}
+#fpsHud{position:absolute;top:calc(8px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));margin:0;padding:3px 8px;background:#0b0618b8;border:1px solid #ffffff22;border-radius:8px;font-size:12px;font-weight:700;letter-spacing:.04em;font-variant-numeric:tabular-nums;color:var(--l,#c6ff3d)}
+#feed{position:absolute;top:calc(34px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));margin:0;padding:0;list-style:none;font-size:14px;max-width:38vw}
 #feed li{background:#0b0618b0;padding:3px 8px;border-radius:6px;margin-bottom:4px}
 #feed em{font-style:normal;opacity:.65}
 #rareMark{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;color:#ffc23d;font-weight:700;font-size:13px;text-shadow:0 0 8px #000,0 0 10px #ffc23d88;white-space:nowrap}
@@ -261,11 +262,13 @@ body.dring #dring{display:block}body.dring #dashbar,body.dring #dashlbl{display:
 body.touch #pw{bottom:auto;top:calc(76px + env(safe-area-inset-top))}
 #zw{position:absolute;left:0;right:0;bottom:22%;text-align:center;font-size:clamp(20px,4vw,30px);font-weight:700;color:#ff3355;text-shadow:0 0 14px #ff3355}
 #mpHud{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);margin-top:52px;background:#0b0618b8;border:1px solid #ffffff22;border-radius:10px;padding:4px 10px;font-size:12px;letter-spacing:.04em}
-#mpServer,#mpP2pUrl,#mpArena{width:100%;background:var(--bgDeep);color:var(--c);border:1px solid var(--border);border-radius:6px;padding:10px 12px;font-weight:700;min-height:44px}
-#mpNetMode{display:flex;gap:6px;flex-wrap:wrap}
-#mpNetMode button{flex:1 1 140px}
-#pMulti[data-net="p2p"] .mpDed,#pMulti[data-net="ded"] .mpP2p{display:none!important}
 #mpCodeShow{font-size:22px;font-weight:800;letter-spacing:.12em;color:var(--l);cursor:pointer}
+#pauseRoom{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1px solid #c6ff3d55;border-radius:10px;background:#c6ff3d12}
+#pauseRoom[hidden]{display:none!important}
+#pauseRoom small{font-size:11px;letter-spacing:.08em;opacity:.8}
+#pauseRoomKey{font-size:22px;font-weight:800;letter-spacing:.12em;color:var(--l)}
+#pauseRoomCopy{min-height:40px;padding:0 14px}
+#custHostNote{margin:0 0 8px}
 #looks{margin-top:16px;text-align:left}
 #theme button,#arena button,#parena button{padding:0 8px}
 #arena,#parena{flex-wrap:wrap;justify-content:flex-end;max-width:100%}
@@ -330,7 +333,7 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
 @media (min-width:3200px) and (min-height:1700px){#menu{--z:2.2}}
 @media (min-width:1500px) and (min-height:860px){
 #menu .card:not(.wide),#menu .corner{zoom:var(--z)}
-#hud #top,#hud #board,#hud #feed,#hud #meters,#hud #pw,#hud #spec,#hud #zw{zoom:var(--hz,1.25)}
+#hud #top,#hud #board,#hud #feed,#hud #fpsHud,#hud #meters,#hud #pw,#hud #spec,#hud #zw{zoom:var(--hz,1.25)}
 #hud #ann{zoom:var(--hz,1.25)}
 }
 @media (min-width:1900px) and (min-height:1000px){#hud{--hz:1.4}}
@@ -994,10 +997,11 @@ h1 span{color:var(--c)}
     padding:18px 18px 16px
   }
   #pMulti .mplayout{
-    display:grid;grid-template-columns:1.3fr 0.7fr;grid-template-rows:minmax(0,1fr) auto;
-    gap:6px 10px;flex:1 1 auto;min-height:0;height:100%;align-items:stretch;
+    display:flex;flex-direction:column;justify-content:center;
+    gap:6px;flex:1 1 auto;min-height:0;height:100%;align-items:stretch;
     overflow:visible
   }
+  #pMulti .mpdetail{width:min(420px,100%);margin:0 auto}
   #pMulti .mpmodes{
     grid-column:1;grid-row:1 / span 2;
     grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(48px,1fr);
@@ -1027,20 +1031,11 @@ h1 span{color:var(--c)}
   #pMulti .playrow{
     flex-direction:row;flex-wrap:nowrap;align-items:stretch;gap:6px
   }
-  #pMulti .mpbar .playrow:first-child #mpRegion{order:-1;flex:none}
-  #pMulti .mpbar .playrow:first-child #mpQuick{flex:1 1 auto;min-width:0;padding-left:10px;padding-right:10px}
   #pMulti .mpbar .playrow:last-child{
-    display:grid;grid-template-columns:minmax(0,1fr) auto;
-    grid-template-areas:"code join" "private private";
-    gap:4px
+    display:flex;flex-direction:column;align-items:stretch;gap:4px
   }
-  #pMulti #lobbyCode{grid-area:code;width:auto;min-width:0;padding:8px 10px}
-  #pMulti #mpJoin{grid-area:join;flex:none;padding-left:12px;padding-right:12px}
-  #pMulti #mpBotsRow,#pMulti #mpArenaRow,#pMulti #mpNetMode{margin:0;gap:6px;font-size:12px}
-  #pMulti #mpBots button,#pMulti #mpNetMode button{min-height:28px;padding:0 8px;font-size:12px}
-  #pMulti #mpP2pUrl,#pMulti #mpArena,#pMulti #mpServer{min-height:32px;padding:6px 8px}
-  #pMulti #mpHost{width:100%}
-  #pMulti #mpPrivate{grid-area:private;width:100%;padding-left:10px;padding-right:10px}
+  #pMulti #lobbyCode{width:100%;min-width:0;padding:8px 10px}
+  #pMulti #mpJoin,#pMulti #mpHost{width:100%;padding-left:12px;padding-right:12px}
   #pMulti #mpNote{flex:none;margin:0;padding:6px 8px}
   #pMulti #mpLobbies{flex:1 1 auto;min-height:0;overflow:hidden}
   #pMulti #mpLobbies .kicker{margin:0 0 4px!important}
@@ -1359,7 +1354,7 @@ h1 span{color:var(--c)}
     width:min(760px,94vw);
     max-height:none;overflow:hidden;
     display:grid;grid-template-columns:1.05fr 0.95fr;
-    grid-template-rows:auto auto auto auto auto;
+    grid-template-rows:auto auto auto auto auto auto;
     gap:6px 12px;align-items:start;
     padding:8px 12px
   }
@@ -1367,14 +1362,15 @@ h1 span{color:var(--c)}
     grid-column:1 / -1;grid-row:1;
     text-align:center;justify-self:stretch
   }
-  #pPause #pauseStats{grid-column:1;grid-row:2;gap:6px}
+  #pPause #pauseRoom{grid-column:1 / -1;grid-row:2}
+  #pPause #pauseStats{grid-column:1;grid-row:3;gap:6px}
   #pPause #pauseStats div{padding:4px}
   #pPause .pausebox > .row:has(#pdiff),
-  #pPause .pausebox > .row:has(#ptrainDiff){grid-column:1;grid-row:3}
-  #pPause .pausebox > .row:has(#parena){grid-column:1;grid-row:4;align-self:end}
+  #pPause .pausebox > .row:has(#ptrainDiff){grid-column:1;grid-row:4}
+  #pPause .pausebox > .row:has(#parena){grid-column:1;grid-row:5;align-self:end}
   #pPause .pauseacts{
     display:flex;flex-direction:column;gap:8px;
-    grid-column:2;grid-row:2 / span 3;
+    grid-column:2;grid-row:3 / span 3;
     align-self:stretch;justify-content:flex-start;
     min-height:100%
   }
@@ -1388,7 +1384,7 @@ h1 span{color:var(--c)}
   #pPause #pauseResume .keycap{display:none}
   #pPause .playrow .btn{min-height:48px}
   #pPause .pausebox > .note{
-    grid-column:1 / -1;grid-row:5;
+    grid-column:1 / -1;grid-row:6;
     margin:0;text-align:center;justify-self:stretch
   }
   #pPause .row{
@@ -1865,6 +1861,7 @@ h1 span{color:var(--c)}
 
 <div id="hud" hidden>
   <div id="top"><div id="timer">3:00</div><div id="goal">First to 15 frags</div><div id="hillHud" hidden><div id="hillRing"></div><div id="hillLbl"></div></div></div>
+  <div id="fpsHud">-- FPS</div>
   <ol id="board"></ol>
   <ul id="feed"></ul>
   <div id="rareVig"></div><div id="rareMark" hidden><i></i><span></span></div>
@@ -2018,6 +2015,7 @@ h1 span{color:var(--c)}
       <button class="btn alt back">Back</button>
     </div>
     <div id="pCustom" class="panel" hidden>
+      <p class="note" id="custHostNote" hidden>Hosting an online room. Pick map, time, weather, and bots, then Host Match. A random room key is created when the match starts.</p>
       <div class="row" id="arenaRow"><span>Arena</span><div class="seg" id="arena"><button data-a="0" class="on">Neon</button><button data-a="1">Playroom</button><button data-a="2">Battlefield</button><button data-a="3">Rooftops</button><button data-a="4">Orbital Dock</button><button data-a="5">Skatepark</button><button data-a="6">Pinball</button></div></div>
       <div class="row" id="themeRow"><span>Theme</span><div class="seg" id="theme"><button data-t="neon" class="on">Neon</button><button data-t="sunset">Sunset</button><button data-t="ice">Ice</button><button data-t="lava">Lava</button></div></div>
       <div class="row" id="modeRow"><span>Mode</span><div class="seg" id="mode"><button data-m="0" class="on">Free-for-all</button><button data-m="1">Team battle</button><button data-m="2">Capture flag</button><button data-m="3">Last standing</button><button data-m="4">King of the hill</button><button data-m="5">Rail race</button><button data-m="6">Training range</button></div></div>
@@ -2049,6 +2047,8 @@ h1 span{color:var(--c)}
           <div class="pane" data-pane="video">
             <h3>VIDEO &amp; FX</h3>
             <div class="row"><span>Dash ring around crosshair</span><div class="seg"><button id="dringBtn">Off</button></div></div>
+            <div class="row"><span>Show FPS</span><div class="seg"><button type="button" id="fpsBtn">On</button></div></div>
+            <div class="row"><span>Hide Room Key (Streamer Mode)</span><div class="seg"><button type="button" id="hideRoomBtn">Off</button></div></div>
             <p class="note" style="margin:0">Arena themes, night and weather stay in Customize so match setup stays in one place.</p>
           </div>
           <div class="pane" data-pane="audio">
@@ -2073,6 +2073,11 @@ h1 span{color:var(--c)}
         <div style="text-align:center">
           <div class="kicker" id="pauseBadge">PAUSED · OFFLINE BOT PRACTICE</div>
         </div>
+        <div id="pauseRoom" hidden>
+          <small>ROOM KEY</small>
+          <b id="pauseRoomKey"></b>
+          <button type="button" class="btn alt" id="pauseRoomCopy">Copy</button>
+        </div>
         <div id="pauseStats"></div>
         <div class="pauseacts">
           <button class="btn full" id="pauseResume">Resume round <span class="keycap">ESC</span></button>
@@ -2089,36 +2094,20 @@ h1 span{color:var(--c)}
         <p class="note" id="pauseNote" style="margin:0">Arena and bot skill apply when you restart the round.</p>
       </div>
     </div>
-    <div id="pMulti" class="panel" hidden data-net="ded">
+    <div id="pMulti" class="panel" hidden data-net="p2p">
       <div class="mplayout">
-        <p class="note" style="margin-top:0">P2P Host runs the match in your browser via a Cloudflare signaling Worker. Dedicated Server keeps the existing VPS rooms. Offline bot practice stays on Play / Practice.</p>
-        <div class="mpmodes" id="mpModes"></div>
         <div class="mpdetail">
           <div class="psec mpbar">
-            <div class="seg" id="mpNetMode" role="tablist" aria-label="Multiplayer mode">
-              <button type="button" data-v="p2p">P2P Host (Cloudflare)</button>
-              <button type="button" data-v="ded" class="on">Dedicated Server</button>
-            </div>
-            <label class="row mpP2p" style="margin-top:0">Signaling Worker URL <input id="mpP2pUrl" type="text" maxlength="200" placeholder="https://beamcade-p2p.gerdon262.workers.dev" aria-label="P2P signaling Worker URL"></label>
-            <label class="row mpDed" style="margin-top:0">Server URL <input id="mpServer" type="text" maxlength="200" placeholder="https://server.gerdonabbink.nl" aria-label="Multiplayer server URL"></label>
-            <div class="playrow mpDed">
-              <button class="btn" id="mpQuick">Quick Play</button>
-              <button type="button" class="chip" id="mpRegion">SERVER</button>
-            </div>
-            <div class="row mpP2p" id="mpArenaRow"><span>Map</span><select id="mpArena" aria-label="Host map"><option value="0">Neon</option><option value="1">Playroom</option><option value="2">Battlefield</option><option value="3">Rooftops</option><option value="4">Orbital Dock</option><option value="5">Skatepark</option><option value="6">Pinball</option></select></div>
-            <div class="row" id="mpBotsRow"><span>Bots</span><div class="seg" id="mpBots"><button type="button" data-v="1" class="on">On</button><button type="button" data-v="0">No bots</button></div></div>
-            <div class="playrow mpP2p">
+            <div class="playrow">
               <button class="btn" id="mpHost">Host Room</button>
             </div>
             <div class="playrow">
-              <button class="btn alt mpDed" id="mpPrivate">Create Private Room</button>
-              <input id="lobbyCode" type="text" maxlength="12" placeholder="BEAM-7K2" aria-label="Room code">
+              <input id="lobbyCode" type="text" maxlength="12" placeholder="BEAM-XXXX" aria-label="Room code">
               <button class="btn alt" id="mpJoin">Join Room</button>
             </div>
             <p id="mpCodeShow" hidden title="Copy room code"></p>
           </div>
           <p id="mpNote" hidden></p>
-          <div id="mpLobbies"></div>
         </div>
       </div>
       <button class="btn alt back">Back</button>
@@ -5120,12 +5109,16 @@ function look(dx, dy, k) {
 // Esc resumes on key UP: the browser drops pointer lock when Esc is released, so resuming on key down
 // let the release pause the game again (G, 2026-12-20). escArm = this Esc press started while paused.
 let escArm = false, pauseAt = 0;
+function overlayOpen() { return state === 'paused' || !!window.__mpMenu; }
+function mpEscLive() { return !!window.__mpOn; }
+function pauseStopsSim() { return !mpEscLive(); }
 addEventListener('keydown', e => {
   if (e.code === 'Escape' && e.repeat) return;
-  if (e.code === 'Escape' && state === 'paused') { escArm = performance.now() - pauseAt > 250; return; } // the Esc that just paused (lock drop) must not arm
+  if (e.code === 'Escape' && overlayOpen()) { escArm = performance.now() - pauseAt > 250; return; } // the Esc that just paused (lock drop) must not arm
   // with keyboard lock (fullscreen, Chromium) Esc reaches the page and no longer drops pointer lock: pause here (bug #11)
   if (e.code === 'Escape' && state === 'play') { e.preventDefault(); escArm = false; pause(); return; }
   if (e.code === 'Escape' && state === 'photo') { photoOff(); return; }
+  if (window.__mpMenu) return;
   if (state !== 'play' && state !== 'photo') return;
   keys[e.code] = true;
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') dashReq = true;
@@ -5134,7 +5127,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => {
   keys[e.code] = false;
-  if (e.code === 'Escape') { const go = escArm && state === 'paused'; escArm = false; if (go && $('pauseResume')) $('pauseResume').click(); }
+  if (e.code === 'Escape') { const go = escArm && overlayOpen(); escArm = false; if (go && $('pauseResume')) $('pauseResume').click(); }
 });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; fireHeld = false; });
 let rawMouse = true, lockingPlain = false, lockDone = null;
@@ -5168,18 +5161,18 @@ function capturePlay() {
 document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === canvas;
   if (locked) { hadLock = true; dragMode = false; lockingPlain = false; }
-  else if (state === 'play' && !dragMode) pause();
+  else if (state === 'play' && !dragMode && !window.__mpMenu) pause();
 });
 document.addEventListener('pointerlockerror', () => { if (!hadLock && lockingPlain) dragMode = true; });
 canvas.addEventListener('mousedown', e => {
-  if (state !== 'play' || touch) return;
+  if (state !== 'play' || touch || window.__mpMenu) return;
   if (player.out) { specNext(); return; }
   if (!locked) { requestLock(); if (!dragMode) return; }
   if (e.button === 0) { fireHeld = true; firePressed = true; }
 });
 addEventListener('mouseup', e => { if (e.button === 0) fireHeld = false; });
 addEventListener('mousemove', e => {
-  if (state !== 'play' || touch) return;
+  if (state !== 'play' || touch || window.__mpMenu) return;
   if (locked || (dragMode && e.buttons)) look(e.movementX, e.movementY, .0022);
 });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -5309,11 +5302,11 @@ function cdTick(dt) {
 }
 let backTo = null; // page that Back returns to (Shop opened from Profile goes back to Profile)
 // one menu page at a time: main, mode picker, shop, profile, customize or settings
-function panel(id) { for (const p of document.querySelectorAll('#menu .panel')) p.hidden = p.id !== id; document.querySelector('#menu .card').classList.toggle('sub', id !== 'pMain'); document.querySelector('#menu .card').classList.toggle('wide', id === 'pProfile'); document.querySelector('#menu .corner').hidden = id !== 'pMain'; for (const b of document.querySelectorAll('.pbody')) b.scrollTop = 0; if (id === 'pShop') { shopSel = {}; drawShop(); } if (id === 'pProfile') { drawProfile(); drawLooks(); setProfTab(profTab); } if (id === 'pMode') { drawModePick(); setQdiffUI(); setTrainDiffUI(); } if (id === 'pCustom') { setTrainDiffUI(); drawArena(); } if (id === 'pWeek') drawWeek(true); if (id === 'pCustom' && wasQuick && !cust) { wasQuick = false; rebuild(); } $('menu').scrollTop = 0; }
+function panel(id) { for (const p of document.querySelectorAll('#menu .panel')) p.hidden = p.id !== id; document.querySelector('#menu .card').classList.toggle('sub', id !== 'pMain'); document.querySelector('#menu .card').classList.toggle('wide', id === 'pProfile'); document.querySelector('#menu .corner').hidden = id !== 'pMain'; for (const b of document.querySelectorAll('.pbody')) b.scrollTop = 0; if (id === 'pShop') { shopSel = {}; drawShop(); } if (id === 'pProfile') { drawProfile(); drawLooks(); setProfTab(profTab); } if (id === 'pMode') { drawModePick(); setQdiffUI(); setTrainDiffUI(); } if (id === 'pCustom') { setTrainDiffUI(); drawArena(); if (typeof drawHostCustUI === 'function') drawHostCustUI(); } if (id === 'pWeek') drawWeek(true); if (id === 'pCustom' && wasQuick && !cust) { wasQuick = false; rebuild(); } $('menu').scrollTop = 0; }
 document.querySelector('#menu .corner').addEventListener('click', e => { const n = e.target.closest('[data-p]'); if (n) panel(n.dataset.p); });
 document.querySelector('#menu .card').addEventListener('click', e => {
   const n = e.target.closest('[data-p]'); if (n) { backTo = n.dataset.from || null; panel(n.dataset.p); return; }
-  if (e.target.closest('.back')) { const t = backTo; backTo = null; panel(t || 'pMain'); }
+  if (e.target.closest('.back')) { const t = backTo; backTo = null; if (hostCust) { hostCust = false; drawHostCustUI(); panel(t || 'pMulti'); return; } panel(t || 'pMain'); }
 });
 const MODES = [['Free-for-all', 'Everyone for themselves'], ['Team battle', 'Teams fight, bots fill the seats'], ['Capture flag', 'Bring their flag to your tower'], ['Last standing', '3 lives, the zone shrinks'], ['King of the hill', 'Stand alone 3s to capture, then hold to score'], ['Rail race', 'Rings and rail jumps, beams can\'t kill'], ['Training range', 'Hit moving or dashing targets in 60 seconds']];
 function drawModePick() { $('modePick').innerHTML = MODES.map(([n, d], i) => `<button data-mode="${i}"><b>${n}</b><span>${d}</span></button>`).join(''); }
@@ -5326,7 +5319,24 @@ function restoreCust() { if (!cust) return; ({mode, arena, theme, nightPick, wxP
 function setQdiffUI() { [...$('qdiff').children].forEach(b => b.classList.toggle('on', +b.dataset.d === qdiff)); }
 $('qdiff').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; qdiff = +b.dataset.d; setQdiffUI(); save(); });
 bindTrainDiff('mainTrainDiff'); bindTrainDiff('qtrainDiff'); bindTrainDiff('trainDiff'); bindTrainDiff('ptrainDiff');
-$('custPlay').addEventListener('click', () => { restoreCust(); wasQuick = false; initAudio(); panel('pMain'); startMatch(); });
+let hostCust = false;
+function hostCustOpts() { return {arena, mode, botCount, bots: botCount > 0}; }
+function drawHostCustUI() {
+  if ($('custPlay')) $('custPlay').textContent = hostCust ? 'Host Match' : 'Play';
+  if ($('custHostNote')) $('custHostNote').hidden = !hostCust;
+}
+$('custPlay').addEventListener('click', () => {
+  initAudio();
+  if (hostCust) {
+    hostCust = false; drawHostCustUI();
+    const opt = hostCustOpts();
+    panel('pMulti');
+    if (window.__mpHost) window.__mpHost(opt);
+    else { $('mpNote').hidden = false; $('mpNote').textContent = 'Multiplayer client still loading…'; }
+    return;
+  }
+  restoreCust(); wasQuick = false; panel('pMain'); startMatch();
+});
 function showMenu(mode) {
   panel('pMain'); document.querySelector('#menu .card').classList.toggle('nohead', mode !== 'menu'); // the BeamCade title only shows on the home screen $('navCustom').hidden = mode === 'pause';
   $('menu').hidden = false; $('hud').hidden = mode !== 'pause'; $('touch').hidden = true;
@@ -5366,6 +5376,7 @@ function photoOn() {
 }
 function photoOff() {
   $('photobar').hidden = true; $('photolayer').hidden = true; pmove.id = plook.id = null;
+  if (mpEscLive()) { state = 'play'; window.__mpMenu = true; showMenu('pause'); return; }
   state = 'paused'; showMenu('pause');
 }
 const pl = $('photolayer');
@@ -5398,14 +5409,30 @@ $('shotclose').addEventListener('click', () => { $('shot').hidden = true; });
 
 function pause() {
   if (state !== 'play' || endT > 0) return; // the match is finishing: no pause menu, the results come next
-  musicStop();
   fireBuf = 0; firePressed = false; dashReq = false;
-  state = 'paused'; pauseAt = performance.now(); fireHeld = false; jumpHeld = false; joy.id = null; lookId = null; stick.style.display = 'none';
+  pauseAt = performance.now(); fireHeld = false; jumpHeld = false; joy.id = null; lookId = null; stick.style.display = 'none';
   for (const k in keys) keys[k] = false;
+  if (mpEscLive()) {
+    // online Escape keeps the match live: sim, timers, and net tick keep running
+    window.__mpMenu = true;
+    showMenu('pause');
+    if (document.pointerLockElement) document.exitPointerLock();
+    return;
+  }
+  musicStop();
+  state = 'paused';
   if (typeof resetSimClock === 'function') resetSimClock();
   if (typeof cdTeamHide === 'function') cdTeamHide();
   showMenu('pause');
   if (document.pointerLockElement) document.exitPointerLock();
+}
+function resumeMatch() {
+  if (window.__mpMenu) {
+    window.__mpMenu = false;
+    hideMenu(); capturePlay(); musicStart();
+    return;
+  }
+  if (state === 'paused') { state = 'play'; hideMenu(); capturePlay(); musicStart(); if (typeof resetSimClock === 'function') resetSimClock(); if (cdOn && typeof cdTeamShow === 'function') cdTeamShow(); }
 }
 function endMatch() {
   cdClear();
@@ -5458,6 +5485,7 @@ function endMatch() {
 // leave the match without results (offline only)
 $('exitMatch').addEventListener('click', () => {
   if (window.__mpLeave) window.__mpLeave();
+  window.__mpMenu = false;
   cdClear(); musicStop(); applyMut(false); endT = 0; weather = 'clear';
   setTeams(false); resetFlags(false); zoneR = 999; $('zw').hidden = true; $('spec').hidden = true; $('board').hidden = false; race.group.clear(); race.cps = []; ghostMesh.visible = false; trainClear();
   restoreCust(); menuBots(); player.inMatch = false; player.alive = false;
@@ -5466,7 +5494,7 @@ $('exitMatch').addEventListener('click', () => {
 $('play').addEventListener('click', () => {
   if ($('menu').classList.contains('over') && typeof endXpStop === 'function') endXpStop();
   initAudio();
-  if (state === 'paused') { state = 'play'; hideMenu(); capturePlay(); musicStart(); if (typeof resetSimClock === 'function') resetSimClock(); if (cdOn && typeof cdTeamShow === 'function') cdTeamShow(); }
+  if (state === 'paused' || window.__mpMenu) resumeMatch();
   else if (modeOnMain()) { panel('pMain'); quickStart(mode); }
   else { panel('pMode'); if (window.bcEnterFs) window.bcEnterFs(); }
 });
@@ -7180,6 +7208,7 @@ function updateCamera(dt, alpha) {
 function frame(now) {
   requestAnimationFrame(frame);
   let rdt = Math.min(MAX_FRAME_DT, (now - last) / 1000); last = now;
+  if (typeof tickFps === 'function') tickFps(rdt);
   if (endT > 0) { endT -= rdt; if (endT <= 0 && (state === 'play' || state === 'paused')) endMatch(); }
   const slow = endT > 0 ? .3 : 1;
   let dt = rdt * slow, alpha = 1;
@@ -7448,63 +7477,59 @@ $('xsSet') && $('xsSet').addEventListener('input', e => { xs = +e.target.value; 
 const _applyXs = applyXs;
 applyXs = function () { _applyXs(); syncXsSet(); };
 
+function roomKeyShown(code) {
+  if (!code) return '';
+  return hideRoomKey ? 'HIDDEN' : code;
+}
+function drawPauseRoom() {
+  const box = $('pauseRoom'); if (!box) return;
+  const code = window.__mpCode || '';
+  const online = !!window.__mpOn && !!code;
+  box.hidden = !online;
+  if ($('pauseRoomKey')) $('pauseRoomKey').textContent = roomKeyShown(code);
+  if ($('mpCodeShow') && code) $('mpCodeShow').textContent = roomKeyShown(code);
+}
+window.__mpDrawRoom = drawPauseRoom;
 function drawPause() {
   const acc = player.shots ? Math.round(player.hits / player.shots * 100) : 0;
   $('pauseStats').innerHTML = `<div><b style="color:var(--c)">${player.score} / ${player.deaths}</b><small>FRAGS / DEATHS</small></div><div><b style="color:var(--l)">${acc}%</b><small>ACCURACY</small></div><div><b style="color:var(--p)">${player.style}</b><small>STYLE PTS</small></div>`;
   for (const b of $('pdiff').children) b.classList.toggle('on', +b.dataset.d === diff);
   for (const b of $('parena').children) b.classList.toggle('on', +b.dataset.a === arena);
   setTrainDiffUI();
+  const online = !!window.__mpOn;
+  if ($('pauseBadge')) $('pauseBadge').textContent = online ? 'MATCH LIVE · ONLINE MENU' : mode === 6 ? 'PAUSED · TRAINING RANGE' : 'PAUSED · OFFLINE BOT PRACTICE';
+  if ($('restart')) $('restart').hidden = online;
+  if ($('pdiff') && $('pdiff').parentElement) $('pdiff').parentElement.hidden = online;
+  if ($('parena') && $('parena').parentElement) $('parena').parentElement.hidden = online;
+  if ($('pauseNote')) $('pauseNote').textContent = online ? 'Match keeps running. Resume to play.' : 'Arena and bot skill apply when you restart the round.';
+  drawPauseRoom();
 }
+$('pauseRoomCopy') && $('pauseRoomCopy').addEventListener('click', async () => {
+  const t = window.__mpCode || '';
+  if (!t) return;
+  try { await navigator.clipboard.writeText(t); $('pauseRoomCopy').textContent = 'Copied!'; setTimeout(() => { if ($('pauseRoomCopy')) $('pauseRoomCopy').textContent = 'Copy'; }, 1200); } catch (e) {}
+});
 $('pdiff') && $('pdiff').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; diff = +b.dataset.d; setDiffUI(); save(); drawPause(); });
 $('parena') && $('parena').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; arena = +b.dataset.a; drawArena(); save(); drawPause(); });
 $('pauseResume') && $('pauseResume').addEventListener('click', () => $('play').click());
 
 function mpNetMode() {
   try {
-    const q = new URLSearchParams(location.search).get('p2p');
-    if (q) return 'p2p';
-    return localStorage.getItem('beamcade-mp-net') || 'ded';
-  } catch (e) { return 'ded'; }
-}
-function setMpNetUI(v) {
-  const modeNet = v === 'p2p' ? 'p2p' : 'ded';
-  if ($('pMulti')) $('pMulti').dataset.net = modeNet;
-  if ($('mpNetMode')) [...$('mpNetMode').children].forEach(b => b.classList.toggle('on', b.dataset.v === modeNet));
-  try { localStorage.setItem('beamcade-mp-net', modeNet); } catch (e) {}
-  if ($('mpLobbies')) $('mpLobbies').innerHTML = modeNet === 'p2p'
-    ? '<div class="kicker" style="margin:8px 0">P2P HOST</div><div class="lobby"><div><b>Host Room / Join Room</b><div class="note" style="margin:0">Deploy the Cloudflare Worker, paste its URL, pick map + bots, then Host Room. Friends join with the BEAM code. Your browser runs the match.</div></div></div>'
-    : '<div class="kicker" style="margin:8px 0">DEDICATED SERVER</div><div class="lobby"><div><b>Quick Play / private rooms</b><div class="note" style="margin:0">Set the server URL, pick a mode, then Quick Play or share a room code. Quick Play fills empty seats with bots. Private rooms can turn bots off.</div></div></div>';
+    const q = new URLSearchParams(location.search);
+    if (q.get('p2p')) return 'p2p';
+    if (q.get('server')) return 'ded';
+  } catch (e) {}
+  return 'p2p';
 }
 function drawMulti() {
-  $('mpModes').innerHTML = MODES.map(([n, d], i) => `<button type="button" class="mpcard bc-hover-card${i === mode ? ' on' : ''}" data-mm="${i}"><b>${esc(n)}</b><div class="note" style="margin:4px 0 0">${esc(d)}</div></button>`).join('');
-  if ($('mpServer') && !$('mpServer').value) {
-    try {
-      const q = new URLSearchParams(location.search).get('server');
-      $('mpServer').value = (q || localStorage.getItem('beamcade-server') || 'https://server.gerdonabbink.nl');
-    } catch (e) { $('mpServer').value = 'https://server.gerdonabbink.nl'; }
-  }
-  if ($('mpP2pUrl') && !$('mpP2pUrl').value) {
-    try {
-      const q = new URLSearchParams(location.search).get('p2p');
-      $('mpP2pUrl').value = (q || localStorage.getItem('beamcade-p2p-url') || 'https://beamcade-p2p.gerdon262.workers.dev');
-    } catch (e) { $('mpP2pUrl').value = 'https://beamcade-p2p.gerdon262.workers.dev'; }
-  }
-  setMpNetUI(mpNetMode());
+  if ($('pMulti')) $('pMulti').dataset.net = mpNetMode();
 }
-$('mpModes') && $('mpModes').addEventListener('click', e => { const b = e.target.closest('[data-mm]'); if (!b) return; mode = +b.dataset.mm; setModeUI(); save(); drawMulti(); drawQuickModes(); });
-$('mpNetMode') && $('mpNetMode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setMpNetUI(b.dataset.v); });
-$('mpQuick') && $('mpQuick').addEventListener('click', () => { initAudio(); if (window.__mpQuick) window.__mpQuick(); else { $('mpNote').hidden = false; $('mpNote').textContent = 'Multiplayer client still loading…'; } });
-$('mpPrivate') && $('mpPrivate').addEventListener('click', () => { initAudio(); if (window.__mpPrivate) window.__mpPrivate(); });
-$('mpHost') && $('mpHost').addEventListener('click', () => { initAudio(); if (window.__mpHost) window.__mpHost(); else { $('mpNote').hidden = false; $('mpNote').textContent = 'Multiplayer client still loading…'; } });
+$('mpHost') && $('mpHost').addEventListener('click', () => { initAudio(); hostCust = true; backTo = 'pMulti'; panel('pCustom'); drawHostCustUI(); });
 $('mpJoin') && $('mpJoin').addEventListener('click', () => { initAudio(); if (window.__mpJoin) window.__mpJoin(); });
-$('mpLobbies') && $('mpLobbies').addEventListener('click', e => { const b = e.target.closest('[data-re]'); if (!b) return; initAudio(); quickStart(+b.dataset.re); });
-$('mpBots') && $('mpBots').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; [...$('mpBots').children].forEach(x => x.classList.toggle('on', x === b)); });
 $('lobbyCode') && $('lobbyCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase(); });
-$('mpServer') && $('mpServer').addEventListener('change', e => { try { localStorage.setItem('beamcade-server', e.target.value.trim()); } catch (er) {} });
-$('mpP2pUrl') && $('mpP2pUrl').addEventListener('change', e => { try { localStorage.setItem('beamcade-p2p-url', e.target.value.trim()); } catch (er) {} });
 $('mpCodeShow') && $('mpCodeShow').addEventListener('click', async () => {
-  const t = $('mpCodeShow').textContent || '';
-  try { await navigator.clipboard.writeText(t); $('mpNote').hidden = false; $('mpNote').textContent = 'Copied ' + t; } catch (e) {}
+  const t = window.__mpCode || $('mpCodeShow').textContent || '';
+  try { await navigator.clipboard.writeText(t); $('mpNote').hidden = false; $('mpNote').textContent = 'Copied!'; } catch (e) {}
 });
 
 function accOf(e) { return e.shots ? Math.round(e.hits / e.shots * 100) + '%' : '—'; }
@@ -7590,7 +7615,7 @@ showMenu = function (modeName) {
   if ($('overMenu')) $('overMenu').hidden = modeName !== 'over';
   if ($('end')) $('end').hidden = modeName !== 'over';
   if (modeName !== 'over' && typeof endXpStop === 'function') endXpStop();
-  if (modeName === 'pause') { panel('pPause'); $('pauseBadge').textContent = window.__mpOn ? 'PAUSED · MULTIPLAYER' : mode === 6 ? 'PAUSED · TRAINING RANGE' : 'PAUSED · OFFLINE BOT PRACTICE'; }
+  if (modeName === 'pause') { panel('pPause'); $('pauseBadge').textContent = window.__mpOn ? 'MATCH LIVE · ONLINE MENU' : mode === 6 ? 'PAUSED · TRAINING RANGE' : 'PAUSED · OFFLINE BOT PRACTICE'; }
   if (modeName === 'menu') { drawQuickModes(); drawPwaPrompt(); drawChrome(); if ($('bcScreen')) $('bcScreen').textContent = 'MAIN MENU'; }
   if (modeName === 'over') { drawLastScore(); if ($('bcScreen')) $('bcScreen').textContent = 'SCOREBOARD'; }
   if ((modeName === 'menu' || modeName === 'over') && typeof swCheck === 'function') swCheck();
@@ -7660,6 +7685,29 @@ drawBots();
 // dash shown as a ring around the crosshair instead of the bar at the bottom
 function drawDring() { $('dringBtn').textContent = dashRing ? 'On' : 'Off'; $('dringBtn').classList.toggle('on', dashRing); document.body.classList.toggle('dring', dashRing); }
 $('dringBtn').addEventListener('click', () => { dashRing = !dashRing; drawDring(); save(); });
+let showFps = true, hideRoomKey = false;
+try { const v = localStorage.getItem('beamcade-show-fps'); if (v != null) showFps = v !== '0' && v !== 'false'; } catch (e) {}
+try { hideRoomKey = localStorage.getItem('beamcade-hide-room') === '1'; } catch (e) {}
+function showFpsDefault() { return true; }
+function hideRoomKeyDefault() { return false; }
+function drawFpsBtn() { if (!$('fpsBtn')) return; $('fpsBtn').textContent = showFps ? 'On' : 'Off'; $('fpsBtn').classList.toggle('on', showFps); if ($('fpsHud')) $('fpsHud').hidden = !showFps; }
+function drawHideRoomBtn() { if (!$('hideRoomBtn')) return; $('hideRoomBtn').textContent = hideRoomKey ? 'On' : 'Off'; $('hideRoomBtn').classList.toggle('on', hideRoomKey); drawPauseRoom(); }
+$('fpsBtn') && $('fpsBtn').addEventListener('click', () => { showFps = !showFps; try { localStorage.setItem('beamcade-show-fps', showFps ? '1' : '0'); } catch (e) {} drawFpsBtn(); });
+$('hideRoomBtn') && $('hideRoomBtn').addEventListener('click', () => { hideRoomKey = !hideRoomKey; try { localStorage.setItem('beamcade-hide-room', hideRoomKey ? '1' : '0'); } catch (e) {} drawHideRoomBtn(); });
+drawFpsBtn(); drawHideRoomBtn();
+let fpsWinT = 0, fpsWinN = 0, fpsShown = -1;
+function tickFps(rdt) {
+  const el = $('fpsHud'); if (!el) return;
+  const live = showFps && (state === 'play' || !!window.__mpMenu);
+  el.hidden = !live;
+  if (!live) return;
+  fpsWinT += rdt; fpsWinN++;
+  if (fpsWinT >= 0.5) {
+    const fps = Math.max(0, Math.round(fpsWinN / fpsWinT));
+    if (fps !== fpsShown) { el.textContent = fps + ' FPS'; fpsShown = fps; }
+    fpsWinT = 0; fpsWinN = 0;
+  }
+}
 drawDring();
 night = nightPick === 'night'; buildArena(); setWeather(true);
 menuBots();
@@ -7667,7 +7715,8 @@ resetSimClock();
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
-window.__bc = {ents, player, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
+function applyMatchLook() { night = nightPick === 'random' ? Math.random() < NIGHTCHANCE : nightPick === 'night'; torchOn = true; setWeather(); }
+window.__bc = {ents, player, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
 }
 </script>
 <script type="module" src="./mp-client.js"></script>

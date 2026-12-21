@@ -34,7 +34,7 @@ function botEnts(room) {
 
 function testParseUi() {
   assert(/id="bots"[^>]*min="0"/.test(html), 'local bot slider must allow 0');
-  assert(/id="mpBots"/.test(html) && /No bots/.test(html), 'custom room Bots toggle missing');
+  assert(/id="bots"[^>]*min="0"/.test(html) && /id="custPlay"/.test(html), 'host customize bot count missing');
   assert(/s\.botCount != null/.test(html), 'botCount 0 must persist from localStorage');
   assert(/botCount === 0 \? 'None'/.test(html), '0 bots should label as None');
 }
