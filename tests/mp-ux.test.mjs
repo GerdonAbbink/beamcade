@@ -30,6 +30,10 @@ function testDefaultP2p() {
   assert(!/id="mpServer"/.test(html), 'server url field removed');
   assert(/id="mpHost"/.test(html) && /Host Room/.test(html), 'host room stays');
   assert(/id="lobbyCode"/.test(html) && /id="mpJoin"/.test(html) && /Join Room/.test(html), 'join room stays');
+  const multi = (html.match(/id="pMulti"[\s\S]*?id="pScore"/) || [''])[0];
+  assert(multi && !/P2P|Cloudflare/.test(multi), 'multiplayer page has no P2P/Cloudflare copy');
+  assert(!/id="mpModes"/.test(html) && !/id="mpLobbies"/.test(html), 'mp page is host/join only');
+  assert(!/note\('P2P/.test(mp) && !/Cloudflare/.test(mp), 'mp notes have no P2P/Cloudflare');
 }
 
 function testHostCustomize() {
@@ -68,7 +72,7 @@ function testOnlineEscapeLive() {
   assert(/if \(!window\.__mpOn \|\| bc\.state !== 'play'\) return;/.test(mp), 'net tick requires play state');
   assert(/state = 'paused'/.test(html), 'offline still sets paused');
   assert(/id="pauseRoom"/.test(html) && /pauseRoomCopy/.test(html) && /Copied!/.test(html), 'room key + copy');
-  assert(/beamcade-v19/.test(sw), 'sw bumped');
+  assert(/beamcade-v20/.test(sw), 'sw bumped');
 }
 
 const tests = [

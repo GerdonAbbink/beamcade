@@ -440,7 +440,7 @@ async function connectWith(hello) {
 }
 
 window.__mpQuick = async function () {
-  if (netMode() === 'p2p') { note('Quick Play uses Dedicated Server'); return; }
+  if (netMode() === 'p2p') { note('Use Host Room or Join Room'); return; }
   try {
     const base = serverUrl();
     const mm = await httpJson(base, '/matchmake', {method: 'POST', body: {mode: bc.mode}});
@@ -464,7 +464,7 @@ window.__mpPrivate = async function (opt = {}) {
 window.__mpHost = async function (opt = {}) {
   if (netMode() === 'ded') return window.__mpPrivate(opt);
   const base = p2pUrl();
-  if (!base) { note('P2P signaling unavailable'); return; }
+  if (!base) { note('Could not connect'); return; }
   try {
     if (hostSess) hostSess.leave();
     const code = makeRoomCode();
@@ -490,7 +490,7 @@ window.__mpJoin = async function () {
   if (!code) { note('Enter a room code'); return; }
   if (netMode() === 'p2p') {
     const base = p2pUrl();
-    if (!base) { note('P2P signaling unavailable'); return; }
+    if (!base) { note('Could not connect'); return; }
     try {
       hostSess = null;
       const guest = new P2PGuest({workerUrl: base, code, name: playerName()});

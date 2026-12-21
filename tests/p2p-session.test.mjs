@@ -114,7 +114,7 @@ function testUiAndSw() {
   assert(/id="lobbyCode"/.test(html) && /Join Room/.test(html), 'join room');
   assert(/get\('p2p'\)/.test(mp) && /get\('server'\)/.test(mp), 'query overrides stay under the hood');
   assert(/return 'p2p'/.test(mp), 'default net mode is p2p');
-  assert(/beamcade-v19/.test(sw) && /p2p\.js/.test(sw) && /mp-client\.js/.test(sw), 'sw cache includes p2p.js');
+  assert(/beamcade-v20/.test(sw) && /p2p\.js/.test(sw) && /mp-client\.js/.test(sw), 'sw cache includes p2p.js');
   assert(/from '\.\/p2p\.js'/.test(mp), 'mp-client imports p2p');
   assert(/ordered:\s*false,\s*maxRetransmits:\s*0/.test(p2p), 'unreliable state dc');
   assert(/createDataChannel\('events',\s*\{ordered:\s*true\}\)/.test(p2p), 'reliable events dc');

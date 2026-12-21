@@ -997,10 +997,11 @@ h1 span{color:var(--c)}
     padding:18px 18px 16px
   }
   #pMulti .mplayout{
-    display:grid;grid-template-columns:1.05fr 0.95fr;grid-template-rows:minmax(0,1fr) auto;
-    gap:6px 10px;flex:1 1 auto;min-height:0;height:100%;align-items:stretch;
+    display:flex;flex-direction:column;justify-content:center;
+    gap:6px;flex:1 1 auto;min-height:0;height:100%;align-items:stretch;
     overflow:visible
   }
+  #pMulti .mpdetail{width:min(420px,100%);margin:0 auto}
   #pMulti .mpmodes{
     grid-column:1;grid-row:1 / span 2;
     grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(48px,1fr);
@@ -2095,8 +2096,6 @@ h1 span{color:var(--c)}
     </div>
     <div id="pMulti" class="panel" hidden data-net="p2p">
       <div class="mplayout">
-        <p class="note" style="margin-top:0">Host a P2P room or join with a BEAM code. Offline bot practice stays on Play / Practice.</p>
-        <div class="mpmodes" id="mpModes"></div>
         <div class="mpdetail">
           <div class="psec mpbar">
             <div class="playrow">
@@ -2109,7 +2108,6 @@ h1 span{color:var(--c)}
             <p id="mpCodeShow" hidden title="Copy room code"></p>
           </div>
           <p id="mpNote" hidden></p>
-          <div id="mpLobbies"></div>
         </div>
       </div>
       <button class="btn alt back">Back</button>
@@ -7524,14 +7522,10 @@ function mpNetMode() {
   return 'p2p';
 }
 function drawMulti() {
-  $('mpModes').innerHTML = MODES.map(([n, d], i) => `<button type="button" class="mpcard bc-hover-card${i === mode ? ' on' : ''}" data-mm="${i}"><b>${esc(n)}</b><div class="note" style="margin:4px 0 0">${esc(d)}</div></button>`).join('');
   if ($('pMulti')) $('pMulti').dataset.net = mpNetMode();
-  if ($('mpLobbies')) $('mpLobbies').innerHTML = '<div class="kicker" style="margin:8px 0">P2P HOST</div><div class="lobby"><div><b>Host Room / Join Room</b><div class="note" style="margin:0">Host Room opens Customize. Start with Host Match to get a random BEAM key. Friends join with that code.</div></div></div>';
 }
-$('mpModes') && $('mpModes').addEventListener('click', e => { const b = e.target.closest('[data-mm]'); if (!b) return; mode = +b.dataset.mm; setModeUI(); save(); drawMulti(); drawQuickModes(); });
 $('mpHost') && $('mpHost').addEventListener('click', () => { initAudio(); hostCust = true; backTo = 'pMulti'; panel('pCustom'); drawHostCustUI(); });
 $('mpJoin') && $('mpJoin').addEventListener('click', () => { initAudio(); if (window.__mpJoin) window.__mpJoin(); });
-$('mpLobbies') && $('mpLobbies').addEventListener('click', e => { const b = e.target.closest('[data-re]'); if (!b) return; initAudio(); quickStart(+b.dataset.re); });
 $('lobbyCode') && $('lobbyCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase(); });
 $('mpCodeShow') && $('mpCodeShow').addEventListener('click', async () => {
   const t = window.__mpCode || $('mpCodeShow').textContent || '';
