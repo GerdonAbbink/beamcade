@@ -4779,7 +4779,8 @@ let escArm = false, pauseAt = 0;
 addEventListener('keydown', e => {
   if (e.code === 'Escape' && e.repeat) return;
   if (e.code === 'Escape' && state === 'paused') { escArm = performance.now() - pauseAt > 250; return; } // the Esc that just paused (lock drop) must not arm
-  if (e.code === 'Escape' && state === 'play' && !locked) { escArm = false; pause(); return; }
+  // with keyboard lock (fullscreen, Chromium) Esc reaches the page and no longer drops pointer lock: pause here (bug #11)
+  if (e.code === 'Escape' && state === 'play') { e.preventDefault(); escArm = false; pause(); return; }
   if (e.code === 'Escape' && state === 'photo') { photoOff(); return; }
   if (state !== 'play' && state !== 'photo') return;
   keys[e.code] = true;
@@ -7098,8 +7099,19 @@ window.__bc = {ents, player, flags, caps, get state() { return state; }, startMa
     if (isFs()) { try { const r = exit && exit.call(document); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
     else window.bcEnterFs();
   });
-  document.addEventListener('fullscreenchange', sync);
-  document.addEventListener('webkitfullscreenchange', sync);
+  // bug #11 (G, 2026-12-21): Esc left fullscreen instead of only pausing. Keyboard Lock (Chromium, only while
+  // fullscreen) hands Esc to the game; holding Esc ~2 s still exits fullscreen. Other browsers: Esc leaves
+  // fullscreen, and Resume / next match puts it back (capturePlay -> bcEnterFs).
+  const kb = navigator.keyboard;
+  const kbSync = () => {
+    if (!kb || !kb.lock) return;
+    try {
+      if (isFs()) { const r = kb.lock(['Escape']); if (r && r.catch) r.catch(() => {}); }
+      else kb.unlock();
+    } catch (e) {}
+  };
+  document.addEventListener('fullscreenchange', () => { sync(); kbSync(); });
+  document.addEventListener('webkitfullscreenchange', () => { sync(); kbSync(); });
   addEventListener('resize', sync);
   sync();
 })();
