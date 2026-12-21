@@ -134,16 +134,19 @@ function nightButtons(ctx) { return [...ctx._els.nightPick.children]; }
 function testMapFlags() {
   const ctx = loadHarness();
   const maps = vm.runInContext('MAPS', ctx);
-  assert(Array.isArray(maps) && maps.length >= 4, 'MAPS must list arenas');
+  assert(Array.isArray(maps) && maps.length >= 7, 'MAPS must list arenas');
   assert(maps[0].name === 'Neon' && maps[0].indoor === true, 'Neon must be indoor');
   assert(maps[1].name === 'Playroom' && maps[1].indoor === true, 'Playroom must be indoor');
   assert(maps[2].name === 'Battlefield' && maps[2].indoor === false, 'Battlefield must be outdoor');
   assert(maps[3].name === 'Rooftops' && maps[3].indoor === false, 'Rooftops must be outdoor');
-  assert(ctx.mapIndoor(0) && ctx.mapIndoor(1), 'indoor flag must lock Neon and Playroom');
-  assert(!ctx.mapIndoor(2) && !ctx.mapIndoor(3), 'outdoor flag must leave Battlefield and Rooftops open');
-  maps.push({name: 'Orbital Dock', indoor: true});
-  maps.push({name: 'Pinball', indoor: true});
-  assert(ctx.mapIndoor(4) && ctx.mapIndoor(5), 'future indoor maps must inherit the weather lock');
+  assert(maps[4].name === 'Orbital Dock' && maps[4].indoor === true, 'Orbital Dock must be indoor');
+  assert(maps[5].name === 'Skatepark' && maps[5].indoor === false, 'Skatepark must be outdoor');
+  assert(maps[6].name === 'Pinball' && maps[6].indoor === true, 'Pinball must be indoor');
+  assert(ctx.mapIndoor(0) && ctx.mapIndoor(1) && ctx.mapIndoor(4) && ctx.mapIndoor(6), 'indoor flag must lock Neon, Playroom, Orbital Dock, Pinball');
+  assert(!ctx.mapIndoor(2) && !ctx.mapIndoor(3) && !ctx.mapIndoor(5), 'outdoor flag must leave Battlefield, Rooftops, Skatepark open');
+  maps.push({name: 'Future Indoor', indoor: true});
+  maps.push({name: 'Future Outdoor', indoor: false});
+  assert(ctx.mapIndoor(7) && !ctx.mapIndoor(8), 'future maps must inherit the indoor/outdoor weather lock');
   assert(ctx.mapIndoor(99), 'unknown maps default indoor so weather stays locked');
   assert(/id="wxNote"[^>]*>Indoor — no weather</.test(html), 'Customize must show Indoor — no weather');
   assert(/#wxRow\.locked #wxPick button:disabled/.test(html), 'disabled weather buttons need locked styling');
@@ -164,6 +167,16 @@ function testIndoorDisablesWeather() {
   ctx.drawArena();
   assert(weatherButtons(ctx).every(b => b.disabled), 'Playroom must disable every weather button');
   assert(nightButtons(ctx).every(b => !b.disabled), 'Night must stay selectable on Playroom');
+
+  ctx.arena = 4;
+  ctx.drawArena();
+  assert(weatherButtons(ctx).every(b => b.disabled), 'Orbital Dock must disable every weather button');
+  assert(nightButtons(ctx).every(b => !b.disabled), 'Night must stay selectable on Orbital Dock');
+
+  ctx.arena = 6;
+  ctx.drawArena();
+  assert(weatherButtons(ctx).every(b => b.disabled), 'Pinball must disable every weather button');
+  assert(nightButtons(ctx).every(b => !b.disabled), 'Night must stay selectable on Pinball');
 }
 
 function testIndoorClicksDoNothing() {
@@ -195,10 +208,22 @@ function testIndoorMatchClearWeather() {
   ctx.setWeather();
   assert(vm.runInContext('weather', ctx) === 'clear' && vm.runInContext('wx', ctx) == null, 'Playroom match must stay clear');
 
+  setPick(ctx, {arena: 4, wxPick: 'storm'});
+  ctx.setWeather();
+  assert(vm.runInContext('weather', ctx) === 'clear' && vm.runInContext('wx', ctx) == null, 'Orbital Dock match must stay clear');
+
+  setPick(ctx, {arena: 6, wxPick: 'fog'});
+  ctx.setWeather();
+  assert(vm.runInContext('weather', ctx) === 'clear' && vm.runInContext('wx', ctx) == null, 'Pinball match must stay clear');
+
   setPick(ctx, {arena: 2, wxPick: 'rain'});
   ctx.setWeather();
   assert(vm.runInContext('weather', ctx) === 'rain', 'outdoor match must still apply chosen weather');
   assert(vm.runInContext('wx', ctx) != null, 'outdoor rain must spawn weather');
+
+  setPick(ctx, {arena: 5, wxPick: 'snow'});
+  ctx.setWeather();
+  assert(vm.runInContext('weather', ctx) === 'snow', 'Skatepark must take chosen weather');
 }
 
 function testOutdoorReenable() {
@@ -223,6 +248,13 @@ function testOutdoorReenable() {
   const fog = weatherButtons(ctx).find(b => b.dataset.v === 'fog');
   ctx._els.wxPick.click(fog);
   assert(vm.runInContext('wxPick', ctx) === 'fog', 're-enabled outdoor weather must accept a new pick');
+
+  ctx.arena = 5;
+  ctx.drawArena();
+  assert(weatherButtons(ctx).every(b => !b.disabled), 'Skatepark must enable weather buttons');
+  ctx.arena = 4;
+  ctx.drawArena();
+  assert(weatherButtons(ctx).every(b => b.disabled), 'switching to Orbital Dock must lock weather again');
 }
 
 function testStartMatchUsesSetWeather() {

@@ -262,7 +262,8 @@ body.dring #dring{display:block}body.dring #dashbar,body.dring #dashlbl{display:
 body.touch #pw{bottom:auto;top:calc(76px + env(safe-area-inset-top))}
 #zw{position:absolute;left:0;right:0;bottom:22%;text-align:center;font-size:clamp(20px,4vw,30px);font-weight:700;color:#ff3355;text-shadow:0 0 14px #ff3355}
 #looks{margin-top:16px;text-align:left}
-#theme button,#arena button{padding:0 10px}
+#theme button,#arena button,#parena button{padding:0 8px}
+#arena,#parena{flex-wrap:wrap;justify-content:flex-end;max-width:100%}
 #mutName{flex:1}
 #badges{margin-top:12px;text-align:left;padding:10px 12px}
 #badges summary{cursor:pointer;font-weight:700;min-height:28px;color:var(--c)}
@@ -2017,7 +2018,7 @@ h1 span{color:var(--c)}
       <button class="btn alt back">Back</button>
     </div>
     <div id="pCustom" class="panel" hidden>
-      <div class="row" id="arenaRow"><span>Arena</span><div class="seg" id="arena"><button data-a="0" class="on">Neon</button><button data-a="1">Playroom</button><button data-a="2">Battlefield</button><button data-a="3">Rooftops</button></div></div>
+      <div class="row" id="arenaRow"><span>Arena</span><div class="seg" id="arena"><button data-a="0" class="on">Neon</button><button data-a="1">Playroom</button><button data-a="2">Battlefield</button><button data-a="3">Rooftops</button><button data-a="4">Orbital Dock</button><button data-a="5">Skatepark</button><button data-a="6">Pinball</button></div></div>
       <div class="row" id="themeRow"><span>Theme</span><div class="seg" id="theme"><button data-t="neon" class="on">Neon</button><button data-t="sunset">Sunset</button><button data-t="ice">Ice</button><button data-t="lava">Lava</button></div></div>
       <div class="row" id="modeRow"><span>Mode</span><div class="seg" id="mode"><button data-m="0" class="on">Free-for-all</button><button data-m="1">Team battle</button><button data-m="2">Capture flag</button><button data-m="3">Last standing</button><button data-m="4">King of the hill</button><button data-m="5">Rail race</button><button data-m="6">Training range</button></div></div>
       <div class="row" id="nightRow"><span>Night</span><div class="seg" id="nightPick"><button data-v="random">Random</button><button data-v="day">Day</button><button data-v="night">Night</button></div></div>
@@ -2084,7 +2085,7 @@ h1 span{color:var(--c)}
         </div>
         <div class="row"><span>Bot skill</span><div class="seg" id="pdiff"><button data-d="0">Easy</button><button data-d="1">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
         <div class="row" id="ptrainRow" hidden><span>Training</span><div class="seg trainDiffSeg" id="ptrainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div></div>
-        <div class="row"><span>Arena</span><div class="seg" id="parena"><button data-a="0">Neon</button><button data-a="1">Playroom</button><button data-a="2">Battlefield</button><button data-a="3">Rooftops</button></div></div>
+        <div class="row"><span>Arena</span><div class="seg" id="parena"><button data-a="0">Neon</button><button data-a="1">Playroom</button><button data-a="2">Battlefield</button><button data-a="3">Rooftops</button><button data-a="4">Orbital Dock</button><button data-a="5">Skatepark</button><button data-a="6">Pinball</button></div></div>
         <p class="note" id="pauseNote" style="margin:0">Arena and bot skill apply when you restart the round.</p>
       </div>
     </div>
@@ -2443,8 +2444,12 @@ const MAPS = [
   {name: 'Neon', indoor: true},
   {name: 'Playroom', indoor: true},
   {name: 'Battlefield', indoor: false},
-  {name: 'Rooftops', indoor: false}
+  {name: 'Rooftops', indoor: false},
+  {name: 'Orbital Dock', indoor: true},
+  {name: 'Skatepark', indoor: false},
+  {name: 'Pinball', indoor: true}
 ];
+const ANAMES = MAPS.map(m => m.name);
 function mapIndoor(a) { a = a == null ? arena : a; const m = MAPS[a]; return !m || m.indoor !== false; }
 // ---------- weather (outdoor arenas only) ----------
 let weather = 'clear', wx = null;
@@ -2791,6 +2796,180 @@ function arenaRoof() {
   for (const z of [-41.3, 41.3]) { boxMesh(0, z, 23, .3, 1.4, 5.4, ED, 0x1a1424); }
   signFn = () => [wallSign('BEAMCADE', -41.1, 0, '#ff2bd6', true, 4.1, 22), wallSign('ROOFTOPS', 41.1, Math.PI, '#7ae0ff', true, 4.1, 22)];
 }
+// orbital dock: a space-station hangar under a giant starfield skylight (indoor)
+function arenaDock() {
+  const BG = 0x050814, ED = 0x0a1220, CY = 0x22f0ff, AM = 0xff9a2e;
+  scene.background.set(BG); scene.fog.color.set(BG); scene.fog.near = 38; scene.fog.far = 145;
+  solidMat = new THREE.MeshLambertMaterial({color: 0x2a3548, side: THREE.DoubleSide});
+  world.add(new THREE.HemisphereLight(0x8ab4ff, 0x101820, .82));
+  const key = new THREE.DirectionalLight(0xc8dcff, .42); key.position.set(-18, 28, 12); world.add(key);
+  [[0, 10, 0, CY], [28, 9, 28, AM], [-28, 9, -28, 0x7ae0ff], [28, 9, -28, 0xff2bd6], [-28, 9, 28, 0xc6ff3d]].forEach(([x, y, z, c]) => { const l = new THREE.PointLight(c, 1.15, 44); l.position.set(x, y, z); world.add(l); });
+  floorPlane(0x1a2230);
+  const strip = (x, z, w, d, c, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({color: c, transparent: true, opacity: .88})); m.rotation.x = -Math.PI / 2; m.position.set(x, y || .03, z); world.add(m); };
+  for (const z of [-18, 18]) strip(0, z, 68, .32, CY);
+  for (const x of [-18, 18]) strip(x, 0, .32, 68, AM);
+  strip(0, 0, 14, 14, 0x143048); strip(0, 0, 10, 10, 0x1c3a58, .035);
+  // hangar walls and a giant starfield skylight
+  addBox(0, -41, 84, 2, 0, 18, ED, 0x243044); addBox(0, 41, 84, 2, 0, 18, ED, 0x243044); addBox(-41, 0, 2, 80, 0, 18, ED, 0x243044); addBox(41, 0, 2, 80, 0, 18, ED, 0x243044);
+  stars(0xdde8ff);
+  const ceil = new THREE.Mesh(new THREE.RingGeometry(20, 50, 48), new THREE.MeshLambertMaterial({color: 0x1a2434, side: THREE.DoubleSide})); ceil.rotation.x = -Math.PI / 2; ceil.position.y = 17.7; world.add(ceil);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(20, .18, 8, 48), new THREE.MeshBasicMaterial({color: CY})); rim.rotation.x = Math.PI / 2; rim.position.y = 17.55; world.add(rim);
+  // airlock frames on the long walls
+  for (const z of [-39.85, 39.85]) { boxMesh(-16, z, 8, .18, 0, 8, ED, 0x1a2838); boxMesh(16, z, 8, .18, 0, 8, ED, 0x1a2838); boxMesh(-16, z, 6.4, .08, 1.2, 5.6, null, 0x0a2030); boxMesh(16, z, 6.4, .08, 1.2, 5.6, null, 0x0a2030); }
+  layout({cols: [CY, 0xff2bd6, 0xc6ff3d, AM, 0x7ae0ff], tow: [0x3a4a62, 0x3a4a62, 0x3a4a62, 0x3a4a62], edge: ED, ramp: 0x4a5a72, mesa: 11, mesaFill: 0x314056, p1: CY, p2: AM, extra: (x, z, c) => {
+    addBox(x, z, 5.2, 5.2, 0, 2.2, ED, 0x3a4a62);
+    const pod = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 2.2, 10), new THREE.MeshLambertMaterial({color: c})); pod.position.set(x, 1.1, z); world.add(pod);
+  }});
+  for (const t of towers) {
+    const pod = new THREE.Mesh(new THREE.CylinderGeometry(t.S * .28, t.S * .32, 1.4, 10), new THREE.MeshLambertMaterial({color: 0x4a5c78})); pod.position.set(t.x, t.h + (t.look ? 1.9 : .7), t.z); world.add(pod);
+    boxMesh(t.x, t.z, t.S + .3, .18, t.h * .45, .22, null, CY);
+  }
+  // docking pad in the middle, with crate steps
+  addBox(0, 0, 12, 12, 0, 2.5, ED, 0x2c3c54);
+  strip(0, 0, 8, 8, CY, 2.53);
+  for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 6 + .8 * i - .4; addBox(x, 0, .8, 4, 0, h, ED, 0x4a5a72); addBox(-x, 0, .8, 4, 0, h, ED, 0x4a5a72); }
+  for (const [x, z] of [[16, 0], [-16, 0], [0, 16], [0, -16]]) {
+    addBox(x, z, 2.2, 2.2, 0, 9, ED, 0x3a4a62);
+    const lamp = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: CY, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false})); lamp.scale.set(2.2, 2.2, 1); lamp.position.set(x, 9.3, z); world.add(lamp);
+  }
+  for (const [x, z, w, d] of [[-14, 24, 8, 1.2], [14, -24, 8, 1.2], [24, 14, 1.2, 8], [-24, -14, 1.2, 8]]) addBox(x, z, w, d, 0, 1.6, ED, 0x3a4a62);
+  for (const [x, z] of [[-16, 16], [16, -16]]) {
+    addFloat(x, z, 6, 6, 6, ED, 0x314056);
+    for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .3, .3, 0, 5.5, ED, 0x4a5a72);
+  }
+  for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5, ED, 0x3a4a62); floaters.push({x, z: 0, top: 3.5}); }
+  {
+    const sh = new THREE.Group(), m = c => new THREE.MeshLambertMaterial({color: c});
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(5.4, 1.1, 3.2), m(0x8aa0b8)); hull.position.y = .15;
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(.9, 1.6, 8), m(0xc8d8ea)); nose.rotation.z = -Math.PI / 2; nose.position.set(3.2, .15, 0);
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.6, .8, 2.2), m(0x1a3048)); cab.position.set(.6, .9, 0);
+    const glow = new THREE.Mesh(new THREE.BoxGeometry(4.6, .08, .18), new THREE.MeshBasicMaterial({color: CY})); glow.position.set(0, -.35, 1.4);
+    const glow2 = glow.clone(); glow2.position.z = -1.4;
+    sh.add(hull, nose, cab, glow, glow2);
+    addMover(5.4, 3.2, .7, (t, o) => o.set(Math.sin(t * .22) * 18, 5.4 + Math.sin(t * .7) * .35, Math.cos(t * .22) * 10), ED, null, sh);
+  }
+  spawns.push([0, 0, 2.5]);
+  hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: new V(11, 0, 0)};
+  signFn = () => [wallSign('ORBITAL DOCK', -39.85, 0, '#22f0ff', true, 10, 26), wallSign('BEAMCADE', 39.85, Math.PI, '#ff9a2e', true, 10, 22)];
+}
+// skatepark: bright concrete bowls, graffiti ramps and bleacher towers (outdoor)
+function arenaPark() {
+  const BG = 0x8ec4ea, ED = 0x5a564e;
+  scene.background.set(BG); scene.fog.color.set(BG); scene.fog.near = 48; scene.fog.far = 175;
+  solidMat = new THREE.MeshLambertMaterial({color: 0xb8b4ac, side: THREE.DoubleSide});
+  world.add(new THREE.HemisphereLight(0xffffff, 0x8a8478, 1));
+  const sun = new THREE.DirectionalLight(0xfff4d8, .72); sun.position.set(24, 36, 14); world.add(sun);
+  floorPlane(0xc4c0b6);
+  const bowl = (x, z, a, b, c) => { const m = new THREE.Mesh(new THREE.RingGeometry(a, b, 40), new THREE.MeshLambertMaterial({color: c, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2})); m.rotation.x = -Math.PI / 2; m.position.set(x, .028, z); world.add(m); };
+  bowl(0, 0, 8, 15, 0xb0aca4); bowl(0, 0, 4, 7.4, 0x9e9a92);
+  bowl(-22, 18, 3.2, 6.4, 0xa8a49c); bowl(22, -18, 3.2, 6.4, 0xa8a49c);
+  const graf = canvasTex(256, 128, (g, w, h) => {
+    g.fillStyle = '#c8c4bc'; g.fillRect(0, 0, w, h);
+    const cols = ['#ff2bd6', '#22f0ff', '#c6ff3d', '#ff9a2e', '#9b6bff'];
+    for (let i = 0; i < 18; i++) { g.fillStyle = cols[i % cols.length]; g.globalAlpha = .55; g.beginPath(); g.ellipse(20 + (i * 37) % w, 20 + (i * 19) % h, 18 + i % 10, 8 + i % 6, i, 0, 7); g.fill(); }
+    g.globalAlpha = 1; g.fillStyle = '#2a2440'; g.font = '700 42px sans-serif'; g.fillText('SKATE', 18, 78);
+  });
+  graf.wrapS = graf.wrapT = THREE.RepeatWrapping;
+  addBox(0, -41, 84, 2, 0, 2.4, ED, 0xb0aca4); addBox(0, 41, 84, 2, 0, 2.4, ED, 0xb0aca4); addBox(-41, 0, 2, 80, 0, 2.4, ED, 0xb0aca4); addBox(41, 0, 2, 80, 0, 2.4, ED, 0xb0aca4);
+  layout({cols: [0xff2bd6, 0x22f0ff, 0xc6ff3d, 0xff9a2e, 0x9b6bff], tow: [0xb8b4ac, 0xb8b4ac, 0xb8b4ac, 0xb8b4ac], edge: ED, ramp: 0xd8d2c6, mesa: 10, mesaFill: 0xc8c4bc, p1: 0xff2bd6, p2: 0x22f0ff, extra: (x, z, c, sx, sz) => {
+    addBox(x, z, 7, 3.2, 0, 1.4, ED, 0xc8c4bc);
+    addRamp(sx === sz ? 'x' : 'z', (sx === sz ? x : z) - sx * 5, (sx === sz ? x : z) - sx * 1.6, (sx === sz ? z : x) - 1.6, (sx === sz ? z : x) + 1.6, 1.4, ED, 0xd8d2c6);
+  }});
+  for (const t of towers) {
+    const {x, z, S, h} = t;
+    for (let i = 0; i < 3; i++) boxMesh(x, z + (i - 1) * .7, S * .92, .55, h + .05 + i * .28, .28, ED, 0xa8a49c);
+    const tag = new THREE.Mesh(new THREE.PlaneGeometry(S * .7, 1.4), new THREE.MeshLambertMaterial({map: graf})); tag.position.set(x, h * .55, z + S / 2 + .02); world.add(tag);
+  }
+  addBox(0, 0, 10, 6, 0, 2.5, ED, 0xc8c4bc);
+  for (let i = 1; i <= 4; i++) { const hh = 2.5 - .5 * i, x = 5 + .8 * i - .4; addBox(x, -1.5, .8, 3, 0, hh, ED, 0xd8d2c6); addBox(-x, 1.5, .8, 3, 0, hh, ED, 0xd8d2c6); }
+  for (const [x, z] of [[16, 0], [-16, 0], [0, 16], [0, -16]]) {
+    addBox(x, z, 1.2, 1.2, 0, 8, ED, 0x6a6660);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(.45, 10, 8), new THREE.MeshBasicMaterial({color: 0xfff2c0})); lamp.position.set(x, 8.2, z); world.add(lamp);
+  }
+  for (const [x, z, w, d] of [[-14, 24, 8, 1.1], [14, -24, 8, 1.1], [24, 14, 1.1, 8], [-24, -14, 1.1, 8]]) {
+    addBox(x, z, w, d, 0, 1.15, ED, 0x8a8680);
+    boxMesh(x, z, w > d ? w : .12, w > d ? .12 : d, 1.15, .12, null, 0x4a4844);
+  }
+  for (const [x, z] of [[-16, 16], [16, -16]]) {
+    addFloat(x, z, 6, 6, 6, ED, 0xc8c4bc);
+    for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .3, .3, 0, 5.5, ED, 0x8a8680);
+  }
+  for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5, ED, 0xb8b4ac); floaters.push({x, z: 0, top: 3.5}); }
+  {
+    const rig = new THREE.Group(), m = c => new THREE.MeshLambertMaterial({color: c});
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(4.2, .35, 3.2), m(0x3a3a42)); deck.position.y = .1;
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(.18, 1.4, .18), m(0x222228)); arm.position.set(0, .9, 0);
+    const cam = new THREE.Mesh(new THREE.BoxGeometry(1.1, .7, .8), m(0x1a1a20)); cam.position.set(0, 1.7, .2);
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(.22, .28, .4, 12), m(0x111118)); lens.rotation.x = Math.PI / 2; lens.position.set(0, 1.7, .7);
+    const led = new THREE.Mesh(new THREE.SphereGeometry(.12, 8, 6), new THREE.MeshBasicMaterial({color: 0xff3355})); led.position.set(.4, 2.05, .2);
+    rig.add(deck, arm, cam, lens, led);
+    addMover(4.2, 3.2, .5, (t, o) => o.set(Math.sin(t * .2) * 20, 6.2, -8 + Math.cos(t * .2) * 6), ED, null, rig);
+  }
+  spawns.push([3, -2, 2.5]);
+  hill = {x: 0, z: 0, w: 10, d: 6, top: 2.5, ap: new V(9.5, 0, -1.5)};
+  signFn = () => [wallSign('SKATEPARK', -40.9, 0, '#ff2bd6', false, 3.2, 22), wallSign('BEAMCADE', 40.9, Math.PI, '#22f0ff', false, 3.2, 22)];
+}
+// pinball: inside a giant retro table with bumpers, flippers and a scoreboard (indoor)
+function arenaPin() {
+  const BG = 0x14081c, ED = 0x2a1038, PK = 0xff2bd6, LM = 0xc6ff3d, CY = 0x22f0ff;
+  scene.background.set(BG); scene.fog.color.set(BG); scene.fog.near = 36; scene.fog.far = 140;
+  solidMat = new THREE.MeshLambertMaterial({color: 0x3a1848, side: THREE.DoubleSide});
+  world.add(new THREE.HemisphereLight(0xffc8f0, 0x1a0820, .78));
+  [[0, 9, 0, PK], [28, 9, 28, CY], [-28, 9, -28, LM], [28, 9, -28, 0xffd166], [-28, 9, 28, 0xff9a2e]].forEach(([x, y, z, c]) => { const l = new THREE.PointLight(c, 1.25, 46); l.position.set(x, y, z); world.add(l); });
+  floorPlane(0x24102e);
+  const lane = (x, z, w, d, c) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({color: c, transparent: true, opacity: .55})); m.rotation.x = -Math.PI / 2; m.position.set(x, .03, z); world.add(m); };
+  lane(0, 0, 4, 70, 0x3a1850); lane(0, 0, 70, 4, 0x3a1850);
+  for (const [x, z] of [[-12, 12], [12, -12], [-12, -12], [12, 12]]) { const d = new THREE.Mesh(new THREE.CircleGeometry(1.6, 20), new THREE.MeshBasicMaterial({color: 0xffd166, transparent: true, opacity: .35})); d.rotation.x = -Math.PI / 2; d.position.set(x, .032, z); world.add(d); }
+  // scoreboard walls
+  const board = canvasTex(256, 128, (g, w, h) => {
+    g.fillStyle = '#120818'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#c6ff3d'; g.font = '700 28px monospace'; g.fillText('SCORE  1UP', 16, 36);
+    g.fillStyle = '#ff2bd6'; g.font = '700 48px monospace'; g.fillText('045120', 16, 92);
+    g.fillStyle = '#22f0ff'; g.fillRect(16, 104, 180, 8);
+  });
+  board.wrapS = board.wrapT = THREE.RepeatWrapping; board.repeat.set(8, 2);
+  const wallMat = new THREE.MeshLambertMaterial({map: board});
+  addBox(0, -41, 84, 2, 0, 14, ED, wallMat); addBox(0, 41, 84, 2, 0, 14, ED, wallMat); addBox(-41, 0, 2, 80, 0, 14, ED, 0x3a1848); addBox(41, 0, 2, 80, 0, 14, ED, 0x3a1848);
+  layout({cols: [PK, CY, LM, 0xffd166, 0xff9a2e], tow: [0xff2bd6, 0x22f0ff, 0xc6ff3d, 0xffd166], edge: ED, ramp: 0xff5ec8, mesa: 10.5, mesaFill: 0x4a2060, p1: PK, p2: CY, extra: (x, z, c) => {
+    solid(x, z, 4.4, 4.4, 0, 2.4);
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 2.4, 16), new THREE.MeshLambertMaterial({color: c})); b.position.set(x, 1.2, z);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, .2, 16), new THREE.MeshBasicMaterial({color: 0xffffff})); cap.position.set(x, 2.45, z);
+    world.add(b, cap);
+  }});
+  for (const t of towers) {
+    const bump = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 1.1, 16), new THREE.MeshLambertMaterial({color: t.i % 2 ? CY : PK})); bump.position.set(t.x, t.h + (t.look ? 1.75 : .55), t.z); world.add(bump);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: PK, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false})); glow.scale.set(3.2, 3.2, 1); glow.position.set(t.x, t.h + 1.4, t.z); world.add(glow);
+  }
+  // plunger / centre island
+  addBox(0, 0, 12, 12, 0, 2.5, ED, 0x4a2060);
+  const plunger = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 2.2, 14), new THREE.MeshLambertMaterial({color: 0xffd166})); plunger.position.set(0, 3.6, 0); world.add(plunger);
+  for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 6 + .8 * i - .4; addBox(x, 0, .8, 4, 0, h, ED, 0xff5ec8); addBox(-x, 0, .8, 4, 0, h, ED, 0x22f0ff); }
+  // neon posts
+  for (const [x, z, c] of [[16, 0, PK], [-16, 0, CY], [0, 16, LM], [0, -16, 0xffd166]]) {
+    addBox(x, z, 2.2, 2.2, 0, 9, ED, 0x3a1848);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.3, .12, 8, 20), new THREE.MeshBasicMaterial({color: c})); ring.rotation.x = Math.PI / 2; ring.position.set(x, 4.5, z); world.add(ring);
+  }
+  // slingshot cover
+  for (const [x, z, w, d, c] of [[-14, 24, 8, 1.2, PK], [14, -24, 8, 1.2, CY], [24, 14, 1.2, 8, LM], [-24, -14, 1.2, 8, 0xffd166]]) addBox(x, z, w, d, 0, 1.6, ED, c);
+  // flipper ramps as extra visual wedges beside the centre (collision stays on layout ramps)
+  addRamp('x', -18, -12, 8, 11, 1.6, ED, PK); addRamp('x', 12, 18, -11, -8, 1.6, ED, CY);
+  for (const [x, z] of [[-16, 16], [16, -16]]) {
+    addFloat(x, z, 6, 6, 6, ED, 0x4a2060);
+    for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .28, .28, 0, 5.5, ED, 0x6a3080);
+  }
+  for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5, ED, 0x4a2060); floaters.push({x, z: 0, top: 3.5}); }
+  {
+    const bar = new THREE.Group(), m = c => new THREE.MeshLambertMaterial({color: c});
+    for (let i = -2; i <= 2; i++) {
+      const t = new THREE.Mesh(new THREE.BoxGeometry(.9, 1.6, .35), m(i % 2 ? PK : CY)); t.position.set(i * 1.05, .7, 0); bar.add(t);
+      const face = new THREE.Mesh(new THREE.BoxGeometry(.7, 1.1, .08), new THREE.MeshBasicMaterial({color: 0xfff2a0})); face.position.set(i * 1.05, .75, .2); bar.add(face);
+    }
+    addMover(5.6, 1.2, .5, (t, o) => o.set(Math.sin(t * .35) * 16, 4.6, 14), ED, null, bar);
+  }
+  spawns.push([0, 0, 2.5]);
+  hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: new V(11, 0, 0)};
+  signFn = () => [wallSign('PINBALL', -39.85, 0, '#ff2bd6', true, 8.2, 22), wallSign('BEAMCADE', 39.85, Math.PI, '#c6ff3d', true, 8.2, 22)];
+}
 let signMeshes = [];
 function makeSigns() { signMeshes.forEach(m => world.remove(m)); signMeshes = signFn ? signFn() : []; }
 if (document.fonts) document.fonts.ready.then(makeSigns);
@@ -2807,7 +2986,7 @@ function buildArena() {
   ambient = null; signMeshes = [];
   const R0 = Math.random; if (mode === 5) { let a = 0x9e3779b9 ^ (arena * 7919 + 17); Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   try {
-  if (arena === 1) arenaPlay(); else if (arena === 2) arenaWar(); else if (arena === 3) arenaRoof(); else arenaNeon(THEMES[theme] || THEMES.neon);
+  if (arena === 1) arenaPlay(); else if (arena === 2) arenaWar(); else if (arena === 3) arenaRoof(); else if (arena === 4) arenaDock(); else if (arena === 5) arenaPark(); else if (arena === 6) arenaPin(); else arenaNeon(THEMES[theme] || THEMES.neon);
   } finally { Math.random = R0; }
   makeSigns();
   for (let i = 0; i < 300 && waypoints.length < 40; i++) {
@@ -5220,7 +5399,7 @@ function setDiffUI() { [...$('diff').children].forEach(b => b.classList.toggle('
 $('sens').addEventListener('input', e => { sens = +e.target.value; $('sensv').textContent = sens.toFixed(1); save(); });
 let dashRing = false;
 function save() { try { localStorage.setItem('beamcade', JSON.stringify({...(cust || custVals()), sens, vol, dashRing, qdiff, trainDiff})); } catch (e) {} }
-try { const s = JSON.parse(localStorage.getItem('beamcade') || '{}'); if (s.diff != null) diff = s.diff; if (s.qdiff != null) qdiff = s.qdiff; if (s.trainDiff != null) trainDiff = Math.max(0, Math.min(2, +s.trainDiff || 0)); if (s.sens) sens = s.sens; if (s.mode) mode = s.mode; if (s.arena != null) arena = s.arena; if (s.theme && THEMES[s.theme]) theme = s.theme; if (s.dashRing) dashRing = true; if (s.nightPick) nightPick = s.nightPick; if (s.wxPick) wxPick = s.wxPick; if (s.tcount) tcount = Math.max(2, Math.min(4, s.tcount)); if (s.tsize) tsize = Math.max(1, Math.min(4, s.tsize)); if (s.botCount) botCount = Math.max(1, Math.min(7, s.botCount)); if (s.vol != null) vol = s.vol; else if (s.music === false && s.voiceOn === false) vol = 0; } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem('beamcade') || '{}'); if (s.diff != null) diff = s.diff; if (s.qdiff != null) qdiff = s.qdiff; if (s.trainDiff != null) trainDiff = Math.max(0, Math.min(2, +s.trainDiff || 0)); if (s.sens) sens = s.sens; if (s.mode) mode = s.mode; if (s.arena != null) arena = Math.max(0, Math.min(ANAMES.length - 1, s.arena | 0)); if (s.theme && THEMES[s.theme]) theme = s.theme; if (s.dashRing) dashRing = true; if (s.nightPick) nightPick = s.nightPick; if (s.wxPick) wxPick = s.wxPick; if (s.tcount) tcount = Math.max(2, Math.min(4, s.tcount)); if (s.tsize) tsize = Math.max(1, Math.min(4, s.tsize)); if (s.botCount) botCount = Math.max(1, Math.min(7, s.botCount)); if (s.vol != null) vol = s.vol; else if (s.music === false && s.voiceOn === false) vol = 0; } catch (e) {}
 setDiffUI(); setModeUI(); setTrainDiffUI(); $('sens').value = sens;
 $('help').innerHTML = (touch
   ? ['Left thumb: move', 'Right thumb: drag to aim', 'Tap the screen or FIRE to shoot', 'JUMP to jump (hold to bunny-hop), DASH for a burst of speed']
@@ -5572,7 +5751,7 @@ $('shop').addEventListener('click', e => {
   announce('Bought: ' + CATS.find(c => c[0] === k)[2][i][0], 'g'); tone(600, 1400, .3, 'triangle', .15);
 });
 // high score board: your best matches by style, this week and all time (kept in this browser)
-const ANAMES = MAPS.map(m => m.name);
+arena = Math.max(0, Math.min(ANAMES.length - 1, arena | 0));
 const weekOf = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); };
 let hs = [], hsTab = 'week', hsScope = 'mine';
 try { hs = JSON.parse(localStorage.getItem('beamcade-scores') || '[]'); } catch (e) {}
@@ -5928,7 +6107,7 @@ function syncHydrate() {
   try {
     const s = JSON.parse(localStorage.getItem('beamcade') || '{}');
     if (s.diff != null) diff = s.diff; if (s.qdiff != null) qdiff = s.qdiff; if (s.trainDiff != null) trainDiff = Math.max(0, Math.min(2, +s.trainDiff || 0));
-    if (s.sens) sens = s.sens; if (s.mode) mode = s.mode; if (s.arena != null) arena = s.arena; if (s.theme && THEMES[s.theme]) theme = s.theme;
+    if (s.sens) sens = s.sens; if (s.mode) mode = s.mode; if (s.arena != null) arena = Math.max(0, Math.min(ANAMES.length - 1, s.arena | 0)); if (s.theme && THEMES[s.theme]) theme = s.theme;
     if (s.dashRing) dashRing = true; if (s.nightPick) nightPick = s.nightPick; if (s.wxPick) wxPick = s.wxPick;
     if (s.tcount) tcount = Math.max(2, Math.min(4, s.tcount)); if (s.tsize) tsize = Math.max(1, Math.min(4, s.tsize)); if (s.botCount) botCount = Math.max(1, Math.min(7, s.botCount));
     if (s.vol != null) vol = s.vol;
@@ -7318,7 +7497,7 @@ resetSimClock();
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
-window.__bc = {ents, player, flags, caps, get state() { return state; }, startMatch, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL};
+window.__bc = {ents, player, flags, caps, get state() { return state; }, startMatch, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null}; }};
 }
 </script>
 <script>
