@@ -2134,7 +2134,7 @@ const scAmb = new V(), scZero = new V(0, 0, 0);
 // ---------- tuning ----------
 let G = 24, MAXS = 9.5, GACC = 11, RECHARGE = 1.1, HITMUL = 1, PADMUL = 1, RAILMUL = 1;
 const JUMP = 8.2, FRIC = 6.5, STOP = 2.5, AACC = 12, AIRCAP = 1.0;
-const DASH = 12, DASHCD = 2.2, TEAMFRAGS = 20, FRAGS = 15, SPAWNPROT = 1.5, SPAWNLOCK = .8, MATCH = 180, RAD = 0.55, HGT = 1.8, EYE = 1.6;
+const DASH = 12, DASHCD = 2.2, TEAMFRAGS = 20, FRAGS = 15, SPAWNPROT = 3, SPAWNLOCK = .8, MATCH = 180, RAD = 0.55, HGT = 1.8, EYE = 1.6;
 // Auto bot skill: starts at Normal, gets harder when you win fights and easier when you lose them
 let adapt = 1;
 try { adapt = Math.max(0, Math.min(2, +(localStorage.getItem('beamcade-adapt') || 1))); } catch (e) {}
