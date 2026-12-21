@@ -30,6 +30,12 @@ export class RoomHub {
     return [...this.peers.values()].map(p => ({id: p.id, role: p.role, name: p.name}));
   }
 
+  humanCount() {
+    let n = 0;
+    for (const p of this.peers.values()) if (p.role === 'host' || p.role === 'guest') n++;
+    return n;
+  }
+
   attach(peer) {
     this.peers.set(peer.id, peer);
     if (peer.role === 'host') this.hostId = peer.id;
@@ -58,6 +64,9 @@ export class RoomHub {
         arena: msg.arena == null ? 0 : Math.max(0, Math.min(6, msg.arena | 0)),
         bots: msg.bots !== false,
         seed: msg.seed == null ? ((Math.random() * 0xffffffff) >>> 0) : (msg.seed >>> 0),
+        isPublic: msg.isPublic === true,
+        map: String(msg.map || '').slice(0, 24),
+        maxPlayers: MAX_PEERS,
         name
       };
       out.push({to: from.id, msg: {t: 'welcome', id: from.id, role: 'host', peers: this.list(), meta: this.meta}});

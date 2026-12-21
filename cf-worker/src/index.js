@@ -1,6 +1,7 @@
 // BeamCade P2P signaling Worker. SQLite Durable Object RoomDO, hibernatable WS.
 import {iceServers} from './ice.js';
 import {normalizeCode, rid, RoomHub} from './signal.js';
+import {LobbyDirectory} from './lobby.js';
 
 function allowedOrigins(env) {
   return String((env && env.ALLOWED_ORIGINS) || 'https://gerdonabbink.github.io')
@@ -36,6 +37,71 @@ function json(req, env, code, body) {
     status: code,
     headers: {'Content-Type': 'application/json', ...corsHeaders(req, env)}
   });
+}
+
+async function lobbyCall(env, path, body) {
+  if (!env || !env.LOBBY) return null;
+  const id = env.LOBBY.idFromName('global');
+  const res = await env.LOBBY.get(id).fetch('https://lobby' + path, {
+    method: body ? 'POST' : 'GET',
+    headers: {'Content-Type': 'application/json'},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  try { return await res.json(); } catch (e) { return null; }
+}
+
+export class LobbyDO {
+  constructor(state, env) {
+    this.state = state;
+    this.env = env;
+    this.dir = new LobbyDirectory();
+    this.state.blockConcurrencyWhile(async () => {
+      const rows = await this.state.storage.get('rooms');
+      this.dir = new LobbyDirectory(Array.isArray(rows) ? rows : []);
+    });
+  }
+
+  async persist() {
+    await this.state.storage.put('rooms', this.dir.snapshot());
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (request.method === 'GET' && (url.pathname === '/list' || url.pathname === '/lobbies' || url.pathname === '/')) {
+      const lobbies = this.dir.list();
+      await this.persist();
+      return new Response(JSON.stringify({ok: true, lobbies}), {
+        status: 200,
+        headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}
+      });
+    }
+    if (request.method === 'POST' && url.pathname === '/register') {
+      let body = {};
+      try { body = await request.json(); } catch (e) {}
+      if (!body || body.isPublic === false) {
+        if (body && body.code) this.dir.unregister(body.code);
+        await this.persist();
+        return new Response(JSON.stringify({ok: true, listed: false}), {
+          status: 200, headers: {'Content-Type': 'application/json'}
+        });
+      }
+      const entry = this.dir.register(body);
+      await this.persist();
+      return new Response(JSON.stringify({ok: true, listed: !!entry, entry}), {
+        status: 200, headers: {'Content-Type': 'application/json'}
+      });
+    }
+    if (request.method === 'POST' && url.pathname === '/unregister') {
+      let body = {};
+      try { body = await request.json(); } catch (e) {}
+      this.dir.unregister(body && body.code);
+      await this.persist();
+      return new Response(JSON.stringify({ok: true}), {
+        status: 200, headers: {'Content-Type': 'application/json'}
+      });
+    }
+    return new Response('not found', {status: 404});
+  }
 }
 
 export class RoomDO {
@@ -80,6 +146,32 @@ export class RoomDO {
     await this.state.storage.put('hostId', this.hub.hostId || '');
   }
 
+  lobbyPayload() {
+    const meta = this.hub.meta || {};
+    return {
+      code: meta.code || '',
+      hostName: meta.name || 'Player',
+      map: meta.map || '',
+      players: this.hub.humanCount(),
+      maxPlayers: meta.maxPlayers || 8,
+      bots: meta.bots !== false,
+      isPublic: meta.isPublic === true,
+      updatedAt: Date.now()
+    };
+  }
+
+  async syncLobby() {
+    const payload = this.lobbyPayload();
+    if (!payload.code) return;
+    try {
+      if (payload.isPublic && this.hub.hostId && this.hub.humanCount() > 0) {
+        await lobbyCall(this.env, '/register', payload);
+      } else {
+        await lobbyCall(this.env, '/unregister', {code: payload.code});
+      }
+    } catch (e) {}
+  }
+
   async fetch(request) {
     if (request.headers.get('Upgrade') !== 'websocket') {
       return new Response('expected websocket', {status: 426});
@@ -111,11 +203,15 @@ export class RoomDO {
       if (live && live.role) {
         ws.serializeAttachment({id, role: live.role, name: live.name});
         await this.persist();
+        await this.syncLobby();
       }
       this.flush(actions);
       return;
     }
     this.flush(this.hub.route(id, msg));
+    if (msg && (msg.t === 'ping' || msg.t === 'meta') && this.hub.meta && this.hub.meta.isPublic) {
+      await this.syncLobby();
+    }
   }
 
   async webSocketClose(ws) {
@@ -123,6 +219,7 @@ export class RoomDO {
     if (!att.id) return;
     this.flush(this.hub.leave(att.id));
     await this.persist();
+    await this.syncLobby();
     try { ws.close(); } catch (e) {}
   }
 
@@ -145,6 +242,12 @@ export default {
     if (request.method === 'GET' && url.pathname === '/ice') {
       const ice = await iceServers(env, fetch);
       return json(request, env, 200, {iceServers: ice.iceServers});
+    }
+
+    if (request.method === 'GET' && url.pathname === '/lobbies') {
+      if (!env.LOBBY) return json(request, env, 500, {ok: false, error: 'no lobby binding'});
+      const data = await lobbyCall(env, '/list');
+      return json(request, env, 200, {ok: true, lobbies: (data && data.lobbies) || []});
     }
 
     const m = url.pathname.match(/^\/room\/([^/]+)$/);

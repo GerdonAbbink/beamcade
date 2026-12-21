@@ -32,8 +32,8 @@ function testDefaultP2p() {
   assert(/id="lobbyCode"/.test(html) && /id="mpJoin"/.test(html) && /Join Room/.test(html), 'join room stays');
   const multi = (html.match(/id="pMulti"[\s\S]*?id="pScore"/) || [''])[0];
   assert(multi && !/P2P|Cloudflare/.test(multi), 'multiplayer page has no P2P/Cloudflare copy');
-  assert(!/id="mpModes"/.test(html) && !/id="mpLobbies"/.test(html), 'old mode/lobby lists stay gone');
-  assert(/id="mpQuick"/.test(html) && /id="mpRecent"/.test(html), 'quick play + recent rooms');
+  assert(!/id="mpModes"/.test(html), 'old mode cards stay gone');
+  assert(/id="mpQuick"/.test(html) && /id="mpRecent"/.test(html) && /id="mpLobbies"/.test(html), 'quick play + recent + public lobbies');
   assert(!/note\('P2P/.test(mp) && !/Cloudflare/.test(mp), 'mp notes have no P2P/Cloudflare');
 }
 
@@ -73,7 +73,7 @@ function testOnlineEscapeLive() {
   assert(/if \(!window\.__mpOn \|\| bc\.state !== 'play'\) return;/.test(mp), 'net tick requires play state');
   assert(/state = 'paused'/.test(html), 'offline still sets paused');
   assert(/id="pauseRoom"/.test(html) && /pauseRoomCopy/.test(html) && /Copied!/.test(html), 'room key + copy');
-  assert(/beamcade-v21/.test(sw), 'sw bumped');
+  assert(/beamcade-v22/.test(sw), 'sw bumped');
 }
 
 const tests = [

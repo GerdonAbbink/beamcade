@@ -5,7 +5,8 @@ import {BTN_JUMP, BTN_DASH, BTN_FIRE, FL_ALIVE, FL_BOT, EV_SHOT, EV_KILL, EV_END
 import {
   P2PHost, P2PGuest, defaultP2pUrl, makeRoomCode, normalizeRoomCode,
   PUBLIC_ROOM_CODE, rememberRecentRoom, loadMpStats, saveMpStats,
-  applyMpKill, applyMpMatchEnd, mpWonFromScores, nextQuickPlayAction
+  applyMpKill, applyMpMatchEnd, mpWonFromScores, nextQuickPlayAction,
+  fetchLobbies, pickOpenLobby, mapNameOf
 } from './p2p.js';
 import {
   RECON_EASE_MS, lerpYaw, lerpPitch, reconDist, shouldHardSnap, easeRecon,
@@ -522,7 +523,7 @@ async function hostP2p(opt = {}) {
   const mode = opt.mode != null ? opt.mode | 0 : (bc.mode | 0);
   hostSess = new P2PHost({
     workerUrl: base, code, name: playerName(), mode, arena, bots, maxBots: botCount,
-    deferWelcome: !!opt.deferWelcome
+    deferWelcome: !!opt.deferWelcome, isPublic: opt.isPublic === true, map: opt.map || mapNameOf(arena)
   });
   bindTransport(hostSess);
   hostSess.on('snapshot-host', snap => {
@@ -542,28 +543,44 @@ async function hostP2p(opt = {}) {
   return true;
 }
 
+async function refreshLobbies() {
+  const base = p2pUrl();
+  const lobbies = netMode() === 'p2p' ? await fetchLobbies(base) : [];
+  window.__mpLobbies = lobbies;
+  if (typeof window.__mpDrawLobby === 'function') window.__mpDrawLobby();
+  return lobbies;
+}
+window.__mpRefreshLobbies = refreshLobbies;
+
 window.__mpQuick = async function () {
   if (netMode() === 'p2p') {
-    const code = PUBLIC_ROOM_CODE;
     try {
-      try {
-        await joinP2p(code);
-        return;
-      } catch (e) {
-        const act = nextQuickPlayAction('join', e.message);
-        try { if (transport && transport.leave) transport.leave(); } catch (er) {}
-        if (act !== 'host') { note('Quick Play failed: ' + e.message); return; }
+      const lobbies = await refreshLobbies();
+      const open = pickOpenLobby(lobbies);
+      if (open && open.code) {
+        try {
+          await joinP2p(open.code);
+          return;
+        } catch (e) {
+          try { if (transport && transport.leave) transport.leave(); } catch (er) {}
+        }
       }
+      const code = makeRoomCode();
       try {
-        await hostP2p({code, arena: 0, mode: 0, botCount: 4, bots: true, deferWelcome: true});
+        await hostP2p({code, arena: 0, mode: 0, botCount: 4, bots: true, isPublic: true, deferWelcome: true});
         return;
       } catch (e) {
         const act = nextQuickPlayAction('host', e.message);
         try { if (hostSess) hostSess.leave(); } catch (er) {}
         hostSess = null;
-        if (act !== 'rejoin') { note('Quick Play failed: ' + e.message); return; }
+        if (act === 'rejoin') {
+          await joinP2p(code);
+          return;
+        }
+        const again = pickOpenLobby(await refreshLobbies());
+        if (again && again.code) { await joinP2p(again.code); return; }
+        note('Quick Play failed: ' + e.message);
       }
-      await joinP2p(code);
     } catch (e) { note('Quick Play failed: ' + e.message); }
     return;
   }

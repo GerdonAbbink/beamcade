@@ -30,6 +30,7 @@ export function makeRoomCode() {
 export function roomCodeAlphabet() { return CODE_ALPH; }
 
 export const PUBLIC_ROOM_CODE = 'PUBLIC-1';
+export const MAP_NAMES = ['Neon', 'Playroom', 'Battlefield', 'Rooftops', 'Orbital Dock', 'Skatepark', 'Pinball'];
 export const RECENT_ROOMS_KEY = 'beamcade-recent-rooms';
 export const MP_STATS_KEY = 'beamcade-mp-stats';
 export const RECENT_ROOMS_MAX = 3;
@@ -52,6 +53,25 @@ export function nextQuickPlayAction(phase, err) {
   if (phase === 'join' && isNoHostError(err)) return 'host';
   if (phase === 'host' && isRoomHasHostError(err)) return 'rejoin';
   return 'fail';
+}
+
+export function mapNameOf(arena) {
+  return MAP_NAMES[Math.max(0, Math.min(MAP_NAMES.length - 1, arena | 0))] || 'Neon';
+}
+
+export function pickOpenLobby(list) {
+  const rows = Array.isArray(list) ? list : [];
+  return rows.find(r => r && r.code && (r.players | 0) < (r.maxPlayers == null ? 8 : r.maxPlayers | 0)) || null;
+}
+
+export async function fetchLobbies(httpBase) {
+  const base = String(httpBase || '').replace(/\/$/, '');
+  if (!base) return [];
+  try {
+    const res = await fetch(base + '/lobbies');
+    const data = await res.json();
+    return data && Array.isArray(data.lobbies) ? data.lobbies : [];
+  } catch (e) { return []; }
 }
 
 export function maskRoomKey(code, hide) {
@@ -389,6 +409,8 @@ export class P2PHost extends Emitter {
     this._want = false;
     this.deferWelcome = !!opt.deferWelcome;
     this._gameWelcomed = false;
+    this.isPublic = opt.isPublic === true;
+    this.map = opt.map || mapNameOf(this.arena);
   }
 
   _emitHostWelcome() {
@@ -406,7 +428,8 @@ export class P2PHost extends Emitter {
     this.ws.onclose = () => { this.connected = false; this.emit('status', 'disconnected'); };
     this._sendSig({
       t: 'hello', role: 'host', name: this.name, code: this.code,
-      mode: this.mode, arena: this.arena, bots: this.bots, seed: this.seed
+      mode: this.mode, arena: this.arena, bots: this.bots, seed: this.seed,
+      isPublic: this.isPublic === true, map: this.map
     });
     this.connected = true;
     this.emit('status', 'connected');

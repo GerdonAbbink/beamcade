@@ -1,6 +1,8 @@
 # BeamCade P2P signaling Worker
 
-Free-tier compatible: SQLite Durable Object `RoomDO` (`new_sqlite_classes`). STUN works with no secrets. TURN is optional.
+Free-tier compatible: SQLite Durable Objects `RoomDO` + `LobbyDO` (`new_sqlite_classes`, migration `v2`). STUN works with no secrets. TURN is optional.
+
+Public rooms register in the global `LobbyDO`. `GET /lobbies` lists active public rooms and drops entries older than 45s or whose host left. Private rooms never appear.
 
 ```bash
 cd cf-worker
@@ -12,6 +14,6 @@ npx wrangler login
 npx wrangler deploy
 ```
 
-Copy the `*.workers.dev` URL into the game Multiplayer screen (**P2P Host**) or open `?p2p=https://beamcade-p2p.<subdomain>.workers.dev`.
+The game uses the default Worker URL, or `?p2p=https://beamcade-p2p.<subdomain>.workers.dev`. After this change, run `npx wrangler deploy` so `LobbyDO` and `/lobbies` go live.
 
 CORS origin is `ALLOWED_ORIGINS` in `wrangler.toml` (`https://gerdonabbink.github.io`).

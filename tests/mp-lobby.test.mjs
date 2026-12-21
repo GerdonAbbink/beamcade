@@ -6,7 +6,8 @@ import {
   PUBLIC_ROOM_CODE, RECENT_ROOMS_KEY, MP_STATS_KEY,
   loadRecentRooms, rememberRecentRoom, maskRoomKey,
   loadMpStats, saveMpStats, kdRatio, applyMpKill, applyMpMatchEnd, mpWonFromScores,
-  nextQuickPlayAction, isNoHostError, isRoomHasHostError, normalizeRoomCode
+  nextQuickPlayAction, isNoHostError, isRoomHasHostError, normalizeRoomCode,
+  pickOpenLobby
 } from '../p2p.js';
 import {RoomHub} from '../cf-worker/src/signal.js';
 import {HostMatch} from '../p2p.js';
@@ -75,6 +76,8 @@ function testOnlineRecord() {
 
 function testQuickPlayFlow() {
   assert(PUBLIC_ROOM_CODE === 'PUBLIC-1', 'public room');
+  assert(pickOpenLobby([{code: 'BEAM-FULL', players: 8, maxPlayers: 8}, {code: 'BEAM-OPEN', players: 2, maxPlayers: 8}]).code === 'BEAM-OPEN', 'pick open lobby');
+  assert(pickOpenLobby([]) == null, 'no open lobby');
   assert(normalizeRoomCode('public-1') === 'PUBLIC-1', 'public normalize');
   assert(nextQuickPlayAction('join', null) === 'done', 'join ok');
   assert(nextQuickPlayAction('join', 'no host') === 'host', 'no host -> host');
@@ -113,14 +116,16 @@ function testLobbyUi() {
   assert(/id="mpJoin"/.test(multi) && /Join Room/.test(multi), 'join');
   assert(/id="mpRecent"/.test(multi) && /No recent rooms yet/.test(multi), 'recent row');
   assert(/id="mpPlayer"/.test(multi) && /id="mpLoadout"/.test(multi) && /Loadout/.test(multi), 'player/loadout');
-  assert(/id="mpQuick"/.test(multi) && /Quick Play/.test(multi), 'quick play');
+  assert(/id="mpQuick"/.test(multi) && /Quick Play/.test(multi) && /id="mpRefresh"/.test(multi), 'quick play + refresh');
+  assert(/id="mpLobbies"/.test(multi) && /No public lobbies open/.test(multi), 'public lobby list');
+  assert(/id="roomVisRow"/.test(html) && /Room Visibility/.test(html) && /Private/.test(html) && /Public/.test(html), 'host visibility');
   assert(/id="mpWins"/.test(multi) && /id="mpKills"/.test(multi) && /K\/D/.test(multi) && /BEST STREAK/.test(multi), 'record strip');
   assert(!/P2P|Cloudflare|Signaling Worker URL/.test(multi), 'no technical labels');
   assert(/beamcade-recent-rooms/.test(mp) || /rememberRecentRoom/.test(mp), 'recent persist wired');
-  assert(/PUBLIC_ROOM_CODE/.test(mp) && /deferWelcome/.test(mp), 'quick play client flow');
+  assert(/fetchLobbies/.test(mp) && /pickOpenLobby/.test(mp) && /isPublic: true/.test(mp), 'quick play lobby flow');
   assert(/saveMpStats/.test(mp) && /loadMpStats/.test(mp), 'stats wired');
-  assert(/beamcade-v21/.test(sw), 'sw bumped');
-  assert(/class RoomDO/.test(worker) && /no host/.test(signal), 'worker handshake unchanged');
+  assert(/beamcade-v22/.test(sw), 'sw bumped');
+  assert(/class RoomDO/.test(worker) && /no host/.test(signal) && /\/lobbies/.test(worker), 'worker handshake + lobbies');
 }
 
 const tests = [
