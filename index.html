@@ -6548,7 +6548,47 @@ const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform 
 function drawApp() {}
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; drawApp(); });
 addEventListener('appinstalled', () => { instEv = null; drawApp(); });
-if ('serviceWorker' in navigator && location.protocol === 'https:' && !framed) navigator.serviceWorker.register('sw.js').catch(() => {});
+// SW auto-refresh: pick up a new build on menu/lobby/post-match; never mid-match
+function swBusy(st, mpOn) { return st === 'play' || st === 'paused' || st === 'photo' || !!mpOn; }
+function swReloadBlocked(lastAt, now, windowMs) { return !!(lastAt && now - lastAt < (windowMs == null ? 15000 : windowMs)); }
+function swCanReload(st, mpOn, pending, reloading, lastAt, now) {
+  return !!pending && !reloading && !swBusy(st, mpOn) && !swReloadBlocked(lastAt, now);
+}
+let swPending = false, swReloading = false, swReg = null;
+function swMarkPending() { swPending = true; swTryApply(); }
+function swTryApply() {
+  let last = 0; try { last = +sessionStorage.getItem('beamcade-sw-reload') || 0; } catch (e) {}
+  const mpOn = typeof window !== 'undefined' && window.__mpOn;
+  if (!swCanReload(typeof state === 'string' ? state : 'menu', mpOn, swPending, swReloading, last, Date.now())) return;
+  swReloading = true;
+  try { sessionStorage.setItem('beamcade-sw-reload', String(Date.now())); } catch (e) {}
+  const go = () => { try { location.reload(); } catch (e) {} };
+  const waiting = swReg && swReg.waiting;
+  if (waiting) { try { waiting.postMessage({type: 'SKIP_WAITING'}); } catch (e) {} setTimeout(go, 800); }
+  else go();
+}
+function swCheck() {
+  if (!swReg) return;
+  try { const p = swReg.update(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  if (swReg.waiting) swMarkPending();
+  else swTryApply();
+}
+function swWatch(reg) {
+  swReg = reg;
+  if (reg.waiting) swMarkPending();
+  reg.addEventListener('updatefound', () => {
+    const w = reg.installing; if (!w) return;
+    w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) swMarkPending(); });
+  });
+}
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !framed) {
+  let hadSw = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadSw) { hadSw = true; return; } swMarkPending(); });
+  navigator.serviceWorker.register('sw.js').then(swWatch).catch(() => {});
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) swCheck(); });
+  addEventListener('focus', () => swCheck());
+  setInterval(() => { if (!document.hidden) swCheck(); }, 60000);
+}
 drawApp();
 // previews: a little picture of a beam, a speed trail and a crosshair, drawn on a canvas
 let xs = 1;
@@ -7490,6 +7530,7 @@ showMenu = function (modeName) {
   if (modeName === 'pause') { panel('pPause'); $('pauseBadge').textContent = window.__mpOn ? 'PAUSED · MULTIPLAYER' : mode === 6 ? 'PAUSED · TRAINING RANGE' : 'PAUSED · OFFLINE BOT PRACTICE'; }
   if (modeName === 'menu') { drawQuickModes(); drawPwaPrompt(); drawChrome(); if ($('bcScreen')) $('bcScreen').textContent = 'MAIN MENU'; }
   if (modeName === 'over') { drawLastScore(); if ($('bcScreen')) $('bcScreen').textContent = 'SCOREBOARD'; }
+  if ((modeName === 'menu' || modeName === 'over') && typeof swCheck === 'function') swCheck();
 };
 $('overMenu') && $('overMenu').addEventListener('click', () => {
   if (typeof endXpStop === 'function') endXpStop();
