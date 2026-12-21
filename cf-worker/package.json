@@ -1,0 +1,13 @@
+{
+  "name": "beamcade-p2p",
+  "private": true,
+  "type": "module",
+  "description": "BeamCade P2P signaling Worker with SQLite Durable Objects",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.54.0"
+  }
+}

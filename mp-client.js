@@ -2,6 +2,7 @@
 import {NetTransport, httpJson, defaultServerUrl} from './net.js';
 import {createMatch, buildMap, TICK_DT, dirOf, EYE} from './sim.js';
 import {BTN_JUMP, BTN_DASH, BTN_FIRE, FL_ALIVE, FL_BOT, EV_SHOT, EV_KILL, EV_END} from './protocol.js';
+import {P2PHost, P2PGuest, defaultP2pUrl, makeRoomCode, normalizeRoomCode} from './p2p.js';
 import {
   RECON_EASE_MS, lerpYaw, lerpPitch, reconDist, shouldHardSnap, easeRecon,
   interpTick, findSnapPair, restoreLocalPhysics, boardSignature
@@ -28,6 +29,26 @@ function serverUrl() {
   return v.replace(/\/$/, '');
 }
 
+function p2pUrl() {
+  const inp = document.getElementById('mpP2pUrl');
+  const v = (inp && inp.value.trim()) || defaultP2pUrl();
+  try { if (v) localStorage.setItem('beamcade-p2p-url', v); } catch (e) {}
+  return v.replace(/\/$/, '');
+}
+
+function netMode() {
+  const seg = document.getElementById('mpNetMode');
+  const on = seg && seg.querySelector('button.on');
+  if (on && on.dataset.v) return on.dataset.v;
+  try { return localStorage.getItem('beamcade-mp-net') || 'ded'; } catch (e) { return 'ded'; }
+}
+
+function hostArena() {
+  const el = document.getElementById('mpArena');
+  if (!el) return 0;
+  return Math.max(0, Math.min(6, +el.value || 0));
+}
+
 function hud(text, show) {
   const el = document.getElementById('mpHud');
   if (!el) return;
@@ -39,6 +60,8 @@ const bc = await waitBc();
 const net = new NetTransport();
 try { net.playerId = localStorage.getItem('beamcade-mp-id') || ''; } catch (e) {}
 
+let transport = net;
+let hostSess = null;
 let mpMatch = null;
 let localSimEnt = null;
 let pending = [];
@@ -74,16 +97,18 @@ function privateBotsOn() {
   return !on || on.dataset.v !== '0';
 }
 
-function bindNet() {
-  net.on('status', s => {
+function bindTransport(t) {
+  transport = t;
+  t.on('status', s => {
     status = s;
-    if (window.__mpOn) hud((s === 'connected' ? 'LIVE' : s.toUpperCase()) + '  ' + (net.pingMs | 0) + ' ms', true);
+    const ping = hostSess ? 0 : (t.pingMs | 0);
+    if (window.__mpOn) hud((s === 'connected' ? 'LIVE' : String(s || '').toUpperCase()) + '  ' + ping + ' ms', true);
   });
-  net.on('ping', p => {
-    if (window.__mpOn) hud((net.reconnecting ? 'RECONNECTING' : 'LIVE') + '  ' + (p | 0) + ' ms', true);
+  t.on('ping', p => {
+    if (window.__mpOn) hud((t.reconnecting ? 'RECONNECTING' : 'LIVE') + '  ' + ((hostSess ? 0 : p) | 0) + ' ms', true);
   });
-  net.on('error', m => { note(String(m || 'connection error')); });
-  net.on('welcome', w => {
+  t.on('error', m => { note(String(m || 'connection error')); });
+  t.on('welcome', w => {
     bc.mode = w.mode;
     bc.arena = w.arena;
     tickHz = w.tickHz || 60;
@@ -106,12 +131,13 @@ function bindNet() {
     }
     startMpPlay();
   });
-  net.on('match', info => {
+  t.on('match', info => {
     names = {};
     (info.names || []).forEach(n => { if (n) names[n.id] = n; });
     maybeDrawBoard(lastSnap);
   });
-  net.on('snapshot', snap => {
+  t.on('snapshot', snap => {
+    if (hostSess) return;
     lastSnap = snap;
     snaps.push({snap});
     while (snaps.length > 16) snaps.shift();
@@ -119,7 +145,10 @@ function bindNet() {
     applyEvents(snap.events || []);
     if (snap.timeLeft != null) bc.timeLeft = snap.timeLeft;
   });
+  t.on('event', ev => { applyEvents([ev]); });
 }
+
+function bindNet() { bindTransport(net); }
 
 function startMpPlay() {
   bc.cdClear && bc.cdClear();
@@ -316,8 +345,54 @@ function applyEvents(events) {
   }
 }
 
+function presentHost() {
+  if (!hostSess || !hostSess.game) return;
+  const match = hostSess.game.match;
+  mpMatch = match;
+  const me = match.ents.find(e => e.id === 0);
+  if (me) {
+    localSimEnt = me;
+    presentLocal(me);
+    bc.player.score = me.score;
+    bc.player.deaths = me.deaths;
+  }
+  const live = new Set();
+  for (const se of match.ents) {
+    if (se.id === 0) continue;
+    live.add(se.id);
+    const meshEnt = meshForRemote(se.id);
+    if (!meshEnt) continue;
+    meshEnt.inMatch = true;
+    meshEnt.alive = !!se.alive;
+    meshEnt.score = se.score;
+    meshEnt.deaths = se.deaths;
+    meshEnt.team = se.team;
+    meshEnt.bot = !!se.bot;
+    meshEnt.name = se.name || (meshEnt.bot ? meshEnt.name : 'Player');
+    meshEnt.pos.set(se.x, se.y, se.z);
+    meshEnt.yaw = se.yaw;
+    meshEnt.pitch = se.pitch || 0;
+    if (meshEnt.mesh) meshEnt.mesh.visible = meshEnt.alive;
+  }
+  dropMissingRemotes(live);
+  if (match.timeLeft != null) bc.timeLeft = match.timeLeft;
+}
+
 window.__mpSim = function (dt) {
   if (!window.__mpOn || bc.state !== 'play') return;
+  if (hostSess) {
+    hostSess.frame(dt, () => {
+      const inp = localInput();
+      bc.player.inp.fwd = inp.fwd; bc.player.inp.side = inp.side;
+      edgeButtons = 0;
+      return inp;
+    });
+    presentHost();
+    const ch = bc.player.charge;
+    const xh = document.getElementById('xh');
+    if (xh) { xh.style.setProperty('--k', ch.toFixed(3)); xh.classList.toggle('full', ch >= 1); }
+    return;
+  }
   predAcc += dt;
   interpRemotes();
   if (localSimEnt) presentLocal(localSimEnt);
@@ -325,7 +400,7 @@ window.__mpSim = function (dt) {
     predAcc -= TICK_DT;
     const inp = localInput();
     bc.player.inp.fwd = inp.fwd; bc.player.inp.side = inp.side;
-    const seq = net.sendInput(inp);
+    const seq = transport.sendInput(inp);
     if (seq) pending.push({...inp, seq});
     edgeButtons = 0;
     applyLocalPredict(inp);
@@ -339,13 +414,19 @@ window.__mpLeave = function () {
   window.__mpOn = false;
   mpMatch = null; pending = []; snaps = []; localSimEnt = null;
   remoteMesh.clear();
+  try { if (hostSess) hostSess.leave(); } catch (e) {}
+  hostSess = null;
+  try { if (transport && transport !== net) transport.leave(); } catch (e) {}
   net.leave();
+  transport = net;
   hud('', false);
   const el = document.getElementById('mpCodeShow');
   if (el) el.hidden = true;
 };
 
 async function connectWith(hello) {
+  hostSess = null;
+  bindTransport(net);
   const base = serverUrl();
   note('Connecting to ' + base + '…');
   const token = await idToken();
@@ -354,6 +435,7 @@ async function connectWith(hello) {
 }
 
 window.__mpQuick = async function () {
+  if (netMode() === 'p2p') { note('Quick Play uses Dedicated Server'); return; }
   try {
     const base = serverUrl();
     const mm = await httpJson(base, '/matchmake', {method: 'POST', body: {mode: bc.mode}});
@@ -362,6 +444,7 @@ window.__mpQuick = async function () {
 };
 
 window.__mpPrivate = async function () {
+  if (netMode() === 'p2p') return window.__mpHost();
   try {
     const base = serverUrl();
     const bots = privateBotsOn();
@@ -373,9 +456,42 @@ window.__mpPrivate = async function () {
   } catch (e) { note('Create room failed: ' + e.message); }
 };
 
+window.__mpHost = async function () {
+  const base = p2pUrl();
+  if (!base) { note('Set the signaling Worker URL'); return; }
+  try {
+    if (hostSess) hostSess.leave();
+    const code = makeRoomCode();
+    const bots = privateBotsOn();
+    hostSess = new P2PHost({workerUrl: base, code, name: playerName(), mode: bc.mode, arena: hostArena(), bots});
+    bindTransport(hostSess);
+    hostSess.on('snapshot-host', snap => {
+      lastSnap = snap;
+      applyEvents(snap.events || []);
+      if (snap.timeLeft != null) bc.timeLeft = snap.timeLeft;
+    });
+    const el = document.getElementById('mpCodeShow');
+    if (el) { el.hidden = false; el.textContent = code; }
+    note('Hosting ' + code + (bots ? '' : ' · no bots') + ' — share this code');
+    await hostSess.start();
+  } catch (e) { note('Host failed: ' + e.message); hostSess = null; }
+};
+
 window.__mpJoin = async function () {
-  const code = ((document.getElementById('lobbyCode') || {}).value || '').trim().toUpperCase();
+  const code = normalizeRoomCode(((document.getElementById('lobbyCode') || {}).value || '').trim());
   if (!code) { note('Enter a room code'); return; }
+  if (netMode() === 'p2p') {
+    const base = p2pUrl();
+    if (!base) { note('Set the signaling Worker URL'); return; }
+    try {
+      hostSess = null;
+      const guest = new P2PGuest({workerUrl: base, code, name: playerName()});
+      bindTransport(guest);
+      note('Joining ' + code + '…');
+      await guest.start();
+    } catch (e) { note('Join failed: ' + e.message); }
+    return;
+  }
   try {
     await connectWith({room: code, mode: bc.mode});
   } catch (e) { note('Join failed: ' + e.message); }
@@ -385,4 +501,11 @@ bindNet();
 try {
   const q = new URLSearchParams(location.search).get('server');
   if (q) localStorage.setItem('beamcade-server', q);
+} catch (e) {}
+try {
+  const p = new URLSearchParams(location.search).get('p2p');
+  if (p) {
+    localStorage.setItem('beamcade-p2p-url', p);
+    localStorage.setItem('beamcade-mp-net', 'p2p');
+  }
 } catch (e) {}

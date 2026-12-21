@@ -1,0 +1,693 @@
+// BeamCade player-hosted WebRTC P2P. Host runs sim.js; guests predict/reconcile.
+import {createMatch, MAX_PLAYERS, TICK_HZ, SNAP_HZ, TICK_DT, BOT_NAMES} from './sim.js';
+import {
+  encodeSnapshotShared, patchSnapshotClient, encodeInput, decode, toArrayBuffer,
+  C_INPUT, C_PING
+} from './protocol.js';
+
+export const DC_WAIT_MS = 5000;
+export const SNAP_DROP_BYTES = 65536;
+export const HB_MS = 1000;
+export const HB_TIMEOUT_MS = 8000;
+export const SIG_PING_MS = 20000;
+export const PUBLIC_STUN = [
+  {urls: 'stun:stun.cloudflare.com:3478'},
+  {urls: 'stun:stun.l.google.com:19302'}
+];
+
+const CODE_ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+export function normalizeRoomCode(code) {
+  return String(code || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 16);
+}
+
+export function makeRoomCode() {
+  let s = '';
+  for (let i = 0; i < 3; i++) s += CODE_ALPH[Math.floor(Math.random() * CODE_ALPH.length)];
+  return 'BEAM-' + s;
+}
+
+export function shouldDropSnapshot(bufferedAmount) {
+  return (bufferedAmount || 0) > SNAP_DROP_BYTES;
+}
+
+export function shouldFallback(elapsedMs, dcOpen) {
+  return !dcOpen && elapsedMs >= DC_WAIT_MS;
+}
+
+export function defaultP2pUrl() {
+  try {
+    const q = new URLSearchParams(location.search).get('p2p');
+    if (q) return q.replace(/\/$/, '');
+  } catch (e) {}
+  try {
+    const s = localStorage.getItem('beamcade-p2p-url');
+    if (s) return s.replace(/\/$/, '');
+  } catch (e) {}
+  return '';
+}
+
+export function wsRoomUrl(httpBase, code) {
+  const base = String(httpBase || '').replace(/\/$/, '');
+  const ws = base.replace(/^http/, 'ws');
+  return ws + '/room/' + encodeURIComponent(normalizeRoomCode(code));
+}
+
+export function b64enc(buf) {
+  const u8 = buf instanceof ArrayBuffer ? new Uint8Array(buf) : buf instanceof Uint8Array ? buf : new Uint8Array(toArrayBuffer(buf));
+  let s = '';
+  for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]);
+  return btoa(s);
+}
+
+export function b64dec(s) {
+  const bin = atob(String(s || ''));
+  const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return u8.buffer;
+}
+
+export async function fetchIce(httpBase) {
+  const base = String(httpBase || '').replace(/\/$/, '');
+  try {
+    const res = await fetch(base + '/ice');
+    const data = await res.json();
+    if (data && Array.isArray(data.iceServers) && data.iceServers.length) return data.iceServers;
+  } catch (e) {}
+  return PUBLIC_STUN.slice();
+}
+
+function rtcOk() {
+  return typeof RTCPeerConnection === 'function';
+}
+
+export class HostMatch {
+  constructor({seed, arena = 0, mode = 0, bots = true, hostName = 'Host'} = {}) {
+    this.seed = (seed == null ? (Math.random() * 0xffffffff) : seed) >>> 0;
+    this.arena = arena | 0;
+    this.mode = mode | 0;
+    this.bots = bots !== false;
+    this.match = createMatch({seed: this.seed, arena: this.arena, mode: this.mode});
+    this.seats = Array(MAX_PLAYERS).fill(null);
+    this.snapEvery = Math.max(1, Math.round(TICK_HZ / SNAP_HZ));
+    this.snapI = 0;
+    this.hostSlot = 0;
+    this.match.addPlayer({id: 0, name: hostName || 'Host', bot: false});
+    this.seats[0] = {id: 0, human: true, name: hostName || 'Host', bot: false, peerId: 'host', lastSeq: 0};
+    this.backfill();
+  }
+
+  names() {
+    return this.seats.map(s => s ? {id: s.id, name: s.name, bot: !s.human} : null);
+  }
+
+  humanCount() {
+    let n = 0;
+    for (const s of this.seats) if (s && s.human) n++;
+    return n;
+  }
+
+  backfill() {
+    if (!this.bots) return;
+    if (this.humanCount() <= 0) return;
+    for (let i = 0; i < MAX_PLAYERS; i++) {
+      if (this.seats[i]) continue;
+      const name = BOT_NAMES[i % BOT_NAMES.length];
+      const ent = this.match.addPlayer({id: i, name, bot: true});
+      if (ent) this.seats[i] = {id: i, human: false, name, bot: true, peerId: 'bot-' + i};
+    }
+  }
+
+  allocSeat() {
+    for (let i = 0; i < MAX_PLAYERS; i++) {
+      if (this.seats[i] && !this.seats[i].human) {
+        this.match.removePlayer(i);
+        this.seats[i] = null;
+        return i;
+      }
+    }
+    for (let i = 0; i < MAX_PLAYERS; i++) if (!this.seats[i]) return i;
+    return -1;
+  }
+
+  addGuest(peerId, name) {
+    for (let i = 0; i < MAX_PLAYERS; i++) {
+      const s = this.seats[i];
+      if (s && s.human && s.peerId === peerId) return s;
+    }
+    const slot = this.allocSeat();
+    if (slot < 0) return null;
+    const nm = String(name || 'Player').slice(0, 20);
+    this.match.addPlayer({id: slot, name: nm, bot: false});
+    const seat = {id: slot, human: true, name: nm, bot: false, peerId, lastSeq: 0};
+    this.seats[slot] = seat;
+    this.backfill();
+    return seat;
+  }
+
+  removeGuest(peerId) {
+    for (let i = 0; i < MAX_PLAYERS; i++) {
+      const s = this.seats[i];
+      if (s && s.human && s.peerId === peerId) {
+        this.match.removePlayer(i);
+        this.seats[i] = null;
+        this.backfill();
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  seatByPeer(peerId) {
+    return this.seats.find(s => s && s.peerId === peerId) || null;
+  }
+
+  queueHostInput(inp) {
+    this.match.queueInput(0, {...inp, ping: 0});
+  }
+
+  queueGuestInput(peerId, msg) {
+    const seat = this.seatByPeer(peerId);
+    if (!seat) return false;
+    return this.match.queueInput(seat.id, msg);
+  }
+
+  handleBinary(peerId, buf) {
+    let msg;
+    try { msg = decode(toArrayBuffer(buf)); } catch (e) { return null; }
+    if (msg.type === C_INPUT) this.queueGuestInput(peerId, msg);
+    return msg;
+  }
+
+  step() {
+    this.match.step();
+    this.snapI++;
+    return this.snapI % this.snapEvery === 0;
+  }
+
+  takeSnapshot() {
+    const shared = this.match.snapshotFor(-1);
+    const body = encodeSnapshotShared(shared);
+    return {shared, body};
+  }
+
+  packetFor(slot, shared, body) {
+    const loc = this.match.localPhysics(slot);
+    return patchSnapshotClient(body, {lastProcessedSeq: loc.lastSeq, local: loc});
+  }
+
+  welcomeFor(seat, extra = {}) {
+    return {
+      t: 'welcome',
+      playerId: extra.playerId || seat.peerId,
+      slot: seat.id,
+      room: extra.room || '',
+      code: extra.code || '',
+      mode: this.mode,
+      arena: this.arena,
+      seed: this.seed,
+      tickHz: TICK_HZ,
+      snapHz: SNAP_HZ
+    };
+  }
+}
+
+class Emitter {
+  constructor() { this.handlers = {}; }
+  on(ev, fn) { this.handlers[ev] = fn; return this; }
+  emit(ev, data) { const fn = this.handlers[ev]; if (fn) fn(data); }
+}
+
+function openSignal(url) {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(url);
+    const t = setTimeout(() => { try { ws.close(); } catch (e) {} reject(new Error('signaling timeout')); }, 8000);
+    ws.onopen = () => { clearTimeout(t); resolve(ws); };
+    ws.onerror = () => { clearTimeout(t); reject(new Error('signaling failed')); };
+  });
+}
+
+export class P2PHost extends Emitter {
+  constructor(opt = {}) {
+    super();
+    this.workerUrl = String(opt.workerUrl || '').replace(/\/$/, '');
+    this.code = normalizeRoomCode(opt.code || makeRoomCode());
+    this.name = opt.name || 'Host';
+    this.mode = opt.mode | 0;
+    this.arena = opt.arena == null ? 0 : opt.arena | 0;
+    this.bots = opt.bots !== false;
+    this.seed = (opt.seed == null ? (Math.random() * 0xffffffff) : opt.seed) >>> 0;
+    this.game = new HostMatch({seed: this.seed, arena: this.arena, mode: this.mode, bots: this.bots, hostName: this.name});
+    this.ws = null;
+    this.ice = PUBLIC_STUN.slice();
+    this.peers = new Map();
+    this.seq = 1;
+    this.pingMs = 0;
+    this.connected = false;
+    this.slot = 0;
+    this.playerId = 'host';
+    this._acc = 0;
+    this._last = 0;
+    this._hb = 0;
+    this._sigPing = 0;
+    this._want = false;
+  }
+
+  async start() {
+    this._want = true;
+    this.ice = await fetchIce(this.workerUrl);
+    this.ws = await openSignal(wsRoomUrl(this.workerUrl, this.code));
+    this.ws.onmessage = ev => this._onSignal(ev.data);
+    this.ws.onclose = () => { this.connected = false; this.emit('status', 'disconnected'); };
+    this._sendSig({
+      t: 'hello', role: 'host', name: this.name, code: this.code,
+      mode: this.mode, arena: this.arena, bots: this.bots, seed: this.seed
+    });
+    this.connected = true;
+    this.emit('status', 'connected');
+    this._sigPing = setInterval(() => this._sendSig({t: 'ping', ts: Date.now()}), SIG_PING_MS);
+    this._hb = setInterval(() => this._heartbeat(), HB_MS);
+    this._last = performance.now();
+    this.emit('welcome', this.game.welcomeFor(this.game.seats[0], {code: this.code, playerId: 'host'}));
+    this.emit('match', {seed: this.seed, arena: this.arena, mode: this.mode, code: this.code, slot: 0, names: this.game.names()});
+  }
+
+  _sendSig(msg) {
+    if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(msg));
+  }
+
+  _onSignal(raw) {
+    let msg;
+    try { msg = typeof raw === 'string' ? JSON.parse(raw) : JSON.parse(new TextDecoder().decode(raw)); } catch (e) { return; }
+    if (!msg || !msg.t) return;
+    if (msg.t === 'welcome') return;
+    if (msg.t === 'error') { this.emit('error', msg.msg); return; }
+    if (msg.t === 'peer-joined') { this._onGuest(msg); return; }
+    if (msg.t === 'peer-left') { this._dropGuest(msg.id); return; }
+    if (msg.t === 'answer') { this._onAnswer(msg); return; }
+    if (msg.t === 'ice') { this._onIce(msg); return; }
+    if (msg.t === 'ice-restart') { this._restart(msg.from); return; }
+    if (msg.t === 'relay') { this._onRelay(msg); return; }
+  }
+
+  async _onGuest(msg) {
+    const seat = this.game.addGuest(msg.id, msg.name);
+    if (!seat) { this._sendSig({t: 'relay', to: msg.id, ch: 'events', json: {t: 'error', msg: 'room full'}}); return; }
+    const peer = {id: msg.id, seat, pc: null, state: null, events: null, fallback: false, openedAt: Date.now(), lastPong: Date.now(), pendingIce: []};
+    this.peers.set(msg.id, peer);
+    this.emit('match', {seed: this.seed, arena: this.arena, mode: this.mode, code: this.code, slot: 0, names: this.game.names()});
+    if (!rtcOk()) { peer.fallback = true; this._welcomeGuest(peer); return; }
+    try {
+      const pc = new RTCPeerConnection({iceServers: this.ice});
+      peer.pc = pc;
+      const state = pc.createDataChannel('state', {ordered: false, maxRetransmits: 0});
+      const events = pc.createDataChannel('events', {ordered: true});
+      state.binaryType = 'arraybuffer';
+      events.binaryType = 'arraybuffer';
+      peer.state = state;
+      peer.events = events;
+      state.onopen = () => this._dcOpen(peer);
+      events.onopen = () => this._dcOpen(peer);
+      state.onmessage = ev => this.game.handleBinary(peer.id, ev.data);
+      events.onmessage = ev => this._onGuestEvent(peer, ev.data);
+      pc.onicecandidate = e => { if (e.candidate) this._sendSig({t: 'ice', to: peer.id, candidate: e.candidate}); };
+      pc.oniceconnectionstatechange = () => {
+        const st = pc.iceConnectionState;
+        if (st === 'disconnected' || st === 'failed') this._restart(peer.id);
+      };
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      this._sendSig({t: 'offer', to: peer.id, sdp: pc.localDescription});
+    } catch (e) {
+      peer.fallback = true;
+      this._welcomeGuest(peer);
+    }
+    setTimeout(() => {
+      if (!this.peers.has(peer.id)) return;
+      if (!this._dcReady(peer)) { peer.fallback = true; this._welcomeGuest(peer); }
+    }, DC_WAIT_MS);
+  }
+
+  _dcReady(peer) {
+    return peer.state && peer.state.readyState === 'open' && peer.events && peer.events.readyState === 'open';
+  }
+
+  _dcOpen(peer) {
+    if (this._dcReady(peer)) {
+      peer.fallback = false;
+      peer.lastPong = Date.now();
+      this._welcomeGuest(peer);
+    }
+  }
+
+  _welcomeGuest(peer) {
+    if (peer.welcomed) return;
+    peer.welcomed = true;
+    peer.lastPong = Date.now();
+    const w = this.game.welcomeFor(peer.seat, {code: this.code, playerId: peer.id});
+    this._sendEvents(peer, w);
+    this._sendEvents(peer, {t: 'match', seed: this.seed, arena: this.arena, mode: this.mode, code: this.code, slot: peer.seat.id, names: this.game.names()});
+  }
+
+  _sendEvents(peer, obj) {
+    const raw = JSON.stringify(obj);
+    if (peer.events && peer.events.readyState === 'open') {
+      try { peer.events.send(raw); return; } catch (e) {}
+    }
+    this._sendSig({t: 'relay', to: peer.id, ch: 'events', json: obj});
+  }
+
+  _sendState(peer, buf) {
+    if (peer.state && peer.state.readyState === 'open') {
+      if (shouldDropSnapshot(peer.state.bufferedAmount)) return;
+      try { peer.state.send(buf); return; } catch (e) {}
+    }
+    if (peer.fallback) this._sendSig({t: 'relay', to: peer.id, ch: 'state', data: b64enc(buf)});
+  }
+
+  async _onAnswer(msg) {
+    const peer = this.peers.get(msg.from);
+    if (!peer || !peer.pc || !msg.sdp) return;
+    try {
+      await peer.pc.setRemoteDescription(msg.sdp);
+      for (const c of peer.pendingIce) { try { await peer.pc.addIceCandidate(c); } catch (e) {} }
+      peer.pendingIce = [];
+    } catch (e) {}
+  }
+
+  async _onIce(msg) {
+    const peer = this.peers.get(msg.from);
+    if (!peer || !msg.candidate) return;
+    if (!peer.pc || !peer.pc.remoteDescription) { peer.pendingIce.push(msg.candidate); return; }
+    try { await peer.pc.addIceCandidate(msg.candidate); } catch (e) {}
+  }
+
+  async _restart(id) {
+    const peer = this.peers.get(id);
+    if (!peer || !peer.pc) return;
+    try {
+      const offer = await peer.pc.createOffer({iceRestart: true});
+      await peer.pc.setLocalDescription(offer);
+      this._sendSig({t: 'offer', to: peer.id, sdp: peer.pc.localDescription});
+    } catch (e) {}
+  }
+
+  _onRelay(msg) {
+    const peer = this.peers.get(msg.from);
+    if (!peer) return;
+    peer.fallback = true;
+    if (msg.ch === 'state' && msg.data) this.game.handleBinary(peer.id, b64dec(msg.data));
+    else if (msg.ch === 'events') this._onGuestEvent(peer, msg.json || msg.data);
+  }
+
+  _onGuestEvent(peer, data) {
+    let msg = data;
+    if (typeof data === 'string') { try { msg = JSON.parse(data); } catch (e) { return; } }
+    else if (data && data.t) msg = data;
+    else {
+      try { msg = JSON.parse(new TextDecoder().decode(data)); } catch (e) { return; }
+    }
+    if (!msg) return;
+    if (msg.t === 'ping') {
+      peer.lastPong = Date.now();
+      this._sendEvents(peer, {t: 'pong', ts: msg.ts || 0});
+    }
+  }
+
+  _dropGuest(id) {
+    const peer = this.peers.get(id);
+    if (peer && peer.pc) try { peer.pc.close(); } catch (e) {}
+    this.peers.delete(id);
+    this.game.removeGuest(id);
+    this.emit('match', {seed: this.seed, arena: this.arena, mode: this.mode, code: this.code, slot: 0, names: this.game.names()});
+  }
+
+  _heartbeat() {
+    const now = Date.now();
+    for (const peer of [...this.peers.values()]) {
+      this._sendEvents(peer, {t: 'ping', ts: now});
+      if (peer.welcomed && now - (peer.lastPong || peer.openedAt) > HB_TIMEOUT_MS) this._dropGuest(peer.id);
+    }
+  }
+
+  sendInput(inp) {
+    const seq = this.seq++;
+    this.game.queueHostInput({...inp, seq, ping: 0});
+    return seq;
+  }
+
+  frame(dt, input) {
+    this._acc += dt;
+    let n = 0;
+    while (this._acc >= TICK_DT && n < 5) {
+      if (typeof input === 'function') this.sendInput(input());
+      else if (input) this.sendInput(input);
+      const snap = this.game.step();
+      this._acc -= TICK_DT;
+      n++;
+      if (!snap) continue;
+      const {shared, body} = this.game.takeSnapshot();
+      this.emit('snapshot-host', shared);
+      for (const peer of this.peers.values()) {
+        if (!peer.welcomed) continue;
+        const buf = this.game.packetFor(peer.seat.id, shared, body);
+        this._sendState(peer, buf);
+        for (const ev of shared.events || []) this._sendEvents(peer, {t: 'event', kind: ev.kind, a: ev.a, b: ev.b, extra: ev.extra, tick: shared.tick});
+      }
+    }
+    if (n >= 5) this._acc = 0;
+  }
+
+  leave() {
+    this._want = false;
+    clearInterval(this._hb);
+    clearInterval(this._sigPing);
+    for (const peer of this.peers.values()) { if (peer.pc) try { peer.pc.close(); } catch (e) {} }
+    this.peers.clear();
+    try { if (this.ws) this.ws.close(); } catch (e) {}
+    this.connected = false;
+    this.emit('status', 'left');
+  }
+}
+
+export class P2PGuest extends Emitter {
+  constructor(opt = {}) {
+    super();
+    this.workerUrl = String(opt.workerUrl || '').replace(/\/$/, '');
+    this.code = normalizeRoomCode(opt.code);
+    this.name = opt.name || 'Player';
+    this.ws = null;
+    this.pc = null;
+    this.state = null;
+    this.events = null;
+    this.ice = PUBLIC_STUN.slice();
+    this.seq = 1;
+    this.pingMs = 0;
+    this.slot = 0;
+    this.playerId = '';
+    this.connected = false;
+    this.reconnecting = false;
+    this.fallback = false;
+    this.hostId = null;
+    this.myId = null;
+    this._want = false;
+    this._hb = 0;
+    this._sigPing = 0;
+    this._lastPong = 0;
+    this._dcTimer = 0;
+    this._openedAt = 0;
+    this.pendingIce = [];
+  }
+
+  async start() {
+    this._want = true;
+    this.emit('status', 'connecting');
+    this.ice = await fetchIce(this.workerUrl);
+    this.ws = await openSignal(wsRoomUrl(this.workerUrl, this.code));
+    this.ws.onmessage = ev => this._onSignal(ev.data);
+    this.ws.onclose = () => {
+      this.connected = false;
+      this.emit('status', 'disconnected');
+    };
+    this._sendSig({t: 'hello', role: 'guest', name: this.name, code: this.code});
+    this._sigPing = setInterval(() => this._sendSig({t: 'ping', ts: Date.now()}), SIG_PING_MS);
+    this._openedAt = Date.now();
+    this._dcTimer = setTimeout(() => this._maybeFallback(), DC_WAIT_MS);
+  }
+
+  _sendSig(msg) {
+    if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(msg));
+  }
+
+  _dcReady() {
+    return this.state && this.state.readyState === 'open' && this.events && this.events.readyState === 'open';
+  }
+
+  _maybeFallback() {
+    if (!this._want || this._dcReady()) return;
+    this.fallback = true;
+    this.emit('status', 'relay');
+  }
+
+  async _onSignal(raw) {
+    let msg;
+    try { msg = typeof raw === 'string' ? JSON.parse(raw) : JSON.parse(new TextDecoder().decode(raw)); } catch (e) { return; }
+    if (!msg || !msg.t) return;
+    if (msg.t === 'error') { this.emit('error', msg.msg); return; }
+    if (msg.t === 'welcome') {
+      this.myId = msg.id;
+      this.hostId = msg.hostId;
+      this.playerId = msg.id;
+      return;
+    }
+    if (msg.t === 'host-left') { this.emit('error', 'host left'); this.leave(); return; }
+    if (msg.t === 'offer') { await this._onOffer(msg); return; }
+    if (msg.t === 'ice') { await this._onIce(msg); return; }
+    if (msg.t === 'relay') { this._onRelay(msg); return; }
+  }
+
+  async _onOffer(msg) {
+    if (!rtcOk()) { this.fallback = true; return; }
+    try {
+      if (this.pc) try { this.pc.close(); } catch (e) {}
+      const pc = new RTCPeerConnection({iceServers: this.ice});
+      this.pc = pc;
+      pc.ondatachannel = ev => this._bindDc(ev.channel);
+      pc.onicecandidate = e => { if (e.candidate) this._sendSig({t: 'ice', to: this.hostId, candidate: e.candidate}); };
+      pc.oniceconnectionstatechange = () => {
+        const st = pc.iceConnectionState;
+        if (st === 'disconnected' || st === 'failed') this._sendSig({t: 'ice-restart', to: this.hostId});
+      };
+      await pc.setRemoteDescription(msg.sdp);
+      for (const c of this.pendingIce) { try { await pc.addIceCandidate(c); } catch (e) {} }
+      this.pendingIce = [];
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      this._sendSig({t: 'answer', to: this.hostId, sdp: pc.localDescription});
+    } catch (e) {
+      this.fallback = true;
+    }
+  }
+
+  _bindDc(ch) {
+    ch.binaryType = 'arraybuffer';
+    if (ch.label === 'state') {
+      this.state = ch;
+      ch.onmessage = ev => this._onState(ev.data);
+    } else if (ch.label === 'events') {
+      this.events = ch;
+      ch.onmessage = ev => this._onEvents(ev.data);
+    }
+    ch.onopen = () => {
+      if (this._dcReady()) {
+        this.fallback = false;
+        this.connected = true;
+        this.emit('status', 'connected');
+        this._startHb();
+      }
+    };
+  }
+
+  async _onIce(msg) {
+    if (!msg.candidate) return;
+    if (!this.pc || !this.pc.remoteDescription) { this.pendingIce.push(msg.candidate); return; }
+    try { await this.pc.addIceCandidate(msg.candidate); } catch (e) {}
+  }
+
+  _onRelay(msg) {
+    this.fallback = true;
+    if (msg.ch === 'state' && msg.data) this._onState(b64dec(msg.data));
+    else if (msg.ch === 'events') this._onEvents(msg.json || msg.data);
+  }
+
+  _onState(data) {
+    try {
+      const snap = decode(toArrayBuffer(data));
+      if (snap && snap.type === 17) this.emit('snapshot', snap);
+    } catch (e) {}
+  }
+
+  _onEvents(data) {
+    let msg = data;
+    if (typeof data !== 'string') {
+      if (data && data.t) msg = data;
+      else {
+        try { msg = JSON.parse(new TextDecoder().decode(data)); } catch (e) { return; }
+      }
+    } else {
+      try { msg = JSON.parse(data); } catch (e) { return; }
+    }
+    if (!msg) return;
+    if (msg.t === 'welcome') {
+      this.slot = msg.slot;
+      this.playerId = msg.playerId || this.playerId;
+      this.connected = true;
+      this._lastPong = Date.now();
+      this.emit('status', this.fallback ? 'relay' : 'connected');
+      this.emit('welcome', msg);
+      this._startHb();
+      return;
+    }
+    if (msg.t === 'match') { this.emit('match', msg); return; }
+    if (msg.t === 'event') { this.emit('event', msg); return; }
+    if (msg.t === 'pong') {
+      this.pingMs = Math.max(0, Date.now() - (msg.ts >>> 0));
+      this._lastPong = Date.now();
+      this.emit('ping', this.pingMs);
+      return;
+    }
+    if (msg.t === 'ping') {
+      this._sendEvents({t: 'pong', ts: msg.ts || 0});
+      return;
+    }
+    if (msg.t === 'error') this.emit('error', msg.msg);
+  }
+
+  _sendEvents(obj) {
+    const raw = JSON.stringify(obj);
+    if (this.events && this.events.readyState === 'open') {
+      try { this.events.send(raw); return; } catch (e) {}
+    }
+    this._sendSig({t: 'relay', to: this.hostId, ch: 'events', json: obj});
+  }
+
+  _startHb() {
+    clearInterval(this._hb);
+    this._lastPong = Date.now();
+    this._hb = setInterval(() => {
+      this._sendEvents({t: 'ping', ts: Date.now()});
+      if (this._lastPong && Date.now() - this._lastPong > HB_TIMEOUT_MS) {
+        this.emit('error', 'heartbeat timeout');
+        this.leave();
+      }
+    }, HB_MS);
+  }
+
+  sendInput(inp) {
+    const seq = this.seq++;
+    const buf = encodeInput({...inp, seq, ping: this.pingMs | 0});
+    if (this.state && this.state.readyState === 'open') {
+      try { this.state.send(buf); return seq; } catch (e) {}
+    }
+    if (this.fallback || !this._dcReady()) {
+      this._sendSig({t: 'relay', to: this.hostId, ch: 'state', data: b64enc(buf)});
+      return seq;
+    }
+    return 0;
+  }
+
+  resync() {}
+
+  leave() {
+    this._want = false;
+    clearInterval(this._hb);
+    clearInterval(this._sigPing);
+    clearTimeout(this._dcTimer);
+    try { if (this.pc) this.pc.close(); } catch (e) {}
+    try { if (this.ws) this.ws.close(); } catch (e) {}
+    this.connected = false;
+    this.emit('status', 'left');
+  }
+}
+
+export {C_PING};
