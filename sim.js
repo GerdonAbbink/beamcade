@@ -3,8 +3,13 @@
 
 export const TICK_HZ = 60;
 export const TICK_DT = 1 / 60;
-export const SNAP_HZ = 25;
+export const SNAP_HZ = 30;
 export const MAX_PLAYERS = 8;
+export const INPUT_Q_MAX = 6;
+export const BTN_JUMP = 1;
+export const BTN_DASH = 2;
+export const BTN_FIRE = 4;
+export const BTN_EDGE = BTN_DASH | BTN_FIRE;
 export const LAG_TICKS = 15;
 export const MAX_REWIND_MS = 200;
 
@@ -437,8 +442,36 @@ function mkEnt(id, name, bot) {
     zoneT: 0, hillT: 0, raceIdx: 0, pw: {}, rare: null, streak: 0, lastKill: -9, multi: 0,
     inp: {fwd: 0, side: 0, jump: false, dash: false, fire: false},
     ai: {think: 0, seen: 0, st: 0, sd: 1, fw: 0, hop: false, errT: 0, ex: 0, ey: 0, cx: 0, cy: 0, wp: null, wpT: 0, stuck: 0, tgt: null},
-    lastSeq: 0, human: !bot, uid: null, color: bot ? BOT_COLORS[id % BOT_COLORS.length] : 0x22f0ff
+    lastSeq: 0, lastRecvSeq: 0, inputQ: [], human: !bot, uid: null, color: bot ? BOT_COLORS[id % BOT_COLORS.length] : 0x22f0ff
   };
+}
+
+function cloneInput(input) {
+  return {
+    seq: input.seq >>> 0,
+    fwd: Math.max(-1, Math.min(1, input.fwd || 0)),
+    side: Math.max(-1, Math.min(1, input.side || 0)),
+    buttons: (input.buttons || 0) & 255,
+    yaw: input.yaw || 0,
+    pitch: Math.max(-1.5, Math.min(1.5, input.pitch || 0)),
+    ping: input.ping || 0
+  };
+}
+
+function mergeEdgeButtons(dst, src) {
+  dst.buttons |= (src.buttons || 0) & BTN_EDGE;
+}
+
+function applyQueuedInput(e, input) {
+  e.lastSeq = input.seq >>> 0;
+  e.yaw = input.yaw;
+  e.pitch = input.pitch;
+  e.inp.fwd = input.fwd;
+  e.inp.side = input.side;
+  e.inp.jump = !!(input.buttons & BTN_JUMP);
+  if (input.buttons & BTN_DASH) e.inp.dash = true;
+  e.inp.fire = !!(input.buttons & BTN_FIRE);
+  e._ping = input.ping || 0;
 }
 
 function foe(a, b) { return !a.team || a.team !== b.team; }
@@ -802,23 +835,65 @@ export function createMatch(opts = {}) {
     emit(7, id, 255, {});
   }
 
-  function applyInput(id, input) {
+  function queueInput(id, input) {
     const e = ents.find(x => x.id === id);
-    if (!e) return;
-    e.lastSeq = input.seq >>> 0;
-    e.yaw = input.yaw;
-    e.pitch = Math.max(-1.5, Math.min(1.5, input.pitch));
-    e.inp.fwd = Math.max(-1, Math.min(1, input.fwd || 0));
-    e.inp.side = Math.max(-1, Math.min(1, input.side || 0));
-    e.inp.jump = !!(input.buttons & 1);
-    if (input.buttons & 2) e.inp.dash = true;
-    e.inp.fire = !!(input.buttons & 4);
-    e._ping = input.ping || 0;
+    if (!e || !e.human) return false;
+    const seq = input.seq >>> 0;
+    if (e.lastRecvSeq !== 0 && seq <= e.lastRecvSeq) return false;
+    e.lastRecvSeq = seq;
+    const item = cloneInput(input);
+    if (e.inputQ.length >= INPUT_Q_MAX) {
+      const dropped = e.inputQ.shift();
+      if (e.inputQ.length) mergeEdgeButtons(e.inputQ[0], dropped);
+      else mergeEdgeButtons(item, dropped);
+    }
+    e.inputQ.push(item);
+    return true;
+  }
+
+  function applyInput(id, input) {
+    return queueInput(id, input);
+  }
+
+  function consumeInputs() {
+    for (const e of ents) {
+      if (!e.human) continue;
+      const inp = e.inputQ.shift();
+      if (!inp) {
+        e.inp.dash = false;
+        e.inp.fire = false;
+        continue;
+      }
+      applyQueuedInput(e, inp);
+    }
+  }
+
+  function placeMovers() {
+    for (const m of map.movers) {
+      const p = m.fn(gt);
+      m.b.min[0] = p.x - m.w / 2; m.b.max[0] = p.x + m.w / 2; m.b.min[2] = p.z - m.d / 2; m.b.max[2] = p.z + m.d / 2; m.b.min[1] = p.y - m.h; m.b.max[1] = p.y;
+      m.last.x = p.x; m.last.y = p.y; m.last.z = p.z;
+    }
+  }
+
+  function syncToTick(t) {
+    tick = t >>> 0;
+    gt = tick * TICK_DT;
+    placeMovers();
+  }
+
+  function predictLocal(e) {
+    const dt = TICK_DT;
+    gt += dt; tick++;
+    updMovers();
+    if (e && e.alive) physics(map, e, dt);
+    if (e) e.dashCd = Math.max(0, (e.dashCd || 0) - dt);
   }
 
   function step() {
     if (ended) { tick++; return; }
     const dt = TICK_DT;
+    consumeInputs();
     gt += dt; tick++;
     if (mode !== 5) { timeLeft -= dt; if (timeLeft <= 0 && !ended) { ended = true; emit(5, 255, 255, {mode, time: true}); } }
     for (const b of ents) if (b.bot && b.alive) botThink(b, dt);
@@ -846,12 +921,19 @@ export function createMatch(opts = {}) {
     recordHistory();
   }
 
+  function localPhysics(playerId) {
+    const me = ents.find(e => e.id === playerId);
+    if (!me) return {vx: 0, vy: 0, vz: 0, onGround: false, dashCd: 0, lastSeq: 0};
+    return {vx: me.vx, vy: me.vy, vz: me.vz, onGround: !!me.ground, dashCd: me.dashCd || 0, lastSeq: me.lastSeq || 0};
+  }
+
   function snapshotFor(playerId) {
     const me = ents.find(e => e.id === playerId);
     return {
       tick,
       lastProcessedSeq: me ? me.lastSeq : 0,
       timeLeft,
+      local: me ? {vx: me.vx, vy: me.vy, vz: me.vz, onGround: !!me.ground, dashCd: me.dashCd || 0} : {vx: 0, vy: 0, vz: 0, onGround: false, dashCd: 0},
       ents: ents.map(e => ({
         id: e.id, x: e.x, y: e.y, z: e.z, yaw: e.yaw, pitch: e.pitch,
         flags: (e.alive ? 1 : 0) | (e.ground ? 2 : 0) | (e.bot ? 4 : 0) | (e.prot > 0 ? 8 : 0) | (e.out ? 32 : 0),
@@ -876,11 +958,13 @@ export function createMatch(opts = {}) {
   return {
     map, ents, flags, caps, mode, arena, seed,
     get tick() { return tick; },
+    get gt() { return gt; },
     get timeLeft() { return timeLeft; },
     get ended() { return ended; },
     get winner() { return winner; },
     get zoneR() { return zoneR; },
-    addPlayer, removePlayer, applyInput, step, fire, snapshotFor, hashState, spawn,
+    addPlayer, removePlayer, applyInput, queueInput, consumeInputs, step, fire, snapshotFor, localPhysics, hashState, spawn,
+    syncToTick, predictLocal, placeMovers, updMovers,
     rewindEnts, physics: (e, dt) => physics(map, e, dt)
   };
 }

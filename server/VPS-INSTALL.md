@@ -260,7 +260,7 @@ On the VPS:
 
 ```bash
 curl -sS http://127.0.0.1:8787/health
-# {"ok":true,"rooms":0,"tickHz":60,"snapHz":25}
+# {"ok":true,"rooms":0,"tickHz":60,"snapHz":30}
 ```
 
 Through TLS:
