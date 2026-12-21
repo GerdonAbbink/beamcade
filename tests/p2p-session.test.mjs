@@ -4,7 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {
   HostMatch, shouldDropSnapshot, shouldFallback, makeRoomCode, normalizeRoomCode,
-  b64enc, b64dec, DC_WAIT_MS, SNAP_DROP_BYTES, wsRoomUrl
+  b64enc, b64dec, DC_WAIT_MS, SNAP_DROP_BYTES, wsRoomUrl, defaultP2pUrl
 } from '../p2p.js';
 import {encodeInput, decode, C_INPUT, S_SNAPSHOT, BTN_FIRE} from '../protocol.js';
 import {TICK_HZ, SNAP_HZ} from '../sim.js';
@@ -22,6 +22,28 @@ function testCodes() {
   assert(/^BEAM-[A-Z0-9]{3}$/.test(c), 'room code ' + c);
   assert(normalizeRoomCode('beam-7k2') === 'BEAM-7K2', 'normalize');
   assert(wsRoomUrl('https://p2p.example', 'beam-7k2') === 'wss://p2p.example/room/BEAM-7K2', 'ws url');
+  assert(defaultP2pUrl() === 'https://beamcade-p2p.gerdon262.workers.dev', 'default p2p url');
+}
+
+function testDefaultUrlPriority() {
+  const prevLoc = globalThis.location;
+  const prevLs = globalThis.localStorage;
+  const store = {};
+  globalThis.localStorage = {
+    getItem: k => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); }
+  };
+  try {
+    globalThis.location = {search: ''};
+    assert(defaultP2pUrl() === 'https://beamcade-p2p.gerdon262.workers.dev', 'fallback default');
+    store['beamcade-p2p-url'] = 'https://stored.example/';
+    assert(defaultP2pUrl() === 'https://stored.example', 'localStorage override');
+    globalThis.location = {search: '?p2p=https://query.example/'};
+    assert(defaultP2pUrl() === 'https://query.example', 'query override');
+  } finally {
+    if (prevLoc === undefined) delete globalThis.location; else globalThis.location = prevLoc;
+    if (prevLs === undefined) delete globalThis.localStorage; else globalThis.localStorage = prevLs;
+  }
 }
 
 function testDropFallback() {
@@ -81,11 +103,12 @@ function testBotsToggle() {
 function testUiAndSw() {
   assert(/id="mpNetMode"/.test(html) && /P2P Host \(Cloudflare\)/.test(html) && /Dedicated Server/.test(html), 'mode selector');
   assert(/id="mpP2pUrl"/.test(html) && /beamcade-p2p-url/.test(html), 'p2p url field + storage');
+  assert(/https:\/\/beamcade-p2p\.gerdon262\.workers\.dev/.test(html) && /https:\/\/beamcade-p2p\.gerdon262\.workers\.dev/.test(p2p), 'default worker url');
   assert(/id="mpHost"/.test(html) && /Host Room/.test(html), 'host room button');
   assert(/id="mpArena"/.test(html) && /id="mpBots"/.test(html), 'map + bots');
   assert(/id="lobbyCode"/.test(html) && /Join Room/.test(html), 'join room');
   assert(/p2p=/.test(html) || /\?p2p=/.test(fs.readFileSync(path.join(root, 'README.md'), 'utf8')), 'p2p query');
-  assert(/beamcade-v17/.test(sw) && /p2p\.js/.test(sw), 'sw cache includes p2p.js');
+  assert(/beamcade-v18/.test(sw) && /p2p\.js/.test(sw), 'sw cache includes p2p.js');
   assert(/from '\.\/p2p\.js'/.test(mp), 'mp-client imports p2p');
   assert(/ordered:\s*false,\s*maxRetransmits:\s*0/.test(p2p), 'unreliable state dc');
   assert(/createDataChannel\('events',\s*\{ordered:\s*true\}\)/.test(p2p), 'reliable events dc');
@@ -96,6 +119,7 @@ function testUiAndSw() {
 
 const tests = [
   ['codes', testCodes],
+  ['default-url-priority', testDefaultUrlPriority],
   ['drop-fallback', testDropFallback],
   ['host-guest-protocol', testHostGuestProtocol],
   ['bots-toggle', testBotsToggle],
