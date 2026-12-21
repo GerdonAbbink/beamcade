@@ -303,6 +303,8 @@ body.touch #pw{bottom:auto;top:calc(76px + env(safe-area-inset-top))}
 #end .endbar{height:10px;margin:3px 0 8px;border-radius:6px;background:#ffffff1a;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff14}
 #end .endbar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,var(--c),#fff 70%,var(--p));box-shadow:0 0 10px var(--c)}
 #end .endbar.wk i{background:linear-gradient(90deg,var(--l),#fff 65%,var(--p));box-shadow:0 0 10px var(--l)}
+#endWkDone{display:flex;align-items:center;justify-content:center;min-height:34px;margin:0 0 4px;border-radius:8px;background:#d9ff0014;box-shadow:inset 0 0 0 1px #d9ff0040;font-size:13px;font-weight:800;letter-spacing:.08em;color:var(--l);text-shadow:0 0 12px #d9ff0088}
+#endWkDone[hidden],#endWk[hidden]{display:none}
 #endReward{min-height:1.3em;margin:2px 0 0;text-align:center;font-weight:800;font-size:14px;color:var(--l);text-shadow:0 0 12px #d9ff0088}
 #endReward.on{animation:endRewardPop .32s ease}
 #end.flash .endbox{box-shadow:0 0 22px rgba(255,42,133,.45);border-color:var(--p)}
@@ -1248,6 +1250,7 @@ h1 span{color:var(--c)}
   #end .endhd{margin:0 0 3px}
   #end .endhd b,#end .endhd span,#end .endlab{font-size:10px}
   #end .endbar{height:7px;margin:2px 0 4px}
+  #endWkDone{min-height:24px;margin:0 0 2px;font-size:10px}
   #endReward{min-height:1.15em;font-size:11px}
 }
 @media (max-height:519px) and (min-width:680px){
@@ -5932,7 +5935,7 @@ function endXpTween(el, a, b, ms, gen) {
 const endXpMs = (from, to) => Math.max(180, Math.min(460, 150 + Math.abs(to - from) * 3.1));
 function endXpPaint() {
   const box = $('end'); if (!box) return;
-  box.innerHTML = `<div class="endbox"><div class="endhd"><b>MATCH XP</b><span id="endGain">+0 XP</span></div><div class="endlab"><b id="endLv">LEVEL 1</b><span id="endXpN">0 / 800</span></div><div class="endbar"><i id="endXpFill"></i></div><div class="endlab"><b id="endTier">TIER 0</b><span id="endWkN">0 / 700</span></div><div class="endbar wk"><i id="endWkFill"></i></div><div id="endReward"> </div></div>`;
+  box.innerHTML = `<div class="endbox"><div class="endhd"><b>MATCH XP</b><span id="endGain">+0 XP</span></div><div class="endlab"><b id="endLv">LEVEL 1</b><span id="endXpN">0 / 800</span></div><div class="endbar"><i id="endXpFill"></i></div><div id="endWk"><div class="endlab"><b id="endTier">TIER 0</b><span id="endWkN">0 / 700</span></div><div class="endbar wk"><i id="endWkFill"></i></div></div><div id="endWkDone" hidden>WEEKLY TRACK FINISHED</div><div id="endReward"> </div></div>`;
 }
 function endXpSetLv(lvl, xp) {
   const need = needXP(lvl), pct = Math.max(0, Math.min(100, xp / need * 100));
@@ -5941,9 +5944,15 @@ function endXpSetLv(lvl, xp) {
   if ($('endXpFill')) $('endXpFill').style.width = pct + '%';
   return pct;
 }
+// finished weekly track: text instead of the bar, no weekly points (G, 2026-12-21)
+function endWkFinished(on) {
+  if ($('endWk')) $('endWk').hidden = !!on;
+  if ($('endWkDone')) $('endWkDone').hidden = !on;
+}
 function endXpSetWk(p, fullTier) {
   const pts = Math.max(0, Math.min(WK_TOTAL, Math.floor(+p || 0))), done = pts >= WK_TOTAL;
   if (fullTier) {
+    endWkFinished(false);
     const need = wkNeed(fullTier);
     if ($('endTier')) $('endTier').textContent = 'TIER ' + fullTier + ' / ' + WK_TIERS;
     if ($('endWkN')) $('endWkN').textContent = need + ' / ' + need;
@@ -5951,6 +5960,7 @@ function endXpSetWk(p, fullTier) {
     if ($('end')) $('end').dataset.tier = String(fullTier);
     return 100;
   }
+  endWkFinished(done);
   const into = wkInto(pts), span = wkSpan(pts), pct = span ? into / span * 100 : 100;
   const showTier = done ? WK_TIERS : Math.min(WK_TIERS, wkTierOf(pts) + 1);
   if ($('endTier')) $('endTier').textContent = done ? 'TIER ' + WK_TIERS + ' · TRACK DONE' : 'TIER ' + showTier + ' / ' + WK_TIERS;
@@ -5993,7 +6003,7 @@ async function endXpRunWk(gain, gen) {
   let p = Math.max(0, Math.floor(+gain.beforeP || 0)), remain = Math.max(0, Math.floor(+gain.n || 0)), unlocked = 0;
   const rewards = gain.rewards || [];
   endXpSetWk(p);
-  if (p >= WK_TOTAL) { if ($('endReward')) $('endReward').textContent = 'WEEKLY TRACK COMPLETE'; return; }
+  if (p >= WK_TOTAL) { if ($('endReward')) $('endReward').textContent = ''; return; }
   while (remain > 0 && p < WK_TOTAL && endXp.gen === gen) {
     const beforeTier = wkTierOf(p), into = wkInto(p), span = wkSpan(p), room = Math.max(0, span - into);
     const step = Math.min(remain, room || remain, WK_TOTAL - p);
@@ -6021,7 +6031,7 @@ async function endXpRunWk(gain, gen) {
   endXpSetWk(gain.afterP);
   if ($('endReward')) {
     $('endReward').classList.remove('on');
-    $('endReward').textContent = rewards.length ? rewards.map(r => 'T' + r.t + ' ' + r.text).join(' · ').toUpperCase() : ('+' + gain.n + ' WEEKLY PTS · TIER ' + gain.after);
+    $('endReward').textContent = rewards.length ? rewards.map(r => 'T' + r.t + ' ' + r.text).join(' · ').toUpperCase() : gain.afterP >= WK_TOTAL ? '' : ('+' + gain.n + ' WEEKLY PTS · TIER ' + gain.after);
   }
 }
 async function playEndXp() {
@@ -6037,7 +6047,7 @@ async function playEndXp() {
   if ((rankGain.n || 0) <= 0 && (wkGain.n || 0) <= 0) { box.dataset.phase = 'done'; return; }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     endXpSetLv(rankGain.afterLvl, rankGain.afterXp); endXpSetWk(wkGain.afterP);
-    if ($('endReward')) $('endReward').textContent = (wkGain.rewards || []).map(r => 'T' + r.t + ' ' + r.text).join(' · ').toUpperCase() || ('+' + wkGain.n + ' WEEKLY PTS');
+    if ($('endReward')) $('endReward').textContent = (wkGain.rewards || []).map(r => 'T' + r.t + ' ' + r.text).join(' · ').toUpperCase() || (wkGain.afterP >= WK_TOTAL ? '' : '+' + wkGain.n + ' WEEKLY PTS');
     box.dataset.phase = 'done'; box.dataset.tier = String(wkGain.after); return;
   }
   await Promise.all([endXpRunLv(pre, rankGain, gen), endXpRunWk(wkGain, gen)]);
