@@ -351,7 +351,6 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
 .trainDiffSeg{flex:none}
 /* customize: modes in a 4 wide grid */
 #mode{grid-template-columns:repeat(4,auto)}#mode button{padding:0 12px}
-#pCustom #custPlay{max-width:440px;margin-left:auto;margin-right:auto}
 #wxRow{flex-wrap:wrap;align-items:center}
 #wxPick{flex-wrap:wrap;justify-content:flex-end;max-width:100%}
 #wxPick button{padding:0 10px}
@@ -1331,7 +1330,7 @@ h1 span{color:var(--c)}
   #pCustom #mode button{padding:0 6px;min-height:34px;font-size:12px}
   #pCustom #wxPick{width:min(100%,560px)}
   #pCustom #wxPick button{min-height:34px;padding:0 7px;font-size:12px}
-  #pCustom #custPlay{margin-top:8px;min-height:40px}
+  #pCustom .backrow>.btn{min-height:40px}
   #pCustom .note{margin-top:4px;font-size:12px}
   #pCustom input[type=range]{height:36px}
 }
@@ -1415,7 +1414,6 @@ h1 span{color:var(--c)}
   #pCustom #tsRow{grid-row:5}
   #pCustom #diffRow{grid-column:1;grid-row:5}
   #pCustom #tsNote{display:none}
-  #pCustom #custPlay{grid-column:1 / -1;grid-row:6;margin-top:2px;max-width:none;width:100%;min-height:36px}
   #pCustom .row,#pCustom label.row{margin-top:0;gap:4px;font-size:11px}
   #pCustom .seg{flex-wrap:wrap;max-width:100%}
   #pCustom .seg button{min-height:28px;padding:0 6px;font-size:11px}
@@ -1826,6 +1824,9 @@ h1 span{color:var(--c)}
 #menu .card.wide{width:var(--menu-w)!important;padding-left:calc(16px * var(--z,1));padding-right:calc(16px * var(--z,1))}
 #menu .card.sub .panel>.back{width:100%;max-width:none;margin-left:0;margin-right:0}
 }
+/* Customize footer (G, 2026-12-21): Back and Play side by side, half width each; Play fills the row when Back is hidden (phone dock) */
+#menu .panel>.backrow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;flex:none;margin-top:6px;position:relative;z-index:2}
+#menu .panel>.backrow>.btn{box-sizing:border-box;min-width:0;width:auto;max-width:none;margin:0;position:relative;bottom:auto}
 </style>
 </head>
 <body>
@@ -2021,8 +2022,7 @@ h1 span{color:var(--c)}
       <label class="row" id="botsRow">Number of bots <span class="val" id="botsv"></span><input id="bots" type="range" min="1" max="7" step="1" value="4"></label>
       <div class="row" id="diffRow"><span>Bot skill</span><div class="seg" id="diff"><button data-d="0">Easy</button><button data-d="1" class="on">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
       <div class="row" id="trainDiffRow" hidden><span>Training</span><div class="seg trainDiffSeg" id="trainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div></div>
-      <button class="btn" id="custPlay" style="margin-top:16px">Play</button>
-      <button class="btn alt back">Back</button>
+      <div class="backrow"><button class="btn alt back">Back</button><button class="btn" id="custPlay">Play</button></div>
     </div>
     <div id="pSettings" class="panel" hidden>
       <div class="setlayout">
@@ -6491,7 +6491,7 @@ addEventListener('resize', () => { if (!$('pProfile').hidden) { syncProfLand(); 
 drawLooks(); applyLook();
 // wrap each sub page's middle in a scroll box, so nothing shows past the title or the Back button
 for (const p of document.querySelectorAll('#menu .panel')) {
-  const back = p.querySelector(':scope > .back'); if (!back) continue;
+  const back = p.querySelector(':scope > .back, :scope > .backrow'); if (!back) continue;
   const body = document.createElement('div'); body.className = 'pbody';
   for (const c of [...p.children]) if (c !== back && !c.classList.contains('stick')) body.appendChild(c);
   p.insertBefore(body, back); p.classList.add('framed');
