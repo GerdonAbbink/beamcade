@@ -1,0 +1,128 @@
+// Pure RoomDO signaling hub. No Cloudflare APIs — unit-testable in Node.
+
+export const MAX_PEERS = 8;
+
+export function normalizeCode(code) {
+  return String(code || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 16);
+}
+
+export function rid() {
+  return Math.random().toString(36).slice(2, 10);
+}
+
+function asObj(msg) {
+  if (!msg) return null;
+  if (typeof msg === 'string') {
+    try { return JSON.parse(msg); } catch (e) { return null; }
+  }
+  if (typeof msg === 'object') return msg;
+  return null;
+}
+
+export class RoomHub {
+  constructor() {
+    this.peers = new Map();
+    this.meta = {};
+    this.hostId = null;
+  }
+
+  list() {
+    return [...this.peers.values()].map(p => ({id: p.id, role: p.role, name: p.name}));
+  }
+
+  attach(peer) {
+    this.peers.set(peer.id, peer);
+    if (peer.role === 'host') this.hostId = peer.id;
+  }
+
+  get(id) { return this.peers.get(id) || null; }
+
+  hello(from, raw) {
+    const msg = asObj(raw) || {};
+    const role = msg.role === 'host' ? 'host' : 'guest';
+    const name = String(msg.name || 'Player').slice(0, 20);
+    const out = [];
+
+    if (role === 'host') {
+      if (this.hostId && this.hostId !== from.id && this.peers.has(this.hostId)) {
+        out.push({to: from.id, msg: {t: 'error', msg: 'room has a host'}});
+        return out;
+      }
+      from.role = 'host';
+      from.name = name;
+      this.hostId = from.id;
+      this.peers.set(from.id, from);
+      this.meta = {
+        code: msg.code || this.meta.code || '',
+        mode: msg.mode == null ? 0 : msg.mode | 0,
+        arena: msg.arena == null ? 0 : Math.max(0, Math.min(6, msg.arena | 0)),
+        bots: msg.bots !== false,
+        seed: msg.seed == null ? ((Math.random() * 0xffffffff) >>> 0) : (msg.seed >>> 0),
+        name
+      };
+      out.push({to: from.id, msg: {t: 'welcome', id: from.id, role: 'host', peers: this.list(), meta: this.meta}});
+      return out;
+    }
+
+    if (!this.hostId || !this.peers.has(this.hostId)) {
+      out.push({to: from.id, msg: {t: 'error', msg: 'no host'}});
+      return out;
+    }
+    if (this.peers.size >= MAX_PEERS) {
+      out.push({to: from.id, msg: {t: 'error', msg: 'room full'}});
+      return out;
+    }
+    from.role = 'guest';
+    from.name = name;
+    this.peers.set(from.id, from);
+    out.push({to: from.id, msg: {t: 'welcome', id: from.id, role: 'guest', peers: this.list(), meta: this.meta, hostId: this.hostId}});
+    out.push({to: this.hostId, msg: {t: 'peer-joined', id: from.id, name, role: 'guest'}});
+    return out;
+  }
+
+  route(fromId, raw) {
+    const from = this.peers.get(fromId);
+    const msg = asObj(raw);
+    const out = [];
+    if (!from || !msg || !msg.t) return out;
+    const t = msg.t;
+
+    if (t === 'hello') return this.hello(from, msg);
+    if (t === 'ping') {
+      out.push({to: fromId, msg: {t: 'pong', ts: msg.ts || 0}});
+      return out;
+    }
+    if (t === 'meta' && from.role === 'host') {
+      this.meta = {...this.meta, ...msg.meta, name: this.meta.name};
+      for (const p of this.peers.values()) {
+        if (p.id !== fromId) out.push({to: p.id, msg: {t: 'meta', meta: this.meta}});
+      }
+      return out;
+    }
+
+    if (t === 'offer' || t === 'answer' || t === 'ice' || t === 'relay' || t === 'ice-restart') {
+      let to = msg.to;
+      if (from.role === 'guest') to = this.hostId;
+      if (!to || to === fromId || !this.peers.has(to)) return out;
+      if (from.role === 'guest' && to !== this.hostId) return out;
+      const fwd = {...msg, from: fromId, to};
+      out.push({to, msg: fwd});
+      return out;
+    }
+    return out;
+  }
+
+  leave(id) {
+    const peer = this.peers.get(id);
+    const out = [];
+    if (!peer) return out;
+    this.peers.delete(id);
+    if (peer.role === 'host' || id === this.hostId) {
+      this.hostId = null;
+      for (const p of this.peers.values()) out.push({to: p.id, msg: {t: 'host-left', id}});
+    } else if (this.hostId && this.peers.has(this.hostId)) {
+      out.push({to: this.hostId, msg: {t: 'peer-left', id, name: peer.name}});
+    }
+    return out;
+  }
+}
