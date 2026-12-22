@@ -20,7 +20,7 @@ const boxes = [], world = new THREE.Group(), scene = {background: new THREE.Colo
 const solid = (x, z, w, d, y, h) => boxes.push([x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2]);
 let opts = null, lift = null;
 const env = {
-  THREE, LowPoly: globalThis.LowPoly, scene, world, solid, V: THREE.Vector3, addBox: solid,
+  THREE, LowPoly: globalThis.LowPoly, night: true, lampCol: c => c, scene, world, solid, V: THREE.Vector3, addBox: solid,
   bareBox: solid, skipIds() {}, boxes: [], pads: [], portals: [],
   addFloat: (x, z, w, d, top) => solid(x, z, w, d, top - .5, .5), boxMesh: () => new THREE.Mesh(), floorPlane() {}, addAmbient() {}, addMover: (w, d, h, fn, col, fill, visual) => { lift = {w, d, h, visual}; }, wallSign() {},
   canvasTex: () => new THREE.Texture(), layout: o => { opts = o; }, glowTex: new THREE.Texture(), ramps: [], towers: [], floaters: [], spawns: [],

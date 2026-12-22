@@ -25,7 +25,7 @@ function build() {
   const src = cut('function addBox(', '// item spots:') + cut('const solid = ', '\n') + '\n' + cut('function addRamp(', 'function rampY(') +
     cut('function addFloat(', '// portals:') + cut('function dockSlab(', 'function dockPad(') + cut('const playMat = ', '// a battlefield:');
   const env = {
-    THREE, LowPoly: globalThis.LowPoly, mode: 0, V: THREE.Vector3, scene: {background: new THREE.Color(), fog: {color: new THREE.Color()}}, world: new THREE.Group(),
+    THREE, LowPoly: globalThis.LowPoly, lampCol: c => c, mode: 0, V: THREE.Vector3, scene: {background: new THREE.Color(), fog: {color: new THREE.Color()}}, world: new THREE.Group(),
     boxes: [], ramps: [], towers: [], floaters: [], spawns: [], pads: [], hex: () => '#fff', canvasTex: () => new THREE.Texture(), floorPlane() {}, wallSign() {},
     layout() { atLayout = draws; }, addMover() {}, shuffled: () => buildMap({seed: 7, arena: 1, mode: 0}).cover
   };

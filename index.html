@@ -2421,6 +2421,8 @@ const THEMES = {
   lava: {bg: 0x1a0503, floor: 0x240806, solid: 0x2c0c08, g1: 0xff4a1c, g2: 0x5a1408, sky: 0xff6a3c, gnd: 0x1a0503, stars: 0xff9a6a, cols: [0xff7a2e, 0xff3355, 0xffc23d, 0xff5a1c, 0xff2b6e], s1: '#ff4a1c', s2: '#ffc23d', amb: 'embers'}
 };
 let hill = null, hillMesh = null, hillRingMesh = null, hillPillar = null, night = false, hills = [], hillMoveT = 0;
+// lamps are only on in night matches: by day a lamp part is plain grey glass, and its glow is hidden with `visible = night`
+const LAMP_OFF = 0x77756f, lampCol = c => night ? c : LAMP_OFF;
 const HILLMOVE = 20; // seconds before the hill moves
 const PILLAR_H = 60; // height of the light pillar over the hill
 let PTEX = null;
@@ -3468,7 +3470,7 @@ function playTrain() {
   add(new THREE.ExtrudeGeometry(w, {depth: 2.3, bevelEnabled: false}).translate(0, 0, -1.15).rotateY(-Math.PI / 2), DARK);
   for (let i = -2; i <= 2; i++) add(dockBeam([i * .5, .14, 1.7], [i * .5, .64, 1.32], .1), GOLD);
   add(new THREE.CylinderGeometry(.34, .34, .1, 8).rotateX(Math.PI / 2).translate(0, 1.25, 1.44), GOLD);
-  m.glow.push([new THREE.CylinderGeometry(.25, .25, .1, 8).rotateX(Math.PI / 2).translate(0, 1.25, 1.49), LIGHT]);
+  m.glow.push([new THREE.CylinderGeometry(.25, .25, .1, 8).rotateX(Math.PI / 2).translate(0, 1.25, 1.49), lampCol(LIGHT)]);
   const g = new THREE.Group();
   g.add(playMesh(m.matte.map(([geo, color]) => ({geo, color})), LowPoly.flatVertexMat()), playMesh(m.glow.map(([geo, color]) => ({geo, color})), LowPoly.nightTrimMat(0xffffff, {vertexColors: true})));
   return g;
@@ -3792,8 +3794,8 @@ function warWatch(parts, lamps, x, z) {
   }
   const px = x + s * 2.9, pz = z + t * 2.9;
   parts.push(warBox(.1, 1.5, .1, px, 6.7, pz, 0x3a3a34, 'TB'), {geo: new THREE.CylinderGeometry(.05, .3, .2, 6), pos: [px, 8.6, pz], color: 0x3a3a34});
-  lamps.push({geo: new THREE.CylinderGeometry(.2, .16, .32, 6), pos: [px, 8.35, pz], color: 0xffb040});
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: 0xff9a30, transparent: true, opacity: .6, blending: THREE.AdditiveBlending, depthWrite: false})); glow.scale.set(1.8, 1.8, 1); glow.position.set(px, 8.35, pz); world.add(glow);
+  lamps.push({geo: new THREE.CylinderGeometry(.2, .16, .32, 6), pos: [px, 8.35, pz], color: lampCol(0xffb040)});
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: 0xff9a30, transparent: true, opacity: .6, blending: THREE.AdditiveBlending, depthWrite: false})); glow.scale.set(1.8, 1.8, 1); glow.position.set(px, 8.35, pz); glow.visible = night; world.add(glow);
 }
 // shipping container, 5 x 12 x 3.5: ribbed sides, steel corner blocks, double doors with lock bars at one end (dir = 1 or -1)
 function warContainer(parts, x, dir, [main, rib, dark]) {
@@ -3885,7 +3887,7 @@ function warLift(parts, lamps, X, Z) {
     for (const o of [.3, -.3]) parts.push({geo: new THREE.CylinderGeometry(.025, .025, 6.8, 3, 1, true), pos: [X + o, 3.4, z + b * .18], color: DK});
     for (const a of [1, -1]) parts.push(warBox(.09, .85, .09, X + a * 1.85, 6.28, z, ST, 'TB', [0, 0, a * -.75]));
   }
-  lamps.push({geo: new THREE.CylinderGeometry(.13, .16, .24, 6), pos: [X - 2.2, 7.38, Z - 2.2], color: 0xffb040}, {geo: new THREE.CylinderGeometry(.13, .16, .24, 6), pos: [X + 2.2, 7.38, Z + 2.2], color: 0xffb040});
+  lamps.push({geo: new THREE.CylinderGeometry(.13, .16, .24, 6), pos: [X - 2.2, 7.38, Z - 2.2], color: lampCol(0xffb040)}, {geo: new THREE.CylinderGeometry(.13, .16, .24, 6), pos: [X + 2.2, 7.38, Z + 2.2], color: lampCol(0xffb040)});
   // deck, standing on y 0 with its top at .5; it fills the 4 x .5 x 4 hitbox
   const deck = [warBox(3.9, .3, 3.9, 0, .1, 0, DK, 'T'), warBox(4, .12, 4, 0, .37, 0, ST), warBox(.3, .1, 3.7, 1.1, 0, 0, ST, 'T'), warBox(.3, .1, 3.7, -1.1, 0, 0, ST, 'T')];
   for (const a of [1, -1]) for (const b of [1, -1]) {
@@ -3976,7 +3978,7 @@ function roofRod(a, b, r) {
 function roofDoor(m, put, z, x = 0) {
   for (const e of [-1, 1]) m.hull.push([put(roofBox(.16, 2, .2, x + e * .83, 0, z - .1)), ROOF.light]);
   m.hull.push([put(roofBox(1.82, .16, .2, x, 2, z - .1)), ROOF.light], [put(roofBox(1.5, 1.98, .08, x, 0, z - .1)), ROOF.door], [put(roofBox(1.3, .3, .04, x, .12, z - .05)), ROOF.steel], [put(roofBox(.08, .28, .08, x + .55, .9, z - .04)), 0xd8c070]);
-  m.glow.push([put(roofBox(.7, .4, .03, x, 1.3, z - .05)), 0xc98a3c], [put(roofBox(1, .1, .08, x, 1.86, z)), ROOF.warm]);
+  m.glow.push([put(roofBox(.7, .4, .03, x, 1.3, z - .05)), 0xc98a3c], [put(roofBox(1, .1, .08, x, 1.86, z)), lampCol(ROOF.warm)]);
 }
 // corrugated siding around a w x d block from y0 to y1: the outline zigzags between the block and `deep` inside it
 function roofSiding(w, d, y0, y1, deep, step) {
@@ -4034,7 +4036,7 @@ function roofStairHouse({S, h, i, sx, sz, look}) {
   hull.push([at(roofBox(.08, .75, .08, 0, 3.3, 0)), ROOF.dark]);
   const dish = g => at(g.rotateX(Math.PI / 2 - .35).rotateY(Math.atan2(-sx, -sz)).translate(-sx * .2, 2.7, -sz * .2));
   hull.push([dish(new THREE.CylinderGeometry(.62, .14, .26, 8, 1, true).translate(0, .13, 0)), ROOF.light], [dish(new THREE.CylinderGeometry(.14, .62, .26, 8, 1, true).rotateX(Math.PI).scale(-1, 1, 1).translate(0, .13, 0)), ROOF.steel]);
-  hull.push([dish(new THREE.BoxGeometry(.05, .5, .05).translate(0, .25, 0)), ROOF.dark]); glow.push([dish(new THREE.BoxGeometry(.12, .1, .12).translate(0, .5, 0)), ROOF.warm]);
+  hull.push([dish(new THREE.BoxGeometry(.05, .5, .05).translate(0, .25, 0)), ROOF.dark]); glow.push([dish(new THREE.BoxGeometry(.12, .1, .12).translate(0, .5, 0)), lampCol(ROOF.warm)]);
   return {...m, tip: [mx, top + 4.1, mz]};
 }
 // neon letters of the billboards as strokes [x0, y0, x1, y1] in a 1 x 1 cell
@@ -4064,7 +4066,7 @@ function roofBillboard(inner) {
     for (const x of [-1.55, 1.55]) {
       add(dockBeam([x, 5.6, 2.95], [x, 5.85, 3.6], .09), ROOF.dark);
       add(dockBox(.6, .2, .3, 0, 0, 0).rotateX(.7).translate(x, 5.8, 3.65), ROOF.steel);
-      glow.push([put(dockBox(.48, .04, .2, 0, -.115, 0).rotateX(.7).translate(x, 5.8, 3.65)), ROOF.warm]);
+      glow.push([put(dockBox(.48, .04, .2, 0, -.115, 0).rotateX(.7).translate(x, 5.8, 3.65)), lampCol(ROOF.warm)]);
     }
   }
   return {hull, glow};
@@ -4126,7 +4128,7 @@ function roofGondola() {
     add(new THREE.CylinderGeometry(.13, .13, .16, 6).rotateZ(Math.PI / 2).translate(0, 2.72, 1.72), ROOF.steel);
     // bucket and squeegee in a corner
     add(new THREE.CylinderGeometry(.17, .13, .3, 6).translate(1.1, .65, 1.35), ROOF.cy); add(roofRod([1.2, .5, 1], [1.36, 1.15, .8], .025), ROOF.rustLight); add(roofBox(.06, .06, .4, 1.36, 1.12, .8), ROOF.dark);
-    lamp(roofBox(.5, .1, .1, 0, .98, 1.72), ROOF.warm); // work lamp
+    lamp(roofBox(.5, .1, .1, 0, .98, 1.72), lampCol(ROOF.warm)); // work lamp
   }
   return {hull, glow};
 }
@@ -4141,7 +4143,7 @@ function roofParapet() {
   // drains
   for (const x of [-20, 20]) { hull.push([dockFace(.9, .3, x, .5, -40.09), 0x14101c], [roofBox(1.1, .08, .2, x, .28, -40.02), ROOF.steel]); for (const e of [-.5, .5]) hull.push([roofBox(.1, .4, .1, x + e, .32, -40.06), ROOF.steel]); }
   // corner stone with a small light
-  hull.push([roofBox(2, 1.4, 2, 41, 0, -41), ROOF.trim]); glow.push([roofBox(.5, .16, .5, 40.6, 1.4, -40.6), ROOF.warm]);
+  hull.push([roofBox(2, 1.4, 2, 41, 0, -41), ROOF.trim]); glow.push([roofBox(.5, .16, .5, 40.6, 1.4, -40.6), lampCol(ROOF.warm)]);
   return {hull, glow};
 }
 // one skyline building, seen from the roof only: no back and no underside. x runs away from the roof, `top` is its height above the street at y -22.
@@ -4155,7 +4157,7 @@ function roofBuilding(w, top, kind) {
   if (kind === 0) m.hull.push([roofBox(w * .4, 2.2, w * .3, w * .1, y1, w * .18), edge]);
   if (kind === 2) {
     m.hull.push([new THREE.CylinderGeometry(.1, w * .16, 9, 4, 1, true).translate(0, y1 + 4.5, 0), edge]);
-    m.glow.push([new THREE.OctahedronGeometry(.45).translate(0, y1 + 9.2, 0), 0xff3355]);
+    m.glow.push([new THREE.OctahedronGeometry(.45).translate(0, y1 + 9.2, 0), lampCol(0xff3355)]);
   }
   if (kind === 3) {
     const r = Math.min(2.6, w * .24), wood = 0x6a4636;
@@ -4249,7 +4251,7 @@ function arenaRoof() {
   // stair houses on the towers of layout()
   for (const t of towers) {
     const m = roofStairHouse(t); place(m, t.x, t.z);
-    const blink = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: 0xff3355, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false})); blink.scale.set(1.2, 1.2, 1); blink.position.set(t.x + m.tip[0], m.tip[1], t.z + m.tip[2]); world.add(blink);
+    const blink = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: 0xff3355, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false})); blink.scale.set(1.2, 1.2, 1); blink.position.set(t.x + m.tip[0], m.tip[1], t.z + m.tip[2]); blink.visible = night; world.add(blink);
   }
   // the elevator house in the middle; its top stays flat for king of the hill
   solid(0, 0, 10, 6, 0, 2.5);
@@ -4260,7 +4262,7 @@ function arenaRoof() {
     for (const e of [1, -1]) bx(still, e * 3.1, s * 2.9, 3.8, .2, 0, 2.05, 0x74647c);
     for (const e of [1, -1]) { bx(still, e * 1.12, s * 2.93, .16, .26, 0, 1.96, 0xa8a4b0); bx(still, e * .52, s * 2.83, .98, .08, 0, 1.8, 0x59687a); bx(still, e * .52, s * 2.88, .6, .04, 1.1, .45, 0x2a2f3c); bx(still, e * .14, s * 2.89, .06, .08, .75, .3, 0xd8c070); }
     bx(still, 0, s * 2.93, 2.4, .26, 1.8, .25, 0xa8a4b0);
-    bx(lamps, 0, s * 3.1, 1.1, .1, 1.87, .11, 0xffb84a);
+    bx(lamps, 0, s * 3.1, 1.1, .1, 1.87, .11, lampCol(0xffb84a));
     // the half of each side wall without steps: a duct runs up the recess and along under the roof edge
     bx(still, s * 4.9, -s * 1.5, .2, 3, 0, 2.05, 0x74647c);
     bx(still, s * 4.86, s * .15, .28, .3, 0, 2.05, 0x74647c);
@@ -4609,7 +4611,7 @@ function dockModels(pylons, walls, tanks, cols) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(tips.flatMap(t => t.slice(0, 3)), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(tips.flatMap(t => tint.set(t[3]).toArray()), 3));
   const beacons = new THREE.Points(g, new THREE.PointsMaterial({size: 1.7, map: glowTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false}));
   beacons.onBeforeRender = () => { beacons.material.opacity = gt % 1.4 < .7 ? 1 : .25; };
-  world.add(beacons);
+  beacons.visible = night; world.add(beacons);
   world.add(new THREE.Mesh(LP.mergeGeos(lit), LP.flatVertexMat()), new THREE.Mesh(LP.mergeGeos(lamps), glowMat()));
   jetFan = LP.makeInstanced(LP.mergeGeos(dockFan()), LP.flatVertexMat({side: THREE.DoubleSide}), jets.map(() => ({}))); world.add(jetFan); makeJetFx();
   repeat(dockOnce(dockPylon), pylons.map(([x, z]) => ({pos: [x, 0, z], rot: [0, Math.abs(x) >= Math.abs(z) ? 0 : Math.PI / 2, 0]})));
@@ -4654,7 +4656,7 @@ function arenaDock() {
   // freight modules; their vents blow a side wind towards the middle (jets, same as sim.js)
   for (const x of [-30, 30]) { solid(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); for (const z of [-3.9, 3.9]) jets.push({x: x - Math.sign(x) * 2.5, y: 1.65, z, nx: -Math.sign(x), nz: 0}); }
   dockModels(pylons, walls, tanks, cols);
-  for (const [x, z] of pylons) { const lamp = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: CY, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false})); lamp.scale.set(2.2, 2.2, 1); lamp.position.set(x, 9.3, z); world.add(lamp); }
+  for (const [x, z] of pylons) { const lamp = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: CY, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false})); lamp.scale.set(2.2, 2.2, 1); lamp.position.set(x, 9.3, z); lamp.visible = night; world.add(lamp); }
   {
     const LP = window.LowPoly, sh = new THREE.Group(), m = dockTrimmed(dockShuttle(), false), geo = list => LP.mergeGeos(list.map(([geo, color]) => ({geo, color})));
     sh.add(new THREE.Mesh(geo(m.hull), new THREE.MeshPhongMaterial({vertexColors: true, flatShading: true, shininess: 40})));
@@ -4738,14 +4740,14 @@ function arenaPark() {
     for (const k of [-1, 1]) {
       const aim = g => g.rotateX(TILT).translate(k * 1.05, 7.75, .22); // +y of the part points at the arena, tilted down
       heads.push([post([0, 7.2, 0], [k * 1.05, 7.7, 0], .08), DARK], [aim(new THREE.CylinderGeometry(.56, .34, .4, 4).rotateY(Math.PI / 4).scale(1.2, 1, .8)), 0x3c3e46]);
-      put(glow, x, z, ry, [[aim(box(.8, .04, .5, 0, .21, 0)), 0xfff2c0]]);
+      put(glow, x, z, ry, [[aim(box(.8, .04, .5, 0, .21, 0)), lampCol(0xfff2c0)]]);
       const lamp = new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z).multiply(new THREE.Matrix4().makeRotationX(TILT).setPosition(k * 1.05, 7.75, .22));
       const from = new V(0, .24, 0).applyMatrix4(lamp), dir = new V(0, 1, 0).transformDirection(lamp), len = from.y / -dir.y;
       for (const wide of [1, .55]) beams.push(lamp.clone().multiply(new THREE.Matrix4().makeScale(wide, len, wide).setPosition(0, .24, 0)));
       pools.push(new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(from.x + dir.x * len, .04, from.z + dir.z * len));
     }
     put(steel, x, z, ry, [[pipe([0, 1.4, 0], [0, 8, 0], .5, .34), 0x8d939c], ...heads]);
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: 0xffe9a8, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: night ? .8 : .25})); halo.scale.set(4.6, 2.6, 1); halo.position.set(x - x / out * .5, 7.65, z - z / out * .5); world.add(halo);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: 0xffe9a8, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: .8})); halo.scale.set(4.6, 2.6, 1); halo.position.set(x - x / out * .5, 7.65, z - z / out * .5); halo.visible = night; world.add(halo);
   }
   if (night) { // light cones: bright at the lamp, gone at the floor, with a soft pool of light where they land
     const cone = new THREE.CylinderGeometry(2.6, .42, 1, 14, 1, true).translate(0, .5, 0), y = cone.attributes.position, fade = [];
@@ -9831,7 +9833,7 @@ function sim(dt) {
       }
     } else if (!hold && e.inMatch && !e.out) { e.respT -= dt; if (e.respT <= 0) spawn(e); }
     if (e.mesh) {
-      e.mesh.position.copy(e.pos); e.mesh.rotation.y = e.yaw; if (e.cone) e.cone.visible = night;
+      e.mesh.position.copy(e.pos); e.mesh.rotation.y = e.yaw;
       e.mesh.visible = e.alive && !(e.pw && e.pw.ghost > 0 && (gt * 6) % 1 > .12);
       if (e.shieldMesh) e.shieldMesh.visible = !!(e.pw && e.pw.shield);
     }
@@ -9914,6 +9916,7 @@ function frame(now) {
   shake = Math.max(0, shake - rdt);
   kick = Math.max(0, kick - rdt * 5);
   fovKick = Math.max(0, fovKick - rdt * 25);
+  for (const b of bots) b.cone.visible = night; // here and not in sim(): that one stops early online, so cones from a night match stayed on
   torch.intensity = night && torchOn && (state === 'play' || state === 'paused') && player.alive ? 3.2 : 0;
   if (state === 'play') {
     const sp = Math.hypot(player.vel.x, player.vel.z);
