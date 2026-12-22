@@ -65,12 +65,11 @@ function loadHarness({storage, firestore, user} = {}) {
   const scoresEl = {innerHTML: ''};
   const profEl = {innerHTML: ''};
   const acctEl = {innerHTML: ''};
-  const capEl = {textContent: ''};
   const rankEl = {innerHTML: ''};
   const hidden = {pProfile: false, pShop: true, pWeek: true};
   const localStorage = storage || makeStorage();
   const els = {
-    scores: scoresEl, prof: profEl, acctCard: acctEl, hsCap: capEl, rank: rankEl,
+    hist: scoresEl, prof: profEl, acctCard: acctEl, rank: rankEl,
     secAccount: {classList: {remove() {}, add() {}}},
     pProfile: {get hidden() { return hidden.pProfile; }},
     pShop: {get hidden() { return hidden.pShop; }},
@@ -91,7 +90,6 @@ function loadHarness({storage, firestore, user} = {}) {
     localStorage,
     Storage: {prototype: {setItem: localStorage.setItem.bind(localStorage)}},
     state: 'menu',
-    hs: [], hsTab: 'all', hsScope: 'mine',
     rk: {lvl: 1, xp: 0, v: 2},
     bank: 0,
     lk: {beam: 0, bfx: 0, hfx: 0, trail: 0, xhair: 0, tcol: 0, xcol: 0, gun: 0, charm: 0, kfx: 0, dfx: 0, rfx: 0},
@@ -102,7 +100,6 @@ function loadHarness({storage, firestore, user} = {}) {
     dashRing: false, nightPick: 'day', wxPick: 'clear', tcount: 2, tsize: 1, botCount: 3, vol: 1,
     CATS: [['beam']],
     THEMES: {neon: 1},
-    FB_MAX: 100000,
     MODES: [['Free-for-all']],
     ANAMES: ['Neon', 'Playroom', 'Battlefield', 'Rooftops'],
     BADGES: [],
@@ -134,11 +131,7 @@ function loadHarness({storage, firestore, user} = {}) {
     drawWeek() {},
     drawLooks() {},
     drawAccount() { acctEl.innerHTML = (ctx.syncNote || ''); },
-    drawScores() {
-      const list = (ctx.hs || []).slice().sort((a, b) => b.s - a.s);
-      scoresEl.innerHTML = list.map(x => x.s).join(',');
-    },
-    drawProfile() { ctx.drawScores(); profEl.innerHTML = String(ctx.bank) + '|' + (localStorage.getItem('beamcade-best') || '0'); },
+    drawProfile() { scoresEl.innerHTML = vm.runInContext('mh', ctx).map(x => x.s).join(','); profEl.innerHTML = String(ctx.bank) + '|' + (localStorage.getItem('beamcade-best') || '0'); },
     location: {reload() { ctx._reloaded = true; }}
   };
   ctx.globalThis = ctx;
@@ -148,8 +141,9 @@ function loadHarness({storage, firestore, user} = {}) {
   const rankSrc = sliceFn(html, 'const RANKS = ', 'function drawRank()');
   const weekOfSrc = 'const weekOf = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); };\n';
   const weekSrc = sliceFn(html, 'const WK_TIERS = 15', 'function wkRewards');
+  const histSrc = sliceFn(html, 'const MH_KEY = ', '// ---------- Google sign-in');
   const syncSrc = sliceFn(html, 'const SYNC_FIX = ', 'fbInit();');
-  vm.runInContext(rankSrc + '\n' + weekOfSrc + weekSrc + '\n' + syncSrc.replace(/setInterval\([\s\S]*$/, ''), ctx);
+  vm.runInContext(rankSrc + '\n' + histSrc + weekOfSrc + weekSrc + '\n' + syncSrc.replace(/setInterval\([\s\S]*$/, ''), ctx);
   ctx.fbSignedIn = () => !!(ctx.fb.user && !ctx.fb.user.isAnonymous);
   return {ctx, localStorage, scoresEl, profEl, acctEl, firestore};
 }
@@ -163,7 +157,7 @@ async function testFreshMobilePull() {
   const store = makeDocStore({
     'players/u1': {
       d: {
-        'beamcade-scores': JSON.stringify(scores),
+        'beamcade-matches': JSON.stringify(scores),
         'beamcade-best': '4200',
         'beamcade-rank': JSON.stringify(rank),
         'beamcade-bank': '15000'
@@ -176,13 +170,13 @@ async function testFreshMobilePull() {
     firestore: store
   });
   await ctx.plSync();
-  assert(localStorage.getItem('beamcade-scores') === JSON.stringify(scores), 'fresh mobile must pull beamcade-scores');
+  assert(localStorage.getItem('beamcade-matches') === JSON.stringify(scores), 'fresh mobile must pull beamcade-matches');
   assert(localStorage.getItem('beamcade-best') === '4200', 'fresh mobile must pull beamcade-best');
   assert(localStorage.getItem('beamcade-bank') === '15000', 'fresh mobile must pull bank');
   assert(JSON.parse(localStorage.getItem('beamcade-rank')).lvl === 4, 'fresh mobile must pull rank');
-  assert(ctx.hs[0] && ctx.hs[0].s === 4200, 'in-memory hs must hydrate without reload');
+  assert((vm.runInContext('mh', ctx)[0] || {}).s === 4200, 'in-memory history must hydrate without reload');
   assert(ctx.bank === 15000, 'in-memory bank must hydrate');
-  assert(String(scoresEl.innerHTML).includes('4200'), 'Your best DOM must show pulled score');
+  assert(String(scoresEl.innerHTML).includes('4200'), 'history DOM must show pulled match');
   assert(String(profEl.innerHTML).includes('15000'), 'profile DOM must show pulled bank');
   assert(!ctx._reloaded, 'must not depend on location.reload');
 }
@@ -192,7 +186,7 @@ async function testWriteDeniedStillApplies() {
   const scores = [{s: 3333, m: 1, a: 2, t: now}];
   const store = makeDocStore({
     'players/u1': {
-      d: {'beamcade-scores': JSON.stringify(scores), 'beamcade-best': '3333', 'beamcade-bank': '800', 'beamcade-rank': JSON.stringify({lvl: 2, xp: 10, v: 2})},
+      d: {'beamcade-matches': JSON.stringify(scores), 'beamcade-best': '3333', 'beamcade-bank': '800', 'beamcade-rank': JSON.stringify({lvl: 2, xp: 10, v: 2})},
       tt: {}, bank: 800, xp: 810, t: {seconds: 1}
     }
   });
@@ -200,7 +194,7 @@ async function testWriteDeniedStillApplies() {
   const {ctx, localStorage, scoresEl, acctEl} = loadHarness({storage: makeStorage(), firestore: store});
   await ctx.plSync();
   assert(localStorage.getItem('beamcade-best') === '3333', 'permission-denied write must still apply cloud best');
-  assert(ctx.hs[0] && ctx.hs[0].s === 3333, 'permission-denied write must still hydrate hs');
+  assert((vm.runInContext('mh', ctx)[0] || {}).s === 3333, 'permission-denied write must still hydrate history');
   assert(String(scoresEl.innerHTML).includes('3333'), 'permission-denied write must still redraw scores');
   const syncErr = vm.runInContext('syncErr', ctx);
   const syncNote = vm.runInContext('syncNote', ctx);
@@ -208,20 +202,15 @@ async function testWriteDeniedStillApplies() {
   assert(/Cloud save failed|Could not sync/.test(syncNote + acctEl.innerHTML), 'write failure must be visible');
 }
 
-async function testBoardBackfill() {
-  const now = Date.now();
-  const store = makeDocStore({
-    'players/u1': {d: {'beamcade-bank': '10'}, tt: {}, bank: 10, xp: 0, t: {seconds: 1}},
-    'alltime/u1': {s: 5100, name: 'Desk', m: 0, a: 1, t: now - 5000},
-    ['weeks/' + (() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); })() + '/scores/u1']: {s: 4800, name: 'Desk', m: 2, a: 0, t: now - 2000}
-  });
-  const {ctx, localStorage} = loadHarness({storage: makeStorage(), firestore: store});
+async function testHistoryMerge() {
+  const now = Date.now(), e = (t, r) => ({t, m: 0, a: 0, s: 100, r, k: 5, d: 2});
+  const many = Array.from({length: 40}, (_, i) => e(now - 1e6 - i, 0));
+  const store = makeDocStore({'players/u1': {d: {'beamcade-matches': JSON.stringify([e(now - 10, 1), ...many])}, tt: {}, bank: 0, xp: 0, t: {seconds: 1}}});
+  const {ctx, localStorage} = loadHarness({storage: makeStorage({'beamcade-matches': JSON.stringify([e(now, 2), e(now - 10, 1), ...many.map(x => ({...x, t: x.t - 1000}))])}), firestore: store});
   await ctx.plSync();
-  const list = JSON.parse(localStorage.getItem('beamcade-scores') || '[]');
-  assert(list.some(x => x.s === 5100), 'alltime score must backfill Your best');
-  assert(list.some(x => x.s === 4800), 'week score must backfill Your best');
-  assert(localStorage.getItem('beamcade-best') === '5100', 'beamcade-best must take board high score');
-  assert(ctx.hs.some(x => x.s === 5100), 'hydrated hs must include backfilled alltime');
+  const l = JSON.parse(localStorage.getItem('beamcade-matches'));
+  assert(l.length === 50 && l[0].t === now && l[1].t === now - 10 && l[2].t === many[0].t, 'both devices joined, no doubles, newest first, 50 at most');
+  assert(JSON.stringify(vm.runInContext('mh', ctx)) === JSON.stringify(l), 'shown without reload');
 }
 
 async function testXpBankRules() {
@@ -255,13 +244,13 @@ async function testXpBankRules() {
 async function testPullNotBlockedByWriteThrottle() {
   const scores = [{s: 2222, m: 0, a: 0, t: Date.now()}];
   const store = makeDocStore({
-    'players/u1': {d: {'beamcade-scores': JSON.stringify(scores), 'beamcade-best': '2222'}, tt: {}, bank: 0, xp: 0, t: {seconds: 1}}
+    'players/u1': {d: {'beamcade-matches': JSON.stringify(scores), 'beamcade-best': '2222'}, tt: {}, bank: 0, xp: 0, t: {seconds: 1}}
   });
   const {ctx, localStorage} = loadHarness({storage: makeStorage(), firestore: store});
   vm.runInContext('syncLastWrite = Date.now()', ctx);
   await ctx.plSync();
   assert(localStorage.getItem('beamcade-best') === '2222', '2s write throttle must not skip the pull');
-  assert(ctx.hs[0] && ctx.hs[0].s === 2222, 'throttled write must still hydrate hs');
+  assert((vm.runInContext('mh', ctx)[0] || {}).s === 2222, 'throttled write must still hydrate history');
 }
 
 async function testSignInHooksPresent() {
@@ -290,7 +279,7 @@ const tests = [
   ['hooks', testSignInHooksPresent],
   ['fresh-mobile-pull', testFreshMobilePull],
   ['write-denied-still-applies', testWriteDeniedStillApplies],
-  ['board-backfill', testBoardBackfill],
+  ['history-merge', testHistoryMerge],
   ['xp-bank-rules', testXpBankRules],
   ['pull-not-blocked-by-throttle', testPullNotBlockedByWriteThrottle]
 ];

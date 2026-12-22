@@ -128,11 +128,11 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .card{width:min(440px,100%);text-align:center}
 .psec{text-align:left;margin:0 0 14px;padding:12px 14px}.psec>h3{margin:0 0 10px!important;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--c);opacity:.9}
 #xsRow{margin:8px 0 0}#secBadges details{margin:0}
-/* desktop profile: three columns (stats and badges left, looks middle, high scores right) in a wide card, so there is little scrolling */
+/* desktop profile: three columns (stats and badges left, looks middle, match history right) in a wide card, so there is little scrolling */
 @media (min-width:900px) and (min-height:520px){
 .card.wide{width:min(1320px,96vw)}.card.wide .panel>.back,.card.wide .stick{width:min(440px,100%);margin-left:auto;margin-right:auto}
 #pProfile .pbody{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr) minmax(0,320px);column-gap:22px;align-items:start}
-#pProfile .pbody>*{grid-column:1}#pProfile .pbody>#secLooks{grid-column:2;grid-row:1/span 8}#pProfile .pbody>#secScores{grid-column:3;grid-row:1/span 8;position:sticky;top:0}#secLooks #looks{margin-top:0}
+#pProfile .pbody>*{grid-column:1}#pProfile .pbody>#secLooks{grid-column:2;grid-row:1/span 8}#pProfile .pbody>#secHist{grid-column:3;grid-row:1/span 8;position:sticky;top:0}#secLooks #looks{margin-top:0}
 #looks .cat{margin:0 0 10px}#looks .cat .prev{aspect-ratio:5/1}
 }
 @media (min-width:1240px) and (min-height:520px){#looks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 22px;align-items:start}#looks .cat .prev{aspect-ratio:4/1}}
@@ -142,7 +142,6 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .hbtn:hover{border-color:var(--c);color:var(--c)}a.hbtn,.hbtn.shop{color:var(--p);border-color:#ff2bd666}.hbtn.shop:hover{color:#fff;border-color:var(--p);box-shadow:0 0 12px #ff2bd655}
 .iseg{display:flex;border:1px solid #ffffff2e;border-radius:var(--bevel);overflow:visible;padding:2px;gap:2px;flex:none}.iseg button{width:38px;height:34px;display:grid;place-items:center;border:1px solid transparent;border-radius:var(--bevel-sm);background:none;color:var(--ink);opacity:.68;cursor:pointer;padding:0}
 .iseg button:hover{opacity:1}.iseg button.on{background:var(--p);color:#07040f;opacity:1}
-#hsCap{margin:-4px 0 10px;font-size:12px;opacity:.65;text-transform:none;letter-spacing:0}
 .panel h2{margin:4px 0 12px;font-size:26px;color:#fff;text-shadow:0 0 14px var(--p)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;text-align:left}
 .seg{display:flex;border:1px solid #ffffff33;border-radius:var(--bevel);overflow:visible;padding:2px;gap:2px}
@@ -163,14 +162,15 @@ input[type=range]{width:55%;accent-color:var(--c);height:44px}
 .wbar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--c),var(--p))}.wt:first-child .wbar i{border-radius:6px 0 0 6px}
 .wnum{text-align:center;font-size:12px;opacity:.7;margin-top:5px}.wt.next .wnum{opacity:1;color:var(--c);font-weight:700}
 .nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.nav .btn{margin:0}
-#scores .seg{margin:0 auto 8px;width:max-content}#scores ol{list-style:none;margin:0 0 10px;padding:0;text-align:left}#scores li{display:grid;grid-template-columns:28px 90px 1fr;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;background:#ffffff0a;margin-bottom:4px}#scores li:first-child b{color:var(--p)}#scores li span{opacity:.6}#scores li small{opacity:.7;font-size:12px}.hsn{color:var(--p);font-weight:700}
-#scores li{grid-template-columns:30px 1fr;row-gap:0;padding:7px 10px}#scores li b{font-size:17px;font-variant-numeric:tabular-nums}#scores li small{grid-column:2}#scores li span{grid-row:span 2;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:#ffffff14;font-size:12px;font-weight:700;opacity:1}
-#scores li:nth-child(1) span{background:#ffd23e;color:#07040f}#scores li:nth-child(2) span{background:#cfd8e6;color:#07040f}#scores li:nth-child(3) span{background:#d98a4a;color:#07040f}#scores li:first-child{background:#ff2bd614;border:1px solid #ff2bd640}
-#scores .empty{text-align:center;padding:18px 8px;opacity:.7;font-size:14px}#scores .empty b{display:block;font-size:26px;margin-bottom:4px;opacity:.6}
+#hist ol{list-style:none;margin:0;padding:0;text-align:left}#hist li{display:grid;grid-template-columns:30px 1fr;align-items:center;column-gap:8px;padding:7px 10px;border-radius:8px;background:#ffffff0a;margin-bottom:4px}
+#hist li b{font-size:14px}#hist li small{grid-column:2;opacity:.75;font-size:12px;font-variant-numeric:tabular-nums}#hist li i{grid-row:span 2;width:26px;height:26px;display:grid;place-items:center;border-radius:8px;background:#ffffff14;font-size:12px;font-weight:800;font-style:normal}
+#hist li.won i{background:var(--l);color:#07040f}#hist li.lost i{background:#ff2bd62e;color:#ff9aea}
+.hsn{color:var(--p);font-weight:700}
+#hist .empty{text-align:center;padding:18px 8px;opacity:.7;font-size:14px}
+@media (min-width:900px) and (min-height:520px){#hist{max-height:62vh;overflow-y:auto}}
 #prof .lv{display:flex;align-items:center;gap:12px}#prof .lv i{flex:none;width:52px;height:52px;display:grid;place-items:center;border-radius:14px;border:2px solid var(--c);color:var(--c);font-style:normal;font-size:22px;font-weight:700;box-shadow:0 0 14px #22f0ff55 inset,0 0 10px #22f0ff44}
 #prof .lv b{display:block;font-size:18px}#prof .lv small{opacity:.7}#prof .xp{height:8px!important;margin:10px 0 4px!important}#prof .xp i{box-shadow:0 0 8px var(--c)}
 #prof .tiles b{display:block;font-size:18px;font-variant-numeric:tabular-nums;line-height:1.1}#prof .tiles small{font-size:11px;opacity:.65;text-transform:uppercase;letter-spacing:.05em}#prof .tiles .bank b{color:var(--p)}
-#scores .seg+.seg{margin-top:-2px}#scores li.me{outline:1px solid var(--c)}#acct{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;font-size:14px}#acct button{width:auto;margin:0;min-height:40px;padding:0 16px;font-size:15px}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #pMode .pick{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pick button{min-height:64px;border:1px solid var(--p);border-radius:var(--bevel);background:rgba(255,42,133,.16);color:var(--ink);cursor:pointer;text-align:left;padding:8px 12px;box-shadow:none}
@@ -956,7 +956,7 @@ h1 span{color:var(--c)}
   #pProfile .pbody > #secLoadout{grid-column:1;grid-row:5}
   #pProfile .pbody > #secBadges{grid-column:1;grid-row:6}
   #pProfile .pbody > #secLooks{grid-column:2;grid-row:4 / span 8}
-  #pProfile .pbody > #secScores{grid-column:3;grid-row:4 / span 8}
+  #pProfile .pbody > #secHist{grid-column:3;grid-row:4 / span 8}
   #prof .tiles div{flex:1 1 0;min-width:0}
 }
 @media (max-width:899px), (max-height:519px){
@@ -1520,7 +1520,7 @@ h1 span{color:var(--c)}
   #pProfile[data-ptab="looks"] #secLooks,
   #pProfile[data-ptab="medals"] #secMedals,
   #pProfile[data-ptab="medals"] #secBadges,
-  #pProfile[data-ptab="scores"] #secScores{display:flex;flex-direction:column}
+  #pProfile[data-ptab="history"] #secHist{display:flex;flex-direction:column}
 
   /* Tab 1 — Overview: banner card + sign-in beside it + full-width stats */
   #pProfile[data-ptab="overview"] .pbody{
@@ -1686,23 +1686,18 @@ h1 span{color:var(--c)}
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%
   }
 
-  /* Tab 4 — High Scores */
-  #pProfile[data-ptab="scores"] #secScores{
+  #pProfile[data-ptab="overview"] #prof .tiles .bank{grid-column:span 2}
+
+  /* Tab 4 — Match history */
+  #pProfile[data-ptab="history"] #secHist{
     grid-column:2 / span 2;grid-row:1;padding:6px 8px
   }
-  #pProfile[data-ptab="scores"] #secScores > h3{margin:0 0 2px!important;flex:none;min-height:0}
-  #pProfile[data-ptab="scores"] #hsCap{display:none}
-  #pProfile[data-ptab="scores"] #scores{flex:1 1 auto;min-height:0;overflow:hidden}
-  #pProfile[data-ptab="scores"] #scores ol{
-    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
-    grid-template-rows:repeat(5,minmax(0,1fr));
-    gap:3px;margin:0;height:100%;align-content:stretch
-  }
-  #pProfile[data-ptab="scores"] #scores li{margin:0;padding:1px 6px;min-height:0}
-  #pProfile[data-ptab="scores"] #scores li b{font-size:13px;line-height:1.05}
-  #pProfile[data-ptab="scores"] #scores li small{font-size:10px;line-height:1.05}
-  #pProfile[data-ptab="scores"] #scores li span{width:18px;height:18px;font-size:10px}
-  #pProfile[data-ptab="scores"] #acct{margin:0 0 4px}
+  #pProfile[data-ptab="history"] #secHist > h3{margin:0 0 4px!important;flex:none;min-height:0}
+  #pProfile[data-ptab="history"] #hist{flex:1 1 auto;min-height:0;overflow-y:auto}
+  #pProfile[data-ptab="history"] #hist ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  #pProfile[data-ptab="history"] #hist li{margin:0;padding:4px 8px}
+  #pProfile[data-ptab="history"] #hist li b{font-size:12px;line-height:1.15}
+  #pProfile[data-ptab="history"] #hist li small{font-size:10px;line-height:1.2}
 }
 @media (pointer:coarse) and (max-height:519px) and (min-width:680px){
   #pProfile #profTabs .chip,
@@ -2101,7 +2096,7 @@ h1 span{color:var(--c)}
         <button type="button" class="chip on" data-ptab="overview">Overview</button>
         <button type="button" class="chip" data-ptab="looks">Looks &amp; Loadout</button>
         <button type="button" class="chip" data-ptab="medals">Medals &amp; Badges</button>
-        <button type="button" class="chip" data-ptab="scores">High Scores</button>
+        <button type="button" class="chip" data-ptab="history">Match History</button>
       </div>
       <div class="banner" id="profBanner"></div>
       <section class="psec" id="secAccount"><h3>Account</h3><div id="acctCard"></div></section>
@@ -2110,7 +2105,7 @@ h1 span{color:var(--c)}
       <section class="psec" id="secLoadout"><h3>Equipped loadout</h3><div id="loadout"></div></section>
       <section class="psec" id="secLooks"><h3 class="hrow"><span>Looks</span><button class="hbtn shop" data-p="pShop" data-from="pProfile" aria-label="Shop" title="Shop"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/></svg></button></h3><div class="glowpad shopcats" id="lookCats"></div><div id="looks"></div>
       <label class="row" id="xsRow">Crosshair size <span class="val" id="xsv"></span><input id="xs" type="range" min="0.5" max="2" step="0.1" value="1"></label></section>
-      <section class="psec" id="secScores"><h3 class="hrow"><span>High scores</span><span class="iseg" id="hsScope" style="flex:none"><button data-v="mine" aria-label="My scores" title="My scores"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button><button data-v="world" aria-label="World scores" title="World scores"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 3.2 3 14.8 0 18c-3-3.2-3-14.8 0-18z"/></svg></button></span><span class="iseg" id="hsTab" style="flex:none"><button data-v="week" aria-label="This week" title="This week"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><button data-v="all" aria-label="All time" title="All time"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12c-2-2.7-3.6-4-5.5-4a4 4 0 0 0 0 8c1.9 0 3.5-1.3 5.5-4zm0 0c2 2.7 3.6 4 5.5 4a4 4 0 0 0 0-8c-1.9 0-3.5 1.3-5.5 4z"/></svg></button></span></h3><p id="hsCap"></p><div id="scores"></div></section>
+      <section class="psec" id="secHist"><h3>Match history</h3><div id="hist"></div></section>
       <section class="psec" id="secBadges"><h3>Badges</h3><details id="badges"><summary></summary><ul></ul></details></section>
       <button class="btn alt back">Back</button>
     </div>
@@ -6197,14 +6192,12 @@ const netFx = {
     for (const f of [flags[1], flags[2]]) if (f.carrier) carryFlag(f);
     drawFlags(performance.now() * .0015);
   },
-  // match over: your style goes to the shop and the high scores, XP counts for your rank and the weekly track,
+  // match over: the match goes in your history, your style goes to the shop, XP counts for your rank and the weekly track,
   // a win counts for badges and the daily challenge. Same rules as endMatch(). Online has no Hard bots and no mutator, so those two badges stay offline
-  pay(xp, won, deaths) {
+  pay(xp, won, deaths, kills, draw) {
+    addMatch({r: won ? 1 : draw ? 2 : 0, k: kills, d: deaths, o: 1});
     addBank(player.style); addXP(xp); weekAdd(lastXP);
     announce('+' + player.style + ' style for the shop', 'g'); announce('+' + xp + ' XP', 's');
-    try { if (player.style > +(localStorage.getItem('beamcade-best') || 0)) localStorage.setItem('beamcade-best', player.style); } catch (e) {}
-    if (mode !== 5) { const note = addScore(player.style).replace(/<[^>]*>/g, ''); if (note) announce(note, 'g'); }
-    if (mode !== 5 && mode !== 6) fbSubmit(player.style);
     if (!won) return;
     chalAdd('win', 1);
     if (deaths === 0) stat('flawless');
@@ -7551,8 +7544,6 @@ function endMatch() {
   if (document.pointerLockElement) document.exitPointerLock();
   const rank = ents.filter(e => e.inMatch).sort(LS() ? (a, b) => (b.out ? b.outAt : 1e9) - (a.out ? a.outAt : 1e9) || b.lives - a.lives || b.score - a.score : (a, b) => b.score - a.score || a.deaths - b.deaths);
   const place = rank.indexOf(player) + 1;
-  let best = 0, newBest = false;
-  try { best = +(localStorage.getItem('beamcade-best') || 0); if (player.style > best) { localStorage.setItem('beamcade-best', player.style); newBest = best > 0; } } catch (e) {}
   const tot = [1, 2, 3, 4].slice(0, NT()).map(t => mode === 2 ? caps[t] : teamTotal(t)), top = Math.max(...tot), tops = tot.filter(x => x === top).length, b1 = tot[0];
   const won = mode === 5 ? race.idx >= race.cps.length : TM() ? b1 === top && tops === 1 : place === 1;
   let raceNote = '';
@@ -7569,8 +7560,7 @@ function endMatch() {
   }
   const title = mode === 6 ? trainNote : mode === 5 ? raceNote : TM() ? (tops > 1 ? 'Draw' : b1 === top ? 'Your team wins' : TEAMN[tot.indexOf(top) + 1] + ' team wins') + ' ' + tot.join(' : ') : place === 1 ? (LS() ? 'Last beam standing!' : 'You win') : ['', '', '2nd place', '3rd place', '4th place', '5th place'][place];
   addBank(player.style);
-  const hsNote = mode === 5 ? '' : addScore(player.style);
-  if (mode !== 5 && mode !== 6) fbSubmit(player.style);
+  addMatch({r: mode === 6 ? 3 : won ? 1 : TM() && tops > 1 && b1 === top ? 2 : 0, k: player.score, d: player.deaths, x: mode === 5 ? (won ? +race.t.toFixed(1) : 0) : mode === 6 ? train.hits : undefined});
   wkCheck();
   lastEndPre = {lvl: rk.lvl, xp: rk.xp, wp: wk.p, wt: wkTier()};
   if (mode === 6) addXP(10 + train.hits * 3); else if (mode === 5) addXP(race.idx * 5 + (won ? 40 : 0)); else addXP(25 + player.score * 10 + Math.floor(player.style / 20) + (won ? 50 : 0) + effDiff() * 10);
@@ -7586,7 +7576,7 @@ function endMatch() {
   say(won ? 'Victory' : title.replace(/!/g, ''));
   if (won) sfx.win();
   musicStop(); applyMut(false);
-  $('result').innerHTML = `<h2>${title}</h2><ol>${rank.map((e, i) => `<li class="${e === player ? 'me' : ''}"><span>${i + 1}</span><span style="color:${e === player && nameCss() ? nameCss() : hex(e.color)}">${e === player ? selfNameHTML(e.name) : esc(e.name)}</span><b>${e.score}</b></li>`).join('')}</ol><p>${player.score} frags, ${player.deaths} deaths, ${player.style} style${newBest ? ' (new best)' : best ? ' (best ' + best + ')' : ''} · +${player.style} style for the shop</p>${hsNote}`;
+  $('result').innerHTML = `<h2>${title}</h2><ol>${rank.map((e, i) => `<li class="${e === player ? 'me' : ''}"><span>${i + 1}</span><span style="color:${e === player && nameCss() ? nameCss() : hex(e.color)}">${e === player ? selfNameHTML(e.name) : esc(e.name)}</span><b>${e.score}</b></li>`).join('')}</ol><p>${player.score} frags, ${player.deaths} deaths, ${player.style} style · +${player.style} style for the shop</p>`;
   showMenu('over');
   setTeams(false); resetFlags(false); zoneR = 999; $('zw').hidden = true; $('spec').hidden = true; $('board').hidden = false; race.group.clear(); race.cps = []; ghostMesh.visible = false; trainClear();
   restoreCust(); menuBots();
@@ -8022,30 +8012,26 @@ $('shop').addEventListener('click', e => {
   drawChrome(); CATS.forEach(([kk]) => { if (!MERGE[kk]) drawBuy(kk); }); drawBuy(k); chipState($('shop'), k, i, true); drawLooks();
   announce('Bought: ' + CATS.find(c => c[0] === k)[2][i][0], 'g'); tone(600, 1400, .3, 'triangle', .15);
 });
-// high score board: your best matches by style, this week and all time (kept in this browser)
 arena = Math.max(0, Math.min(ANAMES.length - 1, arena | 0));
 const weekOf = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); };
-let hs = [], hsTab = 'week', hsScope = 'mine';
-try { hs = JSON.parse(localStorage.getItem('beamcade-scores') || '[]'); } catch (e) {}
-function addScore(st) {
-  if (st <= 0) return '';
-  const e = {s: st, m: mode, a: arena, t: Date.now()}, wk = weekOf(e.t);
-  const weekList = hs.filter(x => weekOf(x.t) === wk).sort((a, b) => b.s - a.s), allList = hs.slice().sort((a, b) => b.s - a.s);
-  const wr = weekList.filter(x => x.s >= st).length + 1, ar = allList.filter(x => x.s >= st).length + 1;
-  hs.push(e); hs.sort((a, b) => b.s - a.s);
-  // keep the top 20 of all time and everything from this week
-  hs = hs.filter((x, i) => i < 20 || weekOf(x.t) === wk);
-  try { localStorage.setItem('beamcade-scores', JSON.stringify(hs)); } catch (er) {}
-  return ar === 1 && allList.length ? '<p class="hsn">New all-time high score!</p>' : wr <= 10 ? `<p class="hsn">#${wr} on this week's high score board</p>` : '';
+// match history: your last matches, newest first (kept in this browser, follows your account when signed in).
+// t when, m mode, a arena, r result (1 won, 0 lost, 2 draw, 3 no result), s style, k frags, d deaths, o online, x race seconds or training targets
+const MH_KEY = 'beamcade-matches', MH_MAX = 50;
+const mhClean = l => (Array.isArray(l) ? l : []).filter(e => e && +e.t > 0).sort((a, b) => b.t - a.t).slice(0, MH_MAX);
+let mh = []; mhLoad();
+function mhLoad() { try { mh = mhClean(JSON.parse(localStorage.getItem(MH_KEY) || '[]')); } catch (e) { mh = []; } }
+function addMatch(o) {
+  mh = mhClean([{t: Date.now(), m: mode, a: arena, s: player.style, ...o}, ...mh]);
+  try { localStorage.setItem(MH_KEY, JSON.stringify(mh)); } catch (e) {}
 }
-// ---------- online high scores: Firebase (Google login + Firestore) ----------
-// Paste the web app config from the Firebase console here. Online scores only work on the game's own site (GitHub Pages), not inside the Claude viewer.
+// ---------- Google sign-in and profile sync: Firebase ----------
+// Paste the web app config from the Firebase console here. Sign-in only works on the game's own site (GitHub Pages), not inside the Claude viewer.
 const FB_CONFIG = {apiKey: "AIzaSyBySG2SyRZuvuRH2ieZ_YbBw9pb2nK2YRg", authDomain: "beamcade-valtrix.firebaseapp.com", projectId: "beamcade-valtrix", storageBucket: "beamcade-valtrix.firebasestorage.app", messagingSenderId: "861179222345", appId: "1:861179222345:web:4450e66bbba60f39f8a298", measurementId: "G-888KE7LCGE"}; // web config is public by design; the Firestore rules protect the data
-const FB_V = '10.12.2', FB_MAX = 100000;
+const FB_V = '10.12.2';
 const FB_GOOGLE_CLIENT = '861179222345-qpe0arqs5q4c185mbh8l40sb3vi0kmsp.apps.googleusercontent.com';
-const fb = {ok: false, user: null, err: '', mods: null, world: {}, loading: {}, gen: {}, busy: false, gisNext: false, gisP: null};
+const fb = {ok: false, user: null, err: '', mods: null, busy: false, gisNext: false, gisP: null};
 const fbFramed = (() => { try { return window.top !== window; } catch (e) { return true; } })();
-function fbAuthRedraw() { if (!$('pProfile').hidden) drawProfile(); else drawScores(); }
+function fbAuthRedraw() { if (!$('pProfile').hidden) drawProfile(); }
 function fbAuthMsg(e) {
   const code = (e && e.code) || (typeof e === 'string' ? e : '') || '';
   if (code === 'auth/popup-blocked') return 'Pop-up blocked. Allow pop-ups, then tap Sign in again.';
@@ -8091,9 +8077,9 @@ async function fbInit() {
     } catch (e) {
       fb.err = fbAuthMsg(e);
     }
-    auth.onAuthStateChanged(A, u => { fb.user = u; fb.world = {}; fb.loading = {}; fb.gen.week = (fb.gen.week || 0) + 1; fb.gen.all = (fb.gen.all || 0) + 1; if (u && !u.isAnonymous) syncKick(); else { syncNote = ''; syncErr = false; } if (!$('pProfile').hidden) drawProfile(); else if (hsScope === 'world') drawScores(); });
+    auth.onAuthStateChanged(A, u => { fb.user = u; if (u && !u.isAnonymous) syncKick(); else { syncNote = ''; syncErr = false; } fbAuthRedraw(); });
     fbAuthRedraw();
-  } catch (e) { fb.err = 'Online scores could not load.'; if (!$('pProfile').hidden) drawProfile(); }
+  } catch (e) { fb.err = 'Sign in could not load.'; if (!$('pProfile').hidden) drawProfile(); }
 }
 function fbSignInGis() {
   const {auth, A} = fb.mods;
@@ -8148,9 +8134,9 @@ async function fbSignOut() {
     try { await fb.mods.auth.signOut(fb.mods.A); } catch (e) {}
     fb.user = (fb.mods.A && fb.mods.A.currentUser) || null;
   } else fb.user = null;
-  fb.world = {}; fb.loading = {}; fb.gen.week = (fb.gen.week || 0) + 1; fb.gen.all = (fb.gen.all || 0) + 1; fb.err = '';
+  fb.err = '';
   syncNote = ''; syncErr = false;
-  if (!$('pProfile').hidden) drawProfile(); else drawScores();
+  fbAuthRedraw();
 }
 const fbName = () => ((fb.user && fb.user.displayName) || 'Player').split(' ')[0].slice(0, 20);
 const FB_PROVIDERS = {'google.com':'Google','github.com':'GitHub','apple.com':'Apple','password':'Email','twitter.com':'Twitter','facebook.com':'Facebook','microsoft.com':'Microsoft','yahoo.com':'Yahoo','phone':'Phone','anonymous':'Guest'};
@@ -8183,7 +8169,7 @@ function drawAccount() {
     sec.classList.add('wait');
     el.innerHTML = land
       ? '<div class="acctrow"><div class="acctmeta"><div class="acctwho">Sign-in unavailable</div></div></div>'
-      : '<div class="acctrow"><div class="acctmeta"><div class="acctst">Sign-in unavailable here</div><div class="acctwho">Playing as guest</div><div class="acctsub">World scores and Google sign-in work on gerdonabbink.github.io/beamcade</div></div></div>';
+      : '<div class="acctrow"><div class="acctmeta"><div class="acctst">Sign-in unavailable here</div><div class="acctwho">Playing as guest</div><div class="acctsub">Google sign-in works on gerdonabbink.github.io/beamcade</div></div></div>';
     return;
   }
   if (!FB_CONFIG) {
@@ -8215,55 +8201,13 @@ function drawAccount() {
     el.innerHTML = `<div class="acctrow"><div class="acctmeta"><div class="acctwho">${esc(fb.err)}</div></div><button type="button" class="btn" id="fbInProf">Sign in</button></div>`;
     return;
   }
-  el.innerHTML = `<div class="acctrow"><div class="acctmeta"><div class="acctst">${guest ? 'Playing as guest' : 'Not signed in'}</div><div class="acctwho">${guest ? 'Guest session' : 'No account connected'}</div><div class="acctsub">${esc(fb.err || 'Sign in with Google to put your scores on the world board')}</div></div><button type="button" class="btn" id="fbInProf">${land ? 'Sign in' : 'Sign in with Google'}</button></div>`;
-}
-function acctHTML() {
-  if (fbFramed) return '<p class="note">World scores work on the game\'s own site: gerdonabbink.github.io/beamcade</p>';
-  if (!FB_CONFIG) return '<p class="note">World scores are not set up yet.</p>';
-  if (!fb.ok) return `<p class="note">${fb.err || 'Loading...'}</p>`;
-  return `<div id="acct">${fbSignedIn() ? `<span>Signed in as <b>${esc(fbName())}</b></span><button type="button" class="btn alt" id="fbOut">Sign out</button>${syncNote ? `<span class="note" style="margin:0">${esc(syncNote)}</span>` : ''}` : `<button type="button" class="btn" id="fbIn">Sign in with Google</button><span class="note" style="margin:0">${esc(fb.err || 'to put your scores on the board')}</span>`}</div>`;
-}
-function worldHTML() {
-  const L = fb.world[hsTab];
-  if (!fb.ok) return '';
-  if (!L) return '<p class="note">Loading...</p>';
-  if (!L.length) return '<p class="note">No world scores yet. Be the first!</p>';
-  const me = fb.user && fb.user.uid;
-  return `<ol>${L.map((x, i) => `<li class="${x.id === me ? 'me' : ''}"><span>${i + 1}</span><b>${x.s}</b><small>${esc(x.name || 'Player')} · ${(MODES[x.m] || ['?'])[0]} · ${ANAMES[x.a] || ''}</small></li>`).join('')}</ol>`;
-}
-async function worldLoad(force) {
-  if (!fb.ok || !fb.mods) return;
-  const tab = hsTab;
-  if (fb.loading[tab] || (fb.world[tab] && !force)) return;
-  const gen = (fb.gen[tab] = (fb.gen[tab] || 0) + 1);
-  const {fs, D} = fb.mods; fb.loading[tab] = true;
-  try {
-    const col = tab === 'week' ? fs.collection(D, 'weeks', String(weekOf(Date.now())), 'scores') : fs.collection(D, 'alltime');
-    const snap = await fs.getDocs(fs.query(col, fs.orderBy('s', 'desc'), fs.limit(10)));
-    if (fb.gen[tab] !== gen) return;
-    fb.world[tab] = snap.docs.map(d => Object.assign({id: d.id}, d.data()));
-  } catch (e) {
-    if (fb.gen[tab] !== gen) return;
-    fb.world[tab] = []; fb.err = 'Could not load world scores.';
-  } finally {
-    if (fb.gen[tab] === gen) fb.loading[tab] = false;
-  }
-  if (fb.gen[tab] === gen && !$('pProfile').hidden && hsScope === 'world' && hsTab === tab) drawScores();
-}
-// send a finished match's style; the server keeps only your best (week and all time)
-async function fbSubmit(st) {
-  if (!fb.ok || !fb.user || !(st > 0) || st > FB_MAX) return;
-  const {fs, D} = fb.mods, uid = fb.user.uid, data = {s: Math.floor(st), name: fbName(), m: mode, a: arena, t: fs.serverTimestamp()};
-  for (const ref of [fs.doc(D, 'weeks', String(weekOf(Date.now())), 'scores', uid), fs.doc(D, 'alltime', uid)]) {
-    try { const cur = await fs.getDoc(ref); if (!cur.exists() || cur.data().s < data.s) await fs.setDoc(ref, data); } catch (e) {}
-  }
-  fb.world = {}; fb.gen.week = (fb.gen.week || 0) + 1; fb.gen.all = (fb.gen.all || 0) + 1;
+  el.innerHTML = `<div class="acctrow"><div class="acctmeta"><div class="acctst">${guest ? 'Playing as guest' : 'Not signed in'}</div><div class="acctwho">${guest ? 'Guest session' : 'No account connected'}</div><div class="acctsub">${esc(fb.err || 'Sign in with Google to keep your progress on every device')}</div></div><button type="button" class="btn" id="fbInProf">${land ? 'Sign in' : 'Sign in with Google'}</button></div>`;
 }
 // ---------- player profile in Firestore (players/<uid>) for signed-in players ----------
-// Shop items, style bank, XP/rank, badges, looks, settings, weekly track, scores and records follow your Google account.
+// Shop items, style bank, XP/rank, badges, looks, settings, weekly track, match history and records follow your Google account.
 // Sync only runs on the main menu. Counters (style bank, XP, weekly points) add what each device earned since its last sync,
 // lists are joined, records keep the best, settings/looks keep the newest. Cloud data is pulled and shown first; a failed write never blocks the pull.
-const SYNC_FIX = ['beamcade', 'beamcade-adapt', 'beamcade-badges', 'beamcade-bank', 'beamcade-best', 'beamcade-look', 'beamcade-owned', 'beamcade-rank', 'beamcade-scores', 'beamcade-sfx', 'beamcade-train', 'beamcade-week', 'beamcade-xs'];
+const SYNC_FIX = ['beamcade', 'beamcade-adapt', 'beamcade-badges', 'beamcade-bank', 'beamcade-best', 'beamcade-look', 'beamcade-matches', 'beamcade-owned', 'beamcade-rank', 'beamcade-scores', 'beamcade-sfx', 'beamcade-train', 'beamcade-week', 'beamcade-xs'];
 const syncKey = k => SYNC_FIX.includes(k) || /^beamcade-(race2|ghost)-\d+$/.test(k);
 let syncWant = false, syncBusy = false, syncLocalSeq = 0, syncLastWrite = 0, syncNote = '', syncErr = false;
 const SYNC_MIN_MS = 2100; // Firestore rules allow one players/<uid> write per 2s
@@ -8279,41 +8223,12 @@ const xpRank = t => { t = Math.max(0, Math.floor(+t || 0)); let lvl = 1, guard =
 const jp = (v, d) => { try { return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
 function syncSetNote(msg, err) {
   syncNote = msg || ''; syncErr = !!err;
-  try { if (!$('pProfile').hidden) drawAccount(); else if (hsScope === 'world') drawScores(); } catch (e) {}
+  try { if (!$('pProfile').hidden) drawAccount(); } catch (e) {}
 }
 function syncKick() {
   if (!fbSignedIn()) return;
   syncWant = true;
-  plSync().catch(() => { syncBusy = false; syncWant = true; syncSetNote('Could not sync scores.', true); });
-}
-function syncTs(t) {
-  if (t == null) return Date.now();
-  if (typeof t === 'number' && isFinite(t)) return t;
-  if (typeof t.toMillis === 'function') { try { return t.toMillis(); } catch (e) {} }
-  if (t.seconds != null) return (+t.seconds) * 1000 + Math.floor((+t.nanoseconds || 0) / 1e6);
-  return Date.now();
-}
-function syncBoardScore(doc) {
-  if (!doc) return null;
-  const s = Math.floor(+doc.s || 0);
-  if (!(s > 0) || s > FB_MAX) return null;
-  return {s, m: Math.max(0, Math.min(6, Math.floor(+doc.m || 0))), a: Math.max(0, Math.min(9, Math.floor(+doc.a || 0))), t: syncTs(doc.t)};
-}
-function syncBackfillScores(M, boards) {
-  let list = jp(M['beamcade-scores'], []);
-  if (!Array.isArray(list)) list = [];
-  let best = +M['beamcade-best'] || 0, top = list.reduce((m, x) => Math.max(m, +(x && x.s) || 0), 0);
-  const wkNow = weekOf(Date.now());
-  for (const b of boards || []) {
-    const e = syncBoardScore(b); if (!e) continue;
-    best = Math.max(best, e.s);
-    const has = list.some(x => x && +x.s === e.s);
-    if (!has || e.s > top) { if (!has) list.push(e); top = Math.max(top, e.s); }
-  }
-  list.sort((a, b) => b.s - a.s);
-  M['beamcade-scores'] = JSON.stringify(list.filter((e, i) => i < 20 || weekOf(e.t) === wkNow));
-  if (best > 0) M['beamcade-best'] = String(Math.max(+M['beamcade-best'] || 0, best));
-  return M;
+  plSync().catch(() => { syncBusy = false; syncWant = true; syncSetNote('Could not sync profile.', true); });
 }
 function syncCloudMap(c) {
   const C = Object.assign({}, (c && c.d) || {});
@@ -8346,7 +8261,10 @@ function syncMerge(L, C, lt, ct, base) {
       const x = jp(a, {}) || {}, y = jp(b, {}) || {}, st = Object.assign({}, y.stats);
       for (const s in x.stats || {}) st[s] = Math.max(st[s] || 0, x.stats[s] || 0);
       M[k] = JSON.stringify({stats: st, got: Object.assign({}, y.got, x.got)});
-    } else if (k === 'beamcade-scores') {
+    } else if (k === MH_KEY) {
+      const seen = new Set();
+      M[k] = JSON.stringify(mhClean([...jp(a, []), ...jp(b, [])].filter(e => e && !seen.has(e.t) && seen.add(e.t))));
+    } else if (k === 'beamcade-scores') { // old high scores, not shown now: kept safe
       const all = [...jp(a, []), ...jp(b, [])], seen = new Set(), wkNow = weekOf(Date.now());
       const u = all.filter(e => { const id = e.t + '_' + e.s; if (seen.has(id)) return false; seen.add(id); return true; }).sort((m, n) => n.s - m.s);
       M[k] = JSON.stringify(u.filter((e, i) => i < 20 || weekOf(e.t) === wkNow));
@@ -8365,7 +8283,7 @@ function syncApply(M, T, uid) {
   return changed;
 }
 function syncHydrate() {
-  try { hs = JSON.parse(localStorage.getItem('beamcade-scores') || '[]'); if (!Array.isArray(hs)) hs = []; } catch (e) { hs = []; }
+  mhLoad();
   try { rk = normRank(JSON.parse(localStorage.getItem('beamcade-rank') || 'null')); } catch (e) { rk = normRank(null); }
   try { bank = +(localStorage.getItem('beamcade-bank') || 0) || 0; } catch (e) {}
   try { const l = JSON.parse(localStorage.getItem('beamcade-look') || 'null'); if (l) Object.assign(lk, l); } catch (e) {}
@@ -8395,7 +8313,7 @@ function syncRedraw() {
   try { wkCheck(); } catch (e) {}
   try { if (!$('pShop').hidden) drawShop(); } catch (e) {}
   try { if (!$('pWeek').hidden) drawWeek(); } catch (e) {}
-  try { if (!$('pProfile').hidden) { drawProfile(); drawLooks(); } else drawScores(); } catch (e) {}
+  try { if (!$('pProfile').hidden) { drawProfile(); drawLooks(); } } catch (e) {}
 }
 async function syncRead(fs, ref) {
   const snap = await fs.getDoc(ref);
@@ -8408,22 +8326,17 @@ async function plSync() {
   const seq = syncLocalSeq;
   const {fs, D} = fb.mods, uid = fb.user.uid, ref = fs.doc(D, 'players', uid);
   let M, T, cloud = {}, pulled = false;
-  syncSetNote('Syncing scores…', false);
+  syncSetNote('Syncing…', false);
   try {
     // Pull first. A later write failure must never block applying cloud scores/profile.
     cloud = (await syncRead(fs, ref)) || {};
-    const boards = [];
-    try { const a = await syncRead(fs, fs.doc(D, 'alltime', uid)); if (a) boards.push(a); } catch (e) {}
-    try { const w = await syncRead(fs, fs.doc(D, 'weeks', String(weekOf(Date.now())), 'scores', uid)); if (w) boards.push(w); } catch (e) {}
     const meta = syncMeta(), base = meta.uid === uid ? meta.base || {} : {}, lt = meta.uid === uid ? meta.tt || {} : {}, ct = cloud.tt || {};
     M = syncMerge(syncSnap(), syncCloudMap(cloud), lt, ct, base);
-    syncBackfillScores(M, boards);
     T = {};
     for (const k in M) T[k] = Math.max(lt[k] || 0, ct[k] || 0);
     if (seq !== syncLocalSeq) {
       const meta2 = syncMeta(), base2 = meta2.uid === uid ? meta2.base || {} : {}, lt2 = meta2.uid === uid ? meta2.tt || {} : {};
       M = syncMerge(syncSnap(), syncCloudMap(cloud), lt2, ct, base2);
-      syncBackfillScores(M, boards);
       T = {};
       for (const k in M) T[k] = Math.max(lt2[k] || 0, ct[k] || 0);
     }
@@ -8432,7 +8345,7 @@ async function plSync() {
     syncRedraw();
     pulled = true;
   } catch (e) {
-    syncBusy = false; syncWant = true; syncSetNote('Could not load cloud scores.', true); return;
+    syncBusy = false; syncWant = true; syncSetNote('Could not load cloud profile.', true); return;
   }
   const cloudXp = cloud.xp != null ? cloud.xp : xpTot(jp((cloud.d || {})['beamcade-rank'], {}));
   const mergedXp = xpTot(jp(M['beamcade-rank'], {}));
@@ -8451,31 +8364,25 @@ async function plSync() {
     syncSetNote('', false);
   } catch (e) {
     syncWant = true;
-    syncSetNote(pulled ? 'Scores loaded. Cloud save failed.' : 'Could not sync scores.', true);
+    syncSetNote(pulled ? 'Profile loaded. Cloud save failed.' : 'Could not sync profile.', true);
   }
   syncBusy = false;
 }
-setInterval(() => { if (syncWant) plSync().catch(() => { syncBusy = false; syncWant = true; syncSetNote('Could not sync scores.', true); }); }, 2500);
+setInterval(() => { if (syncWant) plSync().catch(() => { syncBusy = false; syncWant = true; syncSetNote('Could not sync profile.', true); }); }, 2500);
 fbInit();
-function drawScores() {
-  const wk = weekOf(Date.now()), list = (hsTab === 'week' ? hs.filter(x => weekOf(x.t) === wk) : hs).slice().sort((a, b) => b.s - a.s).slice(0, 10);
-  for (const b of document.querySelectorAll('#hsScope button')) b.classList.toggle('on', b.dataset.v === hsScope);
-  for (const b of document.querySelectorAll('#hsTab button')) b.classList.toggle('on', b.dataset.v === hsTab);
-  $('hsCap').textContent = (hsScope === 'world' ? 'World' : 'Your best') + ' · ' + (hsTab === 'week' ? 'This week' : 'All time');
-  const top = '';
-  if (hsScope === 'world') { $('scores').innerHTML = top + acctHTML() + worldHTML(); worldLoad(); return; }
-  $('scores').innerHTML = top +
-    (list.length ? `<ol>${list.map((x, i) => `<li><span>${i + 1}</span><b>${x.s}</b><small>${(MODES[x.m] || ['?'])[0]} · ${ANAMES[x.a] || ''} · ${new Date(x.t).toLocaleDateString(undefined, {month: 'short', day: 'numeric'})}</small></li>`).join('')}</ol>` : '<p class="empty"><b>&#9734;</b>No scores yet. Finish a match to get on the board.</p>');
+const mhWhat = e => e.m === 5 ? (e.x ? 'Finished in ' + e.x + ' s' : e.r === 1 ? 'Finished' : 'Did not finish') : e.m === 6 ? (e.x || 0) + ' targets' : `${e.k || 0} frags · ${e.d || 0} deaths · ${(e.s || 0).toLocaleString()} style`;
+function drawMatches() {
+  $('hist').innerHTML = mh.length ? `<ol>${mh.map(e => `<li class="${['lost', 'won'][e.r] || ''}"><i title="${['Lost', 'Won', 'Draw'][e.r] || 'Training'}">${['L', 'W', 'D'][e.r] || 'T'}</i><b>${(MODES[e.m] || ['?'])[0]} · ${ANAMES[e.a] || ''}${e.o ? ' · Online' : ''}</b><small>${esc(mhWhat(e))}<br>${new Date(e.t).toLocaleString(undefined, {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'})}</small></li>`).join('')}</ol>`
+    : '<p class="empty">No matches yet. Finish a match and it shows here.</p>';
 }
 function drawProfile() {
-  drawScores();
-  const best = (() => { try { return +(localStorage.getItem('beamcade-best') || 0); } catch (e) { return 0; } })();
+  drawMatches();
   const st = bd.stats || {}, got = Object.keys(bd.got || {}).length;
   const tile = (v, l, c) => `<div class="${c || ''}"><b>${v}</b><small>${l}</small></div>`;
   rk = normRank(rk);
   const need = needXP(rk.lvl), left = Math.max(0, need - rk.xp);
   $('prof').innerHTML = `<div class="lv"><i>${rk.lvl}</i><div><b>${rankOf(rk.lvl)} rank</b><small>Level ${rk.lvl} · ${rk.xp} / ${need} XP</small></div></div><div class="xp"><i style="width:${xpPct()}%"></i></div>` +
-    `<div class="tiles">${tile(bank.toLocaleString(), 'Style to spend', 'bank')}${tile(best.toLocaleString(), 'Best match')}${tile(st.head || 0, 'Headshots')}${tile(st.midair || 0, 'Midair kills')}${tile(got + ' / ' + BADGES.length, 'Badges')}${tile(left.toLocaleString(), 'XP to level ' + (rk.lvl + 1))}</div>`;
+    `<div class="tiles">${tile(bank.toLocaleString(), 'Style to spend', 'bank')}${tile(st.head || 0, 'Headshots')}${tile(st.midair || 0, 'Midair kills')}${tile(got + ' / ' + BADGES.length, 'Badges')}${tile(left.toLocaleString(), 'XP to level ' + (rk.lvl + 1))}</div>`;
 }
 function applyLook() {
   player.base = beamColor(); if (!player.team) player.color = player.base; coilOn.set(player.base); tipGlow.material.color.set(player.base);
@@ -9191,11 +9098,6 @@ function drawLooks() {
 $('secAccount').addEventListener('click', e => {
   if (e.target.closest('#fbInProf')) { fbSignIn(); return; }
   if (e.target.closest('#fbOutProf')) { fbSignOut(); }
-});
-$('secScores').addEventListener('click', e => {
-  if (e.target.closest('#fbIn')) { fbSignIn(); return; } if (e.target.closest('#fbOut')) { fbSignOut(); return; }
-  const sc = e.target.closest('#hsScope button'); if (sc) { hsScope = sc.dataset.v; drawScores(); return; }
-  const b = e.target.closest('#hsTab button'); if (!b) return; hsTab = b.dataset.v; drawScores();
 });
 $('looks').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;

@@ -1,7 +1,8 @@
-// Badges, the daily challenge and high scores online: the server marks kills after a portal or rail jump,
+// Badges, the daily challenge and match history online: the server marks kills after a portal or rail jump,
 // and the page counts online kills and wins with the same code and rules as offline.
 import fs from 'node:fs';
 import {createMatch, trickNames, killPoints, EYE, KILL_PORTAL, KILL_RAIL, TRICKS} from '../sim.js';
+import {mpDraw} from '../p2p.js';
 import {encodeSnapshotShared, decode, BTN_FIRE, EV_KILL, EV_END} from '../protocol.js';
 
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
@@ -38,7 +39,7 @@ function testServerMarks() {
   m = match(); m.rail(); m.wait(2.6); assert(is(m.kill()) === 'false,false', 'rail jump too long ago');
 }
 
-// the page pays and sends the score when it hears "match over", so the last kill must come first
+// the page pays and saves the match when it hears "match over", so the last kill must come first
 function testLastKillFirst() {
   const {m, b, kill} = match(3), kinds = []; b.lives = 1;
   const step = m.snapshotFor; m.snapshotFor = id => { const s = step(id); kinds.push(...s.events.map(e => e.kind)); return s; };
@@ -57,7 +58,7 @@ function page(o = {}) {
   const log = [], add = n => (...a) => log.push([n, ...a].join(':'));
   const store = {}, env = {
     chalAdd: add('chal'), stat: add('stat'), earn: add('earn'), announce: () => {}, addBank: add('bank'), addXP: () => {}, weekAdd: () => {}, lastXP: 0,
-    addScore: s => { log.push('score:' + s); return '<p>#1</p>'; }, fbSubmit: add('world'), NEED: {streak: 25}, bd: {stats: {}}, player: {style: 900}, mode: 0, arena: 0,
+    addMatch: o => log.push('match:' + [o.r, o.k, o.d, o.o]), NEED: {streak: 25}, bd: {stats: {}}, player: {style: 900}, mode: 0, arena: 0,
     localStorage: {getItem: k => store[k], setItem: (k, v) => { store[k] = v; }}, ...o
   };
   const count = html.match(/function countKill[\s\S]*?\n}\n/)[0], pay = html.match(/\n  (pay\(xp[\s\S]*?\n  }),\n/)[1];
@@ -74,17 +75,22 @@ function testKillsCount() {
 }
 
 function testMatchEnd() {
-  const run = (o, won, deaths) => { const p = page(o); p.pay(10, won, deaths); return p.log.join(); };
-  assert(run({}, false, 0) === 'bank:900,score:900,world:900', 'lost: scores only');
-  assert(run({}, true, 2) === 'bank:900,score:900,world:900,chal:win:1', 'won');
-  assert(run({mode: 3, arena: 1}, true, 0) === 'bank:900,score:900,world:900,chal:win:1,stat:flawless,stat:survivor,stat:play', 'win badges');
-  assert(run({mode: 5}, true, 1) === 'bank:900,chal:win:1', 'no high score in Rail race');
-  const p = page(); p.pay(10, false, 1); assert(p.store['beamcade-best'] === 900, 'best match');
+  const run = (o, won, deaths, draw) => { const p = page(o); p.pay(10, won, deaths, 7, draw); return p.log.join(); };
+  assert(run({}, false, 0) === 'match:0,7,0,1,bank:900', 'lost: ' + run({}, false, 0));
+  assert(run({}, false, 1, true) === 'match:2,7,1,1,bank:900', 'draw');
+  assert(run({}, true, 2) === 'match:1,7,2,1,bank:900,chal:win:1', 'won');
+  assert(run({mode: 3, arena: 1}, true, 0) === 'match:1,7,0,1,bank:900,chal:win:1,stat:flawless,stat:survivor,stat:play', 'win badges');
+}
+
+function testDraw() {
+  const ents = [{id: 0, team: 1, score: 4}, {id: 1, team: 2, score: 3}, {id: 2, team: 2, score: 1}];
+  assert(mpDraw(ents, 0, 1) && !mpDraw([...ents, {id: 3, team: 3, score: 9}], 0, 1) && !mpDraw(ents.slice(0, 2), 0, 1), 'team battle');
+  assert(mpDraw(ents, 0, 2, {extra: {w: 0}}) && !mpDraw(ents, 0, 2, {extra: {w: 2}}) && !mpDraw(ents, 0, 2, {a: 0}) && !mpDraw(ents, 0, 0), 'flags, and no draw in free-for-all');
 }
 
 function testWired() {
   assert((html.match(/countKill\(/g) || []).length === 3, 'offline and online kills use the same count');
-  assert(client.includes('!!(x.t & KILL_PORTAL), !!(x.t & KILL_RAIL)') && client.includes('if (ev.b === 2) bc.netFx.flagCap();') && client.includes('won, me.deaths)'), 'client passes it on');
+  assert(client.includes('!!(x.t & KILL_PORTAL), !!(x.t & KILL_RAIL)') && client.includes('if (ev.b === 2) bc.netFx.flagCap();') && client.includes('won, me.deaths, me.score, '), 'client passes it on');
 }
 
-for (const t of [testServerMarks, testLastKillFirst, testOldClients, testKillsCount, testMatchEnd, testWired]) { t(); console.log('ok', t.name); }
+for (const t of [testServerMarks, testLastKillFirst, testOldClients, testKillsCount, testMatchEnd, testDraw, testWired]) { t(); console.log('ok', t.name); }
