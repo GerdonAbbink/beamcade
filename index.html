@@ -2909,6 +2909,131 @@ function neonPylons(pal, spots) {
     world.add(m);
   }
 }
+// Phase 2 models: each returns {hull, glow}, lists of [geometry, colour] around the model's own centre, standing on y 0.
+// Trim sits .02 to .03 proud of the hull and deck layers are .01 apart, so nothing flickers. Light strips are flat panels and small blocks have no edge bevel, to save triangles.
+const neonBar = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+const neonChamfer = (w, h, d, cut, x, y, z) => LowPoly.chamferBoxGeo(w, h, d, cut).translate(x, y, z);
+const neonDeck = (r, cut, w, y) => neonOctRing(r, cut, w).rotateX(-Math.PI / 2).translate(0, y, 0);
+const neonTurn = (geo, k) => geo.rotateY(k * Math.PI / 2);
+// low cover wall 8 long, 1.2 deep, 1.6 high: sloped core, end caps, ribs and a wide cap rail with light strips
+function neonBarrier(pal) {
+  const hull = [[LowPoly.barricadeGeo(6.5, 1.5, 1.16).translate(0, .75, 0), pal.hull], [neonBar(7, .28, 1.2, 0, 1.46, 0), pal.rib], [neonBar(6.5, .16, 1.18, 0, .08, 0), pal.plinth]];
+  const glow = [[dockTop(6.6, .2, 0, 1.62, 0), pal.core]];
+  for (const s of [-1, 1]) {
+    const side = s > 0 ? 0 : Math.PI;
+    hull.push([dockSlab(.8, 1.2, 0, 1.6, .3, 3.6 * s), pal.rib]);
+    glow.push([dockFace(.16, .9, 4.02 * s, .8, 0, s * Math.PI / 2), pal.core]);
+    glow.push([dockFace(6.6, .09, 0, 1.46, .62 * s, side), pal.core]);
+    for (const x of [-1.6, 0, 1.6]) hull.push([neonBar(.35, 1.24, .4, x, .7, .38 * s), pal.rib]);
+    for (const x of [-2.4, -.8, .8, 2.4]) glow.push([dockFace(.9, .1, x, .78, .4 * s, side), pal.core]);
+  }
+  return {hull, glow};
+}
+// floating deck, w wide with its top at y .5; the keel under it (down to -keel) is only for looks
+function neonFloat(pal, c, w, keel) {
+  const q = w / 2, K = Math.SQRT2;
+  const hull = [[dockSlab(w, w, 0, .5, .7), pal.rib], [neonDeck(q - .5, .6, q - .5, .51), pal.hull]];
+  hull.push([new THREE.CylinderGeometry(q * .72 * K, q * .3 * K, keel * .7, 4, 1).rotateY(Math.PI / 4).translate(0, -keel * .35, 0), pal.hull]);
+  hull.push([new THREE.CylinderGeometry(q * .26, q * .2, keel * .3, 8, 1).translate(0, -keel * .85, 0), pal.rib]);
+  const glow = [[neonDeck(q - .22, .66, .14, .52), c], [new THREE.CircleGeometry(q * .15, 8).rotateX(Math.PI / 2).translate(0, -keel - .02, 0), c]];
+  for (let k = 0; k < 4; k++) {
+    glow.push([neonTurn(dockFace(w - 1.7, .12, 0, .25, q + .025), k), c]);
+    hull.push([neonTurn(dockSlab(.7, .7, -.27, .03, .15, q * .66, q * .66, 0), k), pal.rib]); // thruster feet
+    glow.push([neonTurn(new THREE.PlaneGeometry(.36, .36).rotateX(Math.PI / 2).translate(q * .66, -.29, q * .66), k), c]);
+  }
+  return {hull, glow};
+}
+// corner relay tower S x S x h: dark foot, corner fins and side ribs out to the hitbox, light strips and a bevelled deck
+function neonTower(pal, c, S, h) {
+  const q = S / 2, wall = h - 1, mid = .5 + wall / 2, gap = S - 2.6;
+  const hull = [[dockSlab(S, S, 0, .5, .5), pal.plinth], [neonBar(S - .3, wall + .1, S - .3, 0, mid, 0), pal.hull], [dockSlab(S, S, h - .5, h, .5), pal.rib], [neonDeck(q - .7, .8, q - .7, h + .01), pal.hull]];
+  const glow = [[neonDeck(q - .3, .6, .16, h + .02), c]];
+  for (let k = 0; k < 4; k++) {
+    hull.push([neonTurn(dockSlab(1.3, 1.3, .45, h - .45, .35, q - .65, q - .65, 0), k), pal.rib]);
+    glow.push([neonTurn(dockFace(gap, .14, 0, h - .25, q + .025), k), c]);
+    for (const s of [-1, 1]) {
+      hull.push([neonTurn(neonBar(.4, wall + .1, .3, s * gap / 6, mid, q - .16), k), pal.rib]);
+      glow.push([neonTurn(dockFace(.12, wall * .8, s * (q - .65), mid, q + .025), k), c]); // relay stripe on each face of the fins
+    }
+    glow.push([neonTurn(dockFace(gap / 3 - .7, .12, 0, mid, q - .12), k), c]);
+  }
+  return {hull, glow};
+}
+// lookout on a tower, 3 x 3 x 1.2: holo bunker with lit slots and a thin dish mast in the outer corner (sx, sz)
+function neonLookout(pal, c, sx, sz) {
+  const hull = [[neonChamfer(2.9, .9, 2.9, .4, 0, .45, 0), pal.hull], [dockSlab(3, 3, .8, 1.2, .45), pal.rib], [dockSlab(3, 3, 0, .2, .45), pal.plinth]];
+  const glow = [[neonDeck(1.25, .4, .1, 1.21), c]], mx = sx * 1.05, mz = sz * 1.05;
+  for (let k = 0; k < 4; k++) glow.push([neonTurn(dockFace(1.7, .14, 0, .52, 1.475), k), c]);
+  hull.push([new THREE.CylinderGeometry(.05, .09, 1.5, 6).translate(mx, 1.94, mz), pal.rib]);
+  hull.push([new THREE.CylinderGeometry(.34, .08, .18, 8).rotateX(.7).rotateY(Math.atan2(-sx, -sz)).translate(mx - sx * .12, 2.3, mz - sz * .12), pal.rib]);
+  glow.push([new THREE.OctahedronGeometry(.13).translate(mx, 2.75, mz), c]);
+  return {hull, glow};
+}
+// light ramp: climbs along +x from 0 to L and up to h, W wide around z 0; glowing curbs and arrows lie on the slope
+function neonRamp(pal, c, L, h, W) {
+  const sh = new THREE.Shape([[0, 0], [L, 0], [L, h]].map(p => new THREE.Vector2(...p))), tilt = Math.atan2(h, L), len = Math.hypot(L, h);
+  const hull = [[new THREE.ExtrudeGeometry(sh, {depth: W, bevelEnabled: false}).translate(0, 0, -W / 2), pal.hull]], glow = [];
+  const lay = (geo, up) => geo.translate(len / 2, up, 0).rotateZ(tilt); // slope frame: x runs up the ramp, y points away from it
+  hull.push([lay(dockTop(len - .3, W - .7, 0, 0, 0), .01), pal.rib]);
+  for (const s of [-1, 1]) {
+    glow.push([lay(dockTop(len - .1, .12, 0, 0, s * (W / 2 - .12)), .03), c]);
+    // light line low on the flank, following the slope
+    glow.push([lay(dockFace(len * .7, .1, len * .12, -.45, s * (W / 2 + .02), s > 0 ? 0 : Math.PI), 0), c]);
+  }
+  for (let x = 1.6; x < len - .6; x += 2.2) for (const s of [-1, 1]) glow.push([lay(dockTop(.95, .14, 0, 0, 0).rotateY(s * Math.PI / 4).translate(x - len / 2, 0, s * .32), .02), c]);
+  return {hull, glow};
+}
+// empty corner: low 6 x 6 x 1.5 dais, with a six-sided 1.5 x 1.5 x 2 monolith on it at (mx, mz)
+function neonMonolith(pal, c, mx, mz) {
+  const hull = [[dockSlab(6, 6, 0, .3, .9), pal.plinth], [neonChamfer(5.8, 1, 5.8, .9, 0, .75, 0), pal.hull], [dockSlab(6, 6, 1.15, 1.5, .9), pal.rib], [neonDeck(2.5, .75, 2.5, 1.51), pal.hull]];
+  const glow = [[neonDeck(2.75, .82, .14, 1.52), c]], at = g => g.translate(mx, 1.5, mz);
+  hull.push([at(LowPoly.taperedPillarGeo(1.5, 1.98, 1.5, .8, 6).translate(0, .99, 0)), pal.hull]);
+  for (const y of [.12, 1.9]) hull.push([at(neonChamfer(1.5, y > 1 ? .2 : .24, 1.5, .3, 0, y, 0)), pal.rib]);
+  for (let k = 0; k < 4; k++) {
+    glow.push([neonTurn(dockFace(4, .12, 0, 1.32, 3.025), k), c]);
+    hull.push([at(neonTurn(dockSlab(.36, .36, 0, 1.8, .1, .55, .55, 0), k)), pal.rib]);
+    glow.push([at(neonTurn(dockFace(.9, .1, 0, 1.9, .775), k)), c], [at(neonTurn(dockFace(.1, 1.2, 0, .95, .65), k)), c]);
+  }
+  return {hull, glow};
+}
+// mid block 6 x 6 x 2 with corner bumpers and a lit deck, plus the 2 x 2 x 1.2 jump step on its -z side
+function neonMesa(pal, c) {
+  const hull = [[dockSlab(6, 6, 0, .3, .6), pal.plinth], [neonBar(5.7, 1.4, 5.7, 0, .95, 0), pal.hull], [dockSlab(6, 6, 1.6, 2, .6), pal.rib], [neonDeck(2.4, .6, 2.4, 2.01), pal.hull]];
+  const glow = [[neonDeck(2.7, .6, .14, 2.02), c], [neonDeck(1.1, .45, .14, 2.02), c]];
+  for (let k = 0; k < 4; k++) {
+    hull.push([neonTurn(dockSlab(1, 1, .05, 1.65, .28, 2.5, 2.5, 0), k), pal.rib]);
+    glow.push([neonTurn(dockFace(3.8, .12, 0, 1.8, 3.025), k), c]);
+    for (const s of [-1, 1]) glow.push([neonTurn(dockFace(.1, .9, s * 2.5, .9, 3.025), k), c]);
+  }
+  const at = g => g.translate(0, 0, -4);
+  hull.push([at(dockSlab(2, 2, 0, .2, .25)), pal.plinth], [at(neonChamfer(1.9, .9, 1.9, .25, 0, .6, 0)), pal.hull], [at(dockSlab(2, 2, .9, 1.2, .25)), pal.rib]);
+  glow.push([at(neonDeck(.82, .22, .12, 1.21)), c]);
+  for (let k = 0; k < 4; k++) glow.push([at(neonTurn(dockFace(1.3, .09, 0, 1.05, 1.025), k)), c]);
+  return {hull, glow};
+}
+// draws everything of phase 2 in four draw calls: one lit and one glowing mesh, and the four cover walls instanced
+function neonModels(pal, cols, walls, floats, empty) {
+  const LP = window.LowPoly, lit = [], lamps = [], glowMat = () => LP.nightTrimMat(0xffffff, {vertexColors: true}), [C] = cols;
+  const list = (parts, matrix) => parts.map(([geo, color]) => ({geo, color, matrix}));
+  const put = (m, x, y, z, ry = 0) => { const matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z); lit.push(...list(m.hull, matrix)); lamps.push(...list(m.glow, matrix)); };
+  const mesh = parts => { const g = LP.mergeGeos(parts); parts.forEach(p => p.geo.dispose()); return g; };
+  for (const [x, z, w, top, c] of floats) put(neonFloat(pal, c, w, top > 4 ? 1.1 : .7), x, top - .5, z);
+  for (const t of towers) {
+    const c = cols[t.i + 1];
+    put(neonTower(pal, c, t.S, t.h), t.x, 0, t.z);
+    if (t.look) put(neonLookout(pal, c, t.sx, t.sz), t.x + t.sx * (t.S / 2 - 1.5), t.h, t.z + t.sz * (t.S / 2 - 1.5));
+  }
+  for (const [x, z, c, sx, sz] of empty) put(neonMonolith(pal, c, -sx * 1.5, -sz * 1.5), x, 0, z);
+  for (const s of [1, -1]) put(neonMesa(pal, C), s * 10, 0, s * 10, s > 0 ? 0 : Math.PI);
+  // layout() makes one ramp per tower, in the order of towers, then the two of the mid blocks
+  ramps.forEach((r, i) => {
+    const mid = (r.c0 + r.c1) / 2, up = Math.sign(r.a1 - r.a0), m = neonRamp(pal, i < towers.length ? cols[towers[i].i + 1] : C, Math.abs(r.a1 - r.a0), r.h, r.c1 - r.c0);
+    if (r.axis === 'x') put(m, r.a0, 0, mid, up > 0 ? 0 : Math.PI); else put(m, mid, 0, r.a0, -up * Math.PI / 2);
+  });
+  world.add(new THREE.Mesh(mesh(lit), LP.flatVertexMat()), new THREE.Mesh(mesh(lamps), glowMat()));
+  const wall = neonBarrier(pal), at = walls.map(([x, z, w, d]) => ({pos: [x, 0, z], rot: [0, w > d ? 0 : Math.PI / 2, 0]}));
+  world.add(LP.makeInstanced(mesh(list(wall.hull)), LP.flatVertexMat(), at), LP.makeInstanced(mesh(list(wall.glow)), glowMat(), at));
+}
 function arenaNeon(T) {
   const [C, P, L, O, U] = T.cols;
   scene.background.set(T.bg); scene.fog.color.set(T.bg); scene.fog.near = 35; scene.fog.far = 125;
@@ -2937,11 +3062,12 @@ function arenaNeon(T) {
   // rail race lays out its course from a seeded Math.random, and three.js draws 4 numbers from it per object id.
   // Skip what the 13 old boxes used (5 ids each), so the course still fits saved ghosts and best times.
   if (mode === 5) for (let i = 0; i < 13 * 5 * 4; i++) Math.random();
-  addBox(-14, 24, 8, 1.2, 0, 1.6, C); addBox(14, -24, 8, 1.2, 0, 1.6, C); addBox(24, 14, 1.2, 8, 0, 1.6, C); addBox(-24, -14, 1.2, 8, 0, 1.6, C);
-  addFloat(-16, 16, 6, 6, 6, P); addFloat(16, -16, 6, 6, 6, L);
-  addFloat(-30, 0, 5, 5, 3.5, C); addFloat(30, 0, 5, 5, 3.5, C);
-  layout({cols: T.cols, tow: [], extra: (x, z, c, sx, sz) => { addBox(x, z, 6, 6, 0, 1.5, c); addBox(x - sx * 1.5, z - sz * 1.5, 1.5, 1.5, 1.5, 2, c); }});
-  neonCore(pal); neonPylons(pal, pylons);
+  // low walls [x, z, w, d], floating decks [x, z, size, top, colour] and corners without a tower: hitboxes only, neonModels() draws them
+  const walls = [[-14, 24, 8, 1.2], [14, -24, 8, 1.2], [24, 14, 1.2, 8], [-24, -14, 1.2, 8]], floats = [[-16, 16, 6, 6, P], [16, -16, 6, 6, L], [-30, 0, 5, 3.5, C], [30, 0, 5, 3.5, C]], empty = [];
+  for (const [x, z, w, d] of walls) bareBox(x, z, w, d, 0, 1.6, C);
+  for (const [x, z, w, top, c] of floats) { bareBox(x, z, w, w, top - .5, .5, c); floaters.push({x, z, top}); }
+  layout({cols: T.cols, tow: [], towerModel: true, rampModel: true, mesaModel: true, extra: (x, z, c, sx, sz) => { bareBox(x, z, 6, 6, 0, 1.5, c); bareBox(x - sx * 1.5, z - sz * 1.5, 1.5, 1.5, 1.5, 2, c); empty.push([x, z, c, sx, sz]); }});
+  neonCore(pal); neonPylons(pal, pylons); neonModels(pal, T.cols, walls, floats, empty);
   spawns.push([0, 0, 2.5]);
   hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: new V(11, 0, 0)};
   addMover(6, 6, .5, (t, o) => o.set(-8, 6, Math.sin(t * .25) * 28), C);
