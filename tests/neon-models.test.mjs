@@ -73,7 +73,7 @@ function testBudget() {
       assert(!o.geometry.attributes.position.array.some(Number.isNaN), th + ' broken model points');
     });
     if (!round) console.log('  ' + th, 'model draw calls', calls, 'triangles', tris);
-    assert(calls === 11, th + ' models should take 11 draw calls (4 for phase 1, 4 for phase 2, 1 for wall ribs, 2 for the shuttle), got ' + calls);
+    assert(calls === 12, th + ' models should take 12 draw calls (4 for phase 1, 4 for phase 2, 1 for wall ribs, 2 for the shuttle, 1 for the flat pad rings), got ' + calls);
     assert(tris > 4000 && tris < 14000, th + ' model triangles ' + tris);
   }
 }

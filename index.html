@@ -3135,6 +3135,21 @@ function neonShuttle(pal, c) {
   }
   return {hull, glow};
 }
+// pads and portals keep their look with less to draw: halos and portal rings with fewer sides, and all flat pad rings in one mesh. Call after layout().
+function neonLighten() {
+  const flat = [], halo = new THREE.TorusGeometry(1.15, .06, 5, 28), hoop = new THREE.TorusGeometry(1.5, .12, 6, 32);
+  let mat = null;
+  for (const p of pads) {
+    const g = p.cone.parent, ring = g.children[0];
+    p.cone.geometry.dispose(); p.cone.geometry = halo;
+    flat.push({geo: ring.geometry, color: ring.material.color, pos: [p.x, g.position.y, p.z], rot: [-Math.PI / 2, 0, 0]});
+    g.remove(ring); mat = ring.material;
+  }
+  for (const p of portals) { const ring = p.disc.parent.children[0]; ring.geometry.dispose(); ring.geometry = hoop; }
+  const all = LowPoly.mergeGeos(flat); flat.forEach(f => f.geo.dispose());
+  mat.color = new THREE.Color(0xffffff); mat.vertexColors = true;
+  world.add(new THREE.Mesh(all, mat));
+}
 // draws everything of phases 2 and 3 but the shuttle in five draw calls: one lit and one glowing mesh, the four cover walls and the wall ribs instanced.
 // Returns the shuttle for addMover().
 function neonModels(pal, T, walls, floats, empty) {
@@ -3213,7 +3228,7 @@ function arenaNeon(T) {
   const {walls, pillars: pylons} = shuffled();
   for (const [x, z] of pylons) solid(x, z, 2.5, 2.5, 0, 9);
   for (const [x, z, w, d] of walls) solid(x, z, w, d, 0, 1.6);
-  neonCore(pal); neonPylons(pal, pylons); const shuttle = neonModels(pal, T, walls, floats, empty);
+  neonCore(pal); neonPylons(pal, pylons); const shuttle = neonModels(pal, T, walls, floats, empty); neonLighten();
   spawns.push([0, 0, 2.5]);
   hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: new V(11, 0, 0)};
   addMover(6, 6, .5, (t, o) => o.set(-8, 6, Math.sin(t * .25) * 28), C, null, shuttle);
