@@ -2413,7 +2413,7 @@ const hex = n => '#' + n.toString(16).padStart(6, '0');
 // ---------- world ----------
 // everything that belongs to the arena lives in `world`, so a different arena or theme can be built in its place
 const world = new THREE.Group(); scene.add(world);
-const items = [], movers = [], towers = [], boxes = [], ramps = [], floaters = [], portals = [], pads = [], spawns = [], waypoints = [], rampEnds = [], towerTops = [];
+const items = [], movers = [], towers = [], boxes = [], ramps = [], floaters = [], portals = [], pads = [], spawns = [], waypoints = [], rampEnds = [], towerTops = [], vents = [];
 const RARE_EXCL = 4;
 let rareSpotV = new V(0, 0, 0), rareXZ = [0, 0], rareLift = 0;
 const THEMES = {
@@ -3042,7 +3042,7 @@ function arenaRoof() {
   const sq = (list, half0, half1, y, h, color) => list.push({geo: new THREE.CylinderGeometry(half1 * Math.SQRT2, half0 * Math.SQRT2, h, 4).rotateY(Math.PI / 4), pos: [0, y + h / 2, 0], color}); // square, tapered
   const merged = (list, mat) => world.add(new THREE.Mesh(LP.mergeGeos(list), mat));
   const lampMat = () => LP.nightTrimMat(0xffffff, {vertexColors: true});
-  const repeat = (list, spots, mat) => { const m = LP.makeInstanced(LP.mergeGeos(list), mat || LP.flatVertexMat(), spots); m.frustumCulled = false; world.add(m); }; // r128 culls instances by the first one only
+  const repeat = (list, spots, mat) => { const m = LP.makeInstanced(LP.mergeGeos(list), mat || LP.flatVertexMat(), spots); m.frustumCulled = false; world.add(m); return m; }; // r128 culls instances by the first one only
   // the elevator house in the middle; its top stays flat for king of the hill
   solid(0, 0, 10, 6, 0, 2.5);
   bx(still, 0, 0, 9.6, 5.6, 0, 2.2, 0x5a4c62);
@@ -3100,7 +3100,9 @@ function arenaRoof() {
   fan.push({geo: new THREE.CylinderGeometry(.14, .18, .16, 6), color: 0xe0a030});
   const turn = (w, d) => w > d ? 0 : Math.PI / 2;
   repeat(ac, acs.map(([x, z, w, d]) => ({pos: [x, 0, z], rot: [0, turn(w, d), 0]})));
-  repeat(fan, acs.flatMap(([x, z, w, d]) => fanX.map((f, i) => ({pos: w > d ? [x + f, 1.43, z] : [x, 1.43, z - f], rot: [0, i * .6, 0]}))));
+  for (const [x, z, w, d] of acs) for (const f of fanX) vents.push(w > d ? {x: x + f, y: 1.6, z} : {x, y: 1.6, z: z - f});
+  fanFx = repeat(fan, vents.map(v => ({pos: [v.x, 1.43, v.z]})));
+  makeVentFx();
   for (const [x, z, w, d] of acs) for (const s of [1, -1]) if (w > d) bx(lamps, x - .35, z + s * .97, 4.6, .06, 1.17, .06, 0x7ae0ff); else bx(lamps, x + s * .97, z + .35, .06, 4.6, 1.17, .06, 0x7ae0ff);
   merged(still, LP.flatVertexMat()); merged(lamps, lampMat());
   // billboards on legs are the high platforms
@@ -3300,7 +3302,7 @@ if (document.fonts) document.fonts.ready.then(makeSigns);
 function buildArena() {
   disposeWorld();
   world.clear();
-  [items, movers, towers, boxes, ramps, floaters, portals, pads, spawns, waypoints, rampEnds, towerTops].forEach(a => { a.length = 0; });
+  [items, movers, towers, boxes, ramps, floaters, portals, pads, spawns, waypoints, rampEnds, towerTops, vents].forEach(a => { a.length = 0; }); ventFx = fanFx = null;
   hill = null; rareXZ = [0, 0]; rareLift = 0;
   boxes.push({min: [-42, -2, -42], max: [42, 0, 42]});
   ambient = null; signMeshes = [];
@@ -3359,7 +3361,7 @@ function buildArena() {
 function buildArenaFromSim(map) {
   disposeWorld();
   world.clear();
-  [items, movers, towers, boxes, ramps, floaters, portals, pads, spawns, waypoints, rampEnds, towerTops].forEach(a => { a.length = 0; });
+  [items, movers, towers, boxes, ramps, floaters, portals, pads, spawns, waypoints, rampEnds, towerTops, vents].forEach(a => { a.length = 0; }); ventFx = fanFx = null;
   hill = null; ambient = null; signMeshes = []; rareXZ = [0, 0]; rareLift = 0;
   boxes.push({min: [-42, -2, -42], max: [42, 0, 42]});
   if (typeof syncViewport === 'function') syncViewport({resetFov: true});
@@ -3389,6 +3391,8 @@ function buildArenaFromSim(map) {
     }, cols[0]);
   }
   for (const r of map.ramps) addRamp(r.axis, r.a0, r.a1, r.c0, r.c1, r.h, cols[1], cols[2]);
+  for (const v of map.vents || []) vents.push(v);
+  makeVentFx();
   for (const p of map.pads) addPad(p.x, p.z, p.dx, p.dz, p.vy, p.push, cols[0]);
   for (const p of map.portals) addPortal(p.x, p.z, p.nx, p.nz, cols[0]);
   (map.spawns || []).forEach(s => spawns.push(s));
@@ -4356,6 +4360,41 @@ function collide(e, dt) {
     e.vel.y = 0;
   }
 }
+// fan wind: a soft column of air over each fan. It lifts you to VENT_UP above the fan, then you bob there.
+// The bob lives in place and speed alone (no clock), so server and client always agree. null = not in the wind.
+const VENT_R = 1.1, VENT_UP = 3, VENT_BOB = .4, VENT_W = 2.2;
+function ventAcc(vents, x, y, z, vy) {
+  for (const v of vents) {
+    const d = y - v.y - VENT_UP;
+    if (d < -VENT_UP - .05 || d > 1.5 || (x - v.x) ** 2 + (z - v.z) ** 2 > VENT_R * VENT_R) continue;
+    const swing = (d * d + vy * vy / (VENT_W * VENT_W)) / (VENT_BOB * VENT_BOB); // 1 = bobbing just right
+    return Math.min(9, -VENT_W * VENT_W * d) - vy * Math.min(2.2, swing - 1);
+  }
+  return null;
+}
+// what the wind looks like: thin streaks that spiral up over every fan, one draw call for all of them
+let ventFx = null, fanFx = null;
+const VENT_N = 7, ventO = new THREE.Object3D();
+function makeVentFx() {
+  if (!vents.length) return;
+  ventFx = new THREE.InstancedMesh(new THREE.BoxGeometry(.035, .8, .035), new THREE.MeshBasicMaterial({color: 0xbfefff, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false}), vents.length * VENT_N);
+  ventFx.frustumCulled = false; world.add(ventFx); updVentFx();
+}
+function updVentFx() {
+  const put = (m, i) => { ventO.updateMatrix(); m.setMatrixAt(i, ventO.matrix); };
+  if (ventFx) {
+    vents.forEach((v, j) => { for (let i = 0; i < VENT_N; i++) {
+      const t = (gt * .55 + i / VENT_N + j * .37) % 1, a = i * 2.4 + j + t * 2.5, r = .25 + .4 * (i % 3) / 2 + t * .25;
+      ventO.position.set(v.x + Math.cos(a) * r, v.y + t * (VENT_UP + .8), v.z + Math.sin(a) * r); ventO.rotation.set(0, 0, 0); ventO.scale.setScalar(Math.max(.001, Math.sin(t * Math.PI))); put(ventFx, j * VENT_N + i);
+    } });
+    ventFx.instanceMatrix.needsUpdate = true;
+  }
+  if (fanFx) {
+    ventO.scale.setScalar(1);
+    vents.forEach((v, j) => { ventO.position.set(v.x, v.y - .17, v.z); ventO.rotation.set(0, j * .6 - gt * 7, 0); put(fanFx, j); });
+    fanFx.instanceMatrix.needsUpdate = true;
+  }
+}
 function physics(e, dt) {
   const inp = e.inp, sy = Math.sin(e.yaw), cy = Math.cos(e.yaw);
   let wx = -sy * inp.fwd + cy * inp.side, wz = -cy * inp.fwd - sy * inp.side;
@@ -4384,7 +4423,14 @@ function physics(e, dt) {
   inp.dash = false;
   const hs = Math.hypot(e.vel.x, e.vel.z);
   if (hs > 30) { e.vel.x *= 30 / hs; e.vel.z *= 30 / hs; }
-  e.vel.y -= G * dt;
+  const lift = vents.length ? ventAcc(vents, e.pos.x, e.pos.y, e.pos.z, e.vel.y) : null;
+  if (lift === null) e.vel.y -= G * dt;
+  else {
+    e.vel.y += lift * dt;
+    if (!wl) { const k = Math.exp(-2.5 * dt); e.vel.x *= k; e.vel.z *= k; } // hands off: the air holds you over the fan
+    if (e === player && gt - (e.ventT ?? -9) > .6) noise(.9, .1, 420);
+    e.ventT = gt;
+  }
   collide(e, dt);
   if (e.ground && e.pos.y < .1) for (const p of pads) {
     if ((e.pos.x - p.x) ** 2 + (e.pos.z - p.z) ** 2 < 1.6 ** 2) {
@@ -7580,7 +7626,7 @@ function sim(dt) {
     for (let s = 0; s < n; s++) for (const e of ents) if (e.alive) physics(e, h);
     if (wx && wx.wind && state === 'play') {
       wx.gust = .6 + .4 * Math.sin(gt * .7) + .25 * Math.sin(gt * 2.3);
-      for (const e of ents) if (e.alive && !e.ground) { e.vel.x += wx.dir.x * 5 * wx.gust * dt; e.vel.z += wx.dir.z * 5 * wx.gust * dt; }
+      for (const e of ents) if (e.alive && !e.ground && e.ventT !== gt) { e.vel.x += wx.dir.x * 5 * wx.gust * dt; e.vel.z += wx.dir.z * 5 * wx.gust * dt; }
     }
     updFlags(dt); updZone(dt); updItems(dt); updRare(dt); updNuke(dt); updHill(dt); updRace(dt); updTrain(dt);
   } else {
@@ -7684,6 +7730,7 @@ function frame(now) {
   if (state === 'photo') photoFly(rdt); else updateCamera(dt, alpha);
   if (state !== 'photo') { updBeams(dt); updGlints(dt); updFancy(dt); updHitFx(dt); updParticles(dt); updAmbient(dt); updTron(dt); updWeather(dt); }
   for (const p of portals) { p.swirl.material.rotation = gt * 3; p.disc.material.opacity = .22 + .12 * Math.sin(gt * 5); }
+  updVentFx();
   for (const p of pads) { const k = .5 + .5 * Math.sin(gt * 4 + p.x); p.cone.material.opacity = .1 + .12 * k; p.cone.position.copy(p.ld).multiplyScalar(.9 + Math.sin(gt * 2.5 + p.x) * .7); p.disc.material.opacity = .25 + .2 * k; }
   const camP = camera.getWorldPosition(scCamP);
   for (const it of items) { if (it.shape && !touch) it.shape.rotation.y = Math.atan2(camP.x - it.icon.position.x, camP.z - it.icon.position.z) + Math.sin(gt * 2 + it.x) * .25; it.icon.position.y = it.y + 1.2 + Math.sin(gt * 3 + it.x) * .15; it.cone.material.opacity = it.t > 0 ? .04 : .1 + .06 * Math.sin(gt * 4); }
