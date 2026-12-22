@@ -1,4 +1,4 @@
-// Rooftops low-poly models (phases 2 and 3): they stay on their hitboxes, face outwards, and leave the rail race course alone.
+// Rooftops low-poly models (phases 2 to 4): they stay on their hitboxes, face outwards, and leave the rail race course alone.
 // (tests/online-models.test.mjs checks that the hitboxes themselves match sim.js.)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,6 +8,7 @@ import * as THREE from 'three';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 globalThis.THREE = THREE;
 await import('../lowpoly.js');
+const {buildMap} = await import('../sim.js');
 const html = fs.readFileSync(process.env.ROOF_HTML || path.join(root, 'index.html'), 'utf8');
 
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
@@ -24,7 +25,7 @@ const env = {
   touch: true, state: 'menu', gt: 0, ents: [], flags: [null, flag(), flag()], RAD: .4, syncViewport() {}, makeVentFx() {}, makeJetFx() {}, ventFx: null, fanFx: null, jetFx: null, jetFan: null, SOLO: () => false, itemAnn: {boot: 0}
 };
 const game = new Function(...Object.keys(env), `let mode = 0;\n${html.slice(from, to)}
-  return {world, towers, boxes, stairs: roofStairHouse, billboard: roofBillboard, shed: roofShed, gondola: roofGondola, parapet: roofParapet, building: roofBuilding, skin: roofSkin, movers, build(m) { arena = 3; mode = m; buildArena(); }};`)(...Object.values(env));
+  return {world, towers, boxes, stairs: roofStairHouse, billboard: roofBillboard, shed: roofShed, gondola: roofGondola, parapet: roofParapet, building: roofBuilding, skin: roofSkin, movers, ramps, hills: () => hills, night(v) { night = v; }, build(m) { arena = 3; mode = m; buildArena(); }};`)(...Object.values(env));
 
 const TOWERS = [];
 for (let i = 0; i < 4; i++) for (const h of [3, 4, 7]) for (const S of [8, 11]) for (const look of [false, true]) TOWERS.push({S, h, i, sx: [1, -1, 1, -1][i], sz: [1, -1, -1, 1][i], look});
@@ -109,6 +110,41 @@ function testBudget() {
   assert(most < 15000, 'model triangles ' + most);
 }
 
+function testFloorPatches() {
+  // the tar patches are flat paint: drawn first and without depth, or they cover jump pads and the king of the hill mark
+  game.build(0);
+  const flat = game.world.children.filter(o => o.isMesh && o.geometry.attributes.color && [...o.geometry.attributes.position.array].every((v, i) => i % 3 !== 1 || Math.abs(v - .025) < 1e-6));
+  assert(flat.length === 1, 'expected one mesh of tar patches, got ' + flat.length);
+  const {material: m, renderOrder} = flat[0];
+  assert(m.transparent && !m.depthWrite && !m.polygonOffset && renderOrder < 0, 'tar patches can cover jump pads');
+}
+
+function testNightCover() {
+  // night only: light bands and lit outlines on cover; by day nothing extra is drawn
+  const size = () => { let n = 0, line = 0; game.world.traverse(o => { if (o.isMesh && o.material.isMeshBasicMaterial && o.geometry.attributes.color && !o.parent.parent) n = o.geometry.attributes.position.count / 3; if (o.isLineSegments) line = o.material.color.getHex(); }); return [n, line]; };
+  game.night(false); game.build(5); const [day, dark] = size(), at = JSON.stringify([game.towers, game.boxes]);
+  game.night(true); game.build(5); const [lit, glow] = size();
+  assert(JSON.stringify([game.towers, game.boxes]) === at, 'night lights move the rail race course');
+  assert(lit > day && lit - day <= 160, `night bands: ${lit - day} extra triangles`);
+  assert(dark === 0x1a1424 && glow !== dark, 'outlines must glow at night only');
+  game.night(false);
+}
+
+function testHills() {
+  // king of the hill: every spot lies flat on what is under it, with no ramp over its middle, offline and online
+  const check = (hills, boxes, ramps, where) => {
+    assert(hills.length > 1, where + ' has no spot to move the hill to');
+    for (const h of hills) for (let a = 0; a < 16; a++) for (const f of [0, .5, 1]) {
+      const r = Math.min(h.w, h.d) * .49 * f, x = h.x + Math.cos(a * Math.PI / 8) * r, z = h.z + Math.sin(a * Math.PI / 8) * r;
+      const y = Math.max(0, ...boxes.filter(b => b.min[1] < h.top + 2 && x > b.min[0] && x < b.max[0] && z > b.min[2] && z < b.max[2]).map(b => b.max[1]));
+      assert(Math.abs(y - h.top) < 1e-6, `${where} hill at ${h.x},${h.z} is at ${h.top}, ground is at ${y}`);
+      if (f === 0) assert(!ramps.some(q => { const u = q.axis === 'x' ? x : z, v = q.axis === 'x' ? z : x; return v > q.c0 && v < q.c1 && u > Math.min(q.a0, q.a1) && u < Math.max(q.a0, q.a1); }), where + ' hill lies in a ramp');
+    }
+  };
+  for (let i = 0; i < 20; i++) { game.build(4); check(game.hills(), game.boxes, game.ramps, 'offline'); }
+  for (let seed = 1; seed <= 100; seed++) { const m = buildMap({seed, arena: 3, mode: 4}); check(m.hills, m.boxes.filter(b => !m.movers.some(v => v.b === b)), m.ramps, 'online seed ' + seed); }
+}
+
 function testRaceCourse() {
   // rail race seeds Math.random and three.js draws from it per object, so one object more or less in layout() moves the towers and breaks saved ghosts
   game.build(5);
@@ -118,7 +154,7 @@ function testRaceCourse() {
 const RACE = '29.751,29.159,5,10 -30.57,-31.392,4,9 30.097,-28.783,4,10 -35.5,30.659,4,9';
 
 let failed = 0;
-for (const [name, fn] of [['bounds', testBounds], ['gondola', testGondola], ['edge-and-skyline', testEdgeAndSkyline], ['skin', testSkin], ['facing', testFacing], ['budget', testBudget], ['race-course', testRaceCourse]]) {
+for (const [name, fn] of [['bounds', testBounds], ['gondola', testGondola], ['edge-and-skyline', testEdgeAndSkyline], ['skin', testSkin], ['facing', testFacing], ['budget', testBudget], ['floor-patches', testFloorPatches], ['night-cover', testNightCover], ['hills', testHills], ['race-course', testRaceCourse]]) {
   try { fn(); console.log('ok', name); } catch (e) { failed++; console.error('FAIL', name, e.message); }
 }
 if (failed) { console.error(failed + ' failed'); process.exit(1); }
