@@ -705,7 +705,9 @@ export function createMatch(opts = {}) {
 
   function dropFlag(v) {
     const f = v.flag; v.flag = null; if (!f) return;
-    f.carrier = null; f.pos = {x: v.x, y: Math.max(0, v.y), z: v.z}; f.dropT = 15;
+    // beamed in the air: the flag falls to what is below, same as offline
+    const up = Math.max(0, rayWorld(map, {x: v.x, y: v.y + .05, z: v.z}, {x: 0, y: -1, z: 0}, 60) - .05);
+    f.carrier = null; f.pos = {x: v.x, y: Math.max(0, v.y - up), z: v.z}; f.dropT = 15;
   }
   const atHome = f => f.carrier == null && Math.hypot(f.pos.x - f.home.x, f.pos.z - f.home.z) < .1 && Math.abs((f.pos.y || 0) - f.home.y) < .2;
 

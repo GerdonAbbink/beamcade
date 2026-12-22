@@ -68,6 +68,19 @@ function testDropAndReturn() {
   }
 }
 
+// beamed in the air: the flag falls to the floor, or onto what is below
+function testFallsDown() {
+  for (const top of [0, 3]) {
+    const g = game(), [e, foe] = g.P, f = g.m.flags[2];
+    if (top) g.m.map.boxes.push({min: [4, 0, 4], max: [6, top, 6]});
+    g.put(0, f.home); g.step(); assert(f.carrier === 0, 'has it');
+    Object.assign(e, {x: 5, y: 8, z: 5, prot: 0}); Object.assign(foe, {x: 5, y: 8, z: 15, charge: 1, lock: 0});
+    g.m.fire(foe, {x: 0, y: -.07, z: -1}, null);
+    assert(!e.alive && f.carrier === null && Math.abs(f.pos.y - top) < .01, 'lands at ' + top + ', got ' + f.pos.y);
+    g.put(2, {x: 5, z: 5}); if (!top) { g.step(); assert(f.carrier === 2, 'a teammate can pick it up'); }
+  }
+}
+
 function testCapture() {
   for (const id of [0, 1]) {
     const g = game(), e = g.P[id], own = g.m.flags[e.team], f = g.m.flags[3 - e.team], foe = g.P[1 - id];
@@ -96,4 +109,4 @@ function testOldAndNew() {
   assert(decode(encodeSnapshotShared(ffa.snapshotFor(-1))).ctf === null, 'other modes send nothing extra');
 }
 
-for (const t of [testCarrierKeepsIt, testDropAndReturn, testCapture, testOldAndNew]) { t(); console.log('ok', t.name); }
+for (const t of [testCarrierKeepsIt, testDropAndReturn, testFallsDown, testCapture, testOldAndNew]) { t(); console.log('ok', t.name); }
