@@ -168,7 +168,9 @@
     }
     mesh.instanceMatrix.needsUpdate = true;
     if (hasColor && mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    if (hasColor && mat && mat.vertexColors === false) mat.vertexColors = true;
+    // r128 tints via instanceColor alone. vertexColors without a color attribute renders black.
+    // r128 culls by the base geometry's sphere at the mesh origin, so spread-out copies would vanish.
+    mesh.frustumCulled = false;
     return mesh;
   }
 
@@ -207,11 +209,12 @@
     ];
   }
 
+  // Rings run +X toward +Z (clockwise seen from above). Winding here keeps faces pointing out.
   function stitchRings(pos, a, b) {
     var n = a.length;
     for (var i = 0; i < n; i++) {
       var j = (i + 1) % n;
-      pushQuad(pos, a[i], a[j], b[j], b[i]);
+      pushQuad(pos, a[i], b[i], b[j], a[j]);
     }
   }
 
@@ -219,8 +222,8 @@
     var c = [0, ring[0][1], 0];
     for (var i = 0; i < ring.length; i++) {
       var j = (i + 1) % ring.length;
-      if (up) pushTri(pos, c, ring[i], ring[j]);
-      else pushTri(pos, c, ring[j], ring[i]);
+      if (up) pushTri(pos, c, ring[j], ring[i]);
+      else pushTri(pos, c, ring[i], ring[j]);
     }
   }
 
