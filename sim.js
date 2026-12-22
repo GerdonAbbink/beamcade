@@ -59,6 +59,22 @@ function box(x, z, w, d, y, h) {
   return {min: [x - w / 2, y, z - d / 2], max: [x + w / 2, y + h, z + d / 2], x, z, w, d, y, h};
 }
 
+export const RARE_EXCL = 4;
+
+export function surfaceTop(boxes, ramps, x, z) {
+  let top = 0;
+  for (const b of boxes) {
+    if (b.mover) continue;
+    if (x < b.min[0] || x > b.max[0] || z < b.min[2] || z > b.max[2]) continue;
+    if (b.max[1] > top) top = b.max[1];
+  }
+  for (const r of ramps) {
+    const y = rampY(r, x, z);
+    if (y != null && y > top) top = y;
+  }
+  return top;
+}
+
 export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   const rng = mulberry32(seed >>> 0);
   const boxes = [{min: [-42, -2, -42], max: [42, 0, 42], x: 0, z: 0, w: 84, d: 84, y: -2, h: 2}];
@@ -72,6 +88,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   const addMover = (w, d, h, fn) => {
     const cur = fn(0);
     const b = {min: [cur.x - w / 2, cur.y - h, cur.z - d / 2], max: [cur.x + w / 2, cur.y, cur.z + d / 2]};
+    b.mover = true;
     boxes.push(b);
     movers.push({b, fn, w, d, h, last: {...cur}, cur: {...cur}});
   };
@@ -114,6 +131,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   };
 
   let hill;
+  let rareXZ = [0, 0], rareLift = 0;
   if (arena === 1) {
     addBox(0, -41, 84, 2, 0, 24); addBox(0, 41, 84, 2, 0, 24); addBox(-41, 0, 2, 80, 0, 24); addBox(41, 0, 2, 80, 0, 24);
     layout({mesa: 9, extra: (x, z) => solid(x, z, 5, 5, 0, 2.5)});
@@ -153,6 +171,8 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
     spawns.push([3, -2, 2.5]);
     hill = {x: 0, z: 0, w: 10, d: 6, top: 2.5, ap: {x: 9.5, y: 0, z: -1.5}};
+    // turret top y=3.9 is +1.4 from hull y=2.5; jump peak is JUMP^2/(2G)≈1.401, too tight to land cleanly
+    rareXZ = [3, -2];
     for (const [dx, dz] of [[2.2, 2.2], [-2.2, 2.2], [2.2, -2.2], [-2.2, -2.2]]) addBox(-8 + dx, -8 + dz, .25, .25, 0, 7);
     addMover(4, 4, .5, t => ({x: -8, y: .5 + 5.5 * (.5 - .5 * Math.cos(t * .5)), z: -8}));
   } else if (arena === 3) {
@@ -252,10 +272,14 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     rampEnds.push(r.axis === 'x' ? {r, lo: {x: r.a0 - d * 1.5, y: 0, z: m}, hi: {x: r.a1 + d * 2, y: r.h, z: m}} : {r, lo: {x: m, y: 0, z: r.a0 - d * 1.5}, hi: {x: m, y: r.h, z: r.a1 + d * 2}});
   }
   const towerTops = towers.map(t => ({x: t.x, y: t.h, z: t.z}));
-  const mid = spawns[spawns.length - 1];
+  const rareSpot = {x: rareXZ[0], y: surfaceTop(boxes, ramps, rareXZ[0], rareXZ[1]) + rareLift, z: rareXZ[1]};
+  waypoints.push({x: rareSpot.x, y: rareSpot.y, z: rareSpot.z});
+  const mid = hill && hill.ap ? [hill.ap.x, hill.ap.z, hill.ap.y || 0] : spawns[spawns.length - 1];
   [[0, 26, 0], [0, -26, 0], ...floaters.filter(f => f.top < 4).map(f => [f.x, f.z, f.top]), mid].forEach(([x, z, y]) => {
-    items.push({x, z, y: y || 0, kind: ITEMKEYS[Math.floor(rng() * ITEMKEYS.length)], t: 0});
-    waypoints.push({x, y: 0, z});
+    if (Math.hypot(x - rareSpot.x, z - rareSpot.z) < RARE_EXCL) return;
+    const iy = y || 0;
+    items.push({x, z, y: iy, kind: ITEMKEYS[Math.floor(rng() * ITEMKEYS.length)], t: 0});
+    waypoints.push({x, y: iy, z});
   });
   const hills = [hill];
   for (const [x, z] of [[0, 26], [0, -26], [26, 0], [-26, 0], [22, 22], [-22, -22]]) {
@@ -273,13 +297,14 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
 
   let race = [];
   if (mode === 5) {
-    const pts = [...towers.map(t => [t.x, t.h, t.z]), ...floaters.map(f => [f.x, f.top, f.z]), [mid[0], mid[2] || 0, mid[1]]];
+    const raceMid = spawns[spawns.length - 1];
+    const pts = [...towers.map(t => [t.x, t.h, t.z]), ...floaters.map(f => [f.x, f.top, f.z]), [raceMid[0], raceMid[2] || 0, raceMid[1]]];
     pts.sort((a, b) => Math.atan2(a[2], a[0]) - Math.atan2(b[2], b[0]));
     pts.push(pts[0]);
     race = pts.map(([x, y, z]) => ({x, y: y + 1.6, z}));
   }
 
-  return {seed, arena, mode, boxes, ramps, pads, portals, spawns, floaters, towers, movers, items, waypoints, rampEnds, towerTops, hills, hill, flags, race, rng};
+  return {seed, arena, mode, boxes, ramps, pads, portals, spawns, floaters, towers, movers, items, waypoints, rampEnds, towerTops, hills, hill, flags, race, rareSpot, rng};
 }
 
 function overlap(e, b) {
