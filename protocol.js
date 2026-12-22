@@ -195,6 +195,10 @@ export function encodeEvent(ev) {
 export const SNAP_HEAD = 22;
 export const SNAP_ENT = 16;
 
+// Capture the flag, after the events: this mark, captures of both teams, then per flag the carrier (255 = nobody) and x, y, z.
+// Old clients stop reading after the events, and from an old server it is simply not there.
+const CTF_MARK = 70, CTF_BYTES = 17;
+
 export function qDashCd(v) {
   return Math.max(0, Math.min(65535, Math.round((v || 0) * 1000)));
 }
@@ -226,7 +230,8 @@ export function encodeSnapshot(snap) {
     evParts.push(b);
     evBytes += b.byteLength;
   }
-  const buf = new ArrayBuffer(head + ents.length * per + 1 + evBytes);
+  const ctf = snap.ctf;
+  const buf = new ArrayBuffer(head + ents.length * per + 1 + evBytes + (ctf ? CTF_BYTES : 0));
   const v = new DataView(buf);
   v.setUint8(0, S_SNAPSHOT);
   v.setUint32(1, snap.tick >>> 0, true);
@@ -257,6 +262,14 @@ export function encodeSnapshot(snap) {
   v.setUint8(o, evs.length & 255); o += 1;
   const out = new Uint8Array(buf);
   for (const p of evParts) { out.set(p, o); o += p.byteLength; }
+  if (ctf) {
+    v.setUint8(o, CTF_MARK); v.setUint8(o + 1, ctf.caps[0]); v.setUint8(o + 2, ctf.caps[1]); o += 3;
+    for (const f of ctf.flags) {
+      v.setUint8(o, f.carrier == null ? 255 : f.carrier);
+      v.setInt16(o + 1, qPos(f.x), true); v.setInt16(o + 3, qPos(f.y), true); v.setInt16(o + 5, qPos(f.z), true);
+      o += 7;
+    }
+  }
   return buf;
 }
 
@@ -268,6 +281,7 @@ export function encodeSnapshotShared(snap) {
     timeLeft: snap.timeLeft,
     ents: snap.ents,
     events: snap.events,
+    ctf: snap.ctf,
     local: {vx: 0, vy: 0, vz: 0, dashCd: 0, onGround: false}
   });
 }
@@ -391,7 +405,15 @@ export function decode(buf) {
       try { extra = JSON.parse(new TextDecoder().decode(bytes) || '{}'); } catch (e) {}
       events.push({kind, a, b, extra});
     }
-    return {type, tick, lastProcessedSeq, timeLeft, local, ents, events};
+    let ctf = null;
+    if (view.byteLength >= i + CTF_BYTES && view.getUint8(i) === CTF_MARK) {
+      const flag = p => ({
+        carrier: view.getUint8(p) === 255 ? null : view.getUint8(p),
+        x: uPos(view.getInt16(p + 1, true)), y: uPos(view.getInt16(p + 3, true)), z: uPos(view.getInt16(p + 5, true))
+      });
+      ctf = {caps: [view.getUint8(i + 1), view.getUint8(i + 2)], flags: [flag(i + 3), flag(i + 10)]};
+    }
+    return {type, tick, lastProcessedSeq, timeLeft, local, ents, events, ctf};
   }
   throw new Error('unknown packet ' + type);
 }
