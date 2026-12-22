@@ -64,8 +64,9 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #board li.me{color:var(--beam);font-weight:700}
 #fpsHud{position:absolute;top:calc(8px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));margin:0;padding:3px 8px;background:#0b0618b8;border:1px solid #ffffff22;border-radius:8px;font-size:12px;font-weight:700;letter-spacing:.04em;font-variant-numeric:tabular-nums;color:var(--l,#c6ff3d)}
 #feed{position:absolute;top:calc(34px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));margin:0;padding:0;list-style:none;font-size:14px;max-width:38vw}
-#feed li{background:#0b0618b0;padding:3px 8px;border-radius:6px;margin-bottom:4px}
+#feed li{background:#0b0618b0;padding:3px 8px;border-radius:6px;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 #feed em{font-style:normal;opacity:.65}
+#feed .taunt{opacity:.8;font-size:12px;letter-spacing:.02em;color:var(--l,#c6ff3d)}
 #rareMark{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;color:#ffc23d;font-weight:700;font-size:13px;text-shadow:0 0 8px #000,0 0 10px #ffc23d88;white-space:nowrap}
 #rareMark i{width:22px;height:22px;border:3px solid #ffc23d;transform:rotate(45deg);box-shadow:0 0 12px #ffc23d;background:#ffc23d33}
 #rareMark.edge i{border-width:0 4px 4px 0;background:none;box-shadow:none;transform:rotate(var(--r))}
@@ -1888,6 +1889,7 @@ h1 span{color:var(--c)}
 #pCustom #arena,#pCustom #theme,#pCustom #wxPick{grid-template-columns:repeat(4,minmax(0,1fr))}
 #pCustom #nightPick,#pCustom #tcount,#pCustom #trainDiff{grid-template-columns:repeat(3,minmax(0,1fr))}
 #pCustom #diff{grid-template-columns:repeat(4,minmax(0,1fr))}
+#pCustom #roundLen,#qroundLen{grid-template-columns:repeat(2,minmax(0,1fr))}
 #pCustom #tsNote{
   flex:none;margin:0;padding:6px 10px;border:1px solid #ffffff1a;border-radius:8px;
   background:#0b0618aa;font-size:13px;line-height:1.3;opacity:.9;text-align:left;
@@ -2020,6 +2022,7 @@ h1 span{color:var(--c)}
     <div id="pMode" class="panel" hidden>
       <p class="note" style="margin-top:0">Random map, weather and night. 4 bots (team modes: 2 teams of 3). Use Customize to pick your own.</p>
       <div class="row"><span>Bot skill</span><div class="seg" id="qdiff"><button data-d="0">Easy</button><button data-d="1">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
+      <div class="row" id="qroundRow"><span>Round</span><div class="seg" id="qroundLen"><button type="button" data-r="90">90s</button><button type="button" data-r="180" class="on">3:00</button></div></div>
       <div class="row" id="qtrainRow"><span>Training</span><div class="seg trainDiffSeg" id="qtrainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div></div>
       <div class="pick" id="modePick"></div>
       <button class="btn alt back">Back</button>
@@ -2098,6 +2101,7 @@ h1 span{color:var(--c)}
           <label class="row" id="tsRow">Players per team <span class="val" id="tsizev"></span><input id="tsize" type="range" min="1" max="4" step="1" value="3"></label>
           <label class="row" id="botsRow">Number of bots <span class="val" id="botsv"></span><input id="bots" type="range" min="0" max="7" step="1" value="4"></label>
           <div class="row" id="diffRow"><span>Bot skill</span><div class="seg" id="diff"><button data-d="0">Easy</button><button data-d="1" class="on">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
+          <div class="row" id="roundRow"><span>Round</span><div class="seg" id="roundLen"><button type="button" data-r="90">90s</button><button type="button" data-r="180" class="on">3:00</button></div></div>
           <div class="row" id="trainDiffRow" hidden><span>Training</span><div class="seg trainDiffSeg" id="trainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div></div>
         </div>
       </div>
@@ -2258,7 +2262,8 @@ const scAmb = new V(), scZero = new V(0, 0, 0);
 // ---------- tuning ----------
 let G = 24, MAXS = 9.5, GACC = 11, RECHARGE = 1.1, HITMUL = 1, PADMUL = 1, RAILMUL = 1;
 const JUMP = 8.2, FRIC = 6.5, STOP = 2.5, AACC = 12, AIRCAP = 1.0;
-const DASH = 12, DASHCD = 2.2, TEAMFRAGS = 20, FRAGS = 15, SPAWNPROT = 3, SPAWNLOCK = .8, MATCH = 180, RAD = 0.55, HGT = 1.8, EYE = 1.6;
+const DASH = 12, DASHCD = 2.2, TEAMFRAGS = 20, FRAGS = 15, SPAWNPROT = 3, SPAWNLOCK = .8, MATCH = 180, MATCH_SHORT = 90, RAD = 0.55, HGT = 1.8, EYE = 1.6;
+let roundLen = MATCH, qRoundLen = MATCH;
 // Auto bot skill: starts at Normal, gets harder when you win fights and easier when you lose them
 let adapt = 1;
 try { adapt = Math.max(0, Math.min(2, +(localStorage.getItem('beamcade-adapt') || 1))); } catch (e) {}
@@ -2271,10 +2276,29 @@ function skill() {
 }
 function adaptBy(d) { adapt = Math.max(0, Math.min(2, adapt + d)); try { localStorage.setItem('beamcade-adapt', adapt.toFixed(2)); } catch (e) {} }
 const SK = [
-  {react: .6, err: .035, turn: 2.8, cone: .09, move: .55},
-  {react: .38, err: .022, turn: 4.2, cone: .06, move: .8},
-  {react: .22, err: .012, turn: 6.0, cone: .04, move: 1}
+  {react: 1.28, err: .105, turn: 1.65, cone: .13, move: .30, think: .50, hold: .55, strafe: .95},
+  {react: .38, err: .022, turn: 4.2, cone: .06, move: .8, think: .18, hold: 0, strafe: .45},
+  {react: .22, err: .012, turn: 6.0, cone: .04, move: 1, think: .18, hold: 0, strafe: .45}
 ];
+const BOT_TAUNTS = ['Too slow!', 'Beam cleaned!', 'Sit down.', 'Next!', 'Outplayed.', 'Stay down.', 'Gotcha!', 'Nice try.', 'Arcade rules.', 'Keep up!'];
+const TAUNT_GAP = 8;
+const ITEM_SPAWN_LABEL = {ghost: 'GHOST SPAWNED', over: 'OVERCHARGE SPAWNED', shield: 'SHIELD SPAWNED', speed: 'SPEED BOOST SPAWNED', style: 'DOUBLE STYLE SPAWNED'};
+function clampRoundLen(n) { return (n | 0) === MATCH_SHORT ? MATCH_SHORT : MATCH; }
+function botTauntOk(killerBot, vsPlayer, streak, now, lastAt) {
+  if (!killerBot) return false;
+  if (!vsPlayer && !((streak | 0) >= 3)) return false;
+  return (now || 0) - (lastAt == null ? -99 : lastAt) >= TAUNT_GAP;
+}
+function pickBotTaunt(n) { return BOT_TAUNTS[Math.abs(n | 0) % BOT_TAUNTS.length]; }
+function itemSpawnLabel(kind, rare) { return rare ? 'RARE POWER-UP IN CENTER' : (ITEM_SPAWN_LABEL[kind] || 'POWER-UP SPAWNED'); }
+function coalesceItemSpawns(kinds, rare) {
+  if (rare) return itemSpawnLabel(null, true);
+  const list = (kinds || []).filter(Boolean);
+  if (list.length > 1) return 'POWER-UPS ON THE MAP';
+  if (list.length === 1) return itemSpawnLabel(list[0]);
+  return '';
+}
+let lastTauntAt = -99, itemAnn = {boot: 0, kinds: [], last: -99};
 
 // ---------- renderer ----------
 const canvas = $('c');
@@ -2414,10 +2438,27 @@ function addItemSpot(x, z, y) {
   const it = {x, z, y, cone, icon, glow, kind: null, t: 0};
   items.push(it); rollItem(it); return it;
 }
-function rollItem(it) {
+function rollItem(it, silent) {
   it.kind = ITEMKEYS[Math.floor(Math.random() * ITEMKEYS.length)]; it.t = 0;
   const c = ITEMS[it.kind].col; it.glow.material.color.set(c); it.cone.material.color.set(c); it.icon.visible = true;
   if (it.shape) it.icon.remove(it.shape); it.shape = iconObj(it.kind); it.icon.add(it.shape);
+  if (!silent) noteItemSpawn(it.kind, false);
+}
+function noteItemSpawn(kind, rare) {
+  if (state !== 'play' || SOLO()) return;
+  if (itemAnn.boot > 0) { if (rare) itemAnn.rare = true; else if (kind) itemAnn.kinds.push(kind); return; }
+  if (gt - itemAnn.last < 1.6) return;
+  const text = itemSpawnLabel(kind, rare); if (!text) return;
+  itemAnn.last = gt; announce(text, 's'); tone(720, 1280, .18, 'triangle', .08);
+}
+function flushItemAnn(dt) {
+  if (itemAnn.boot <= 0) return;
+  itemAnn.boot -= dt;
+  if (itemAnn.boot > 0) return;
+  const text = coalesceItemSpawns(itemAnn.kinds, itemAnn.rare);
+  itemAnn.kinds = []; itemAnn.rare = false;
+  if (!text || state !== 'play' || SOLO()) return;
+  itemAnn.last = gt; announce(text, 's'); tone(720, 1280, .18, 'triangle', .08);
 }
 // moving platforms: a box that follows a path and carries whoever stands on it
 function addMover(w, d, h, fn, col, fill, visual) {
@@ -4227,7 +4268,7 @@ function physics(e, dt) {
 
 // ---------- combat ----------
 let vol = 80; // sound volume 0..100, 0 is off
-let state = 'menu', diff = 1, sens = 1, timeLeft = MATCH, gt = 0, endT = 0, fovKick = 0, shake = 0, kick = 0;
+let state = 'menu', diff = 1, sens = 1, timeLeft = MATCH, gt = 0, endT = 0, fovKick = 0, shake = 0, kick = 0, lastMatch = null;
 let cdOn = false, cdLeft = 0, cdShown = 0, cdGoT = 0;
 const muzzle = new V();
 function fire(sh, dir) {
@@ -4440,7 +4481,7 @@ const zoneMesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 16, 64, 1, true
 zoneMesh.position.y = 8; zoneMesh.visible = false; scene.add(zoneMesh);
 function updZone(dt) {
   if (state !== 'play' || mode === 2 || SOLO()) zoneR = 999;
-  else if (LS()) zoneR = Math.max(9, 60 - (MATCH - timeLeft) * 51 / 150);
+  else if (LS()) zoneR = Math.max(9, 60 - (roundLen - timeLeft) * 51 / Math.max(1, roundLen - 30));
   else zoneR = timeLeft < 30 ? 15 + 45 * timeLeft / 30 : 999;
   zoneMesh.visible = zoneR < 58;
   if (zoneMesh.visible) { zoneMesh.scale.set(zoneR, 1, zoneR); zoneMesh.material.opacity = .14 + .06 * Math.sin(gt * 6); }
@@ -4479,7 +4520,7 @@ function rareClear() {
   rare.on = rare.warned = false; rare.holder = null; rareGrp.visible = false; rareHalo.visible = false; $('rareMark').hidden = true; $('rareVig').classList.remove('on');
   for (const e of ents) { e.rare = null; if (e.ai) e.ai.wantRare = false; }
   // first one 40 to 70 s in, the second 110 to 140 s in (only if the match lasts that long)
-  rare.next = SOLO() ? [] : [40 + Math.random() * 30, 110 + Math.random() * 30].filter(t => t < MATCH - 20);
+  rare.next = SOLO() ? [] : [40 + Math.random() * 30, 110 + Math.random() * 30].filter(t => t < roundLen - 20);
   huntMarks.forEach(m => m.visible = false);
 }
 function rareSpot() {
@@ -4488,7 +4529,7 @@ function rareSpot() {
 function rareKind() { if (!rare.bag.length) rare.bag = RAREKEYS.slice().sort(() => Math.random() - .5); return rare.bag.pop(); }
 function updRare(dt) {
   if (state !== 'play' || SOLO()) { if (state === 'menu') { rareGrp.visible = false; rareHalo.visible = false; $('rareMark').hidden = true; } return; }
-  const el = MATCH - timeLeft, s = skill();
+  const el = roundLen - timeLeft, s = skill();
   if (!rare.warned && !rare.on && rare.next.length && el >= rare.next[0] - 5 && !rare.holder) {
     rare.warned = true; rare.kind = rareKind(); const p = rareSpot(); rare.x = p.x; rare.y = p.y; rare.z = p.z;
     rareGrp.position.set(rare.x, rare.y, rare.z); rareGrp.visible = true; rarePillar.material.opacity = .12; rareGlow.visible = rareRing.visible = false;
@@ -4499,7 +4540,7 @@ function updRare(dt) {
   if (rare.warned && !rare.on && el >= rare.next[0]) {
     rare.on = true; rare.life = RARELIFE; rarePillar.material.opacity = .3; rareGlow.visible = rareRing.visible = true;
     rareIcon = iconObj('rare'); rareIcon.position.y = 1.3; if (!touch) rareIcon.scale.setScalar(1.3); else rareIcon.scale.set(1.5, 1.5, 1); rareGrp.add(rareIcon);
-    announce(RARE[rare.kind].name + ' is here', 'r'); burst(scBurst.set(rare.x, rare.y + 1.3, rare.z), 0xffc23d, 60, 8);
+    announce(itemSpawnLabel(null, true), 'r'); tone(300, 1200, .45, 'sawtooth', .08); burst(scBurst.set(rare.x, rare.y + 1.3, rare.z), 0xffc23d, 60, 8);
   }
   if (rare.on) {
     rare.life -= dt; rareRing.rotation.z += dt; if (rareIcon) { rareIcon.position.y = 1.3 + Math.sin(gt * 2.5) * .15; if (!touch) rareIcon.lookAt(camera.position.x, rareGrp.position.y + rareIcon.position.y, camera.position.z); }
@@ -4600,6 +4641,7 @@ function updItems(dt) {
       break;
     }
   }
+  flushItemAnn(dt);
   if (state === 'play') {
     const pw = player.pw || {};
     $('pw').innerHTML = ITEMKEYS.filter(k => k === 'shield' ? pw.shield : pw[k] > 0).map(k => `<span style="color:${hex(ITEMS[k].col)}">${ITEMS[k].name}${k === 'shield' ? '' : ' ' + Math.ceil(pw[k]) + 's'}</span>`).join('') + (player.rare ? `<span style="color:#ffc23d;border-color:#ffc23d">${RARE[player.rare.k].name} ${player.rare.t != null ? Math.ceil(player.rare.t) + 's' : player.rare.n + (player.rare.n > 1 ? ' kills' : player.rare.k === 'nuke' ? ' use' : ' kill')}</span>` : '');
@@ -4789,6 +4831,8 @@ function setTrainDiffUI() {
   if ($('mainTrainRow')) $('mainTrainRow').hidden = mode !== 6;
   if ($('trainDiffRow')) $('trainDiffRow').hidden = mode !== 6;
   if ($('diffRow')) $('diffRow').hidden = mode === 6 || botCount === 0;
+  if ($('roundRow')) $('roundRow').hidden = mode === 5 || mode === 6;
+  if ($('qroundRow')) $('qroundRow').hidden = mode === 5 || mode === 6;
   if ($('ptrainRow')) $('ptrainRow').hidden = mode !== 6;
   const pdiffRow = $('pdiff') && $('pdiff').closest('.row'); if (pdiffRow) pdiffRow.hidden = mode === 6;
   if ($('pauseNote')) $('pauseNote').textContent = mode === 6 ? 'Arena applies when you restart. Training difficulty updates live.' : 'Arena and bot skill apply when you restart the round.';
@@ -4962,7 +5006,7 @@ function botThink(b, dt) {
   inp.fwd = 0; inp.side = 0; inp.jump = false;
   ai.think -= dt;
   if (ai.think <= 0) {
-    ai.think = .15 + Math.random() * .1;
+    ai.think = (s.think || .15) + Math.random() * .1;
     let best = null, bd = 1e9;
     for (const e of ents) {
       if (e === b || !e.alive || !foe(b, e)) continue;
@@ -4971,7 +5015,7 @@ function botThink(b, dt) {
       if (e === ai.tgt) d *= .7;
       if (d < bd && d < 90 && (visible(b, e) || (b.rare && b.rare.k === 'hunt' && d < 50))) { bd = d; best = e; }
     }
-    if (best !== ai.tgt) { ai.tgt = best; ai.seen = 0; }
+    if (best !== ai.tgt) { ai.tgt = best; ai.seen = 0; ai.holdT = 0; }
   }
   if (ai.tgt && ghosted(ai.tgt, b)) ai.tgt = null; // a ghost drops out of sight at once
   if (mode === 2 && b.team) ctfMust(b, dt);
@@ -4993,7 +5037,7 @@ function botThink(b, dt) {
     turnToward(b, wy, wp, s.turn, dt);
     ai.st -= dt;
     if (ai.st <= 0) {
-      ai.st = .45 + Math.random() * 1.0; ai.sd = Math.random() < .5 ? -1 : 1;
+      ai.st = (s.strafe || .45) + Math.random() * 1.0; ai.sd = Math.random() < .5 ? -1 : 1;
       ai.fw = dist > (pe.far || 28) ? 1 : dist < (pe.near || 9) ? -1 : (Math.random() * 2 - 1) * .5;
       ai.hop = Math.random() < .4 * s.move;
     }
@@ -5002,9 +5046,9 @@ function botThink(b, dt) {
     if (b.dashCd <= 0 && Math.random() < dt * .3 * s.move * (pe.dash || 1)) inp.dash = true;
     if (b.rare && b.rare.k === 'nuke') { ai.fw = 1; if (dist < 10 && b.charge >= 1 && ai.seen > s.react && visible(b, tg) && botFacing(b, aim, s.cone)) { fire(b, dirOf(b.yaw, b.pitch)); } }
     else if (b.charge >= 1 && ai.seen > s.react && botFacing(b, aim, s.cone) && visible(b, tg)) {
-      fire(b, dirOf(b.yaw, b.pitch));
-      ai.seen = s.react * .5;
-    }
+      ai.holdT = (ai.holdT || 0) + dt;
+      if (ai.holdT >= (s.hold || 0)) { fire(b, dirOf(b.yaw, b.pitch)); ai.seen = s.react * .5; ai.holdT = 0; }
+    } else ai.holdT = 0;
   } else {
     ai.tgt = null;
     ai.wpT -= dt;
@@ -5211,7 +5255,12 @@ function drawBoard() {
 }
 function addFeed(k, v, tags) {
   const li = document.createElement('li');
-  li.innerHTML = `<span style="color:${hex(k.color)}">${esc(k.name)}</span> <em>beamed</em> <span style="color:${hex(v.color)}">${esc(v.name)}</span>${tags.length ? ' <em>· ' + esc(tags.join(', ')) + '</em>' : ''}`;
+  let taunt = '';
+  if (k && k.bot && botTauntOk(true, v === player || !(v && v.bot), k.streak, gt, lastTauntAt)) {
+    lastTauntAt = gt;
+    taunt = ' <em class="taunt">“' + esc(pickBotTaunt((k.score || 0) * 17 + ((gt * 10) | 0) + (k.name || '').length)) + '”</em>';
+  }
+  li.innerHTML = `<span style="color:${hex(k.color)}">${esc(k.name)}</span> <em>beamed</em> <span style="color:${hex(v.color)}">${esc(v.name)}</span>${tags.length ? ' <em>· ' + esc(tags.join(', ')) + '</em>' : ''}${taunt}`;
   const f = $('feed'); f.prepend(li);
   while (f.children.length > 5) f.lastChild.remove();
   setTimeout(() => li.remove(), 5000);
@@ -5384,9 +5433,10 @@ function resetMatch() {
   ents.forEach(e => { e.score = e.style = e.deaths = e.streak = e.multi = 0; e.killer = null; e.lastKill = -9; e.alive = false; e.inMatch = !(TM() && e.team === 0) && !(SOLO() && e !== player) && !(e.bot && !activeBot(e)); e.hillT = 0; e.out = false; e.lives = LIVES; e.flag = null; e.zoneT = 0; e.outAt = 0; if (e.mesh) e.mesh.visible = false; });
   ents.filter(e => e.inMatch).forEach(spawn);
   caps[1] = caps[2] = 0; resetFlags(true); hillOwner = null; resetHillCap(); if (hills.length) placeHill(hills[0]); hillMoveT = HILLMOVE; trainReset(); $('spec').hidden = true; $('board').hidden = SOLO();
-  items.forEach(rollItem); buildRace();
+  itemAnn.boot = 1.2; itemAnn.kinds = []; itemAnn.rare = false; itemAnn.last = -99; lastTauntAt = -99;
+  items.forEach(it => rollItem(it, true)); itemAnn.kinds = items.map(it => it.kind).filter(Boolean); buildRace();
   $('goal').textContent = ['First to ' + FRAGS + ' frags', 'First team to ' + TEAMFRAGS + ' frags', 'First team to ' + CAPS + ' flag captures', LIVES + ' lives each, the zone shrinks', 'King of the hill: first to ' + HILLWIN, 'Rail race', 'Training · ' + TRAIN_DIFFN[trainDiff] + ': hit the targets'][mode];
-  timeLeft = mode === 6 ? TRAIN : MATCH; endT = 0; drawBoard();
+  timeLeft = mode === 6 ? TRAIN : roundLen; endT = 0; drawBoard();
   $('feed').innerHTML = ''; $('ann').innerHTML = '';
   if (typeof cdClear === 'function') cdClear();
   if (typeof resetSimClock === 'function') resetSimClock();
@@ -5447,7 +5497,7 @@ function cdTick(dt) {
 }
 let backTo = null; // page that Back returns to (Shop opened from Profile goes back to Profile)
 // one menu page at a time: main, mode picker, shop, profile, customize or settings
-function panel(id) { for (const p of document.querySelectorAll('#menu .panel')) p.hidden = p.id !== id; document.querySelector('#menu .card').classList.toggle('sub', id !== 'pMain'); document.querySelector('#menu .card').classList.toggle('wide', id === 'pProfile'); document.querySelector('#menu .corner').hidden = id !== 'pMain'; for (const b of document.querySelectorAll('.pbody')) b.scrollTop = 0; if (id === 'pShop') { shopSel = {}; drawShop(); } if (id === 'pProfile') { drawProfile(); drawLooks(); setProfTab(profTab); } if (id === 'pMode') { drawModePick(); setQdiffUI(); setTrainDiffUI(); } if (id === 'pCustom') { setTrainDiffUI(); drawArena(); if (typeof drawHostCustUI === 'function') drawHostCustUI(); } if (id === 'pWeek') drawWeek(true); if (id === 'pCustom' && wasQuick && !cust) { wasQuick = false; rebuild(); } $('menu').scrollTop = 0; }
+function panel(id) { for (const p of document.querySelectorAll('#menu .panel')) p.hidden = p.id !== id; document.querySelector('#menu .card').classList.toggle('sub', id !== 'pMain'); document.querySelector('#menu .card').classList.toggle('wide', id === 'pProfile'); document.querySelector('#menu .corner').hidden = id !== 'pMain'; for (const b of document.querySelectorAll('.pbody')) b.scrollTop = 0; if (id === 'pShop') { shopSel = {}; drawShop(); } if (id === 'pProfile') { drawProfile(); drawLooks(); setProfTab(profTab); } if (id === 'pMode') { drawModePick(); setQdiffUI(); setTrainDiffUI(); setRoundUI(); } if (id === 'pCustom') { setTrainDiffUI(); setRoundUI(); drawArena(); if (typeof drawHostCustUI === 'function') drawHostCustUI(); } if (id === 'pWeek') drawWeek(true); if (id === 'pCustom' && wasQuick && !cust) { wasQuick = false; rebuild(); } $('menu').scrollTop = 0; }
 document.querySelector('#menu .corner').addEventListener('click', e => { const n = e.target.closest('[data-p]'); if (n) panel(n.dataset.p); });
 document.querySelector('#menu .card').addEventListener('click', e => {
   const n = e.target.closest('[data-p]'); if (n) { backTo = n.dataset.from || null; panel(n.dataset.p); return; }
@@ -5458,15 +5508,34 @@ function drawModePick() { $('modePick').innerHTML = MODES.map(([n, d], i) => `<b
 $('modePick').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (!b) return; initAudio(); panel('pMain'); quickStart(+b.dataset.mode); });
 // quick play: random map, theme, night and weather, 4 bots, its own bot skill. Customize values are kept aside and come back after the match.
 let cust = null, qdiff = 1, wasQuick = false;
-const custVals = () => ({mode, arena, theme, nightPick, wxPick, botCount, diff, tcount, tsize});
-function quickStart(m) { if (!cust) cust = custVals(); mode = m; arena = Math.floor(Math.random() * MAPS.length); const tk = Object.keys(THEMES); theme = tk[Math.floor(Math.random() * tk.length)]; nightPick = 'random'; wxPick = 'random'; botCount = 4; tcount = 2; tsize = 3; diff = qdiff; wasQuick = true; startMatch(); }
-function restoreCust() { if (!cust) return; ({mode, arena, theme, nightPick, wxPick, botCount, diff, tcount, tsize} = cust); cust = null; }
+const custVals = () => ({mode, arena, theme, nightPick, wxPick, botCount, diff, tcount, tsize, roundLen});
+function quickStart(m) { if (!cust) cust = custVals(); mode = m; arena = Math.floor(Math.random() * MAPS.length); const tk = Object.keys(THEMES); theme = tk[Math.floor(Math.random() * tk.length)]; nightPick = 'random'; wxPick = 'random'; botCount = 4; tcount = 2; tsize = 3; diff = qdiff; roundLen = clampRoundLen(qRoundLen); wasQuick = true; startMatch(); }
+function restoreCust() { if (!cust) return; ({mode, arena, theme, nightPick, wxPick, botCount, diff, tcount, tsize, roundLen} = cust); if (roundLen == null) roundLen = MATCH; roundLen = clampRoundLen(roundLen); cust = null; }
+function snapMatch() { lastMatch = {mode, arena, theme, nightPick, wxPick, botCount, diff, tcount, tsize, roundLen, trainDiff, wasQuick, qdiff, qRoundLen}; }
+function rematchNow() {
+  if (window.__mpOn) return;
+  const m = lastMatch;
+  if (m) {
+    if (m.wasQuick) { if (!cust) cust = custVals(); wasQuick = true; qdiff = m.qdiff; qRoundLen = clampRoundLen(m.qRoundLen); }
+    else wasQuick = false;
+    mode = m.mode; arena = m.arena; theme = m.theme; nightPick = m.nightPick; wxPick = m.wxPick;
+    botCount = m.botCount; diff = m.diff; tcount = m.tcount; tsize = m.tsize; roundLen = clampRoundLen(m.roundLen); trainDiff = m.trainDiff;
+  }
+  startMatch();
+}
+function setRoundUI() {
+  roundLen = clampRoundLen(roundLen); qRoundLen = clampRoundLen(qRoundLen);
+  if ($('roundLen')) [...$('roundLen').children].forEach(b => b.classList.toggle('on', +b.dataset.r === roundLen));
+  if ($('qroundLen')) [...$('qroundLen').children].forEach(b => b.classList.toggle('on', +b.dataset.r === qRoundLen));
+  if ($('roundRow')) $('roundRow').hidden = mode === 5 || mode === 6;
+  if ($('qroundRow')) $('qroundRow').hidden = false;
+}
 function setQdiffUI() { [...$('qdiff').children].forEach(b => b.classList.toggle('on', +b.dataset.d === qdiff)); }
 $('qdiff').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; qdiff = +b.dataset.d; setQdiffUI(); save(); });
 bindTrainDiff('mainTrainDiff'); bindTrainDiff('qtrainDiff'); bindTrainDiff('trainDiff'); bindTrainDiff('ptrainDiff');
 let hostCust = false;
 let hostPublic = false;
-function hostCustOpts() { return {arena, mode, botCount, bots: botCount > 0, isPublic: !!hostPublic}; }
+function hostCustOpts() { return {arena, mode, botCount, bots: botCount > 0, isPublic: !!hostPublic, matchLen: clampRoundLen(roundLen)}; }
 function drawHostCustUI() {
   if ($('custPlay')) $('custPlay').textContent = hostCust ? 'Host Match' : 'Play';
   if ($('custHostNote')) $('custHostNote').hidden = !hostCust;
@@ -5488,7 +5557,8 @@ function drawCustSum() {
   else if (mode === 5) tail = 'Solo';
   else if (mode === 1 || mode === 2) tail = NT() + ' teams of ' + tsize;
   else tail = (botCount === 0 ? '0 bots' : botCount + (botCount === 1 ? ' bot' : ' bots')) + ' (' + (DIFFN[diff] || 'Normal') + ')';
-  el.textContent = [map, md, nt, wx, tail].filter(Boolean).join(' · ');
+  const rd = (mode === 5 || mode === 6) ? '' : (clampRoundLen(roundLen) === MATCH_SHORT ? '90s' : '3:00');
+  el.textContent = [map, md, nt, wx, tail, rd].filter(Boolean).join(' · ');
 }
 $('roomVis') && $('roomVis').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -5510,7 +5580,7 @@ $('custPlay').addEventListener('click', () => {
 function showMenu(mode) {
   panel('pMain'); document.querySelector('#menu .card').classList.toggle('nohead', mode !== 'menu'); // the BeamCade title only shows on the home screen $('navCustom').hidden = mode === 'pause';
   $('menu').hidden = false; $('hud').hidden = mode !== 'pause'; $('touch').hidden = true;
-  $('play').textContent = mode === 'pause' ? 'Resume' : mode === 'over' ? 'One more round' : 'Play';
+  $('play').textContent = mode === 'pause' ? 'Resume' : mode === 'over' ? 'Again' : 'Play';
   $('restart').hidden = mode !== 'pause'; $('photo').hidden = mode !== 'pause'; $('exitMatch').hidden = mode !== 'pause';
   $('arenaRow').hidden = mode === 'pause'; $('themeRow').hidden = mode === 'pause' || arena !== 0;
   $('result').hidden = mode !== 'over';
@@ -5605,6 +5675,7 @@ function resumeMatch() {
   if (state === 'paused') { state = 'play'; hideMenu(); capturePlay(); musicStart(); if (typeof resetSimClock === 'function') resetSimClock(); if (cdOn && typeof cdTeamShow === 'function') cdTeamShow(); }
 }
 function endMatch() {
+  snapMatch();
   cdClear();
   state = 'over';
   if (document.pointerLockElement) document.exitPointerLock();
@@ -5650,7 +5721,7 @@ function endMatch() {
   restoreCust(); menuBots();
   player.inMatch = false; player.alive = false;
   state = 'menu';
-  $('play').textContent = 'One more round';
+  $('play').textContent = 'Again';
 }
 // leave the match without results (offline only)
 $('exitMatch').addEventListener('click', () => {
@@ -5665,6 +5736,7 @@ $('play').addEventListener('click', () => {
   if ($('menu').classList.contains('over') && typeof endXpStop === 'function') endXpStop();
   initAudio();
   if (state === 'paused' || window.__mpMenu) resumeMatch();
+  else if ($('menu').classList.contains('over')) rematchNow();
   else if (modeOnMain()) { panel('pMain'); quickStart(mode); }
   else { panel('pMode'); if (window.bcEnterFs) window.bcEnterFs(); }
 });
@@ -5675,7 +5747,7 @@ $('mode').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   mode = +b.dataset.m; setModeUI(); save();
 });
-function setModeUI() { [...$('mode').children].forEach(b => b.classList.toggle('on', +b.dataset.m === mode)); drawTeams(); }
+function setModeUI() { [...$('mode').children].forEach(b => b.classList.toggle('on', +b.dataset.m === mode)); drawTeams(); if (typeof setRoundUI === 'function') setRoundUI(); }
 // team size picker: 2 to 4 teams (capture the flag is always 2), up to 8 players in all, bots fill the empty seats
 function drawTeams() {
   if (!$('tcRow')) return;
@@ -5695,9 +5767,11 @@ $('diff').addEventListener('click', e => {
 function setDiffUI() { [...$('diff').children].forEach(b => b.classList.toggle('on', +b.dataset.d === diff)); if (typeof drawCustSum === 'function') drawCustSum(); }
 $('sens').addEventListener('input', e => { sens = +e.target.value; $('sensv').textContent = sens.toFixed(1); save(); });
 let dashRing = false;
-function save() { try { localStorage.setItem('beamcade', JSON.stringify({...(cust || custVals()), sens, vol, dashRing, qdiff, trainDiff})); } catch (e) {} }
-try { const s = JSON.parse(localStorage.getItem('beamcade') || '{}'); if (s.diff != null) diff = s.diff; if (s.qdiff != null) qdiff = s.qdiff; if (s.trainDiff != null) trainDiff = Math.max(0, Math.min(2, +s.trainDiff || 0)); if (s.sens) sens = s.sens; if (s.mode) mode = s.mode; if (s.arena != null) arena = Math.max(0, Math.min(ANAMES.length - 1, s.arena | 0)); if (s.theme && THEMES[s.theme]) theme = s.theme; if (s.dashRing) dashRing = true; if (s.nightPick) nightPick = s.nightPick; if (s.wxPick) wxPick = s.wxPick; if (s.tcount) tcount = Math.max(2, Math.min(4, s.tcount)); if (s.tsize) tsize = Math.max(1, Math.min(4, s.tsize)); if (s.botCount != null) botCount = Math.max(0, Math.min(7, s.botCount | 0)); if (s.vol != null) vol = s.vol; else if (s.music === false && s.voiceOn === false) vol = 0; } catch (e) {}
-setDiffUI(); setModeUI(); setTrainDiffUI(); $('sens').value = sens;
+function save() { try { localStorage.setItem('beamcade', JSON.stringify({...(cust || custVals()), sens, vol, dashRing, qdiff, trainDiff, roundLen, qRoundLen})); } catch (e) {} }
+try { const s = JSON.parse(localStorage.getItem('beamcade') || '{}'); if (s.diff != null) diff = s.diff; if (s.qdiff != null) qdiff = s.qdiff; if (s.trainDiff != null) trainDiff = Math.max(0, Math.min(2, +s.trainDiff || 0)); if (s.sens) sens = s.sens; if (s.mode) mode = s.mode; if (s.arena != null) arena = Math.max(0, Math.min(ANAMES.length - 1, s.arena | 0)); if (s.theme && THEMES[s.theme]) theme = s.theme; if (s.dashRing) dashRing = true; if (s.nightPick) nightPick = s.nightPick; if (s.wxPick) wxPick = s.wxPick; if (s.tcount) tcount = Math.max(2, Math.min(4, s.tcount)); if (s.tsize) tsize = Math.max(1, Math.min(4, s.tsize)); if (s.botCount != null) botCount = Math.max(0, Math.min(7, s.botCount | 0)); if (s.roundLen != null) roundLen = clampRoundLen(s.roundLen); if (s.qRoundLen != null) qRoundLen = clampRoundLen(s.qRoundLen); if (s.vol != null) vol = s.vol; else if (s.music === false && s.voiceOn === false) vol = 0; } catch (e) {}
+setDiffUI(); setModeUI(); setTrainDiffUI(); setRoundUI(); $('sens').value = sens;
+$('roundLen') && $('roundLen').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; roundLen = clampRoundLen(+b.dataset.r); setRoundUI(); save(); drawCustSum(); });
+$('qroundLen') && $('qroundLen').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; qRoundLen = clampRoundLen(+b.dataset.r); setRoundUI(); save(); });
 $('help').innerHTML = (touch
   ? ['Left thumb: move', 'Right thumb: drag to aim', 'Tap the screen or FIRE to shoot', 'JUMP to jump (hold to bunny-hop), DASH for a burst of speed']
   : ['WASD to move, mouse to aim', 'Click to shoot', 'Space to jump (hold to bunny-hop)', 'Shift to dash, Esc to pause', 'F: flashlight on or off at night']
@@ -7816,9 +7890,9 @@ function podiumHTML(list) {
 function drawLastScore() {
   const el = $('scoreLast'); if (!el) return;
   if (!lastRound) { el.innerHTML = '<p class="note">No finished round yet. Play a match, then come back for the podium and rematch.</p>'; return; }
-  el.innerHTML = podiumHTML(lastRound.rank) + scoreTable(lastRound.rank, lastRound) + `<div class="playrow"><button class="btn alt" id="scoreMenu">Main Menu</button><button class="btn volt" id="scoreRematch">One more round</button></div>`;
+  el.innerHTML = podiumHTML(lastRound.rank) + scoreTable(lastRound.rank, lastRound) + `<div class="playrow"><button class="btn alt" id="scoreMenu">Main Menu</button><button class="btn volt" id="scoreRematch">Again</button></div>`;
   const menuBtn = $('scoreMenu'); if (menuBtn) menuBtn.onclick = () => { initAudio(); panel('pMain'); };
-  const btn = $('scoreRematch'); if (btn) btn.onclick = () => { initAudio(); startMatch(); };
+  const btn = $('scoreRematch'); if (btn) btn.onclick = () => { initAudio(); rematchNow(); };
 }
 function drawTabBoard() {
   const list = ents.filter(e => e.inMatch).sort(scoreCmp);
@@ -7919,7 +7993,7 @@ $('menu').addEventListener('click', e => {
 drawQuickModes(); drawDock('pMain'); drawChrome(); drawPwaPrompt(); applyXs();
 
 drawMut(); drawSnd(); drawArena(); drawBadges(); setDiffUI(); setModeUI();
-function drawBots() { $('bots').value = botCount; $('botsv').textContent = botCount === 0 ? 'None' : botCount; if ($('diffRow') && !$('botsRow').hidden) $('diffRow').hidden = mode === 6 || botCount === 0; if (typeof drawCustSum === 'function') drawCustSum(); }
+function drawBots() { $('bots').value = botCount; $('botsv').textContent = botCount === 0 ? 'None' : botCount; if ($('diffRow') && !$('botsRow').hidden) $('diffRow').hidden = mode === 6 || botCount === 0; if ($('roundRow')) $('roundRow').hidden = mode === 5 || mode === 6; if (typeof drawCustSum === 'function') drawCustSum(); }
 $('tcount').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tcount = +b.dataset.v; drawTeams(); save(); if (state === 'menu') menuBots(); });
 $('tsize').addEventListener('input', e => { tsize = +e.target.value; drawTeams(); save(); if (state === 'menu') menuBots(); });
 $('bots').addEventListener('input', e => { botCount = +e.target.value; drawBots(); save(); if (state === 'menu') menuBots(); });
