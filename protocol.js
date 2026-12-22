@@ -39,6 +39,8 @@ export const EV_END = 5;
 export const EV_JOIN = 6;
 export const EV_LEAVE = 7;
 export const EV_STYLE = 8; // style that is not from a kill: flags and the hill. Old clients skip it
+export const EV_ITEM = 9; // a took the power-up on spot b. Old clients skip it
+export const EV_RARE = 10; // b: 1 = a took the rare power-up, 2 = a fired a Nuke pulse. Old clients skip it
 
 const POS_SCALE = 100; // 1 cm
 const ANG_SCALE = 10000;
@@ -199,6 +201,13 @@ export const SNAP_ENT = 16;
 // Old clients stop reading after the events, and from an old server it is simply not there.
 const CTF_MARK = 70, CTF_BYTES = 17;
 
+// Power-ups, last in the packet, so old clients never get to it and an old host simply leaves it out: this mark, number of spots, per spot what lies there (255 = taken),
+// then the rare one: state, kind, holder (255 = nobody), and what the holder has left (tenths of a second, or kills)
+const POW_MARK = 80;
+const ITEM_IDS = ['ghost', 'over', 'shield', 'speed', 'style'], RARE_IDS = ['rail', 'hunt', 'gold', 'nuke']; // only add at the end
+const inKills = k => k === 'gold' || k === 'nuke';
+const idOf = (list, k) => { const i = list.indexOf(k); return i < 0 ? 255 : i; };
+
 export function qDashCd(v) {
   return Math.max(0, Math.min(65535, Math.round((v || 0) * 1000)));
 }
@@ -230,8 +239,8 @@ export function encodeSnapshot(snap) {
     evParts.push(b);
     evBytes += b.byteLength;
   }
-  const ctf = snap.ctf;
-  const buf = new ArrayBuffer(head + ents.length * per + 1 + evBytes + (ctf ? CTF_BYTES : 0));
+  const ctf = snap.ctf, pow = snap.power;
+  const buf = new ArrayBuffer(head + ents.length * per + 1 + evBytes + (ctf ? CTF_BYTES : 0) + (pow ? 6 + pow.items.length : 0));
   const v = new DataView(buf);
   v.setUint8(0, S_SNAPSHOT);
   v.setUint32(1, snap.tick >>> 0, true);
@@ -270,6 +279,10 @@ export function encodeSnapshot(snap) {
       o += 7;
     }
   }
+  if (pow) {
+    const left = Math.max(0, Math.min(255, Math.ceil(inKills(pow.kind) ? pow.left : pow.left * 10)));
+    out.set([POW_MARK, pow.items.length, ...pow.items.map(k => idOf(ITEM_IDS, k)), pow.state, idOf(RARE_IDS, pow.kind), pow.holder == null ? 255 : pow.holder, left], o);
+  }
   return buf;
 }
 
@@ -282,6 +295,7 @@ export function encodeSnapshotShared(snap) {
     ents: snap.ents,
     events: snap.events,
     ctf: snap.ctf,
+    power: snap.power,
     local: {vx: 0, vy: 0, vz: 0, dashCd: 0, onGround: false}
   });
 }
@@ -412,8 +426,17 @@ export function decode(buf) {
         x: uPos(view.getInt16(p + 1, true)), y: uPos(view.getInt16(p + 3, true)), z: uPos(view.getInt16(p + 5, true))
       });
       ctf = {caps: [view.getUint8(i + 1), view.getUint8(i + 2)], flags: [flag(i + 3), flag(i + 10)]};
+      i += CTF_BYTES;
     }
-    return {type, tick, lastProcessedSeq, timeLeft, local, ents, events, ctf};
+    let power = null;
+    if (view.byteLength >= i + 2 && view.getUint8(i) === POW_MARK && view.byteLength >= i + 6 + view.getUint8(i + 1)) {
+      const k = view.getUint8(i + 1), p = i + 2 + k, kind = RARE_IDS[view.getUint8(p + 1)] || null, who = view.getUint8(p + 2), left = view.getUint8(p + 3);
+      power = {
+        items: Array.from(u8.subarray(i + 2, p), id => ITEM_IDS[id] || null),
+        state: view.getUint8(p), kind, holder: who === 255 ? null : who, left: inKills(kind) ? left : left / 10
+      };
+    }
+    return {type, tick, lastProcessedSeq, timeLeft, local, ents, events, ctf, power};
   }
   throw new Error('unknown packet ' + type);
 }

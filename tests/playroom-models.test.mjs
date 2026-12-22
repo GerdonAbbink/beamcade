@@ -22,10 +22,11 @@ function build() {
   const real = Math.random;
   let draws = 0, atLayout = -1;
   Math.random = () => { draws++; return real(); };
-  const src = cut('function addBox(', '// item spots:') + cut('const solid = ', '\n') + '\n' + cut('function addRamp(', 'function rampY(') +
-    cut('function addFloat(', '// portals:') + cut('function dockSlab(', 'function dockPad(') + cut('const playMat = ', '// a battlefield:');
+  const src = cut('function addBox(', '// item spots:') + cut('const solid = ', '\n') + '\n' +
+    cut('function addFloat(', '// portals:') + cut('function dockSlab(', 'function dockPad(') + cut('const playPart = ', '// a battlefield:');
   const env = {
-    THREE, LowPoly: globalThis.LowPoly, lampCol: c => c, mode: 0, V: THREE.Vector3, scene: {background: new THREE.Color(), fog: {color: new THREE.Color()}}, world: new THREE.Group(),
+    THREE, LowPoly: globalThis.LowPoly, lampCol: c => c, night: false, mode: 5, portals: [], V: THREE.Vector3, scene: {background: new THREE.Color(), fog: {color: new THREE.Color()}}, world: new THREE.Group(),
+    skipIds(n) { for (let i = 0; i < n * 4; i++) Math.random(); }, // rail race: burn the numbers of the old room meshes
     boxes: [], ramps: [], towers: [], floaters: [], spawns: [], pads: [], hex: () => '#fff', canvasTex: () => new THREE.Texture(), floorPlane() {}, wallSign() {},
     layout() { atLayout = draws; }, addMover() {}, shuffled: () => buildMap({seed: 7, arena: 1, mode: 0}).cover
   };
@@ -47,20 +48,20 @@ function testHitboxes() {
 }
 
 function testModelBounds() {
-  const fits = (geo, min, max, label) => {
-    geo.computeBoundingBox();
-    const b = geo.boundingBox, slack = .15;
+  const fits = (m, min, max, label) => {
+    const b = new THREE.Box3(), slack = .15;
+    for (const [geo] of [...m.matte, ...m.metal, ...m.glow]) { geo.computeBoundingBox(); b.union(geo.boundingBox); }
     ['x', 'y', 'z'].forEach((a, i) => assert(b.min[a] >= min[i] - slack && b.max[a] <= max[i] + slack, label + ' leaves its hitbox on ' + a + ': ' + b.min[a] + '..' + b.max[a]));
   };
   fits(play.playTable([1, 2, 3, 4, 5, 6, 7]), [-14, 0, -6], [11.6, 4, 6], 'table');
   fits(play.playCrayons([[16, 0, 1]]), [14.75, 0, -1.25], [17.25, 9, 1.25], 'crayon');
-  const g = play.playBlocks([{x: 4, y: 0, z: 2, letter: 'A', c: 0xff0000}]);
-  g.children.filter(o => !o.isInstancedMesh).forEach(o => fits(o.geometry, [3, 0, 1], [5, 2, 3], 'block'));
+  const m = play.playBlocks([{x: 4, y: 0, z: 2, letter: 'A', c: 0xff0000}]);
+  fits(m, [3, 0, 1], [5, 2, 3], 'block'); fits({matte: [[m.letters.geometry]], metal: [], glow: []}, [3, 0, 1], [5, 2, 3], 'block letters');
 }
 
 function testRaceSeed() {
-  // three.js r128 takes object ids from Math.random. Rail race seeds it, so another count here moves the towers and breaks saved ghosts.
-  assert(play.atLayout === 256, 'Math.random draws before layout() changed: ' + play.atLayout);
+  // three.js r128 takes object ids from Math.random. Rail race seeds it, so another count here (256, plus 12 for the floor) moves the towers and breaks saved ghosts.
+  assert(play.atLayout === 268, 'Math.random draws before layout() changed: ' + play.atLayout);
 }
 
 // Phase 2 toys (chests, tracks, drums, Lego), from the whole world section with the browser parts stubbed out
@@ -73,7 +74,8 @@ const env2 = {
   touch: true, state: 'menu', gt: 0, ents: [], flags: [null, flag(), flag()], RAD: .4, syncViewport() {}, makeVentFx() {}, makeJetFx() {}, ventFx: null, fanFx: null, jetFx: null, jetFan: null, SOLO: () => false, itemAnn: {boot: 0}
 };
 const game = new Function(...Object.keys(env2), 'let mode = 0;\n' + cut('// ---------- world ----------', '// ---------- ray tests ----------') + `
-  return {world, towers, playChest, playTrack, playDrum, playLego, playCloud, playStool, playBall, playTramp, playTrain, pads, movers, floaters, build(m) { arena = 1; mode = m; buildArena(); }};`)(...Object.values(env2));
+  let tracks = 0; const track0 = playTrack; playTrack = (...a) => { tracks++; return track0(...a); };
+  return {world, ramps, tracks: () => tracks, towers, playChest, playTrack, playDrum, playLego, playCloud, playStool, playBall, playTramp, playTrain, playTrim, playWindow, playDoor, playPicture, playWalls, pads, portals, movers, floaters, build(m, n) { arena = 1; mode = m; night = !!n; tracks = 0; buildArena(); }};`)(...Object.values(env2));
 
 function toys() {
   const out = [];
@@ -133,10 +135,29 @@ function testPhase3Facing() {
   }
 }
 
+// Phase 4: the room shell. Wall things have the wall at z = 0 and face +z
+function testShell() {
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (const n of [false, true]) {
+    game.build(0, n);
+    for (const [name, m] of [['trim', game.playTrim()], ['window', game.playWindow()], ['door', game.playDoor()], ['house', game.playPicture(false)], ['rocket', game.playPicture(true)]]) for (const [g] of [...m.matte, ...m.metal, ...m.glow]) {
+      g.computeBoundingBox(); const {min, max} = g.boundingBox;
+      assert(min.z >= -.001 && max.z <= .6, `${name} must stay flat on the wall, or players walk into it: ${min.z}..${max.z}`);
+      assert(min.y >= 0 && max.y <= 24.05, `${name} leaves the wall: ${min.y}..${max.y}`);
+      if (min.z !== max.z) continue;
+      const p = (g.index ? g.toNonIndexed() : g).attributes.position;
+      for (let i = 0; i < p.count; i += 3) assert(b.fromBufferAttribute(p, i + 1).sub(a.fromBufferAttribute(p, i)).cross(c.fromBufferAttribute(p, i + 2).sub(a)).z > -1e-9, name + ' has a flat part that faces the wall');
+    }
+  }
+  const box = new THREE.Box3().setFromObject(game.playWalls([[0, -41, 84, 2], [41, 0, 2, 80]], new THREE.MeshBasicMaterial()));
+  assert(box.min.toArray().join() === '-42,0,-42' && box.max.toArray().join() === '42,24,40', 'walls must fill their hitboxes');
+}
+
 function testMerged() {
   game.build(0);
   assert(game.movers[0].mesh.children.length === 2, 'the train must be two meshes');
   assert(game.floaters.map(f => [f.x, f.z, f.top].join()).join(' ') === '-16,16,6 16,-16,6 -30,0,3.5 30,0,3.5', 'platform spots changed');
+  assert(game.tracks() === game.ramps.length - 1, 'every ramp but the slide is a race track, got ' + game.tracks());
   assert(game.pads.length >= 6 && game.pads.every(p => p.cone && p.disc && !game.world.children.includes(p.cone.parent)), 'trampolines must be drawn with the other toys');
 }
 
@@ -163,15 +184,15 @@ function testToyFacing() {
 }
 
 function testToyBudget() {
-  let worst = 0;
+  let worst = 0, most = 0;
   for (let k = 0; k < 20; k++) {
-    game.build(0);
+    game.build(0, k % 2);
     let calls = 0, tris = 0;
     game.world.traverseVisible(o => { if (!o.isMesh) return; calls++; tris += (o.geometry.index || o.geometry.attributes.position).count / 3 * (o.isInstancedMesh ? o.count : 1); });
-    assert(calls < 75, 'Playroom meshes ' + calls);
-    worst = Math.max(worst, tris);
+    assert(calls <= 45, 'Playroom meshes ' + calls);
+    worst = Math.max(worst, tris); most = Math.max(most, calls);
   }
-  console.log('  most triangles in 20 random rooms', worst);
+  console.log('  most triangles in 20 random rooms', worst, 'most meshes', most);
   assert(worst < 20000, 'Playroom triangles ' + worst);
 }
 
@@ -183,7 +204,7 @@ function testRaceCourse() {
 }
 
 let failed = 0;
-for (const [name, fn] of [['hitboxes', testHitboxes], ['model-bounds', testModelBounds], ['race-seed', testRaceSeed], ['toy-bounds', testToyBounds], ['toy-facing', testToyFacing], ['phase3-bounds', testPhase3Bounds], ['phase3-facing', testPhase3Facing], ['merged', testMerged], ['toy-budget', testToyBudget], ['race-course', testRaceCourse]]) {
+for (const [name, fn] of [['hitboxes', testHitboxes], ['model-bounds', testModelBounds], ['race-seed', testRaceSeed], ['toy-bounds', testToyBounds], ['toy-facing', testToyFacing], ['phase3-bounds', testPhase3Bounds], ['phase3-facing', testPhase3Facing], ['shell', testShell], ['merged', testMerged], ['toy-budget', testToyBudget], ['race-course', testRaceCourse]]) {
   try { fn(); console.log('ok', name); } catch (e) { failed++; console.error('FAIL', name, e.message); }
 }
 if (failed) { console.error(failed + ' failed'); process.exit(1); }
