@@ -63,7 +63,7 @@ function testRegister() {
     assert(/hill = \{/.test(src), fn + ' must set a KOTH centre');
     assert(/spawns\.push/.test(src), fn + ' must add spawn points');
   }
-  assert(/id="wxNote"[^>]*>Indoor — no weather</.test(html), 'Customize must show Indoor — no weather');
+  assert(/id="wxNote"[^>]*>INDOOR</.test(html), 'Customize must show INDOOR badge when weather is locked');
 }
 
 function testSyntax() {

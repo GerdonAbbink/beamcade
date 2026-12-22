@@ -252,7 +252,7 @@ body.dring #dring{display:block}body.dring #dashbar,body.dring #dashlbl{display:
 #daily .xp i{display:block;height:100%;background:var(--l);box-shadow:0 0 8px var(--l)}
 #daily small{display:block;margin-top:4px;opacity:.7}
 #daily.done{border-color:var(--l);background:#c6ff3d18}
-#mode{display:grid;grid-template-columns:1fr 1fr}
+#mode{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 #board li.out{opacity:.4;text-decoration:line-through}
 #spec{position:absolute;left:0;right:0;bottom:calc(90px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
 #spec b{font-size:22px;text-shadow:0 2px 0 #0b0618}
@@ -268,10 +268,10 @@ body.touch #pw{bottom:auto;top:calc(76px + env(safe-area-inset-top))}
 #pauseRoom small{font-size:11px;letter-spacing:.08em;opacity:.8}
 #pauseRoomKey{font-size:22px;font-weight:800;letter-spacing:.12em;color:var(--l)}
 #pauseRoomCopy{min-height:40px;padding:0 14px}
-#custHostNote{margin:0 0 8px}
+#custHostNote{margin:0}
 #looks{margin-top:16px;text-align:left}
 #theme button,#arena button,#parena button{padding:0 8px}
-#arena,#parena{flex-wrap:wrap;justify-content:flex-end;max-width:100%}
+#parena{flex-wrap:wrap;justify-content:flex-end;max-width:100%}
 #mutName{flex:1}
 #badges{margin-top:12px;text-align:left;padding:10px 12px}
 #badges summary{cursor:pointer;font-weight:700;min-height:28px;color:var(--c)}
@@ -346,7 +346,7 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
 /* wider pages: title, preview block and Back stay centered at the usual width */
 #menu .card:has(#pShop:not([hidden])),#menu .card:has(#pWeek:not([hidden])){width:min(1000px,calc(94vw / var(--z,1)))}
 #menu .card:has(#pMode:not([hidden])){width:min(820px,calc(94vw / var(--z,1)))}
-#menu .card:has(#pCustom:not([hidden])){width:min(600px,calc(94vw / var(--z,1)))}
+#menu .card:has(#pCustom:not([hidden])){width:min(1100px,calc(94vw / var(--z,1)))}
 #menu .card:has(#pSettings:not([hidden])){width:min(820px,calc(94vw / var(--z,1)))}
 #pWeek>.stick{width:440px;max-width:100%;margin-left:auto;margin-right:auto}
 /* shop: categories side by side */
@@ -358,13 +358,10 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
 #mainTrainRow{justify-content:center;gap:12px;margin-top:8px}
 #mainTrainRow[hidden],#trainDiffRow[hidden],#ptrainRow[hidden],#diffRow[hidden],#pPause .row[hidden]{display:none!important}
 .trainDiffSeg{flex:none}
-/* customize: modes in a 4 wide grid */
-#mode{grid-template-columns:repeat(4,auto)}#mode button{padding:0 12px}
-#wxRow{flex-wrap:wrap;align-items:center}
-#wxPick{flex-wrap:wrap;justify-content:flex-end;max-width:100%}
-#wxPick button{padding:0 10px}
+/* customize: equal-width mode tabs; indoor weather lock */
+#mode button{padding:0 8px}
+#wxPick button{padding:0 8px}
 #wxRow.locked #wxPick button:disabled{opacity:.38;cursor:not-allowed;filter:grayscale(.55);box-shadow:none;transform:none}
-#wxNote{margin:6px 0 0;text-align:left}
 /* weekly track: more tiers in view */
 #pWeek .pbody>.note{max-width:560px;margin-left:auto;margin-right:auto}
 .wt{flex-basis:132px}.wcard{height:148px}
@@ -1334,19 +1331,6 @@ h1 span{color:var(--c)}
   #bcDock{display:grid}
   .navrail{display:none}
 }
-/* customize landscape: keep Weather (incl. Snow/Wind) on screen with the other match options */
-@media (max-height:519px) and (min-width:680px){
-  #pCustom .pbody{padding-top:4px;padding-bottom:4px}
-  #pCustom .row{margin-top:6px;gap:8px}
-  #pCustom .seg button{min-height:36px;padding:0 8px;font-size:13px}
-  #pCustom #mode{grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,540px)}
-  #pCustom #mode button{padding:0 6px;min-height:34px;font-size:12px}
-  #pCustom #wxPick{width:min(100%,560px)}
-  #pCustom #wxPick button{min-height:34px;padding:0 7px;font-size:12px}
-  #pCustom .backrow>.btn{min-height:40px}
-  #pCustom .note{margin-top:4px;font-size:12px}
-  #pCustom input[type=range]{height:36px}
-}
 @media (prefers-reduced-motion:reduce){
   #menu button,#hud button{transition:none}
   #menu button:not(:disabled):hover{transform:none}
@@ -1404,49 +1388,55 @@ h1 span{color:var(--c)}
   #pPause .seg{width:100%}
   #pPause .seg button{flex:1 1 0;min-width:0;padding:0 6px}
 }
-/* Customize landscape phones: keep Training difficulty, Play, and mode chips fully on screen */
+/* Customize landscape phones: 2-col cards, tight labels, 7 mode tabs on one row */
 @media (max-height:519px) and (min-width:680px){
-  #menu .card:has(#pCustom:not([hidden])){overflow:hidden}
-  #pCustom.panel.framed:not([hidden]){min-height:0;overflow:hidden}
+  #pCustom{--cust-lw:74px}
+  #menu .card:has(#pCustom:not([hidden])){overflow:hidden;padding:4px 8px 4px}
+  #pCustom.panel.framed:not([hidden]){display:flex;flex-direction:column;min-height:0;overflow:hidden}
   #pCustom .pbody{
-    display:grid;
-    grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);
-    grid-template-rows:auto auto auto auto auto auto;
-    column-gap:8px;row-gap:3px;
-    overflow:hidden;
-    padding:4px 6px 4px;
-    align-content:start
+    display:flex;flex-direction:column;gap:3px;
+    flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;
+    padding:2px 4px 2px
   }
-  #pCustom #arenaRow{grid-column:1;grid-row:1}
-  #pCustom #themeRow{grid-column:1;grid-row:2}
-  #pCustom #modeRow{grid-column:1 / -1;grid-row:3;align-items:center}
-  #pCustom #nightRow{grid-column:1;grid-row:4}
-  #pCustom #wxRow{grid-column:2;grid-row:1;align-items:start}
-  #pCustom #wxNote{grid-column:2;grid-row:2;margin:0;font-size:10px;line-height:1.2}
-  #pCustom #tcRow,#pCustom #tsRow,#pCustom #botsRow,#pCustom #diffRow,#pCustom #trainDiffRow{grid-column:2}
-  #pCustom #tcRow,#pCustom #botsRow,#pCustom #trainDiffRow{grid-row:4}
-  #pCustom #tsRow{grid-row:5}
-  #pCustom #diffRow{grid-column:1;grid-row:5}
-  #pCustom #custHostNote{display:none}
-  #pCustom #roomVisRow{grid-column:1 / -1;grid-row:6;align-items:center}
-  #pCustom #tsNote{display:none}
-  #pCustom .row,#pCustom label.row{margin-top:0;gap:4px;font-size:11px}
-  #pCustom .seg{flex-wrap:wrap;max-width:100%}
-  #pCustom .seg button{min-height:28px;padding:0 6px;font-size:11px}
-  #pCustom #mode{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));width:100%}
-  #pCustom #mode button{padding:0 4px;min-height:28px;font-size:10px}
-  #pCustom #wxPick{width:100%}
-  #pCustom #wxPick button{min-height:26px;padding:0 5px;font-size:10px}
-  #pCustom input[type=range]{height:28px}
+  #pCustom .cust-grid{gap:4px}
+  #pCustom .cust-card{padding:4px 6px}
+  #pCustom .cust-hd{margin:0 0 2px;font-size:9px}
+  #pCustom .cust-hd > span:first-child{display:none}
+  #pCustom .cust-hd:not(:has(.cust-badge:not([hidden]))){display:none}
+  #pCustom .cust-badge{padding:0 6px;font-size:8px}
+  #pCustom .row,#pCustom label.row{margin-top:3px;gap:6px;font-size:10px}
+  #pCustom .cust-card > .row:first-child,
+  #pCustom .cust-card > .cust-hd + .row{margin-top:0}
+  #pCustom .seg{padding:1px;gap:1px}
+  #pCustom .seg button,
+  #pCustom #mode button,
+  #pCustom #wxPick button,
+  #pCustom #arena button,
+  #pCustom #roomVis button{
+    min-height:22px;height:22px;padding:0 2px;font-size:10px;letter-spacing:0
+  }
+  #pCustom #mode button{font-size:9px}
+  #pCustom #arena button,#pCustom #wxPick button{font-size:9px}
+  #pCustom input[type=range]{height:22px;min-height:22px}
+  #pCustom #tsRow .val,#pCustom #botsRow .val{font-size:10px;padding:1px 4px}
+  #pCustom #tsNote{
+    position:sticky;bottom:0;z-index:1;
+    padding:3px 6px;font-size:10px;line-height:14px;min-height:20px
+  }
+  #pCustom .backrow{margin-top:2px}
+  #pCustom .backrow>.btn{min-height:32px;height:32px}
 }
 @media (max-height:400px) and (min-width:680px){
-  #pCustom #wxNote{font-size:9px;line-height:1.15}
-  #pCustom .pbody{row-gap:1px;padding:2px 6px 2px}
-  #pCustom .seg button{min-height:24px}
-  #pCustom #roomVisRow{min-height:26px;margin:0}
-  #pCustom #roomVis button{min-height:24px}
-  #pCustom .backrow{margin-top:2px}
-  #pCustom .backrow>.btn{min-height:32px}
+  #pCustom .pbody{gap:2px;padding:1px 4px 1px}
+  #pCustom .cust-grid{gap:3px}
+  #pCustom .cust-card{padding:3px 5px}
+  #pCustom .seg button,
+  #pCustom #mode button,
+  #pCustom #wxPick button,
+  #pCustom #arena button,
+  #pCustom #roomVis button{min-height:20px;height:20px}
+  #pCustom input[type=range]{height:20px;min-height:20px}
+  #pCustom .backrow>.btn{min-height:30px;height:30px}
 }
 
 /* Profile / Me: hide landscape-only controls on every other layout, including desktop */
@@ -1850,6 +1840,59 @@ h1 span{color:var(--c)}
 /* Customize footer (G, 2026-12-21): Back and Play side by side, half width each; Play fills the row when Back is hidden (phone dock) */
 #menu .panel>.backrow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;flex:none;margin-top:6px;position:relative;z-index:2}
 #menu .panel>.backrow>.btn{box-sizing:border-box;min-width:0;width:auto;max-width:none;margin:0;position:relative;bottom:auto}
+/* Customize: 2-col cards, equal-width tabs, live summary */
+#pCustom{--cust-lw:108px}
+#pCustom .pbody{display:flex;flex-direction:column;gap:10px}
+#pCustom .cust-grid{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:12px;align-items:start;flex:none
+}
+#pCustom .cust-card{
+  min-width:0;padding:10px 12px;
+  border:1px solid var(--border);border-radius:12px;background:#101026aa
+}
+#pCustom .cust-card.full{grid-column:1 / -1}
+#pCustom .cust-hd{
+  display:flex;align-items:center;gap:8px;margin:0 0 8px;
+  font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--c)
+}
+#pCustom .cust-badge{
+  margin-left:auto;padding:1px 8px;border-radius:999px;
+  border:1px solid var(--l);color:var(--l);background:#d9ff0014;
+  font-size:10px;font-weight:800;letter-spacing:.08em;line-height:1.4
+}
+#pCustom .row,#pCustom label.row{
+  display:grid;grid-template-columns:var(--cust-lw,108px) minmax(0,1fr);
+  align-items:center;gap:12px;margin-top:8px;justify-content:unset
+}
+#pCustom .cust-card > .row:first-child,
+#pCustom .cust-card > .cust-hd + .row{margin-top:0}
+#pCustom #tsRow,#pCustom #botsRow{
+  grid-template-columns:var(--cust-lw,108px) minmax(0,1fr) 40px
+}
+#pCustom #tsRow .val,#pCustom #botsRow .val{
+  grid-column:3;grid-row:1;margin:0;width:40px;box-sizing:border-box;
+  text-align:right;padding:2px 6px;border-radius:999px;
+  background:#ffffff14;opacity:1;font-size:12px;font-weight:800
+}
+#pCustom #tsRow input,#pCustom #botsRow input{
+  grid-column:2;grid-row:1;width:100%;min-width:0
+}
+#pCustom .seg{display:grid;width:100%;max-width:100%}
+#pCustom .seg button{
+  min-width:0;width:100%;min-height:40px;padding:0 6px;
+  font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+#pCustom #roomVis{grid-template-columns:repeat(2,minmax(0,1fr))}
+#pCustom #mode{grid-template-columns:repeat(7,minmax(0,1fr));width:100%}
+#pCustom #arena,#pCustom #theme,#pCustom #wxPick{grid-template-columns:repeat(4,minmax(0,1fr))}
+#pCustom #nightPick,#pCustom #tcount,#pCustom #trainDiff{grid-template-columns:repeat(3,minmax(0,1fr))}
+#pCustom #diff{grid-template-columns:repeat(4,minmax(0,1fr))}
+#pCustom #tsNote{
+  flex:none;margin:0;padding:6px 10px;border:1px solid #ffffff1a;border-radius:8px;
+  background:#0b0618aa;font-size:13px;line-height:1.3;opacity:.9;text-align:left;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.3em
+}
 </style>
 </head>
 <body>
@@ -2034,20 +2077,31 @@ h1 span{color:var(--c)}
       <button class="btn alt back">Back</button>
     </div>
     <div id="pCustom" class="panel" hidden>
-      <p class="note" id="custHostNote" hidden>Hosting an online room. Pick map, time, weather, and bots, then Host Match. A random room key is created when the match starts.</p>
-      <div class="row" id="roomVisRow" hidden><span>Room Visibility</span><div class="seg" id="roomVis"><button type="button" data-v="private" class="on">Private</button><button type="button" data-v="public">Public</button></div></div>
-      <div class="row" id="arenaRow"><span>Arena</span><div class="seg" id="arena"><button data-a="0" class="on">Neon</button><button data-a="1">Playroom</button><button data-a="2">Battlefield</button><button data-a="3">Rooftops</button><button data-a="4">Orbital Dock</button><button data-a="5">Skatepark</button><button data-a="6">Pinball</button></div></div>
-      <div class="row" id="themeRow"><span>Theme</span><div class="seg" id="theme"><button data-t="neon" class="on">Neon</button><button data-t="sunset">Sunset</button><button data-t="ice">Ice</button><button data-t="lava">Lava</button></div></div>
-      <div class="row" id="modeRow"><span>Mode</span><div class="seg" id="mode"><button data-m="0" class="on">Free-for-all</button><button data-m="1">Team battle</button><button data-m="2">Capture flag</button><button data-m="3">Last standing</button><button data-m="4">King of the hill</button><button data-m="5">Rail race</button><button data-m="6">Training range</button></div></div>
-      <div class="row" id="nightRow"><span>Night</span><div class="seg" id="nightPick"><button data-v="random">Random</button><button data-v="day">Day</button><button data-v="night">Night</button></div></div>
-      <div class="row" id="wxRow"><span>Weather</span><div class="seg" id="wxPick"><button data-v="random">Random</button><button data-v="clear">Clear</button><button data-v="rain">Rain</button><button data-v="fog">Fog</button><button data-v="storm">Storm</button><button data-v="snow">Snow</button><button data-v="wind">Wind</button></div></div>
-      <p class="note" id="wxNote" hidden>Indoor — no weather</p>
-      <div class="row" id="tcRow"><span>Teams</span><div class="seg" id="tcount"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
-      <label class="row" id="tsRow">Players per team <span class="val" id="tsizev"></span><input id="tsize" type="range" min="1" max="4" step="1" value="3"></label>
-      <p class="note" id="tsNote" style="margin-top:0"></p>
-      <label class="row" id="botsRow">Number of bots <span class="val" id="botsv"></span><input id="bots" type="range" min="0" max="7" step="1" value="4"></label>
-      <div class="row" id="diffRow"><span>Bot skill</span><div class="seg" id="diff"><button data-d="0">Easy</button><button data-d="1" class="on">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
-      <div class="row" id="trainDiffRow" hidden><span>Training</span><div class="seg trainDiffSeg" id="trainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div></div>
+      <div class="cust-grid">
+        <div class="cust-card full" id="roomVisRow" hidden>
+          <div class="cust-hd"><span>Online Room</span><span class="cust-badge" id="custHostNote" hidden>ONLINE ROOM</span></div>
+          <div class="row"><span>Room Visibility</span><div class="seg" id="roomVis"><button type="button" data-v="private" class="on">Private</button><button type="button" data-v="public">Public</button></div></div>
+        </div>
+        <div class="cust-card full">
+          <div class="row" id="modeRow"><span>Mode</span><div class="seg" id="mode"><button data-m="0" class="on">Free-for-all</button><button data-m="1">Team battle</button><button data-m="2">Capture flag</button><button data-m="3">Last standing</button><button data-m="4">King of the hill</button><button data-m="5">Rail race</button><button data-m="6">Training range</button></div></div>
+        </div>
+        <div class="cust-card">
+          <div class="cust-hd"><span>Arena &amp; Environment</span><span class="cust-badge" id="wxNote" hidden>INDOOR</span></div>
+          <div class="row" id="arenaRow"><span>Arena</span><div class="seg" id="arena"><button data-a="0" class="on">Neon</button><button data-a="1">Playroom</button><button data-a="2">Battlefield</button><button data-a="3">Rooftops</button><button data-a="4">Orbital Dock</button><button data-a="5">Skatepark</button><button data-a="6">Pinball</button></div></div>
+          <div class="row" id="themeRow"><span>Theme</span><div class="seg" id="theme"><button data-t="neon" class="on">Neon</button><button data-t="sunset">Sunset</button><button data-t="ice">Ice</button><button data-t="lava">Lava</button></div></div>
+          <div class="row" id="nightRow"><span>Night</span><div class="seg" id="nightPick"><button data-v="random">Random</button><button data-v="day">Day</button><button data-v="night">Night</button></div></div>
+          <div class="row" id="wxRow"><span>Weather</span><div class="seg" id="wxPick"><button data-v="random">Random</button><button data-v="clear">Clear</button><button data-v="rain">Rain</button><button data-v="fog">Fog</button><button data-v="storm">Storm</button><button data-v="snow">Snow</button><button data-v="wind">Wind</button></div></div>
+        </div>
+        <div class="cust-card">
+          <div class="cust-hd"><span>Players &amp; AI</span></div>
+          <div class="row" id="tcRow"><span>Teams</span><div class="seg" id="tcount"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
+          <label class="row" id="tsRow">Players per team <span class="val" id="tsizev"></span><input id="tsize" type="range" min="1" max="4" step="1" value="3"></label>
+          <label class="row" id="botsRow">Number of bots <span class="val" id="botsv"></span><input id="bots" type="range" min="0" max="7" step="1" value="4"></label>
+          <div class="row" id="diffRow"><span>Bot skill</span><div class="seg" id="diff"><button data-d="0">Easy</button><button data-d="1" class="on">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
+          <div class="row" id="trainDiffRow" hidden><span>Training</span><div class="seg trainDiffSeg" id="trainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div></div>
+        </div>
+      </div>
+      <p class="note" id="tsNote"></p>
       <div class="backrow"><button class="btn alt back">Back</button><button class="btn" id="custPlay">Play</button></div>
     </div>
     <div id="pSettings" class="panel" hidden>
@@ -4717,6 +4771,7 @@ function setTrainDiffUI() {
   if ($('ptrainRow')) $('ptrainRow').hidden = mode !== 6;
   const pdiffRow = $('pdiff') && $('pdiff').closest('.row'); if (pdiffRow) pdiffRow.hidden = mode === 6;
   if ($('pauseNote')) $('pauseNote').textContent = mode === 6 ? 'Arena applies when you restart. Training difficulty updates live.' : 'Arena and bot skill apply when you restart the round.';
+  if (typeof drawCustSum === 'function') drawCustSum();
 }
 function bindTrainDiff(id) { const el = $(id); if (!el) return; el.addEventListener('click', e => { const b = e.target.closest('[data-td]'); if (!b) return; setTrainDiff(+b.dataset.td); }); }
 // ---------- rail race ----------
@@ -5397,6 +5452,23 @@ function drawHostCustUI() {
   if ($('roomVisRow')) $('roomVisRow').hidden = !hostCust;
   if ($('roomVis')) for (const b of $('roomVis').children) b.classList.toggle('on', (b.dataset.v === 'public') === !!hostPublic);
 }
+const DIFFN = ['Easy', 'Normal', 'Hard', 'Auto'];
+const WXN = {random: 'Random', clear: 'Clear', rain: 'Rain', fog: 'Fog', storm: 'Storm', snow: 'Snow', wind: 'Wind'};
+const NIGHTN = {random: 'Random', day: 'Day', night: 'Night'};
+function drawCustSum() {
+  const el = $('tsNote'); if (!el) return;
+  el.hidden = false;
+  const map = (typeof ANAMES !== 'undefined' && ANAMES[arena]) || '';
+  const md = (MODES[mode] || ['?'])[0];
+  const nt = NIGHTN[nightPick] || 'Day';
+  const wx = (typeof mapIndoor === 'function' && mapIndoor()) ? 'Indoor' : (WXN[wxPick] || 'Clear');
+  let tail;
+  if (mode === 6) tail = 'Training (' + TRAIN_DIFFN[trainDiff] + ')';
+  else if (mode === 5) tail = 'Solo';
+  else if (mode === 1 || mode === 2) tail = NT() + ' teams of ' + tsize;
+  else tail = (botCount === 0 ? '0 bots' : botCount + (botCount === 1 ? ' bot' : ' bots')) + ' (' + (DIFFN[diff] || 'Normal') + ')';
+  el.textContent = [map, md, nt, wx, tail].filter(Boolean).join(' · ');
+}
 $('roomVis') && $('roomVis').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   hostPublic = b.dataset.v === 'public';
@@ -5588,18 +5660,18 @@ function drawTeams() {
   if (!$('tcRow')) return;
   const tm = mode === 1 || mode === 2, mx = Math.floor(8 / NT());
   tsize = Math.max(1, Math.min(tsize, mx));
-  $('tcRow').hidden = mode !== 1; $('tsRow').hidden = $('tsNote').hidden = !tm; $('botsRow').hidden = tm || SOLO();
+  $('tcRow').hidden = mode !== 1; $('tsRow').hidden = !tm; $('botsRow').hidden = tm || SOLO();
   [...$('tcount').children].forEach(b => b.classList.toggle('on', +b.dataset.v === tcount));
   $('tsize').max = mx; $('tsize').value = tsize; $('tsizev').textContent = tsize;
-  $('tsNote').textContent = `${NT()} teams of ${tsize}: you plus ${tseats() - 1} bots.`;
   setTrainDiffUI();
   drawBots();
+  drawCustSum();
 }
 $('diff').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   diff = +b.dataset.d; setDiffUI(); save();
 });
-function setDiffUI() { [...$('diff').children].forEach(b => b.classList.toggle('on', +b.dataset.d === diff)); }
+function setDiffUI() { [...$('diff').children].forEach(b => b.classList.toggle('on', +b.dataset.d === diff)); if (typeof drawCustSum === 'function') drawCustSum(); }
 $('sens').addEventListener('input', e => { sens = +e.target.value; $('sensv').textContent = sens.toFixed(1); save(); });
 let dashRing = false;
 function save() { try { localStorage.setItem('beamcade', JSON.stringify({...(cust || custVals()), sens, vol, dashRing, qdiff, trainDiff})); } catch (e) {} }
@@ -5798,9 +5870,10 @@ function drawArena() {
   $('wxRow').hidden = false;
   $('wxRow').classList.toggle('locked', indoor);
   $('wxPick').setAttribute('aria-disabled', indoor ? 'true' : 'false');
-  if ($('wxNote')) { $('wxNote').hidden = !indoor; $('wxNote').textContent = 'Indoor — no weather'; }
+  if ($('wxNote')) { $('wxNote').hidden = !indoor; $('wxNote').textContent = 'INDOOR'; }
   [...$('nightPick').children].forEach(b => { b.disabled = false; b.classList.toggle('on', b.dataset.v === nightPick); });
   [...$('wxPick').children].forEach(b => { b.disabled = indoor; b.classList.toggle('on', b.dataset.v === wxPick); });
+  if (typeof drawCustSum === 'function') drawCustSum();
 }
 $('nightPick').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; nightPick = b.dataset.v; rebuild(); });
 $('wxPick').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled || mapIndoor()) return; wxPick = b.dataset.v; rebuild(); });
@@ -7825,7 +7898,7 @@ $('menu').addEventListener('click', e => {
 drawQuickModes(); drawDock('pMain'); drawChrome(); drawPwaPrompt(); applyXs();
 
 drawMut(); drawSnd(); drawArena(); drawBadges(); setDiffUI(); setModeUI();
-function drawBots() { $('bots').value = botCount; $('botsv').textContent = botCount === 0 ? 'None' : botCount; if ($('diffRow') && !$('botsRow').hidden) $('diffRow').hidden = mode === 6 || botCount === 0; }
+function drawBots() { $('bots').value = botCount; $('botsv').textContent = botCount === 0 ? 'None' : botCount; if ($('diffRow') && !$('botsRow').hidden) $('diffRow').hidden = mode === 6 || botCount === 0; if (typeof drawCustSum === 'function') drawCustSum(); }
 $('tcount').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tcount = +b.dataset.v; drawTeams(); save(); if (state === 'menu') menuBots(); });
 $('tsize').addEventListener('input', e => { tsize = +e.target.value; drawTeams(); save(); if (state === 'menu') menuBots(); });
 $('bots').addEventListener('input', e => { botCount = +e.target.value; drawBots(); save(); if (state === 'menu') menuBots(); });
