@@ -1,4 +1,4 @@
-// Angled jump-pad launch dir, halo orientation, chevron yaw, and bob-along-ld.
+// Angled jump-pad launch dir, halo orientation, no floor arrow, and bob-along-ld.
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -89,15 +89,6 @@ function testHaloOrient() {
   }
 }
 
-function testChevronYaw() {
-  assert(nearly(Math.atan2(0, -1), Math.PI) || nearly(Math.atan2(0, -1), -Math.PI), 'atan2(0,-1) faces -Z');
-  const yaw = Math.atan2(.7071, .7071);
-  // rotation.y = yaw maps +Z to (sin yaw, 0, cos yaw)
-  assert(nearly(Math.sin(yaw), Math.SQRT1_2, 1e-4) && nearly(Math.cos(yaw), Math.SQRT1_2, 1e-4), 'chevron yaw points along (dx, dz)');
-  assert(!(Math.hypot(0, 0) > 0.01), 'vertical pad skips chevron');
-  assert(Math.hypot(.7071 * 9, .7071 * 9) > 0.01, 'angled pad gets chevron');
-}
-
 function testBobAlongLd() {
   const ld = padLaunchDir(.7071, -.7071, 18, 9);
   const offset = .9 + Math.sin(0) * .7;
@@ -117,8 +108,8 @@ function testSourceHooks() {
   assert(/ld\.set\(0, 1, 0\)/.test(add), 'addPad falls back to (0,1,0)');
   assert(/ld\.normalize\(\)/.test(add), 'addPad normalizes ld');
   assert(/cone\.quaternion\.setFromUnitVectors\(new THREE\.Vector3\(0, 0, 1\), ld\)/.test(add), 'halo +Z aligns with ld');
-  assert(/Math\.hypot\(dx \* push, dz \* push\) > 0\.01/.test(add), 'chevron only on angled pads');
-  assert(/Math\.atan2\(dx, dz\)/.test(add), 'chevron yaw is atan2(dx, dz)');
+  assert(!/chev/i.test(add), 'pads have no floor arrow');
+  assert(/mode === 5[^\n]*i < 28/.test(add), 'rail race still uses up the old arrow random draws');
   assert(/pads\.push\(\{x, z, dx, dz, vy, push, cone, disc: tramp \? \{material: \{\}\} : disc, ld\}\)/.test(add), 'pads.push stores ld');
   assert(!/cone\.rotation\.x = Math\.PI \/ 2/.test(add), 'halo is no longer locked flat');
 
@@ -134,7 +125,6 @@ function testSourceHooks() {
 const tests = [
   ['launch-dir', testLaunchDir],
   ['halo-orient', testHaloOrient],
-  ['chevron-yaw', testChevronYaw],
   ['bob-along-ld', testBobAlongLd],
   ['source-hooks', testSourceHooks]
 ];

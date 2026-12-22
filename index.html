@@ -2657,11 +2657,9 @@ function addPad(x, z, dx, dz, vy, push, col, tramp) {
     for (let i = 0; i < 4; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(.15, .35, .15), new THREE.MeshLambertMaterial({color: 0x3b2a4a})); l.position.set(Math.cos(i * Math.PI / 2 + .78) * 1.2, .17, Math.sin(i * Math.PI / 2 + .78) * 1.2); g.add(l); }
   }
   g.add(ring, disc, cone);
-  if (Math.hypot(dx * push, dz * push) > 0.01) {
-    const chev = new THREE.Group(), y = tramp ? .38 : .04;
-    const mk = (sx) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.07, .025, .52), add({opacity: .72})); m.position.set(sx * .15, y, .06); m.rotation.y = sx * .72; return m; };
-    chev.add(mk(1), mk(-1)); chev.rotation.y = Math.atan2(dx, dz); g.add(chev);
-  }
+  // pads had a floor arrow (removed, G 2026-12-22). Rail race seeds Math.random and three.js takes 4 numbers per id,
+  // so use up the arrow's 7 ids there: the course stays the same and saved ghosts still fit
+  if (mode === 5 && Math.hypot(dx * push, dz * push) > 0.01) for (let i = 0; i < 28; i++) Math.random();
   world.add(g);
   pads.push({x, z, dx, dz, vy, push, cone, disc: tramp ? {material: {}} : disc, ld});
 }
@@ -3200,9 +3198,10 @@ function arenaPin() {
     const sh = new THREE.Shape(); pts.forEach(([x, z], i) => i ? sh.lineTo(x, -z) : sh.moveTo(x, -z));
     return new THREE.ExtrudeGeometry(sh, {depth: h, bevelEnabled: false}).rotateX(-Math.PI / 2);
   };
-  const lane = (x, z, w, d, c) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({color: c, transparent: true, opacity: .55})); m.rotation.x = -Math.PI / 2; m.position.set(x, .03, z); world.add(m); };
+  // floor paint: no depth write and drawn first, so jump pads and rings at the same height do not flicker against it
+  const lane = (x, z, w, d, c) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({color: c, transparent: true, opacity: .55, depthWrite: false})); m.renderOrder = -2; m.rotation.x = -Math.PI / 2; m.position.set(x, .03, z); world.add(m); };
   lane(0, 0, 4, 70, 0x3a1850); lane(0, 0, 70, 4, 0x3a1850);
-  for (const [x, z] of [[-12, 12], [12, -12], [-12, -12], [12, 12]]) { const d = new THREE.Mesh(new THREE.CircleGeometry(1.6, 20), new THREE.MeshBasicMaterial({color: 0xffd166, transparent: true, opacity: .35})); d.rotation.x = -Math.PI / 2; d.position.set(x, .032, z); world.add(d); }
+  for (const [x, z] of [[-12, 12], [12, -12], [-12, -12], [12, 12]]) { const d = new THREE.Mesh(new THREE.CircleGeometry(1.6, 20), new THREE.MeshBasicMaterial({color: 0xffd166, transparent: true, opacity: .35, depthWrite: false})); d.renderOrder = -1; d.rotation.x = -Math.PI / 2; d.position.set(x, .032, z); world.add(d); }
   // scoreboard walls
   const board = canvasTex(256, 128, (g, w, h) => {
     g.fillStyle = '#120818'; g.fillRect(0, 0, w, h);
