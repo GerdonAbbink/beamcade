@@ -3424,11 +3424,11 @@ function arenaPlay() {
   }
   signFn = () => [wallSign('PLAY TIME', -39.8, 0, '#fff', false, 19, 26), wallSign('BEAMCADE', 39.8, Math.PI, '#fff', false, 19, 26)];
 }
-// Battlefield low-poly models (vault: Maps/Battlefield, Phases 1 and 2). Looks only: every model sits on the same solid() boxes as sim.js.
+// Battlefield low-poly models (vault: Maps/Battlefield, Phases 1 to 3). Looks only: every model sits on the same solid() boxes as sim.js.
 // Own seeded random, so rail race courses (seeded Math.random) stay the same.
 const warRnd = seed => () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
 // skin between rings of points, listed bottom to top; each ring runs +x, -z, -x, +z so faces point outwards
-function warLoft(rings, capBottom) {
+function warLoft(rings, capBottom, openTop) {
   const pos = [], tri = (a, b, c) => pos.push(...a, ...b, ...c), n = rings[0].length;
   const mid = r => r.reduce((m, p) => [m[0] + p[0] / n, m[1] + p[1] / n, m[2] + p[2] / n], [0, 0, 0]);
   for (let k = 0; k + 1 < rings.length; k++) for (let i = 0; i < n; i++) {
@@ -3436,7 +3436,7 @@ function warLoft(rings, capBottom) {
     tri(a[i], a[j], b[j]); tri(a[i], b[j], b[i]);
   }
   const top = rings[rings.length - 1], bot = rings[0], ct = mid(top), cb = mid(bot);
-  for (let i = 0; i < n; i++) { const j = (i + 1) % n; tri(ct, top[i], top[j]); if (capBottom) tri(cb, bot[j], bot[i]); }
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (!openTop) tri(ct, top[i], top[j]); if (capBottom) tri(cb, bot[j], bot[i]); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
   return g;
 }
@@ -3457,8 +3457,12 @@ function warMany(geo, list) {
 }
 // a plump sandbag, 1 x 1 x 1, standing on y = 0
 function warBagGeo() {
-  const ring = (w, d, c, y) => [[w, d - c], [w, c - d], [w - c, -d], [c - w, -d], [-w, c - d], [-w, d - c], [c - w, d], [w - c, d]].map(([x, z]) => [x, y, z]);
-  return warLoft([ring(.42, .4, .12, 0), ring(.5, .5, .15, .45), ring(.38, .34, .12, 1)]);
+  // six sides and a top without a middle point: 28 triangles, and there are up to 250 bags
+  const ring = (w, d, c, y) => [[w, 0], [w - c, -d], [c - w, -d], [-w, 0], [c - w, d], [w - c, d]].map(([x, z]) => [x, y, z]);
+  const top = ring(.42, .36, .1, 1), g = warLoft([ring(.46, .42, .08, 0), ring(.5, .5, .1, .45), top], false, true);
+  const cap = [1, 2, 3, 4].flatMap(k => [...top[0], ...top[k], ...top[k + 1]]);
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([...g.attributes.position.array, ...cap]), 3));
+  return g;
 }
 // a row of bags from the middle (x, z) along an axis; keep(x, z) can leave gaps
 function warBagRow(bags, rnd, x, z, len, thick, y, h, alongX, shift, keep) {
@@ -3670,6 +3674,92 @@ function warContainer(parts, x, dir, [main, rib, dark]) {
   }
   for (let i = 0; i < 4; i++) parts.push(warBox(.62, 3.06, .09, x - 1.65 + i * 1.1, .2, -dir * 5.92, i % 2 ? main : rib, 'TB' + rear));
 }
+// Phase 3: outlines and the wire coil share one line mesh, so they cost one draw call and no triangles
+const warEdges = (lines, geo, x = 0, y = 0, z = 0) => { const e = new THREE.EdgesGeometry(geo).translate(x, y, z); lines.push(...e.attributes.position.array); e.dispose(); };
+function warBlock(parts, lines, x, z, w, d, y, h, color, hide = 'B') {
+  const b = warBox(w, h, d, x, y, z, color, hide), full = new THREE.BoxGeometry(w, h, d);
+  parts.push(b); warEdges(lines, full, x, y + h / 2, z); full.dispose();
+}
+// the plain wooden wedge for a ramp hitbox
+function warRamp(parts, lines, r, color) {
+  const up = r.a1 > r.a0, g = warSide([[0, 0], [Math.abs(r.a1 - r.a0), 0], [Math.abs(r.a1 - r.a0), r.h]], 0, r.c1 - r.c0);
+  if (r.axis === 'x') g.rotateY(up ? 0 : Math.PI).translate(r.a0, 0, up ? r.c0 : r.c1);
+  else g.rotateY(up ? -Math.PI / 2 : Math.PI / 2).translate(up ? r.c1 : r.c0, 0, r.a0);
+  parts.push({geo: g, color}); warEdges(lines, g);
+}
+// arena wall: inner face and top, sloped buttresses, crossed wire brackets and a coil of barbed wire on top.
+// Buttresses stay under .35 deep: players stop at the wall (RAD .4), so nobody can look inside one.
+function warPerimeter(parts, lines) {
+  const C = 0x8a857c, W = 0x2a2a2a, butt = [];
+  for (const [x, z, w, d, hide] of [[0, -41, 84, 2, 'RLBK'], [0, 41, 84, 2, 'RLBF'], [-41, 0, 2, 80, 'LBFK'], [41, 0, 2, 80, 'RBFK']]) warBlock(parts, lines, x, z, w, d, 0, 8, C, hide);
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2, cs = Math.cos(a), sn = Math.sin(a), at = (u, v) => [u * cs + v * sn, v * cs - u * sn]; // u along the wall, v outwards
+    for (let u = -35; u <= 35; u += 10) if (i % 2 || Math.abs(u) > 12) { const [x, z] = at(u, 40); butt.push({pos: [x, 0, z], rot: [0, a + Math.PI / 2, 0]}); } // no buttress behind the wall signs
+    for (let u = -40; u <= 40; u += 10) for (const k of [1, -1]) { const [x, z] = at(u, 40.5 + k * .04); parts.push({geo: warBox(.1, 1.5, .08, 0, 0, 0, 0, 'TB').geo, pos: [x, 8.65, z], rot: [0, a, k * .5], color: W}); }
+    for (const y of [8.55, 9.1]) { const [x, z] = at(0, 40.5); parts.push(warBox(i % 2 ? .06 : 82, .06, i % 2 ? 82 : .06, x, y, z, W, i % 2 ? 'FK' : 'RL')); }
+    let last = null;
+    for (let k = 0; k <= 520; k++) { const t = k * Math.PI / 4, [x, z] = at(-41 + k * 82 / 520, 40.5 + Math.cos(t) * .42), p = [x, 8.85 + Math.sin(t) * .42, z]; if (last) lines.push(...last, ...p); last = p; }
+  }
+  warMany(warSide([[0, 0], [.34, 0], [.34, 1.1], [.14, 1.9], [.14, 6.7], [0, 7.3]], -.8, .8), butt.map(b => ({...b, color: 0x77726a})));
+}
+// spots for mud craters, kept apart so they never overlap; ok(x, z, r) can refuse a spot, each() runs for every new one
+function warCraterSpots(list, ok, each) {
+  for (let tries = 0; list.length < 18 && tries < 400; tries++) {
+    const x = (Math.random() * 2 - 1) * 36, z = (Math.random() * 2 - 1) * 36, r = 1.5 + Math.random() * 2.5;
+    if (list.some(([cx, cz, cr]) => Math.hypot(cx - x, cz - z) < (cr + r) * 1.3 + .6) || !ok(x, z, r)) continue;
+    list.push([x, z, r]); each();
+  }
+}
+// raised rims, looks only: at most .16 high, so feet hardly sink in. They stay off pads, portals, ramps, the lift and the floor spots of King of the hill.
+function warCraterFree(x, z, r) {
+  const R = r * 1.3, off = (px, pz, w, d) => Math.hypot(Math.max(Math.abs(x - px) - w, 0), Math.max(Math.abs(z - pz) - d, 0)) > R;
+  return pads.every(p => off(p.x, p.z, 1.5, 1.5)) && portals.every(p => off(p.x, p.z, 1.6, 1.6))
+    && [[0, 26], [0, -26], [26, 0], [-26, 0], [22, 22], [-22, -22]].every(([hx, hz]) => off(hx, hz, 4, 3)) && off(9.5, -1.5, 1.2, 1.2) && off(-8, -8, 2.5, 2.5)
+    && ramps.every(q => { const a = (q.a0 + q.a1) / 2, l = Math.abs(q.a1 - q.a0) / 2, c = (q.c0 + q.c1) / 2, w = (q.c1 - q.c0) / 2; return q.axis === 'x' ? off(a, c, l, w) : off(c, a, w, l); })
+    && !boxes.some(b => b.min[1] < .1 && b.max[1] > .1 && x > b.min[0] && x < b.max[0] && z > b.min[2] && z < b.max[2]);
+}
+function warCraters(list) {
+  const parts = [], N = 10;
+  for (const [x, z, r] of list) {
+    const rag = [], top = [];
+    for (let i = 0; i < N; i++) { rag.push(.93 + Math.random() * .07); top.push(.09 + Math.random() * .07); }
+    const ring = (k, y) => rag.map((f, i) => { const a = i / N * Math.PI * 2; return [x + Math.cos(a) * r * k * f, y ?? top[i], z - Math.sin(a) * r * k * f]; });
+    parts.push({geo: warLoft([ring(1.3, 0), ring(1.05)], false, true), color: 0x6e5a40}, {geo: warLoft([ring(1.05), ring(.84, .03)], false, true), color: 0x4a3a2a}, {geo: warLoft([ring(.84, .03)]), color: 0x33281d});
+  }
+  const m = new THREE.Mesh(LowPoly.mergeGeos(parts), LowPoly.flatVertexMat({polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2})); world.add(m); return m;
+}
+// goods lift: four guide rails (hitboxes), a beam with a pulley over two sides, and the moving deck.
+// The other two sides stay open. Beams run outside the deck, so they never cross the view of whoever rides it.
+function warLift(parts, lamps, X, Z) {
+  const Y = 0xffb000, ST = 0x4e4f4a, DK = 0x2b2a26, PL = 0x6b6c63;
+  for (const a of [1, -1]) for (const b of [1, -1]) {
+    const x = X + a * 2.2, z = Z + b * 2.2;
+    solid(x, z, .25, .25, 0, 7);
+    parts.push(warBox(.25, 7, .25, x, 0, z, Y, 'B'), warBox(.5, .16, .5, x, 0, z, DK, 'B'));
+    for (const y of [1.6, 3.4, 5.2]) parts.push(warBox(.27, .3, .27, x, y, z, DK, 'TB')); // dark bands: how high the deck is reads from far
+  }
+  for (const b of [1, -1]) {
+    const z = Z + b * 2.2;
+    parts.push(warBox(4.9, .26, .2, X, 7, z, ST), warBox(.5, .3, .34, X, 7.26, z, DK, 'B'),
+      {geo: new THREE.CylinderGeometry(.34, .34, .12, 8), pos: [X, 6.82, z + b * .18], rot: [Math.PI / 2, 0, 0], color: Y});
+    for (const o of [.3, -.3]) parts.push({geo: new THREE.CylinderGeometry(.025, .025, 6.8, 3, 1, true), pos: [X + o, 3.4, z + b * .18], color: DK});
+    for (const a of [1, -1]) parts.push(warBox(.09, .85, .09, X + a * 1.85, 6.28, z, ST, 'TB', [0, 0, a * -.75]));
+  }
+  lamps.push({geo: new THREE.CylinderGeometry(.13, .16, .24, 6), pos: [X - 2.2, 7.38, Z - 2.2], color: 0xffb040}, {geo: new THREE.CylinderGeometry(.13, .16, .24, 6), pos: [X + 2.2, 7.38, Z + 2.2], color: 0xffb040});
+  // deck, standing on y 0 with its top at .5; it fills the 4 x .5 x 4 hitbox
+  const deck = [warBox(3.9, .3, 3.9, 0, .1, 0, DK, 'T'), warBox(4, .12, 4, 0, .37, 0, ST), warBox(.3, .1, 3.7, 1.1, 0, 0, ST, 'T'), warBox(.3, .1, 3.7, -1.1, 0, 0, ST, 'T')];
+  for (const a of [1, -1]) for (const b of [1, -1]) {
+    deck.push(warBox(1.72, .01, 1.72, a * .88, .49, b * .88, (a > 0) === (b > 0) ? PL : 0x606158, 'B'));
+    deck.push(warBox(.6, .34, .05, a * 1.7, .03, b * 1.975, Y, b > 0 ? 'K' : 'F'), warBox(.05, .34, .6, a * 1.975, .03, b * 1.7, Y, a > 0 ? 'L' : 'R'));
+  }
+  // yellow and black edge on the two open sides, low rails on the closed ones
+  for (const a of [1, -1]) for (let i = 0; i < 6; i++) deck.push(warBox(.16, .012, .62, a * 1.9, .49, -1.6 + i * .64, i % 2 ? DK : Y, 'B'));
+  for (const b of [1, -1]) {
+    deck.push(warBox(3.8, .08, .08, 0, 1.12, b * 1.94, Y), warBox(3.8, .06, .05, 0, .8, b * 1.94, ST, 'RL'));
+    for (const x of [-1.86, 0, 1.86]) deck.push(warBox(.08, .63, .08, x, .49, b * 1.94, ST, 'TB'));
+  }
+  const g = new THREE.Group(); g.add(new THREE.Mesh(LowPoly.mergeGeos(deck), warMat())); return g;
+}
 // a battlefield: bunkers, a wrecked tank, sandbags, craters, smoke and distant shelling
 function arenaWar() {
   const BG = 0x77716a, ED = 0x24201a;
@@ -3678,22 +3768,12 @@ function arenaWar() {
   world.add(new THREE.HemisphereLight(0xffdcb0, 0x3a3228, .85));
   const sun = new THREE.DirectionalLight(0xffa860, .6); sun.position.set(-30, 18, -40); world.add(sun);
   floorPlane(0x5b4a36);
-  // craters and scorch marks on the mud
-  // craters never overlap each other, so their circles don't flicker
-  const craters = [];
-  for (let i = 0, tries = 0; i < 18 && tries < 400; tries++) {
-    const x = (Math.random() * 2 - 1) * 36, z = (Math.random() * 2 - 1) * 36, rr = 1.5 + Math.random() * 2.5;
-    if (craters.some(([cx, cz, cr]) => Math.hypot(cx - x, cz - z) < (cr + rr) * 1.3 + .6)) continue;
-    craters.push([x, z, rr]); i++;
-    const c = new THREE.Mesh(new THREE.CircleGeometry(rr, 20), new THREE.MeshLambertMaterial({color: 0x3a2e22, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2})); c.rotation.x = -Math.PI / 2; c.position.set(x, .025, z);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(rr, rr * 1.3, 20), new THREE.MeshLambertMaterial({color: 0x6e5a40, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2})); ring.rotation.x = -Math.PI / 2; ring.position.set(x, .025, z);
-    world.add(c, ring);
-  }
+  // everything up to layout() skips the ids of the plain meshes it replaced, so the rail race course stays the same
+  const craters = [], lines = [];
+  warCraterSpots(craters, () => true, () => skipIds(6));
   // concrete perimeter with barbed wire on top
-  addBox(0, -41, 84, 2, 0, 8, ED); addBox(0, 41, 84, 2, 0, 8, ED); addBox(-41, 0, 2, 80, 0, 8, ED); addBox(41, 0, 2, 80, 0, 8, ED);
-  const wire = new THREE.MeshLambertMaterial({color: 0x2a2a2a});
-  for (let k = -40; k <= 40; k += 5) for (const [x, z] of [[k, -40.5], [k, 40.5], [-40.5, k], [40.5, k]]) boxMesh(x, z, .15, .15, 8, 1.2, null, wire);
-  for (const [x, z, w, d] of [[0, -40.5, 82, .06], [0, 40.5, 82, .06], [-40.5, 0, .06, 82], [40.5, 0, .06, 82]]) { boxMesh(x, z, w, d, 8.6, .06, null, wire); boxMesh(x, z, w, d, 9.1, .06, null, wire); }
+  bareBox(0, -41, 84, 2, 0, 8, ED); bareBox(0, 41, 84, 2, 0, 8, ED); bareBox(-41, 0, 2, 80, 0, 8, ED); bareBox(41, 0, 2, 80, 0, 8, ED);
+  skipIds(153);
   // all sandbags (cover walls and bunker rims) go in one list and become one draw call
   const rnd = warRnd(4711), bags = [], cores = [];
   // the other models collect in `still`, unlit lamps in `lamps`: one draw call each. Crates are instanced.
@@ -3701,10 +3781,18 @@ function arenaWar() {
   const crate = (x, z, turn) => { solid(x, z, 2, 2, 0, 2); crates.push([x, z, turn]); };
   // the 72 burned numbers stand in for the ids Three.js drew for the 3 old boxes in a corner: rail race seeds Math.random, so without them its towers (and saved ghosts) would shift
   // bunkers are the towers, wooden planks are the ramps
-  layout({cols: [0xffb000, 0x9fb35a, 0xd2752a, 0xb0b0b0, 0x7fa34a], tow: [0x8f8a80, 0x8f8a80, 0x8f8a80, 0x8f8a80], edge: ED, ramp: 0x8a6a42, mesa: 13.5, mesaFill: 0x8f8a80, p1: 0xffa040, p2: 0x60c0ff, extra: (x, z, c, sx, sz) => { warBagWall(bags, cores, rnd, x - sx * 2, z, 1.2, 7, 1.6); for (let i = 0; i < 72; i++) Math.random(); crate(x + sx, z + sz * 2, false); crate(x + sx * 1.5, z - sz * 1.5, true); traps.push([sx * 37.6, sz * 37.6, sx + sz * .4]); }});
+  layout({cols: [0xffb000, 0x9fb35a, 0xd2752a, 0xb0b0b0, 0x7fa34a], tow: [0x8f8a80, 0x8f8a80, 0x8f8a80, 0x8f8a80], edge: ED, ramp: 0x8a6a42, mesa: 13.5, mesaFill: 0x8f8a80, towerModel: true, rampModel: true, mesaModel: true, p1: 0xffa040, p2: 0x60c0ff, extra: (x, z, c, sx, sz) => { warBagWall(bags, cores, rnd, x - sx * 2, z, 1.2, 7, 1.6); for (let i = 0; i < 72; i++) Math.random(); crate(x + sx, z + sz * 2, false); crate(x + sx * 1.5, z - sz * 1.5, true); traps.push([sx * 37.6, sz * 37.6, sx + sz * .4]); }});
   const {walls, pillars, crates: ammo} = shuffled();
+  warPerimeter(still, lines);
+  const mud = craters.filter(c => warCraterFree(...c)); warCraterSpots(mud, warCraterFree, () => {}); warCraters(mud);
+  for (const r of ramps) warRamp(still, lines, r, 0x8a6a42);
+  for (const s of [1, -1]) { warBlock(still, lines, s * 13.5, s * 13.5, 6, 6, 0, 2, 0x8f8a80); warBlock(still, lines, s * 13.5, s * 9.5, 2, 2, 0, 1.2, 0x8f8a80); }
+  // pad halos and portal rings: same look with fewer sides, they were a quarter of all triangles here
+  for (const p of pads) { p.cone.geometry.dispose(); p.cone.geometry = new THREE.TorusGeometry(1.15, .06, 5, 28); }
+  for (const p of portals) { const ring = p.disc.parent.children[0]; ring.geometry.dispose(); ring.geometry = new THREE.TorusGeometry(1.5, .12, 6, 32); }
   for (const t of towers) {
     const {x, z, sx, sz, S, h} = t, q = S / 2;
+    warBlock(still, lines, x, z, S, S, 0, h, 0x8f8a80); if (t.look) warBlock(still, lines, x + sx * (q - 1.5), z + sz * (q - 1.5), 3, 3, h, 1.2, 0x8f8a80);
     warBunker(still, t);
     // sandbag rim, open where the ramp comes up and where the lookout stands
     const keep = (bx, bz) => !(t.look && Math.abs(bx - x - sx * (q - 1.5)) < 1.9 && Math.abs(bz - z - sz * (q - 1.5)) < 1.9)
@@ -3722,14 +3810,15 @@ function arenaWar() {
   // watchtowers are the high platforms, shipping containers the low ones
   for (const [x, z] of [[-16, 16], [16, -16]]) warWatch(still, lamps, x, z);
   warContainer(still, -30, 1, [0x8c3b24, 0x9a4830, 0x5e2617]); warContainer(still, 30, -1, [0x4a6660, 0x587670, 0x30443f]);
+  const lift = warLift(still, lamps, -8, -8);
+  const edge = new THREE.BufferGeometry(); edge.setAttribute('position', new THREE.BufferAttribute(new Float32Array(lines), 3)); world.add(new THREE.LineSegments(edge, new THREE.LineBasicMaterial({color: ED})));
   warMesh(still); world.add(new THREE.Mesh(LowPoly.mergeGeos(lamps), LowPoly.nightTrimMat(0xffffff, {vertexColors: true})));
   addAmbient('ash');
   ambient.light = new THREE.PointLight(0xffa040, 0, 160); world.add(ambient.light);
   spawns.push([3, -2, 2.5]);
   hill = {x: 0, z: 0, w: 10, d: 6, top: 2.5, ap: new V(9.5, 0, -1.5)};
   rareXZ = [3, -2];
-  for (const [dx, dz] of [[2.2, 2.2], [-2.2, 2.2], [2.2, -2.2], [-2.2, -2.2]]) addBox(-8 + dx, -8 + dz, .25, .25, 0, 7, ED, 0xffb000);
-  addMover(4, 4, .5, (t, o) => o.set(-8, .5 + 5.5 * (.5 - .5 * Math.cos(t * .5)), -8), ED, 0x5a5a52);
+  addMover(4, 4, .5, (t, o) => o.set(-8, .5 + 5.5 * (.5 - .5 * Math.cos(t * .5)), -8), ED, null, lift);
   signFn = () => [wallSign('BEAMCADE', -39.85, 0, '#e8d9a8', 'stencil', 4.5, 24), wallSign("NO MAN'S LAND", 39.85, Math.PI, '#e8d9a8', 'stencil', 4.5, 24)];
 }
 // Rooftops low-poly models (vault: Maps/Rooftops, phase 2). Looks only, on the same hitboxes as sim.js arena 3.
