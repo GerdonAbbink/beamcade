@@ -53,7 +53,7 @@ function testWire() {
   const lpAt = html.indexOf('src="lowpoly.js"');
   assert(threeAt >= 0 && lpAt > threeAt, 'lowpoly.js must load after three.js r128');
   assert(/\.\/lowpoly\.js/.test(sw), 'sw.js must precache lowpoly.js');
-  assert(/beamcade-v26/.test(sw), 'sw.js cache version must bump to v26');
+  assert(/beamcade-v27/.test(sw), 'sw.js cache version must bump to v27');
   assert(LP && typeof LP.toFlatFaceted === 'function', 'window/global LowPoly API');
 }
 
@@ -144,6 +144,59 @@ function testPrimitives() {
   p2.geometry.dispose(); p2.material.dispose();
 }
 
+function disposeLikeArena(world) {
+  world.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.isInstancedMesh && o.dispose) o.dispose();
+    if (o.material) for (const m of [].concat(o.material)) { if (m.map) m.map.dispose(); if (m.dispose) m.dispose(); }
+  });
+}
+
+function testDispose() {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert(/function disposeWorld\(/.test(html), 'index.html must dispose via disposeWorld');
+  assert(/o\.isInstancedMesh && o\.dispose/.test(html), 'disposeWorld must call InstancedMesh.dispose for instanceMatrix/instanceColor GPU buffers');
+  assert(/if \(o\.geometry\) o\.geometry\.dispose\(\)/.test(html), 'disposeWorld must dispose BufferGeometry');
+  assert(/disposeWorld\(\)/.test(html.slice(html.indexOf('function buildArena('), html.indexOf('function buildArenaFromSim('))), 'buildArena must disposeWorld on map switch');
+  assert(/disposeWorld\(\)/.test(html.slice(html.indexOf('function buildArenaFromSim('), html.indexOf('function buildArenaFromSim(') + 400)), 'buildArenaFromSim must disposeWorld on map switch');
+
+  const world = new THREE.Group();
+  const src = new THREE.BoxGeometry(1, 1, 1);
+  const merged = LP.mergeGeos([{geo: src, pos: [0, 0.5, 0], color: 0x22f0ff}]);
+  const vmat = LP.flatVertexMat();
+  const mergedMesh = new THREE.Mesh(merged, vmat);
+  world.add(mergedMesh);
+
+  const igeo = LP.chamferBoxGeo(0.4, 1.2, 0.4);
+  const imat = LP.flatLambert(0x2c1b5e);
+  const inst = LP.makeInstanced(igeo, imat, [
+    {pos: [0, 0.6, 0], color: 0x22f0ff},
+    {pos: [2, 0.6, 1], color: 0xff2bd6}
+  ]);
+  world.add(inst);
+
+  let mergedGone = 0, instGeoGone = 0, vmatGone = 0, imatGone = 0, instMeshGone = 0;
+  merged.addEventListener('dispose', () => { mergedGone++; });
+  igeo.addEventListener('dispose', () => { instGeoGone++; });
+  vmat.addEventListener('dispose', () => { vmatGone++; });
+  imat.addEventListener('dispose', () => { imatGone++; });
+  inst.addEventListener('dispose', () => { instMeshGone++; });
+
+  const warns = [];
+  const ow = console.warn;
+  console.warn = (...a) => { warns.push(a.join(' ')); };
+  try { disposeLikeArena(world); }
+  finally { console.warn = ow; }
+
+  assert(mergedGone === 1, 'mergeGeos BufferGeometry must dispose under world.traverse');
+  assert(instGeoGone === 1, 'makeInstanced BufferGeometry must dispose under world.traverse');
+  assert(vmatGone === 1 && imatGone === 1, 'LowPoly materials must dispose under world.traverse');
+  assert(instMeshGone === 1, 'InstancedMesh.dispose must fire so instanceMatrix/instanceColor release');
+  assert(inst.instanceMatrix && inst.instanceColor, 'instance buffers still referenced after dispose event');
+  assert(warns.length === 0, 'dispose must emit zero console warnings, got ' + warns.join(' | '));
+  src.dispose();
+}
+
 function testMaterials() {
   const v = LP.flatVertexMat();
   const l = LP.flatLambert(0x150c2c);
@@ -162,6 +215,7 @@ const tests = [
   ['toFlatFaceted', testFlatFaceted],
   ['mergeGeos', testMerge],
   ['makeInstanced', testInstanced],
+  ['dispose', testDispose],
   ['primitives', testPrimitives],
   ['materials', testMaterials]
 ];
