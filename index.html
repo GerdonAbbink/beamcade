@@ -3316,7 +3316,7 @@ function buildArenaFromSim(map) {
   [items, movers, towers, boxes, ramps, floaters, portals, pads, spawns, waypoints, rampEnds, towerTops].forEach(a => { a.length = 0; });
   hill = null; ambient = null; signMeshes = []; rareXZ = [0, 0]; rareLift = 0;
   if (typeof syncViewport === 'function') syncViewport({resetFov: true});
-  night = false; // online arenas are always lit; applyMatchLook sets the flashlight afterwards
+  night = false; // online arenas are always lit
   layoutRnd = seededRnd(map.seed);
   try { buildModels(); } finally { layoutRnd = null; }
   makeSigns();
@@ -8182,7 +8182,8 @@ resetSimClock();
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
-function applyMatchLook() { night = nightPick === 'random' ? Math.random() < NIGHTCHANCE : nightPick === 'night'; torchOn = true; setWeather(); }
+// online matches: always day. The arena is lit for everyone, so a night roll per player would only add a flashlight that washes out bright maps
+function applyMatchLook() { night = false; setWeather(); }
 window.__bc = {ents, player, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
 }
 </script>
