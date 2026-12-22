@@ -209,6 +209,15 @@ export function mpWon(ents, slot, mode, ev = {}) {
   return list.every(e => e === me || best(me, e) <= 0);
 }
 
+// A team match where your team shares the top place. ev as in mpWon
+export function mpDraw(ents, slot, mode, ev = {}) {
+  if (mode === 2) return !!ev.extra && ev.extra.w === 0;
+  if (mode !== 1) return false;
+  const me = ents.find(e => e.id === slot), tot = {};
+  for (const e of ents) tot[e.team] = (tot[e.team] | 0) + (e.score | 0);
+  return !!me && Object.keys(tot).some(t => +t !== me.team && tot[t] === tot[me.team]) && Object.values(tot).every(v => v <= tot[me.team]);
+}
+
 // XP for an online match, same sums as endMatch() in index.html. Bots online play on Normal, so that is always +10.
 export function mpMatchXp({mode, score, style, won}) {
   if (mode === 5) return won ? 40 : 0;
