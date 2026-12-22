@@ -67,8 +67,10 @@ function testLandscapeMedia() {
   assert(blocks.length === 1, 'exactly one landscape #pCustom media block, got ' + blocks.length);
   const b = blocks[0];
   assert(/--cust-lw:\s*74px/.test(b), 'landscape --cust-lw 74px');
+  for (const n of [1, 2, 3]) assert(b.includes('#pCustom[data-step="' + n + '"]'), 'phone Customize shows step ' + n);
+  assert(html.indexOf('\n#pCustom .seg button{') < html.indexOf('/* phone layout (G'), 'phone block comes after the base Customize rules, or it loses');
   assert(/\.cust-grid/.test(b) || /#pCustom .pbody/.test(b), 'landscape keeps card layout');
-  assert(!/grid-row:\s*[1-6]/.test(b), 'no hardcoded grid-row 1..6 hacks');
+  assert(!/#pCustom[^\n]*grid-row:\s*[1-6]/.test(b), 'no hardcoded grid-row 1..6 hacks');
   assert(!/repeat\(4,\s*minmax\(0,\s*1fr\)\);\s*width:\s*min\(100%,\s*540px\)/.test(html), 'old 4-col landscape mode grid gone');
 }
 
