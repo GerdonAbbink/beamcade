@@ -4445,15 +4445,15 @@ function arenaPin() {
     const g = new THREE.ExtrudeGeometry(sh, {depth: h - 2 * bev, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 1});
     return g.rotateX(-Math.PI / 2).translate(0, bev - h, 0);
   };
-  // thin flat outline lying on a surface, points given in x/z
-  const decal = (pts, h = .03) => {
-    const sh = new THREE.Shape(); pts.forEach(([x, z], i) => i ? sh.lineTo(x, -z) : sh.moveTo(x, -z));
-    return new THREE.ExtrudeGeometry(sh, {depth: h, bevelEnabled: false}).rotateX(-Math.PI / 2);
+  // same block without its underside, for parts that stand on something: a third fewer triangles
+  const block = (w, d, h, cut, bev = .06) => {
+    const ring = (q, y) => { const a = w / 2 - q, b = d / 2 - q; return [[-a + cut, -b], [a - cut, -b], [a, -b + cut], [a, b - cut], [a - cut, b], [-a + cut, b], [-a, b - cut], [-a, -b + cut]].map(([x, z]) => [x, y, z]); };
+    const rings = [ring(0, -h), ring(0, -bev), ring(bev, 0)], top = rings[2], p = [];
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 8; i++) { const j = (i + 1) % 8, lo = rings[k], hi = rings[k + 1]; p.push(...lo[i], ...hi[i], ...hi[j], ...lo[i], ...hi[j], ...lo[j]); }
+    for (let i = 1; i < 7; i++) p.push(...top[0], ...top[i + 1], ...top[i]);
+    return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
   };
-  // floor paint: no depth write and drawn first, so jump pads and rings at the same height do not flicker against it
-  const lane = (x, z, w, d, c) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({color: c, transparent: true, opacity: .55, depthWrite: false})); m.renderOrder = -2; m.rotation.x = -Math.PI / 2; m.position.set(x, .03, z); world.add(m); };
-  lane(0, 0, 4, 70, 0x3a1850); lane(0, 0, 70, 4, 0x3a1850);
-  for (const [x, z] of [[-12, 12], [12, -12], [-12, -12], [12, 12]]) { const d = new THREE.Mesh(new THREE.CircleGeometry(1.6, 20), new THREE.MeshBasicMaterial({color: 0xffd166, transparent: true, opacity: .35, depthWrite: false})); d.renderOrder = -1; d.rotation.x = -Math.PI / 2; d.position.set(x, .032, z); world.add(d); }
+  skipIds(18); // the floor paint used to be made here. It is one mesh now, built at the end
   // scoreboard walls: one big backglass per wall, drawn once over the full 84 x 14 so nothing repeats. The middle stays free for the wall sign
   const board = (left, right, low) => canvasTex(2048, 512, (g, w, h) => {
     const H = 2048 / 6, box = (x, y, bw, bh, c) => { g.fillStyle = '#07030c'; g.fillRect(x, y, bw, bh); g.strokeStyle = c; g.lineWidth = 5; g.strokeRect(x, y, bw, bh); };
@@ -4472,45 +4472,85 @@ function arenaPin() {
     g.fillStyle = '#ff2bd6'; g.fillRect(0, 0, w, 8); g.fillStyle = '#22f0ff'; g.fillRect(0, H - 14, w, 6);
   });
   const wallMat = new THREE.MeshLambertMaterial({map: board(['PLAYER 1', '045120'], ['HIGH SCORE', '987650'], [['BALL 3', 380, '#ffd166'], ['2X', 860, '#ff2bd6'], ['3X', 970, '#ffd166'], ['4X', 1080, '#c6ff3d'], ['5X', 1190, '#22f0ff'], ['CREDIT 07', 1668, '#ffd166']])});
-  addBox(0, -41, 84, 2, 0, 14, ED, wallMat); const backWall = addBox(0, 41, 84, 2, 0, 14, ED, wallMat); addBox(-41, 0, 2, 80, 0, 14, ED, 0x3a1848); addBox(41, 0, 2, 80, 0, 14, ED, 0x3a1848);
+  bareBox(0, -41, 84, 2, 0, 14, ED, wallMat); bareBox(0, 41, 84, 2, 0, 14, ED, wallMat); bareBox(-41, 0, 2, 80, 0, 14, ED, 0x3a1848); bareBox(41, 0, 2, 80, 0, 14, ED, 0x3a1848);
   const corners = [], TOW = [0xff2bd6, 0x22f0ff, 0xc6ff3d, 0xffd166];
-  layout({cols: [PK, CY, LM, 0xffd166, 0xff9a2e], tow: TOW, edge: ED, ramp: 0xff5ec8, mesa: 10.5, mesaFill: 0x4a2060, p1: PK, p2: CY, towerModel: true, extra: (x, z, c) => {
+  layout({cols: [PK, CY, LM, 0xffd166, 0xff9a2e], tow: TOW, edge: ED, ramp: 0xff5ec8, mesa: 10.5, mesaFill: 0x4a2060, p1: PK, p2: CY, towerModel: true, rampModel: true, mesaModel: true, extra: (x, z, c) => {
     solid(x, z, 4.4, 4.4, 0, 2.4);
     // the model is built after layout(); the 6 skipped ids are the old bumper's, so the course stays the same
     corners.push([x, z, c]);
     skipIds(6);
   }});
-  const {walls, pillars} = shuffled();
+  const slopes = [...ramps], {walls, pillars} = shuffled(); // slopes = the ramps of layout(), drawn further down
   // the other wall has its own board. Made after layout(), because each extra object id would shift the rail race course
-  backWall.material = new THREE.MeshLambertMaterial({map: board(['PLAYER 2', '031870'], ['JACKPOT', '250000'], [['TILT', 380, '#ff2bd6'], ['SHOOT AGAIN', 1024, '#c6ff3d'], ['MATCH 40', 1668, '#ffd166']])});
+  const wallMat2 = new THREE.MeshLambertMaterial({map: board(['PLAYER 2', '031870'], ['JACKPOT', '250000'], [['TILT', 380, '#ff2bd6'], ['SHOOT AGAIN', 1024, '#c6ff3d'], ['MATCH 40', 1668, '#ffd166']])});
+  for (const [z, m] of [[-41, wallMat], [41, wallMat2]]) { const w = new THREE.Mesh(new THREE.BoxGeometry(84, 14, 2), m); w.position.set(0, 7, z); world.add(w); }
   // pop bumpers: eight-sided mushroom that fills its square hitbox (w wide, h high), chrome studs mark the corners
   // flat paint, .02 above the surface: one face only, so it costs few triangles
   const paint = pts => new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2).translate(0, .02, 0);
   const star = (r, r2) => paint(Array.from({length: 10}, (_, i) => { const a = i * Math.PI / 5, q = i % 2 ? r2 : r; return [Math.cos(a) * q, -Math.sin(a) * q]; }));
   const hoop = (r, w) => new THREE.RingGeometry(r - w, r, 16).rotateX(-Math.PI / 2).translate(0, .02, 0);
   const tube = (rt, rb, h, n = 8) => new THREE.CylinderGeometry(rt, rb, h, n, 1, true); // no end caps, where they never show
+  // table shell: chrome side rails along the walls, a lockbar on top and one light line. Every rail is half sunk in the wall, so nothing sticks out into the arena
+  const rail = (len, r, x, y, z, alongX) => put(chrome, tube(r, r, len, 6), 0xd8dcec, x, y, z, alongX ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0]);
+  for (const s of [-1, 1]) {
+    put(plastic, new THREE.BoxGeometry(2, 14, 80), 0x3a1848, s * 41, 7, 0);
+    put(plastic, new THREE.BoxGeometry(84, .3, 2.2), 0x1c0a26, 0, 14.15, s * 41); put(plastic, new THREE.BoxGeometry(2.2, .3, 79.8), 0x1c0a26, s * 41, 14.15, 0);
+    for (const [y, r] of [[.3, .16], [13.8, .24]]) { rail(80, r, 0, y, s * 40, true); rail(80, r, s * 40, y, 0); }
+    // the long sides have no scoreboard: a double rail with a light line between
+    for (const y of [6.4, 7.6]) rail(80, .2, s * 40, y, 0);
+    put(neon, new THREE.PlaneGeometry(79, .34), s > 0 ? CY : PK, s * 39.96, 7, 0, [0, -s * Math.PI / 2, 0]);
+    // corner posts, each with a big chrome ball on the wall top: out of play, so it never hides a player or a beam
+    for (const u of [-1, 1]) {
+      const c = [PK, CY, LM, 0xffd166][(s + 1) + (u + 1) / 2];
+      put(chrome, tube(.3, .3, 14, 6), 0xd8dcec, s * 40, 7, u * 40);
+      put(plastic, tube(1.1, 1.5, .8), 0x5c2a78, s * 41, 14.7, u * 41); put(neon, cyl(1.2, 1.2, .16), c, s * 41, 15.1, u * 41);
+      put(chrome, new THREE.IcosahedronGeometry(1.8, 1), 0xe8ecff, s * 41, 16.6, u * 41);
+    }
+  }
+  // ramps of layout(): solid wedge with a light line along both edges of the slope
+  const wedge = (r, fill) => {
+    const L = Math.abs(r.a1 - r.a0), W = r.c1 - r.c0, up = Math.sign(r.a1 - r.a0), turn = r.axis === 'x' ? (up > 0 ? 0 : Math.PI) : -up * Math.PI / 2, m = (r.c0 + r.c1) / 2;
+    const at = (list, geo, col) => put(list, geo, col, r.axis === 'x' ? r.a0 : m, 0, r.axis === 'x' ? m : r.a0, [0, turn, 0]);
+    const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(L, 0); sh.lineTo(L, r.h);
+    at(plastic, new THREE.ExtrudeGeometry(sh, {depth: W, bevelEnabled: false}).translate(0, 0, -W / 2), fill);
+    return (geo, col) => at(neon, geo, col);
+  };
+  for (const r of slopes) {
+    const L = Math.abs(r.a1 - r.a0), W = r.c1 - r.c0, len = Math.hypot(L, r.h), glow = wedge(r, 0xff5ec8);
+    for (const s of [-1, 1]) glow(new THREE.PlaneGeometry(len - .1, .12).rotateX(-Math.PI / 2).translate(len / 2, .02, s * (W / 2 - .12)).rotateZ(Math.atan2(r.h, L)), 0xffe0f6);
+  }
+  // mid blocks with their jump step
+  for (const s of [1, -1]) {
+    const m = s * 10.5, c = s > 0 ? PK : LM;
+    put(plastic, block(6, 6, 2, .1), 0x4a2060, m, 2, m); put(plastic, block(2, 2, 1.2, .1), 0x4a2060, m, 1.2, s * 6.5);
+    for (const u of [-1, 1]) {
+      put(neon, new THREE.PlaneGeometry(5.6, .12).rotateX(-Math.PI / 2), c, m, 2.02, m + u * 2.75); put(neon, new THREE.PlaneGeometry(.12, 5.38).rotateX(-Math.PI / 2), c, m + u * 2.74, 2.02, m);
+      put(neon, new THREE.BoxGeometry(5.8, .1, .04), c, m, 1.7, m + u * 3); put(neon, new THREE.BoxGeometry(.04, .1, 5.8), c, m + u * 3, 1.7, m); // seen from the floor at night
+      put(neon, new THREE.PlaneGeometry(1.6, .1).rotateX(-Math.PI / 2), c, m, 1.22, s * 6.5 + u * .8);
+    }
+  }
   const popBumper = (x, z, y, w, h, c) => {
     const R = w / 2 / Math.cos(Math.PI / 8), turn = [0, Math.PI / 8, 0];
-    const ring = (list, rt, rb, y0, y1, col) => put(list, (list === plastic && y1 < 1 ? tube : cyl)(rt * R, rb * R, (y1 - y0) * h), col, x, y + (y0 + y1) / 2 * h, z, turn);
-    put(plastic, slab(w, w, .1 * h, .14 * w, .03), 0x1c0a26, x, y + .1 * h, z);
+    const ring = (list, rt, rb, y0, y1, col, make = list === plastic && y1 < 1 ? tube : cyl) => put(list, make(rt * R, rb * R, (y1 - y0) * h), col, x, y + (y0 + y1) / 2 * h, z, turn);
+    put(plastic, block(w, w, .1 * h, .14 * w, .03), 0x1c0a26, x, y + .1 * h, z);
     ring(plastic, .86, .99, .1, .26, c);
     ring(neon, .9, .9, .26, .32, 0xffffff);
     ring(plastic, .84, .84, .32, .6, 0xf4eeff);
     ring(chrome, .94, .94, .6, .67, 0xd8dcec);
-    ring(neon, 1, .84, .67, .78, 0x6a2f8c); // unlit, or the underside goes black
-    ring(neon, 1, 1, .78, .84, c);
+    ring(neon, 1, .84, .67, .78, 0x6a2f8c, tube); // unlit, or the underside goes black
+    ring(neon, 1, 1, .78, .84, c, tube);
     ring(plastic, .9, .99, .84, 1, c);
     put(neon, star(.3 * w, .13 * w), 0xfff2a0, x, y + h, z);
     put(neon, hoop(.4 * w, .04 * w), 0xffffff, x, y + h, z);
     for (const dx of [-1, 1]) for (const dz of [-1, 1]) {
-      put(chrome, cyl(.045 * w, .045 * w, .5 * h, 6), 0xd8dcec, x + dx * .41 * w, y + .3 * h, z + dz * .41 * w);
+      put(chrome, tube(.045 * w, .045 * w, .5 * h, 6), 0xd8dcec, x + dx * .41 * w, y + .3 * h, z + dz * .41 * w);
       put(plastic, cyl(.06 * w, .06 * w, .14 * h, 6), c, x + dx * .41 * w, y + .42 * h, z + dz * .41 * w);
     }
   };
   for (const [x, z, c] of corners) popBumper(x, z, 0, 4.4, 2.4, c);
   for (const t of towers) {
     const c = [CY, LM, 0xffd166, 0xff9a2e][t.i], q = t.S / 2;
-    boxMesh(t.x, t.z, t.S, t.S, 0, t.h, ED, TOW[t.i]);
+    put(plastic, new THREE.BoxGeometry(t.S, t.h, t.S), TOW[t.i], t.x, t.h / 2, t.z);
     // neon rails on the tower edges and a rim under the top
     for (const s of [-1, 1]) {
       for (const u of [-1, 1]) put(neon, new THREE.BoxGeometry(.16, t.h - .02, .16), c, t.x + s * (q - .06), t.h / 2 - .01, t.z + u * (q - .06));
@@ -4528,25 +4568,25 @@ function arenaPin() {
   }
   // centre island: flat top for the hill, spawn and rare power-up, with a plunger lane cut into both long sides
   solid(0, 0, 12, 12, 0, 2.5);
-  put(plastic, slab(11.9, 10.1, 2.1, .1), 0x3a1848, 0, 2.05, 0);
+  put(plastic, block(11.9, 10.1, 2.1, .1), 0x3a1848, 0, 2.05, 0);
   put(plastic, slab(12, 12, .5, .8), 0x5c2a78, 0, 2.5, 0);
-  put(plastic, slab(12, 12, .4, .8), 0x1c0a26, 0, .4, 0);
+  put(plastic, block(12, 12, .4, .8), 0x1c0a26, 0, .4, 0);
   put(neon, slab(11.96, 11.96, .12, .8, .02), PK, 0, 2, 0);
   for (const s of [1, -1]) {
     const c = s > 0 ? LM : CY, z = s * 5.5, y = 1.15;
-    for (const x of [-4.9, 4.9]) put(plastic, slab(2.1, .95, 1.7, .25), 0x5c2a78, x, 2.05, s * 5.45);
+    for (const x of [-4.9, 4.9]) put(plastic, block(2.1, .95, 1.7, .25), 0x5c2a78, x, 2.05, s * 5.45);
     // chrome rod and knob, coil spring, then the ball waiting in the lane
     put(chrome, cyl(.12, .12, 3.6, 6), 0xd8dcec, -s * 2, y, z, [0, 0, Math.PI / 2]);
     put(chrome, new THREE.IcosahedronGeometry(.4, 0), 0xffd166, -s * 3.4, y, z);
-    for (let i = 0; i < 7; i++) put(chrome, new THREE.TorusGeometry(.3, .07, 4, 8), 0xffd166, -s * (2.6 - i * .36), y, z, [0, Math.PI / 2, 0]);
+    for (let i = 0; i < 7; i++) put(chrome, new THREE.TorusGeometry(.3, .07, 3, 7), 0xffd166, -s * (2.6 - i * .36), y, z, [0, Math.PI / 2, 0]);
     put(chrome, cyl(.42, .42, .22), 0xd8dcec, -s * .1, y, z, [0, 0, Math.PI / 2]);
     put(chrome, new THREE.IcosahedronGeometry(.46, 1), 0xe8ecff, s * .6, y, z);
     for (const ry of [.6, 1.7]) put(chrome, new THREE.BoxGeometry(7.8, .1, .1), 0xd8dcec, 0, ry, s * 5.85);
-    for (let i = 0; i < 3; i++) put(neon, decal([[-.3, -.35], [.1, -.35], [.4, 0], [.1, .35], [-.3, .35], [0, 0]]), c, s * (1.6 + i * .7), y, s * 5.06, [s * Math.PI / 2, s > 0 ? 0 : Math.PI, 0]);
+    for (let i = 0; i < 3; i++) put(neon, paint([[-.3, -.35], [.1, -.35], [.4, 0], [.1, .35], [-.3, .35], [0, 0]]), c, s * (1.6 + i * .7), y, s * 5.06, [s * Math.PI / 2, s > 0 ? 0 : Math.PI, 0]);
   }
   for (let i = 0; i < 8; i++) {
     const t = i * Math.PI / 4;
-    put(neon, decal([[3.2, 0], [4.1, -.45], [4.1, .45]], .02), i % 2 ? CY : 0xffd166, 0, 2.5, 0, [0, t, 0]);
+    put(neon, paint([[3.2, 0], [4.1, -.45], [4.1, .45]]), i % 2 ? CY : 0xffd166, 0, 2.5, 0, [0, t, 0]);
   }
   // steps: a dark riser with a neon front edge and an arrow that points up to the island
   for (let i = 1; i <= 4; i++) {
@@ -4554,9 +4594,9 @@ function arenaPin() {
     for (const s of [1, -1]) {
       const c = s > 0 ? 0xff5ec8 : CY;
       solid(s * x, 0, .8, 4, 0, h);
-      put(plastic, slab(.8, 4, h, .02, .03), s > 0 ? 0x8a2f74 : 0x1f6f8c, s * x, h, 0);
+      put(plastic, block(.8, 4, h, .02, .03), s > 0 ? 0x8a2f74 : 0x1f6f8c, s * x, h, 0);
       put(neon, new THREE.BoxGeometry(.04, .1, 3.8), c, s * (x + .38), h - .1, 0);
-      put(neon, decal([[-.3, 0], [.05, -.9], [.3, -.9], [-.05, 0], [.3, .9], [.05, .9]], .02), c, s * x, h, 0, [0, s > 0 ? 0 : Math.PI, 0]);
+      put(neon, paint([[-.3, 0], [.05, -.9], [.3, -.9], [-.05, 0], [.3, .9], [.05, .9]]), c, s * x, h, 0, [0, s > 0 ? 0 : Math.PI, 0]);
     }
   }
   // neon posts: hourglass bumper posts, widest at player height so the hitbox reads right
@@ -4564,41 +4604,41 @@ function arenaPin() {
     const c = [PK, CY, LM, 0xffd166][k];
     solid(x, z, 2.2, 2.2, 0, 9);
     const R = 1.1 / Math.cos(Math.PI / 8), turn = [0, Math.PI / 8, 0];
-    const ring = (list, rt, rb, y0, y1, col) => put(list, cyl(rt * R, rb * R, y1 - y0), col, x, (y0 + y1) / 2, z, turn);
-    ring(plastic, 1, 1, 0, .4, 0x1c0a26);
+    const ring = (list, rt, rb, y0, y1, col, make = tube) => put(list, make(rt * R, rb * R, y1 - y0), col, x, (y0 + y1) / 2, z, turn); // cyl where an end shows
+    ring(plastic, 1, 1, 0, .4, 0x1c0a26, cyl);
     ring(plastic, .9, .96, .4, 2.8, 0x5c2a78);
     ring(plastic, .68, .9, 2.8, 4, 0x5c2a78);
     ring(chrome, .68, .68, 4, 5.6, 0xd8dcec);
     ring(plastic, .96, .68, 5.6, 7.2, 0x5c2a78);
-    ring(neon, 1, 1, 7.2, 7.5, c);
+    ring(neon, 1, 1, 7.2, 7.5, c, cyl);
     ring(plastic, .96, 1, 7.5, 8.1, c);
     ring(plastic, .5, .96, 8.1, 8.75, c);
-    ring(neon, .2, .5, 8.75, 9, 0xffffff);
-    ring(neon, 1, 1, 2.7, 2.95, c);
-    for (const y of [4.4, 5.2]) put(neon, new THREE.TorusGeometry(.8, .12, 6, 12), c, x, y, z, [Math.PI / 2, 0, 0]);
+    ring(neon, .2, .5, 8.75, 9, 0xffffff, cyl);
+    ring(neon, 1, 1, 2.7, 2.95, c, cyl);
+    for (const y of [4.4, 5.2]) put(neon, new THREE.TorusGeometry(.82, .12, 4, 8).rotateZ(Math.PI / 8), c, x, y, z, [Math.PI / 2, 0, 0]);
   }
   // slingshot cover: chrome posts with a rubber band around a kicker, and a plastic shield on top
   for (const [k, [x, z, w, d]] of walls.entries()) {
     const c = [PK, CY, LM, 0xffd166][k];
     solid(x, z, w, d, 0, 1.6);
     const turn = w > d ? 0 : Math.PI / 2, rot = [0, turn, 0], at = (list, geo, col, u, y) => put(list, geo, col, x + u * Math.cos(turn), y, z - u * Math.sin(turn), rot);
-    at(plastic, slab(8, 1.2, .14, .5, .03), 0x1c0a26, 0, .14);
-    at(neon, slab(7.9, 1.12, .08, .5, .02), c, 0, .22);
-    at(plastic, slab(6.7, .96, 1.1, .3), 0x5c2a78, 0, 1.3);
-    for (const u of [-3.55, 0, 3.55]) at(chrome, cyl(.4, .4, 1.2), 0xd8dcec, u, .75);
-    for (const y of [.72, 1.12]) at(plastic, slab(8, 1.2, .2, .5, .05), 0xf4eeff, 0, y);
-    at(plastic, slab(8, 1.2, .32, .4, .1), c, 0, 1.58);
-    at(neon, decal([[-2.6, .12], [-.3, -.34], [-.1, .02], [2.6, -.12], [.3, .34], [.1, -.02]], .02), 0xffffff, 0, 1.58);
+    at(plastic, block(8, 1.2, .14, .5, .03), 0x1c0a26, 0, .14);
+    at(neon, block(7.9, 1.12, .08, .5, .02), c, 0, .22);
+    at(plastic, block(6.7, .96, 1.1, .3), 0x5c2a78, 0, 1.3);
+    for (const u of [-3.55, 0, 3.55]) at(chrome, tube(.4, .4, 1.2), 0xd8dcec, u, .75);
+    for (const y of [.72, 1.12]) at(plastic, block(8, 1.2, .2, .5, .05), 0xf4eeff, 0, y);
+    at(plastic, block(8, 1.2, .32, .4, .1), c, 0, 1.58);
+    at(neon, paint([[-2.6, .12], [-.3, -.34], [-.1, .02], [2.6, -.12], [.3, .34], [.1, -.02]]), 0xffffff, 0, 1.58);
   }
   // flipper ramps beside the centre: the wedge is the hitbox, a big flipper lies on the slope with its pivot at the high end
   for (const [x, z, c, fill] of [[-15, 9.5, PK, 0x8a2f74], [15, -9.5, CY, 0x1f6f8c]]) {
-    addRamp('x', x - 3, x + 3, z - 1.5, z + 1.5, 1.6, ED, 0x3a1848);
+    bareRamp('x', x - 3, x + 3, z - 1.5, z + 1.5, 1.6, ED, 0x3a1848); wedge(ramps[ramps.length - 1], 0x3a1848);
     const tilt = Math.atan2(1.6, 6), L = Math.hypot(1.6, 6), rot = [0, 0, tilt];
     // u runs along the slope from its middle, up is how far a part sits above it
     const on = (list, geo, col, u, dz, up = 0) => put(list, geo, col, x + u * Math.cos(tilt) - up * Math.sin(tilt), .8 + u * Math.sin(tilt) + up * Math.cos(tilt), z + dz, rot);
-    const bat = (r1, r2, h) => decal([...Array.from({length: 7}, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 6; return [1.75 + Math.cos(a) * r1, Math.sin(a) * r1]; }), ...Array.from({length: 5}, (_, i) => { const a = Math.PI / 2 + i * Math.PI / 4; return [-2.45 + Math.cos(a) * r2, Math.sin(a) * r2]; })], h);
-    on(neon, bat(1.25, .58, .02), c, 0, 0);
-    on(plastic, bat(1.08, .42, .04), 0xf4eeff, 0, 0);
+    const bat = (r1, r2) => paint([...Array.from({length: 7}, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 6; return [1.75 + Math.cos(a) * r1, Math.sin(a) * r1]; }), ...Array.from({length: 5}, (_, i) => { const a = Math.PI / 2 + i * Math.PI / 4; return [-2.45 + Math.cos(a) * r2, Math.sin(a) * r2]; })]);
+    on(neon, bat(1.25, .58), c, 0, 0);
+    on(plastic, bat(1.08, .42), 0xf4eeff, 0, 0, .02);
     on(chrome, cyl(.62, .66, .06, 10), 0xd8dcec, 1.75, 0, .04);
     on(neon, cyl(.22, .22, .02, 6), c, 1.75, 0, .08);
     for (let i = 0; i < 3; i++) on(neon, paint([[-.2, -.24], [.06, -.24], [.26, 0], [.06, .24], [-.2, .24], [0, 0]]), c, -1.6 + i * .7, 0, .04);
@@ -4623,14 +4663,14 @@ function arenaPin() {
     for (const s of [-1, 1]) {
       // trim light under the deck, and a wire hoop between the posts on each side
       put(neon, new THREE.BoxGeometry(5, .05, .12), c, x, 5.49, z + s * 2.3); put(neon, new THREE.BoxGeometry(.12, .05, 4.7), c, x + s * 2.3, 5.49, z);
-      for (const [list, g, r] of [[chrome, [x, 4.3, z + s * 2.6], 0], [chrome, [x + s * 2.6, 4.3, z], Math.PI / 2]]) put(list, new THREE.TorusGeometry(2.6, .05, 4, 10, Math.PI).scale(1, .45, 1), 0xd8dcec, ...g, [0, r, 0]);
+      for (const [list, g, r] of [[chrome, [x, 4.3, z + s * 2.6], 0], [chrome, [x + s * 2.6, 4.3, z], Math.PI / 2]]) put(list, new THREE.TorusGeometry(2.6, .05, 3, 8, Math.PI).scale(1, .45, 1), 0xd8dcec, ...g, [0, r, 0]);
     }
     for (const dx of [2.6, -2.6]) for (const dz of [2.6, -2.6]) {
       solid(x + dx, z + dz, .28, .28, 0, 5.5);
       put(chrome, tube(.15, .15, 5.5, 6), 0xd8dcec, x + dx, 2.75, z + dz);
       put(plastic, cyl(.2, .3, .16, 6), 0x1c0a26, x + dx, .08, z + dz);
       put(neon, tube(.18, .18, .12, 6), c, x + dx, 1.6, z + dz);
-      put(neon, hoop(.3, .3), c, x + dx * .88, 6, z + dz * .88);
+      put(neon, new THREE.CircleGeometry(.3, 8).rotateX(-Math.PI / 2).translate(0, .02, 0), c, x + dx * .88, 6, z + dz * .88);
     }
     put(neon, hoop(2, .12), c, x, 6, z);
     put(neon, star(1.3, .55), 0xfff2a0, x, 6, z);
@@ -4639,22 +4679,22 @@ function arenaPin() {
   for (const s of [-1, 1]) {
     const x = s * 30, c = s > 0 ? CY : PK;
     solid(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5});
-    put(plastic, slab(5, 12, .4, .5), 0x1c0a26, x, .4, 0);
-    put(plastic, slab(4.84, 11.84, 2.8, .5), 0x4a2060, x, 3.1, 0);
+    put(plastic, block(5, 12, .4, .5), 0x1c0a26, x, .4, 0);
+    put(plastic, block(4.84, 11.84, 2.8, .5), 0x4a2060, x, 3.1, 0);
     put(plastic, slab(5, 12, .5, .5, .08), 0x5c2a78, x, 3.5, 0);
     put(neon, slab(4.96, 11.96, .1, .5, .02), c, x, 2.95, 0);
-    put(neon, slab(4.96, 11.96, .08, .5, .02), c, x, .5, 0);
-    for (const dx of [-2.24, 2.24]) for (const dz of [-5.74, 5.74]) put(chrome, cyl(.24, .24, 2.6, 6), 0xd8dcec, x + dx, 1.7, dz);
+    put(neon, block(4.96, 11.96, .08, .5, .02), c, x, .5, 0);
+    for (const dx of [-2.24, 2.24]) for (const dz of [-5.74, 5.74]) put(chrome, tube(.24, .24, 2.6, 6), 0xd8dcec, x + dx, 1.7, dz);
     for (const f of [-1, 1]) {
       // lit arrows on the long sides that point up to the lane, with a lamp under each
       for (let i = -2; i <= 2; i++) {
         put(neon, paint([[-.45, -.6], [.05, -.6], [.5, 0], [.05, .6], [-.45, .6], [0, 0]]), i % 2 ? 0xffd166 : c, x + f * 2.42, 1.9, i * 2.05, [0, f > 0 ? Math.PI : 0, Math.PI / 2]);
-        put(chrome, cyl(.2, .24, .08, 8), 0xe8ecff, x + f * 2.42, .95, i * 2.05, [0, 0, -f * Math.PI / 2]);
+        put(chrome, tube(0, .24, .12, 6), 0xe8ecff, x + f * 2.42, .95, i * 2.05, [0, 0, -f * Math.PI / 2]);
       }
       // gate: thin wires on the rim, the spinner hangs above head height
       const z = f * 5.4;
       for (const dx of [-2.3, 2.3]) { put(chrome, tube(.07, .07, 2.4, 5), 0xd8dcec, x + dx, 4.7, z); put(plastic, cyl(.14, .2, .12, 6), c, x + dx, 3.56, z); }
-      put(chrome, new THREE.TorusGeometry(2.3, .07, 5, 12, Math.PI).scale(1, .45, 1), 0xd8dcec, x, 5.9, z);
+      put(chrome, new THREE.TorusGeometry(2.3, .07, 4, 8, Math.PI).scale(1, .45, 1), 0xd8dcec, x, 5.9, z);
       put(chrome, tube(.05, .05, 4.6, 5), 0xd8dcec, x, 6.2, z, [0, 0, Math.PI / 2]);
       put(plastic, new THREE.BoxGeometry(1.5, .8, .06), c, x, 6.2, z, [f * .45, 0, 0]);
       put(neon, new THREE.BoxGeometry(1.1, .16, .1), 0xfff2a0, x, 6.2, z, [f * .45, 0, 0]);
@@ -4686,6 +4726,30 @@ function arenaPin() {
     addMover(5.6, 1.2, .5, (t, o) => o.set(Math.sin(t * .35) * 16, 4.6, 14), ED, null, bar);
   }
   [plastic, chrome, neon].forEach((list, i) => world.add(new THREE.Mesh(LP.mergeGeos(list), mats[i])));
+  // floor paint in one mesh, later parts lie over earlier ones: cross lanes, bonus spots, then lit arrows in a dark frame.
+  // No depth write and drawn first, so jump pads and rings at the same height do not flicker against it
+  const floor = [], flat = (geo, color, alpha, x, z, turn = 0) => { put(floor, geo.rotateX(-Math.PI / 2), color, x, 0, z, [0, turn, 0]); floor[floor.length - 1].alpha = alpha; };
+  flat(new THREE.PlaneGeometry(4, 70), 0x3a1850, .55, 0, 0); flat(new THREE.PlaneGeometry(70, 4), 0x3a1850, .55, 0, 0);
+  for (const [x, z] of [[-12, 12], [12, -12], [-12, -12], [12, 12]]) flat(new THREE.CircleGeometry(1.6, 12), 0xffd166, .35, x, z);
+  // arrows never lie near a jump pad (G wants none there), an item, or under a model
+  const open = (x, z) => pads.every(p => Math.hypot(p.x - x, p.z - z) > 3) && !boxes.some(b => b.max[1] > .1 && b.min[1] < 2 && x > b.min[0] - 1.1 && x < b.max[0] + 1.1 && z > b.min[2] - 1.1 && z < b.max[2] + 1.1) && ramps.every(r => rampTop(r, x, z, .6) === null);
+  const arrow = (x, z, dx, dz, c) => {
+    if (!open(x, z)) return;
+    const turn = Math.atan2(-dz, dx);
+    for (const [r, col, alpha] of [[.95, 0x0c0414, .9], [.66, c, .85]]) flat(new THREE.ShapeGeometry(new THREE.Shape([0, 1, 2].map(i => new THREE.Vector2(Math.cos(i * Math.PI / 1.5) * r, Math.sin(i * Math.PI / 1.5) * r)))), col, alpha, x, z, turn);
+  };
+  for (const s of [-1, 1]) {
+    for (const x of [14, 16.4, 18.8, 21.2, 23.6]) arrow(s * x, 0, -s, 0, s > 0 ? PK : CY); // up the steps
+    for (const z of [17, 19.4, 21.8, 30, 32.4]) arrow(0, s * z, 0, s, s > 0 ? PK : CY); // to the portals
+  }
+  for (const r of ramps) {
+    const up = Math.sign(r.a1 - r.a0), m = (r.c0 + r.c1) / 2;
+    for (const q of [1.3, 3.3]) if (r.axis === 'x') arrow(r.a0 - up * q, m, up, 0, 0xffd166); else arrow(m, r.a0 - up * q, 0, up, 0xffd166);
+  }
+  const paintGeo = LP.mergeGeos(floor), rgba = [], rgb = paintGeo.attributes.color.array;
+  floor.forEach(p => { for (let n = p.geo.index.count; n--;) { const i = rgba.length / 4 * 3; rgba.push(rgb[i], rgb[i + 1], rgb[i + 2], p.alpha); } });
+  paintGeo.setAttribute('color', new THREE.Float32BufferAttribute(rgba, 4));
+  const paintMesh = new THREE.Mesh(paintGeo, new THREE.MeshBasicMaterial({vertexColors: true, transparent: true, depthWrite: false})); paintMesh.renderOrder = -2; paintMesh.position.y = .03; world.add(paintMesh);
   spawns.push([0, 0, 2.5]);
   hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: new V(11, 0, 0)};
   signFn = () => [wallSign('PINBALL', -39.85, 0, '#ff2bd6', true, 8.2, 22), wallSign('BEAMCADE', 39.85, Math.PI, '#c6ff3d', true, 8.2, 22)];
