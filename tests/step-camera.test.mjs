@@ -70,7 +70,7 @@ function testBothUseIt() {
   assert(line(html) === line(sim), 'stepped() must be the same offline and online');
   assert((html.match(/stepped\(e, /g) || []).length === (sim.match(/stepped\(e, /g) || []).length, 'same places in collide()');
   assert(/fire\(player, stepAim\(d\)\)/.test(html), 'offline shots follow the crosshair');
-  assert(/bc\.stepCam\(e\)/.test(mp) && /inp\.pitch = aimOnStep\(inp\)/.test(mp), 'online uses the soft camera and the turned shot');
+  assert(/bc\.stepCam\(e\)/.test(mp) && /aimShot\(inp\)/.test(mp) && /inp\.pitch = stepPitch\(/.test(mp), 'online uses the soft camera and the turned shot');
 }
 
 let failed = 0;
