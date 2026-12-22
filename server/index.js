@@ -148,9 +148,10 @@ async function handleWs(ws, req, presetCode) {
           tickHz: TICK_HZ,
           snapHz: SNAP_HZ
         }));
-        ws._send(encodeMatch({
-          seed: room.seed, arena: room.arena, mode: room.mode, code: room.code || '',
-          slot: client.slot, names: room.seats.map(s => s ? {id: s.id, name: s.name, bot: !s.human} : null)
+        // everyone in the room gets the new name list
+        const names = room.seats.map(s => s ? {id: s.id, name: s.name, bot: !s.human} : null);
+        for (const s of room.seats) if (s && s.ws && s.ws._send) s.ws._send(encodeMatch({
+          seed: room.seed, arena: room.arena, mode: room.mode, code: room.code || '', slot: s.id, names
         }));
         ws._send(encodeRoom(rooms.publicInfo(room)));
         return;

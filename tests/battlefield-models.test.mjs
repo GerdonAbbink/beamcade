@@ -22,7 +22,8 @@ let opts = null;
 const env = {
   THREE, LowPoly: globalThis.LowPoly, scene, world, solid, V: THREE.Vector3, addBox: solid,
   addFloat: (x, z, w, d, top) => solid(x, z, w, d, top - .5, .5), boxMesh: () => new THREE.Mesh(), floorPlane() {}, addAmbient() {}, addMover() {}, wallSign() {},
-  canvasTex: () => new THREE.Texture(), layout: o => { opts = o; }, glowTex: new THREE.Texture(), ramps: [], towers: [], floaters: [], spawns: []
+  canvasTex: () => new THREE.Texture(), layout: o => { opts = o; }, glowTex: new THREE.Texture(), ramps: [], towers: [], floaters: [], spawns: [],
+  shuffled: () => buildMap({seed: 7, arena: 2, mode: 0}).cover
 };
 const api = new Function(...Object.keys(env), 'let solidMat, ambient = {}, hill, rareXZ, signFn;\n' + src + '\narenaWar(); return {warBagGeo, warLoft, warHex, warSide, warBox, warSquare, warBunker};')(...Object.values(env));
 
