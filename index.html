@@ -5735,7 +5735,8 @@ function collide(e, dt) {
   e.pos.y += e.vel.y * dt;
   for (const r of ramps) {
     const y = rampTop(r, e.pos.x, e.pos.z, RAD * .5);
-    if (y === null || e.vel.y > .5) continue;
+    if (y === null) continue;
+    if (e.vel.y > .5) { if (e.pos.y < y && e.pos.y > y - .7) e.pos.y = y; continue; } // still rising (dash, jump): slide up the ramp, don't sink in and get stuck
     if (e.pos.y < y + (g0 ? .35 : 0) && e.pos.y > y - .7) { e.pos.y = y; e.vel.y = Math.min(0, e.vel.y); e.ground = true; }
   }
   for (const b of boxes) {

@@ -428,7 +428,8 @@ function collide(map, e, dt) {
   e.y += e.vy * dt;
   for (const r of map.ramps) {
     const y = rampTop(r, e.x, e.z, RAD * .5);
-    if (y === null || e.vy > .5) continue;
+    if (y === null) continue;
+    if (e.vy > .5) { if (e.y < y && e.y > y - .7) e.y = y; continue; } // still rising (dash, jump): slide up the ramp, don't sink in and get stuck
     if (e.y < y + (g0 ? .35 : 0) && e.y > y - .7) { e.y = y; e.vy = Math.min(0, e.vy); e.ground = true; }
   }
   for (const b of map.boxes) {
