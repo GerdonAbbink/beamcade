@@ -141,6 +141,8 @@ export function surfaceTop(boxes, ramps, x, z) {
 // shuffled cover: walls, pillars and crates get a new spot every round. Rail race keeps the old spots, so saved ghosts fit.
 // This block must be the same in index.html and sim.js (tests/shuffle.test.mjs): online, both draw from the match seed right after layout().
 // lane = the path of the moving platform (a runs one round), w and d its size, y its underside; keep = spots [x, z, radius] to leave open
+// floor belts of the Factory: a ring past the four corner pads. [x, z, w, d, dx, dz], dx and dz = the way it runs
+const FACTORY_BELTS = [[21, 0, 3, 30, 0, 1], [0, 21, 30, 3, -1, 0], [-21, 0, 3, 30, 0, -1], [0, -21, 30, 3, 1, 0]];
 const COVER_WALLS = [[-14, 24, 0], [14, -24, 0], [24, 14, 1], [-24, -14, 1]], COVER_PILLARS = [[16, 0], [-16, 0], [0, 16], [0, -16]];
 const COVER = [
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.5, 9], keep: [[11, 0, 3]], lane: {w: 6, d: 6, y: 5.5, at: a => [-8, Math.sin(a) * 28]}},
@@ -149,7 +151,8 @@ const COVER = [
   {mid: [-8.2, 8.2, 3], wall: [6, 2, 1.6], pillar: [2.5, 7], keep: [[9.5, -1.5, 3]], lane: {w: 4, d: 3, y: 7, at: a => [Math.sin(a) * 22, -6]}},
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], keep: [[11, 0, 3]], lane: {w: 5.4, d: 3.2, y: 4.35, at: a => [Math.sin(a) * 18, Math.cos(a) * 10]}},
   {mid: [-8.2, 8.2, 3], wall: [8, 1.1, 1.15], pillar: [1.2, 8], keep: [[9.5, -1.5, 3]], lane: {w: 4.2, d: 3.2, y: 5.7, at: a => [Math.sin(a) * 20, -8 + Math.cos(a) * 6]}},
-  {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], keep: [[11, 0, 3], [-19.5, 9.5, 2.5], [-15, 9.5, 4], [19.5, -9.5, 2.5], [15, -9.5, 4]], lane: {w: 5.6, d: 1.2, y: 4.1, at: a => [Math.sin(a) * 16, 14]}}
+  {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], keep: [[11, 0, 3], [-19.5, 9.5, 2.5], [-15, 9.5, 4], [19.5, -9.5, 2.5], [15, -9.5, 4]], lane: {w: 5.6, d: 1.2, y: 4.1, at: a => [Math.sin(a) * 16, 14]}},
+  {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], crates: [[6.5, 26.5, 2], [-6.5, -26.5, 2], [35, 12, 2], [-35, -12, 2]], keep: [[11, 0, 3]], flat: FACTORY_BELTS, lane: {w: 4, d: 4, y: 5.5, at: a => [Math.sin(a) * -10.5, Math.sin(a) * 16]}}
 ];
 // map = {boxes, ramps, pads, spawns} as layout() left them. Gives walls [x, z, w, d], pillars [x, z] and crates [x, z, size].
 function shuffleCover(arena, race, map, rnd) {
@@ -177,6 +180,8 @@ function shuffleCover(arena, race, map, rnd) {
     if ([[0, 26], [0, -26], [26, 0], [-26, 0], [22, 22], [-22, -22]].some(([hx, hz]) => hits(hx, hz, 4.2, 3.2))) return false;
     // jump pad flights (gravity 24): nothing to bump into on the way
     for (const p of map.pads) for (let t = .05; t < p.vy / 12; t += .05) if (p.vy * t - 12 * t * t < h + .3 && far(p.x + p.dx * p.push * t, p.z + p.dz * p.push * t) < .9) return false;
+    // conveyor belts stay free, with a little room beside them
+    if (o.flat && o.flat.some(([bx, bz, bw, bd]) => hits(bx, bz, bw / 2 + .8, bd / 2 + .8))) return false;
     // moving platform, with headroom for whoever stands under it
     if (h + 2 > o.lane.y) for (let i = 0; i < 128; i++) { const [mx, mz] = o.lane.at(i / 128 * Math.PI * 2); if (hits(mx, mz, o.lane.w / 2 + 1.4, o.lane.d / 2 + 1.4)) return false; }
     return true;
@@ -208,7 +213,7 @@ function shuffleCover(arena, race, map, rnd) {
 export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   const rng = mulberry32(seed >>> 0);
   const boxes = [{min: [-42, -2, -42], max: [42, 0, 42], x: 0, z: 0, w: 84, d: 84, y: -2, h: 2}];
-  const ramps = [], pads = [], portals = [], spawns = [], floaters = [], towers = [], movers = [], items = [], vents = [], jets = [];
+  const ramps = [], pads = [], portals = [], spawns = [], floaters = [], towers = [], movers = [], items = [], vents = [], jets = [], belts = [];
   const addBox = (x, z, w, d, y, h) => { const b = box(x, z, w, d, y, h); boxes.push(b); return b; };
   const solid = (x, z, w, d, y, h) => addBox(x, z, w, d, y, h);
   const addRamp = (axis, a0, a1, c0, c1, h) => { ramps.push({axis, a0, a1, c0, c1, h}); };
@@ -380,6 +385,37 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     addMover(5.6, 1.2, .5, t => ({x: Math.sin(t * .35) * 16, y: 4.6, z: 14}));
     spawns.push([0, 0, 2.5]);
     hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: {x: 11, y: 0, z: 0}};
+  } else if (arena === 7) {
+    addBox(0, -41, 84, 2, 0, 14); addBox(0, 41, 84, 2, 0, 14); addBox(-41, 0, 2, 80, 0, 14); addBox(41, 0, 2, 80, 0, 14);
+    layout({mesa: 11, extra: (x, z) => { solid(x, z, 5.2, 5.2, 0, 1.2); solid(x, z, 3.2, 3.2, 1.2, 1.2); }});
+    // floor belts, each with a stamping machine over it that you can run through
+    for (const [x, z, w, d, dx, dz] of FACTORY_BELTS) {
+      belts.push({x, z, w, d, dx, dz});
+      const along = d > w, mz = along ? Math.sign(x) * 5 : z;
+      for (const o of [-1.75, 1.75]) solid(x + (along ? o : 0), mz + (along ? 0 : o), along ? .4 : 4, along ? 4 : .4, 0, 3.2);
+      solid(x, mz, along ? 3.9 : 4, along ? 4 : 3.9, 3.2, .7);
+    }
+    // belts that carry you up to the side decks, with a landing at the top
+    for (const s of [1, -1]) {
+      const x = s * 26;
+      addRamp('z', s * -6, s * 2, x - 1.5, x + 1.5, 3.5);
+      solid(x, s * 4, 3, 4, 0, 3.5);
+      belts.push({x, z: s * -2, w: 3, d: 8, dx: 0, dz: s, r: ramps[ramps.length - 1]});
+    }
+    const {walls, pillars, crates} = shuffled();
+    solid(0, 0, 12, 12, 0, 2.5);
+    for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 6 + .8 * i - .4; solid(x, 0, .8, 4, 0, h); solid(-x, 0, .8, 4, 0, h); }
+    for (const [x, z] of pillars) solid(x, z, 2.2, 2.2, 0, 9);
+    for (const [x, z, w, d] of walls) solid(x, z, w, d, 0, 1.6);
+    for (const [x, z] of crates) solid(x, z, 2, 2, 0, 2);
+    for (const [x, z] of [[-16, 16], [16, -16]]) {
+      addFloat(x, z, 6, 6, 6);
+      for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) solid(x + dx, z + dz, .35, .35, 0, 5.5);
+    }
+    for (const x of [-30, 30]) { solid(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
+    addMover(4, 4, .5, t => ({x: Math.sin(t * .25) * -10.5, y: 6, z: Math.sin(t * .25) * 16}));
+    spawns.push([0, 0, 2.5]);
+    hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: {x: 11, y: 0, z: 0}};
   } else {
     addBox(0, -41, 84, 2, 0, 10); addBox(0, 41, 84, 2, 0, 10); addBox(-41, 0, 2, 80, 0, 10); addBox(41, 0, 2, 80, 0, 10);
     addBox(0, 0, 12, 12, 0, 2.5);
@@ -446,7 +482,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     race = pts.map(([x, y, z]) => ({x, y: y + 1.6, z}));
   }
 
-  return {seed, arena, mode, boxes, ramps, vents, jets, pads, portals, spawns, floaters, towers, movers, items, waypoints, rampEnds, towerTops, hills, hill, flags, race, rareSpot, cover, rng};
+  return {seed, arena, mode, boxes, ramps, vents, jets, belts, pads, portals, spawns, floaters, towers, movers, items, waypoints, rampEnds, towerTops, hills, hill, flags, race, rareSpot, cover, rng};
 }
 
 function overlap(e, b) {
@@ -591,12 +627,24 @@ function jetAcc(jets, x, y, z, vx, vz, ground) {
   }
   return null;
 }
+// conveyor belt: the floor itself moves along (dx, dz) at BELT_V. b.r = the ramp it lies on, else it lies flat on the floor.
+// physics() works out friction and running as seen from the belt: stand still and you ride along, run along and you go faster, jump and you keep the speed.
+const BELT_V = 5;
+function beltAt(belts, x, y, z) {
+  for (const b of belts) {
+    if (Math.abs(x - b.x) > b.w / 2 || Math.abs(z - b.z) > b.d / 2) continue;
+    if (Math.abs(y - (b.r ? rampY(b.r, x, z) || 0 : 0)) < .4) return b;
+  }
+  return null;
+}
 export function physics(map, e, dt) {
   const inp = e.inp, sy = Math.sin(e.yaw), cy = Math.cos(e.yaw);
   let wx = -sy * inp.fwd + cy * inp.side, wz = -cy * inp.fwd - sy * inp.side;
   let wl = Math.hypot(wx, wz);
   if (wl > 1e-3) { wx /= wl; wz /= wl; } else { wx = wz = 0; }
   const wish = MAXS * (e.pw && e.pw.speed > 0 ? 1.4 : 1) * Math.min(1, wl);
+  const belt = e.ground && !inp.jump && map.belts && map.belts.length ? beltAt(map.belts, e.x, e.y, e.z) : null;
+  if (belt) { e.vx -= belt.dx * BELT_V; e.vz -= belt.dz * BELT_V; }
   if (e.ground) {
     if (inp.jump) { e.vy = JUMP; e.ground = false; }
     else {
@@ -607,6 +655,7 @@ export function physics(map, e, dt) {
   }
   if (e.ground) accelerate(e, wx, wz, wish, GACC, wish, dt);
   else accelerate(e, wx, wz, wish, AACC, AIRCAP, dt);
+  if (belt) { e.vx += belt.dx * BELT_V; e.vz += belt.dz * BELT_V; }
   if (inp.dash && e.dashCd <= 0) {
     let dx = wx, dz = wz;
     if (!wl) { dx = -sy; dz = -cy; }
