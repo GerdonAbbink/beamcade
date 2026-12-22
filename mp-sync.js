@@ -1,4 +1,5 @@
 // Pure multiplayer sync helpers. No DOM / Three.js.
+import {FIRE_HOLD, HIT_RAD, dirOf, rayWorld, rayEnt} from './sim.js';
 export const RECON_SNAP_M = 1.5;
 export const RECON_EASE_MS = 100;
 export const INTERP_SNAPS = 2;
@@ -74,6 +75,32 @@ export function boardSignature(ents, names) {
     const n = names && names[e.id] ? names[e.id].name : '';
     return e.id + ':' + e.score + ':' + e.deaths + ':' + e.team + ':' + (e.flags & 1) + ':' + n;
   }).join('|');
+}
+
+// Keeps an early press until the gun is ready, like offline. h = {t: seconds left}, lock = seconds of no shooting left after a spawn.
+// Returns 'fire' = shoot with this input, 'locked' or 'empty' = this press is too early and is lost, '' = nothing to tell.
+export function holdShot(h, pressed, alive, charge, lock, dt) {
+  if (!alive) { h.t = 0; return ''; }
+  if (pressed) h.t = FIRE_HOLD;
+  if (h.t > 0 && charge >= 1 && lock <= 0) { h.t = 0; return 'fire'; }
+  h.t = Math.max(0, h.t - dt);
+  if (!pressed) return '';
+  return lock > FIRE_HOLD ? 'locked' : charge < .85 ? 'empty' : '';
+}
+
+// Phone aim help: a shot that just misses (about 2.5 degrees) turns to the body. o = your eye, foes = [{x, y, z}] where you see them.
+// Returns {yaw, pitch}, or null when the shot needs no help: it already hits (so a headshot stays one), or nobody is near.
+export function aimHelp(map, o, yaw, pitch, foes) {
+  const d = dirOf(yaw, pitch), wall = rayWorld(map, o, d, 250);
+  if (foes.some(f => rayEnt(o, d, f, wall, HIT_RAD) < wall)) return null;
+  let best = null, ba = .045;
+  for (const f of foes) {
+    const x = f.x - o.x, y = f.y + 1 - o.y, z = f.z - o.z, len = Math.hypot(x, y, z) || .01;
+    const t = {x: x / len, y: y / len, z: z / len};
+    const a = Math.acos(Math.min(1, t.x * d.x + t.y * d.y + t.z * d.z));
+    if (a < ba && rayWorld(map, o, t, len) >= len - .05) { ba = a; best = t; }
+  }
+  return best && {yaw: Math.atan2(-best.x, -best.z), pitch: Math.asin(best.y)};
 }
 
 // Your own gun, run ahead of the server: recharge, speed boost time and the shot itself. Same order as sim.js step().

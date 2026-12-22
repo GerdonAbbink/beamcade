@@ -90,6 +90,10 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #xh{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:conic-gradient(var(--xc,var(--beam)) calc(var(--k,1)*360deg),#ffffff2a 0);-webkit-mask:radial-gradient(circle,transparent 57%,#000 61%);mask:radial-gradient(circle,transparent 57%,#000 61%);opacity:.9}
 #xh.full{background:var(--xc-fill,var(--xc,var(--beam)));opacity:1}
 #dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff;box-shadow:0 0 6px var(--beam)}
+/* no shooting yet after a spawn: dim crosshair, and it shakes when you try */
+#xh.wait,#xh.wait+#dot{opacity:.3}
+#xh.no,#xh.no+#dot{animation:xhno .2s linear}
+@keyframes xhno{0%,100%{translate:0}25%,75%{translate:-5px}50%{translate:5px}}
 #hit{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;opacity:0}
 #hit::before,#hit::after{content:'';position:absolute;left:50%;top:0;width:3px;height:100%;margin-left:-1.5px;background:#fff;box-shadow:0 0 8px var(--p);transform:rotate(45deg)}
 #hit::after{transform:rotate(-45deg)}
@@ -5580,6 +5584,7 @@ const sfx = {
   ready() { playCharge(); },
   win() { playWin(); },
   empty() { tone(160, 120, .07, 'square', .06); },
+  locked() { tone(230, 230, .05, 'square', .06); tone(170, 170, .07, 'square', .06, .07); },
   ann() { tone(523, 1046, .22, 'square', .1); tone(784, 1568, .22, 'square', .07, .08); },
   cd() { tone(880, 880, .08, 'square', .08); tone(440, 440, .08, 'triangle', .05); },
   cdGo() { tone(523, 1046, .16, 'square', .11); tone(784, 1568, .18, 'square', .08, .05); tone(1046, 2092, .14, 'triangle', .06, .1); },
@@ -6098,18 +6103,7 @@ function kill(v, k, dist, head) {
     if (k.pw && k.pw.style > 0) pts *= 2;
     if (k.rare && k.rare.k === 'gold') { pts *= 3; tags.push('Golden x3'); bonus['Golden x3'] = 0; if (--k.rare.n <= 0) { k.rare = null; rare.holder = null; } }
     k.style += pts; $('styv').textContent = k.style;
-    const cm = {'Midair': 'midair', 'Air shot': 'air', 'Long shot': 'long', 'Speed kill': 'speed'};
-    tags.forEach(t => cm[t] && chalAdd(cm[t], 1));
-    if (gt - (k.lastPortal || -9) < 3) chalAdd('portal', 1);
-    chalAdd('streak', k.streak, true); chalAdd('style', k.style, true);
-    earn('first');
-    const bm = {'Headshot': 'head', 'Midair': 'midair', 'Air shot': 'air', 'Long shot': 'long', 'Speed kill': 'speed'};
-    tags.forEach(t => bm[t] && stat(bm[t]));
-    if (gt - (k.lastPortal || -9) < 3) stat('portal');
-    if (gt - (k.lastRail || -9) < 2.5) stat('rail');
-    if (!bd.stats) bd.stats = {};
-    if ((bd.stats.streak || 0) < k.streak) { bd.stats.streak = k.streak; try { localStorage.setItem('beamcade-badges', JSON.stringify(bd)); } catch (e) {} }
-    if (k.streak >= NEED.streak) earn('streak');
+    countKill(tags, k.streak, k.style, gt - (k.lastPortal || -9) < 3, gt - (k.lastRail || -9) < 2.5);
     sfx.kill(); $('hit').classList.remove('on'); void $('hit').offsetWidth; $('hit').classList.add('on');
     killCalls(k.multi, k.streak, tags, pts);
   } else if (player.alive && player.pos.distanceTo(v.pos) < 25) tone(500, 900, .12, 'triangle', .06);
@@ -6119,6 +6113,20 @@ function kill(v, k, dist, head) {
   addFeed(k, v, tags);
   drawBoard();
   if ((mode === 1 ? teamTotal(k.team) >= TEAMFRAGS : mode === 0 && k.score >= FRAGS) && endT <= 0) endT = 1.4;
+}
+// your kill counts for badges and the daily challenge. Online kills use it too
+function countKill(tags, streak, style, portal, rail) {
+  const ids = {'Headshot': 'head', 'Midair': 'midair', 'Air shot': 'air', 'Long shot': 'long', 'Speed kill': 'speed'};
+  const did = tags.map(t => ids[t]).filter(Boolean);
+  if (portal) did.push('portal');
+  if (rail) did.push('rail');
+  did.forEach(id => chalAdd(id, 1));
+  chalAdd('streak', streak, true); chalAdd('style', style, true);
+  earn('first');
+  did.forEach(id => stat(id));
+  if (!bd.stats) bd.stats = {};
+  if ((bd.stats.streak || 0) < streak) { bd.stats.streak = streak; try { localStorage.setItem('beamcade-badges', JSON.stringify(bd)); } catch (e) {} }
+  if (streak >= NEED.streak) earn('streak');
 }
 // what the game shouts about your kill: multi kill, streak, tricks and points. Online kills use it too
 function killCalls(multi, streak, tags, pts) {
@@ -6166,14 +6174,26 @@ const netFx = {
     } else if (player.alive && v !== player && player.pos.distanceTo(v.pos) < 25) tone(500, 900, .12, 'triangle', .06);
   },
   // your style as the server counts it: x = {st: total, p: points, m: multi kill, s: streak}. No tags = flag or hill points
-  style(x, tags) {
+  style(x, tags, portal, rail) {
     player.style = Math.max(player.style, x.st); $('styv').textContent = player.style; // a late message never takes style away
-    if (tags) killCalls(x.m, x.s, tags, x.p);
+    if (!tags) return;
+    countKill(tags, x.s, player.style, portal, rail);
+    killCalls(x.m, x.s, tags, x.p);
   },
-  // match over: your style goes to the shop, XP counts for your rank and the weekly track
-  pay(xp) {
+  flagCap() { stat('flags'); },
+  // match over: your style goes to the shop and the high scores, XP counts for your rank and the weekly track,
+  // a win counts for badges and the daily challenge. Same rules as endMatch(). Online has no Hard bots and no mutator, so those two badges stay offline
+  pay(xp, won, deaths) {
     addBank(player.style); addXP(xp); weekAdd(lastXP);
     announce('+' + player.style + ' style for the shop', 'g'); announce('+' + xp + ' XP', 's');
+    try { if (player.style > +(localStorage.getItem('beamcade-best') || 0)) localStorage.setItem('beamcade-best', player.style); } catch (e) {}
+    if (mode !== 5) { const note = addScore(player.style).replace(/<[^>]*>/g, ''); if (note) announce(note, 'g'); }
+    if (mode !== 5 && mode !== 6) fbSubmit(player.style);
+    if (!won) return;
+    chalAdd('win', 1);
+    if (deaths === 0) stat('flawless');
+    if (mode === 3) stat('survivor');
+    if (arena === 1) stat('play');
   },
   // your own moves: jump, dash, pad, portal
   move(kind, dx, dz) {
@@ -6187,7 +6207,7 @@ const netFx = {
     }
   },
   ready() { sfx.ready(); },
-  empty() { sfx.empty(); },
+  noShot,
   die(killer, text) { player.killer = killer || null; dieFx(text); },
   dieText(killer, text) { player.killer = killer || null; $('deadby').textContent = text; },
   livesLeft,
@@ -7213,6 +7233,12 @@ tl.addEventListener('touchmove', tMove, {passive: false});
 tl.addEventListener('touchend', tEnd, {passive: false});
 tl.addEventListener('touchcancel', tEnd, {passive: false});
 
+// a press that does not shoot: 'locked' = just spawned, 'empty' = gun still charging
+function noShot(why) {
+  if (why !== 'locked') { sfx.empty(); return; }
+  sfx.locked();
+  const xh = $('xh'); xh.classList.remove('no'); void xh.offsetWidth; xh.classList.add('no');
+}
 function aimAssist(dir) {
   const o = eyeOf(player, scAimO); o.y -= camStep.y; let best = null, ba = .045;
   for (const e of ents) {
@@ -9297,12 +9323,13 @@ function sim(dt) {
     if (!hold) {
       // one press = one shot; a press just before the gun is ready is kept for a moment
       if (firePressed) fireBuf = .18;
-      if (fireBuf > 0 && player.charge >= 1) {
+      if (fireBuf > 0 && player.charge >= 1 && player.lock <= 0) {
         fireBuf = 0;
         let d = dirOf(player.yaw, player.pitch, scDir);
         if (touch) d = aimAssist(d);
         fire(player, stepAim(d));
-      } else if (firePressed && player.charge < .85) sfx.empty();
+      } else if (firePressed && player.lock > .18) noShot('locked');
+      else if (firePressed && player.charge < .85) noShot('empty');
     }
   }
   if (hold) { fireBuf = 0; firePressed = false; }
@@ -9387,7 +9414,7 @@ function frame(now) {
     else if (gk === 'circuit') gunMat.emissiveIntensity = .3 + .9 * ch + (ch >= 1 ? .15 * Math.sin(gt * 10) : 0); // traces light up as the gun charges
     else if (GUNS[lk.gun][3] === 'beam') gunMat.emissiveIntensity = .6 + .4 * Math.sin(gt * 6);
     else if (GUNS[lk.gun][3] === 'rainbow') { gunMat.emissive.setHSL((gt * .25) % 1, 1, .5); gunMat.color.setHSL((gt * .25 + .5) % 1, .8, .6); }
-    const xh = $('xh'); xh.style.setProperty('--k', ch.toFixed(3)); xh.classList.toggle('full', ch >= 1);
+    const xh = $('xh'); xh.style.setProperty('--k', ch.toFixed(3)); xh.classList.toggle('full', ch >= 1); xh.classList.toggle('wait', player.lock > 0);
     const dk = 1 - player.dashCd / DASHCD; $('dashb').style.width = (dk * 100).toFixed(0) + '%'; $('dring').style.setProperty('--d', dk.toFixed(3)); $('dring').classList.toggle('full', dk >= 1);
     if (mode !== 5) $('timer').textContent = fmt(timeLeft);
     else if (cdOn) $('timer').textContent = '0.0';
