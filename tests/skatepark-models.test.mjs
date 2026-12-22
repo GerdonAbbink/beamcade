@@ -92,8 +92,18 @@ function testBudget() {
   }
 }
 
+// the bowl paint lies under the jump pads: if it writes depth or is pulled toward the camera, it hides them
+function testPadsOnPaint() {
+  const {world, pads} = build(1), paint = [];
+  world.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.material.depthWrite) paint.push(o); });
+  assert(paint.length === 1, 'expected one bowl paint mesh, found ' + paint.length);
+  const m = paint[0], ray = new THREE.Raycaster();
+  assert(m.material.transparent && !m.material.polygonOffset && m.renderOrder < 0, 'bowl paint can cover the jump pads');
+  assert(pads.some(p => { ray.set(new THREE.Vector3(p.x, 1, p.z), new THREE.Vector3(0, -1, 0)); return ray.intersectObject(m).length; }), 'no pad on the bowl paint: this test checks nothing');
+}
+
 let failed = 0;
-for (const [name, fn] of [['hitboxes', testHitboxes], ['no-empty-air', testNoEmptyAir], ['drone', testDrone], ['race-seed', testRaceSeed], ['budget', testBudget]]) {
+for (const [name, fn] of [['hitboxes', testHitboxes], ['no-empty-air', testNoEmptyAir], ['drone', testDrone], ['pads-on-paint', testPadsOnPaint], ['race-seed', testRaceSeed], ['budget', testBudget]]) {
   try { fn(); console.log('ok', name); } catch (e) { failed++; console.error('FAIL', name, e.message); }
 }
 if (failed) { console.error(failed + ' failed'); process.exit(1); }
