@@ -89,7 +89,7 @@ function loadHarness() {
       fog: {near: 35, far: 125, color: {copy() {}, set() {}}},
       background: {lerp() {}, multiplyScalar() {}, copy() {}, set() {}}
     },
-    world: {add(o) { added.push(o); }},
+    world: {add(o) { added.push(o); }, traverse() {}},
     glowTex: {},
     V: class { constructor(x, y, z) { this.x = x; this.y = y; this.z = z; } },
     THREE: {
