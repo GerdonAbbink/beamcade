@@ -2350,15 +2350,53 @@ scene.add(camera);
 const torch = new THREE.SpotLight(0xfff2d8, 0, 48, .42, .45, 1.2); torch.position.set(.2, -.2, 0); camera.add(torch);
 const torchT = new THREE.Object3D(); torchT.position.set(0, 0, -10); camera.add(torchT); torch.target = torchT;
 let torchOn = true;
-function resize() {
-  const w = innerWidth, h = innerHeight;
-  renderer.setSize(w, h, false);
-  camera.aspect = w / h;
-  camera.fov = Math.min(100, 2 * Math.atan(Math.tan(50 * Math.PI / 180) / camera.aspect) * 180 / Math.PI);
+let lastW = 0, lastH = 0;
+function viewportDims(iw, ih) {
+  const w = Math.max(1, iw | 0), h = Math.max(1, ih | 0);
+  return {w, h, aspect: w / h};
+}
+function viewportDrift(prevW, prevH, camAspect, iw, ih) {
+  const {w, h, aspect} = viewportDims(iw, ih);
+  if (prevW !== w || prevH !== h) return true;
+  if (!isFinite(camAspect)) return true;
+  return Math.abs(camAspect - aspect) > 0.001;
+}
+function baseCamFov(aspect) {
+  const a = (isFinite(aspect) && aspect > 0) ? aspect : 1;
+  return Math.min(100, 2 * Math.atan(Math.tan(50 * Math.PI / 180) / a) * 180 / Math.PI);
+}
+function clampCamFov(fov, aspect) {
+  const base = baseCamFov(aspect);
+  if (!isFinite(fov) || fov < 20 || fov > 140) return base;
+  return fov;
+}
+function syncViewport(opt) {
+  const resetFov = !!(opt && opt.resetFov);
+  const {w, h, aspect} = viewportDims(innerWidth, innerHeight);
+  const pr = Math.min(devicePixelRatio || 1, touch ? 2 : 1.5);
+  renderer.setPixelRatio(pr);
+  renderer.setSize(w, h);
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  const aspectChanged = Math.abs((camera.aspect || 0) - aspect) > 0.001;
+  camera.aspect = aspect;
+  if (resetFov || aspectChanged) camera.fov = baseCamFov(aspect);
+  else camera.fov = clampCamFov(camera.fov, aspect);
   camera.updateProjectionMatrix();
+  lastW = w; lastH = h;
   if (window.vmFit) vmFit();
 }
-addEventListener('resize', resize); resize();
+function resize() { syncViewport(); }
+addEventListener('resize', resize);
+addEventListener('orientationchange', resize);
+document.addEventListener('fullscreenchange', resize);
+document.addEventListener('webkitfullscreenchange', resize);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncViewport(); });
+if (window.visualViewport) {
+  visualViewport.addEventListener('resize', resize);
+  visualViewport.addEventListener('scroll', resize);
+}
+syncViewport();
 
 function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -3267,6 +3305,7 @@ function buildArenaFromSim(map) {
   [items, movers, towers, boxes, ramps, floaters, portals, pads, spawns, waypoints, rampEnds, towerTops].forEach(a => { a.length = 0; });
   hill = null; ambient = null; signMeshes = []; rareXZ = [0, 0]; rareLift = 0;
   boxes.push({min: [-42, -2, -42], max: [42, 0, 42]});
+  if (typeof syncViewport === 'function') syncViewport({resetFov: true});
   const T = THEMES[theme] || THEMES.neon;
   scene.background.set(T.bg); scene.fog.color.set(T.bg); scene.fog.near = 35; scene.fog.far = 125;
   solidMat = new THREE.MeshLambertMaterial({color: T.solid, side: THREE.DoubleSide});
@@ -5565,6 +5604,7 @@ function quickStart(m) { if (!cust) cust = custVals(); mode = m; arena = Math.fl
 function restoreCust() { if (!cust) return; ({mode, arena, theme, nightPick, wxPick, botCount, diff, tcount, tsize, roundLen} = cust); if (roundLen == null) roundLen = MATCH; roundLen = clampRoundLen(roundLen); cust = null; }
 function snapMatch() { lastMatch = {mode, arena, theme, nightPick, wxPick, botCount, diff, tcount, tsize, roundLen, trainDiff, wasQuick, qdiff, qRoundLen}; }
 function rematchNow() {
+  if (typeof syncViewport === 'function') syncViewport({resetFov: true});
   if (window.__mpOn) return;
   const m = lastMatch;
   if (m) {
@@ -5652,7 +5692,7 @@ function menuBots() {
     else if (!e.alive) e.respT = Math.min(e.respT || .5, .5);
   });
 }
-function startMatch() { if (typeof endXpStop === 'function') endXpStop(); night = nightPick === 'random' ? Math.random() < NIGHTCHANCE : nightPick === 'night'; torchOn = true; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(true); if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; buildArena(); setWeather(); resetMatch(); state = 'play'; hideMenu(); capturePlay(); musicStart();
+function startMatch() { if (typeof endXpStop === 'function') endXpStop(); night = nightPick === 'random' ? Math.random() < NIGHTCHANCE : nightPick === 'night'; torchOn = true; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(true); if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; buildArena(); setWeather(); resetMatch(); state = 'play'; hideMenu(); syncViewport({resetFov: true}); capturePlay(); musicStart();
   // the voice reads out today's mutator, night and weather as the match starts; Fight waits for GO
   say([mutLive ? mut[0] : '', night ? 'Night battle' : '', {rain: 'Rain', fog: 'Thick fog', storm: 'Thunderstorm', snow: 'Snow', wind: 'Strong wind'}[weather] || ''].filter(Boolean).join('. '), true);
   cdStart(); }
@@ -7565,6 +7605,7 @@ function updateCamera(dt, alpha) {
 }
 function frame(now) {
   requestAnimationFrame(frame);
+  if (lastW !== innerWidth || lastH !== innerHeight || Math.abs(camera.aspect - innerWidth / innerHeight) > 0.001 || (canvas.clientWidth && (canvas.clientWidth !== lastW || canvas.clientHeight !== lastH))) syncViewport();
   let rdt = Math.min(MAX_FRAME_DT, (now - last) / 1000); last = now;
   if (typeof tickFps === 'function') tickFps(rdt);
   if (endT > 0) { endT -= rdt; if (endT <= 0 && (state === 'play' || state === 'paused')) endMatch(); }
@@ -8150,7 +8191,7 @@ if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
 function applyMatchLook() { night = nightPick === 'random' ? Math.random() < NIGHTCHANCE : nightPick === 'night'; torchOn = true; setWeather(); }
-window.__bc = {ents, player, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
+window.__bc = {ents, player, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
 }
 </script>
 <script type="module" src="./mp-client.js"></script>
