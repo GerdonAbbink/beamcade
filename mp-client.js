@@ -1,7 +1,7 @@
 // BeamCade multiplayer client: prediction, interpolation, UI wiring.
 import {NetTransport, httpJson, defaultServerUrl} from './net.js';
-import {createMatch, buildMap, TICK_DT, dirOf, EYE, MATCH, clampRoundLen, botTauntOk, pickBotTaunt} from './sim.js';
-import {BTN_JUMP, BTN_DASH, BTN_FIRE, FL_ALIVE, FL_BOT, EV_SHOT, EV_KILL, EV_END} from './protocol.js';
+import {createMatch, buildMap, TICK_DT, dirOf, EYE, MATCH, RECHARGE, SPAWNLOCK, HIT_RAD, LIVES, BOT_NAMES, rayWorld, rayEnt, clampRoundLen, botTauntOk, pickBotTaunt} from './sim.js';
+import {BTN_JUMP, BTN_DASH, BTN_FIRE, FL_ALIVE, FL_BOT, FL_OUT, FL_GHOST, FL_SHIELD, EV_SHOT, EV_KILL, EV_END, EV_JOIN, EV_LEAVE} from './protocol.js';
 import {
   P2PHost, P2PGuest, defaultP2pUrl, makeRoomCode, normalizeRoomCode,
   PUBLIC_ROOM_CODE, rememberRecentRoom, loadRecentRooms, loadMpStats, saveMpStats,
@@ -10,7 +10,8 @@ import {
 } from './p2p.js';
 import {
   RECON_EASE_MS, lerpYaw, lerpPitch, reconDist, shouldHardSnap, easeRecon,
-  interpTick, findSnapPair, restoreLocalPhysics, boardSignature
+  interpTick, findSnapPair, restoreLocalPhysics, boardSignature,
+  predictGun, moveState, moveEvents, firstSeen
 } from './mp-sync.js';
 
 function waitBc() {
@@ -93,6 +94,16 @@ let boardKey = '';
 const remoteMesh = new Map();
 let mpRun = {streak: 0, ended: false, seen: new Set()};
 let helloWait = null;
+let seenEv = new Set();
+let predShots = [];     // times of shots already shown before the server confirmed them
+let lockTick = 0;       // server tick from which you may shoot after a spawn
+let lifeAlive = null;   // null = not known yet
+let lastKiller = null;  // {ent, name, at}
+let gunReady = true;
+let hostMove = null;
+function resetFeel() {
+  seenEv = new Set(); predShots = []; lockTick = 0; lifeAlive = null; lastKiller = null; gunReady = true; hostMove = null;
+}
 
 function armHello(ms) {
   return new Promise((resolve, reject) => {
@@ -187,6 +198,7 @@ function bindTransport(t) {
     reconErr = {x: 0, y: 0, z: 0};
     boardKey = '';
     remoteMesh.clear();
+    resetFeel();
     window.__mpOn = true;
     window.__mpSlot = w.slot;
     if (w.code) {
@@ -199,18 +211,20 @@ function bindTransport(t) {
   t.on('match', info => {
     names = {};
     (info.names || []).forEach(n => { if (n) names[n.id] = n; });
-    maybeDrawBoard(lastSnap);
+    boardKey = ''; // drawn again once the bodies have the new names
   });
   t.on('snapshot', snap => {
     if (hostSess) return;
     lastSnap = snap;
     snaps.push({snap});
     while (snaps.length > 16) snaps.shift();
+    const evs = (snap.events || []).map(ev => ({...ev, tick: snap.tick}));
+    noteKiller(evs);
     reconcile(snap);
-    applyEvents(snap.events || []);
+    applyEvents(evs);
     if (snap.timeLeft != null) bc.timeLeft = snap.timeLeft;
   });
-  t.on('event', ev => { applyEvents([ev]); });
+  t.on('event', ev => { noteKiller([ev]); applyEvents([ev]); });
 }
 
 function bindNet() { bindTransport(net); }
@@ -218,6 +232,7 @@ function bindNet() { bindTransport(net); }
 function startMpPlay() {
   if (bc.syncViewport) bc.syncViewport({resetFov: true});
   bc.cdClear && bc.cdClear();
+  bc.netFx.reset();
   bc.resetMatch();
   bc.ents.forEach((e) => {
     e.inMatch = false;
@@ -274,6 +289,82 @@ function applyPredictInput(e, inp) {
   e.inp.jump = !!(inp.buttons & BTN_JUMP);
   if (inp.buttons & BTN_DASH) e.inp.dash = true;
   mpMatch.predictLocal(e);
+  const recharge = mpMatch.mode === 5 ? .5 : mpMatch.mode === 6 ? .7 : RECHARGE;
+  return predictGun(e, !!(inp.buttons & BTN_FIRE) && !mpRun.ended, mpMatch.tick, lockTick, TICK_DT, recharge);
+}
+
+// Show your own shot at once. The server still decides who is hit.
+function showOwnShot(e) {
+  const o = {x: e.x, y: e.y + EYE, z: e.z}, d = dirOf(e.yaw, e.pitch);
+  let hs = rayWorld(mpMatch.map, o, d, 250), hit = null;
+  for (const m of remoteMesh.values()) {
+    if (!m.alive || (m.team && m.team === bc.player.team)) continue;
+    const s = rayEnt(o, d, m.pos, hs, HIT_RAD);
+    if (s < hs) { hs = s; hit = m; }
+  }
+  bc.netFx.shot(bc.player, o.x + d.x * hs, o.y + d.y * hs, o.z + d.z * hs, hit);
+  predShots.push(performance.now());
+}
+
+function moveFx(a, b) {
+  for (const kind of moveEvents(a, b)) {
+    const dx = b.vx - a.vx, dz = b.vz - a.vz, len = Math.hypot(dx, dz) || 1;
+    bc.netFx.move(kind, dx / len, dz / len);
+  }
+}
+
+function entOf(id) { return id === (window.__mpSlot | 0) ? bc.player : remoteMesh.get(id) || null; }
+
+// Players who are not signed in are all called "Player": add their number so you can tell them apart
+function nameOf(id, bot) {
+  const n = names[id] && names[id].name;
+  if (n && n !== 'Player') return n;
+  return bot ? n || BOT_NAMES[id % BOT_NAMES.length] : 'Player ' + (id + 1);
+}
+
+// Name, team color and power-ups of another player
+function dressRemote(m, id, out, ghost, shield) {
+  const name = nameOf(id, m.bot);
+  if (m.name !== name || m._team !== m.team) { m.name = name; m._team = m.team; bc.netFx.paint(m); boardKey = ''; }
+  if (m.pw && m.pw.shield && !shield && m.alive) bc.netFx.shieldBreak(m);
+  m.pw = {ghost, shield};
+  m.out = out; m.lives = Math.max(0, LIVES - m.deaths);
+  if (m.mesh) bc.netFx.show(m);
+}
+
+function noteKiller(events) {
+  const slot = window.__mpSlot | 0;
+  for (const ev of events) {
+    if (ev.kind !== EV_KILL || ev.b !== slot || seenEv.has('k' + ev.tick)) continue;
+    seenEv.add('k' + ev.tick);
+    lastKiller = {ent: entOf(ev.a), name: nameOf(ev.a, !names[ev.a] || names[ev.a].bot), at: performance.now()};
+    if (lifeAlive === false) bc.netFx.dieText(lastKiller.ent, 'Beamed by ' + lastKiller.name + bc.netFx.livesLeft(bc.player));
+  }
+}
+
+// You died or came back
+function localLife(alive, out, x, z, tick) {
+  const p = bc.player;
+  p.lives = Math.max(0, LIVES - p.deaths);
+  if (alive === lifeAlive) return;
+  const first = lifeAlive === null;
+  lifeAlive = alive;
+  if (alive) {
+    lastKiller = null; gunReady = true; hostMove = null;
+    lockTick = tick + Math.ceil(SPAWNLOCK / TICK_DT);
+    bc.netFx.respawn(x, z);
+  } else if (!first) {
+    const k = lastKiller && performance.now() - lastKiller.at < 1000 ? lastKiller : null;
+    bc.netFx.die(k && k.ent, k ? 'Beamed by ' + k.name + bc.netFx.livesLeft(p) : bc.mode === 3 ? 'Zapped by the zone' : 'You died');
+    if (out) bc.netFx.out();
+  }
+}
+
+function localPower(pw, team) {
+  const p = bc.player;
+  if (p.pw && p.pw.shield && !pw.shield && p.alive) bc.netFx.shieldBreak(p);
+  p.pw = {...pw};
+  if (p.team !== team) { p.team = team; bc.netFx.paint(p); boardKey = ''; }
 }
 
 function visualLocalPos(e) {
@@ -291,14 +382,20 @@ function presentLocal(e) {
   p.charge = e.charge;
   p.alive = e.alive;
   p.dashCd = e.dashCd;
+  if (e.charge < .5) gunReady = false;
+  else if (e.charge >= 1 && !gunReady) { gunReady = true; if (e.alive) bc.netFx.ready(); }
   if (mpMatch && bc.syncVisualMovers) bc.syncVisualMovers(mpMatch.map);
 }
 
 function applyLocalPredict(inp) {
   const e = localEnt();
   if (!e) return;
-  applyPredictInput(e, inp);
+  const before = moveState(e);
+  const fired = applyPredictInput(e, inp);
   presentLocal(e);
+  moveFx(before, moveState(e));
+  if (fired) showOwnShot(e);
+  else if ((inp.buttons & BTN_FIRE) && e.alive && e.charge < .85) bc.netFx.empty();
 }
 
 function meshForRemote(id) {
@@ -308,6 +405,8 @@ function meshForRemote(id) {
   if (!meshEnt) return null;
   remoteMesh.set(id, meshEnt);
   meshEnt._mpId = id;
+  meshEnt.pw = {};
+  meshEnt._team = null; // paint it again, the colors may be new
   return meshEnt;
 }
 
@@ -339,6 +438,10 @@ function reconcile(snap) {
     restoreLocalPhysics(e, me, snap.local);
     e.alive = !!(me.flags & FL_ALIVE);
     e.charge = me.charge; e.score = me.score; e.deaths = me.deaths;
+    const loc = snap.local || {};
+    e.pw = {speed: loc.speed || 0, over: !!loc.over, ghost: !!(me.flags & FL_GHOST), shield: !!(me.flags & FL_SHIELD)};
+    bc.player.deaths = e.deaths;
+    localLife(e.alive, !!(me.flags & FL_OUT), me.x, me.z, snap.tick);
     mpMatch.syncToTick(snap.tick);
     pending = pending.filter(p => p.seq > snap.lastProcessedSeq);
     for (const inp of pending) applyPredictInput(e, inp);
@@ -350,6 +453,7 @@ function reconcile(snap) {
     }
     reconAt = performance.now();
     presentLocal(e);
+    localPower(e.pw, me.team);
     bc.player.score = e.score;
     bc.player.deaths = e.deaths;
   }
@@ -365,9 +469,7 @@ function reconcile(snap) {
     meshEnt.deaths = se.deaths;
     meshEnt.team = se.team;
     meshEnt.bot = !!(se.flags & FL_BOT);
-    meshEnt.name = (names[se.id] && names[se.id].name) || (meshEnt.bot ? meshEnt.name : 'Player');
-    meshEnt._tx = se.x; meshEnt._ty = se.y; meshEnt._tz = se.z; meshEnt._tyaw = se.yaw; meshEnt._tpitch = se.pitch;
-    if (meshEnt.mesh) meshEnt.mesh.visible = meshEnt.alive;
+    dressRemote(meshEnt, se.id, !!(se.flags & FL_OUT), !!(se.flags & FL_GHOST), !!(se.flags & FL_SHIELD));
   }
   dropMissingRemotes(live);
   maybeDrawBoard(snap);
@@ -393,28 +495,33 @@ function interpRemotes() {
 }
 
 function applyEvents(events) {
+  const slot = window.__mpSlot | 0;
   for (const ev of events) {
+    if (!firstSeen(seenEv, ev)) continue;
+    if (ev.kind === EV_JOIN && ev.extra) names[ev.a] = {id: ev.a, name: ev.extra.name, bot: !!ev.extra.bot};
+    if (ev.kind === EV_LEAVE) delete names[ev.a];
     if (ev.kind === EV_SHOT && ev.extra) {
-      const from = (lastSnap && lastSnap.ents || []).find(e => e.id === ev.a);
-      if (from && bc.addBeam) {
-        const a = new THREE.Vector3(from.x, from.y + EYE, from.z);
-        const b = new THREE.Vector3(ev.extra.ex, ev.extra.ey, ev.extra.ez);
-        bc.addBeam(a, b, 0x22f0ff, 0);
+      const {ex, ey, ez} = ev.extra, from = entOf(ev.a);
+      let shown = false;
+      if (ev.a === slot) {
+        const now = performance.now();
+        while (predShots.length && now - predShots[0] > 1500) predShots.shift();
+        shown = predShots.length > 0;
+        predShots.shift();
       }
+      if (from && !shown) bc.netFx.shot(from, ex, ey, ez, entOf(ev.b));
+      if (ev.b !== 255 && events.length > 1 && !events.some(k => k.kind === EV_KILL && k.a === ev.a && k.b === ev.b)) bc.netFx.blocked(ex, ey, ez);
     }
     if (ev.kind === EV_KILL) {
-      const feed = document.getElementById('feed');
-      if (feed) {
-        const li = document.createElement('li');
-        const kn = names[ev.a] || {}, vn = names[ev.b] || {};
-        let line = (kn.name || ('#' + ev.a)) + ' beamed ' + (vn.name || ('#' + ev.b));
-        const killerBot = !!kn.bot, vsPlayer = !vn.bot;
-        if (botTauntOk(killerBot, vsPlayer, (mpRun.streak | 0) + 1, performance.now() / 1000, lastMpTauntAt)) {
+      const k = entOf(ev.a), v = entOf(ev.b);
+      let taunt = '';
+      if (k && v) {
+        if (botTauntOk(!!k.bot, !v.bot, (mpRun.streak | 0) + 1, performance.now() / 1000, lastMpTauntAt)) {
           lastMpTauntAt = performance.now() / 1000;
-          line += ' · “' + pickBotTaunt((ev.tick | 0) + (ev.a | 0) * 13) + '”';
+          taunt = pickBotTaunt((ev.tick | 0) + (ev.a | 0) * 13);
         }
-        li.textContent = line;
-        feed.prepend(li); setTimeout(() => li.remove(), 4000);
+        bc.netFx.kill(v, k);
+        bc.addFeed(k, v, [], taunt);
       }
       boardKey = '';
       maybeDrawBoard(lastSnap);
@@ -427,6 +534,13 @@ function applyEvents(events) {
   }
 }
 
+// The host runs the real game, so compare your state tick by tick
+function noteHostMove(me) {
+  const now = moveState(me);
+  moveFx(hostMove, now);
+  hostMove = now;
+}
+
 function presentHost() {
   if (!hostSess || !hostSess.game) return;
   const match = hostSess.game.match;
@@ -434,9 +548,12 @@ function presentHost() {
   const me = match.ents.find(e => e.id === 0);
   if (me) {
     localSimEnt = me;
-    presentLocal(me);
-    bc.player.score = me.score;
     bc.player.deaths = me.deaths;
+    localLife(me.alive, !!me.out, me.x, me.z, match.tick);
+    presentLocal(me);
+    noteHostMove(me);
+    localPower(me.pw || {}, me.team);
+    bc.player.score = me.score;
   }
   const live = new Set();
   for (const se of match.ents) {
@@ -450,13 +567,13 @@ function presentHost() {
     meshEnt.deaths = se.deaths;
     meshEnt.team = se.team;
     meshEnt.bot = !!se.bot;
-    meshEnt.name = se.name || (meshEnt.bot ? meshEnt.name : 'Player');
     meshEnt.pos.set(se.x, se.y, se.z);
     meshEnt.yaw = se.yaw;
     meshEnt.pitch = se.pitch || 0;
-    if (meshEnt.mesh) meshEnt.mesh.visible = meshEnt.alive;
+    dressRemote(meshEnt, se.id, !!se.out, !!(se.pw && se.pw.ghost > 0), !!(se.pw && se.pw.shield));
   }
   dropMissingRemotes(live);
+  if (!boardKey) maybeDrawBoard(lastSnap);
   if (match.timeLeft != null) bc.timeLeft = match.timeLeft;
 }
 
@@ -464,12 +581,16 @@ window.__mpSim = function (dt) {
   if (!window.__mpOn || bc.state !== 'play') return;
   if (hostSess) {
     hostSess.frame(dt, () => {
+      const me = hostSess.game && hostSess.game.match.ents.find(e => e.id === 0);
+      if (me) noteHostMove(me);
       const inp = localInput();
       bc.player.inp.fwd = inp.fwd; bc.player.inp.side = inp.side;
       edgeButtons = 0;
+      if (me && (inp.buttons & BTN_FIRE) && me.alive && me.charge < .85) bc.netFx.empty();
       return inp;
     });
     presentHost();
+    bc.netFx.drawPw();
     const ch = bc.player.charge;
     const xh = document.getElementById('xh');
     if (xh) { xh.style.setProperty('--k', ch.toFixed(3)); xh.classList.toggle('full', ch >= 1); }
@@ -477,6 +598,7 @@ window.__mpSim = function (dt) {
   }
   predAcc += dt;
   interpRemotes();
+  for (const m of remoteMesh.values()) if (m.mesh) bc.netFx.show(m);
   if (localSimEnt) presentLocal(localSimEnt);
   while (predAcc >= TICK_DT) {
     predAcc -= TICK_DT;
@@ -487,6 +609,7 @@ window.__mpSim = function (dt) {
     edgeButtons = 0;
     applyLocalPredict(inp);
   }
+  bc.netFx.drawPw();
   const ch = bc.player.charge;
   const xh = document.getElementById('xh');
   if (xh) { xh.style.setProperty('--k', ch.toFixed(3)); xh.classList.toggle('full', ch >= 1); }
@@ -507,6 +630,8 @@ function dropGuestToLobby() {
 }
 
 window.__mpLeave = function () {
+  if (window.__mpOn) bc.netFx.reset();
+  resetFeel();
   window.__mpOn = false;
   mpMatch = null; pending = []; snaps = []; localSimEnt = null;
   remoteMesh.clear();
@@ -570,7 +695,9 @@ async function hostP2p(opt = {}) {
   bindTransport(hostSess);
   hostSess.on('snapshot-host', snap => {
     lastSnap = snap;
-    applyEvents(snap.events || []);
+    const evs = (snap.events || []).map(ev => ({...ev, tick: snap.tick}));
+    noteKiller(evs);
+    applyEvents(evs);
     if (snap.timeLeft != null) bc.timeLeft = snap.timeLeft;
   });
   showRoomCode(code);

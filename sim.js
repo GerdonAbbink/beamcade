@@ -1009,19 +1009,19 @@ export function createMatch(opts = {}) {
   function localPhysics(playerId) {
     const me = ents.find(e => e.id === playerId);
     if (!me) return {vx: 0, vy: 0, vz: 0, onGround: false, dashCd: 0, lastSeq: 0};
-    return {vx: me.vx, vy: me.vy, vz: me.vz, onGround: !!me.ground, dashCd: me.dashCd || 0, lastSeq: me.lastSeq || 0};
+    return {vx: me.vx, vy: me.vy, vz: me.vz, onGround: !!me.ground, dashCd: me.dashCd || 0, speed: (me.pw && me.pw.speed) || 0, over: !!(me.pw && me.pw.over > 0), lastSeq: me.lastSeq || 0};
   }
 
   function snapshotFor(playerId) {
-    const me = ents.find(e => e.id === playerId);
+    const {lastSeq, ...local} = localPhysics(playerId);
     return {
       tick,
-      lastProcessedSeq: me ? me.lastSeq : 0,
+      lastProcessedSeq: lastSeq,
       timeLeft,
-      local: me ? {vx: me.vx, vy: me.vy, vz: me.vz, onGround: !!me.ground, dashCd: me.dashCd || 0} : {vx: 0, vy: 0, vz: 0, onGround: false, dashCd: 0},
+      local,
       ents: ents.map(e => ({
         id: e.id, x: e.x, y: e.y, z: e.z, yaw: e.yaw, pitch: e.pitch,
-        flags: (e.alive ? 1 : 0) | (e.ground ? 2 : 0) | (e.bot ? 4 : 0) | (e.prot > 0 ? 8 : 0) | (e.out ? 32 : 0),
+        flags: (e.alive ? 1 : 0) | (e.ground ? 2 : 0) | (e.bot ? 4 : 0) | (e.prot > 0 ? 8 : 0) | (e.out ? 32 : 0) | (e.pw && e.pw.ghost > 0 ? 64 : 0) | (e.pw && e.pw.shield ? 128 : 0),
         charge: e.charge, score: e.score, team: e.team, deaths: e.deaths, name: e.name
       })),
       events: events.splice(0, events.length)

@@ -5507,7 +5507,7 @@ const sfx = {
 function textSprite(txt, col) {
   const t = canvasTex(256, 64, (g, w, h) => {
     g.font = '700 38px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.shadowColor = col; g.shadowBlur = 10; g.fillStyle = '#fff'; g.fillText(txt, w / 2, h / 2);
+    g.shadowColor = col; g.shadowBlur = 10; g.fillStyle = '#fff'; g.fillText(txt, w / 2, h / 2, w - 24); // long player names get squeezed to fit
   });
   const s = new THREE.Sprite(new THREE.SpriteMaterial({map: t, transparent: true, depthWrite: false}));
   s.scale.set(2, .5, 1); return s;
@@ -5533,7 +5533,7 @@ function ent(name, color, bot) {
 }
 const player = ent('You', 0x22f0ff, false);
 const ents = [player];
-[['Hex', 0xff2bd6], ['Volt', 0xc6ff3d], ['Nova', 0xff9a2e], ['Rook', 0x9b6bff], ['Zap', 0x3dffb0], ['Ion', 0xff5e78], ['Flux', 0xffd166]].forEach(([n, c], i) => { const b = ent(n, c, true); b.slot = i; b.mesh = botMesh(n, c); ents.push(b); });
+[['Hex', 0xff2bd6], ['Volt', 0xc6ff3d], ['Nova', 0xff9a2e], ['Rook', 0x9b6bff], ['Zap', 0x3dffb0], ['Ion', 0xff5e78], ['Flux', 0xffd166]].forEach(([n, c], i) => { const b = ent(n, c, true); b.slot = i; b.ownName = n; b.mesh = botMesh(n, c); ents.push(b); });
 let botCount = 4; // how many bots join a match, 0 to 7
 let tcount = 2, tsize = 3; // team modes: number of teams and players per team; bots fill every seat but yours
 const NT = () => mode === 2 ? 2 : tcount, tseats = () => Math.min(8, NT() * tsize);
@@ -5549,6 +5549,12 @@ const TEAMC = [0, 0x22f0ff, 0xff3355, 0xc6ff3d, 0xff9a2e], TEAMN = ['', 'Cyan', 
 const PALETTE = [[0x22f0ff, 'Cyan'], [0xff3355, 'Red'], [0xc6ff3d, 'Lime'], [0xff2bd6, 'Pink'], [0xff9a2e, 'Orange'], [0x9b6bff, 'Violet']];
 const foe = (a, b) => !a.team || a.team !== b.team;
 const teamTotal = t => ents.reduce((n, e) => n + (e.inMatch && e.team === t ? e.score : 0), 0);
+// body color and the name above the head
+function paintEnt(e) {
+  const k = e.mesh.children, id = e.color + e.name;
+  k[0].material.emissive.set(e.color); k[2].material.color.set(e.color); k[4].material.color.set(e.color);
+  if (k[5].userData.c !== id) { const old = k[5].material.map; k[5].material.map = textSprite(e.name, hex(e.color)).material.map; k[5].material.needsUpdate = true; k[5].userData.c = id; if (old) old.dispose(); }
+}
 function setTeams(on) {
   // teams: you are team 1; bots fill the seats team by team (2, 3, .. then back to 1) until every team has tsize players
   const T = NT(), t = {You: 1}, n = [0, 1, 0, 0, 0];
@@ -5565,11 +5571,7 @@ function setTeams(on) {
   ents.forEach(e => {
     e.team = on ? t[e.name] : 0;
     e.color = e.team ? TEAMC[e.team] : e.base;
-    if (e.mesh) {
-      const k = e.mesh.children;
-      k[0].material.emissive.set(e.color); k[2].material.color.set(e.color); k[4].material.color.set(e.color);
-      if (k[5].userData.c !== e.color) { const old = k[5].material.map; k[5].material.map = textSprite(e.name, hex(e.color)).material.map; k[5].material.needsUpdate = true; k[5].userData.c = e.color; if (old) old.dispose(); }
-    }
+    if (e.mesh) paintEnt(e);
   });
   // your own gun, beam, trail and crosshair keep your picks; only your name shows the team color
   coilOn.set(player.base); tipGlow.material.color.set(player.base);
@@ -5814,14 +5816,7 @@ function fire(sh, dir) {
   }
   if (mode === 6 && sh === player && state === 'play') { const th = trainShot(o, dir, hs); if (th < hs) { hs = th; hit = null; } }
   const end = scFireEnd.copy(o).addScaledVector(dir, hs);
-  if (sh === player) { vmTip.getWorldPosition(muzzle); }
-  else {
-    scFireR.set(Math.cos(sh.yaw), 0, -Math.sin(sh.yaw));
-    muzzle.copy(o).addScaledVector(scFireR, .4).addScaledVector(dir, .7); muzzle.y -= .55;
-  }
-  const bc = rk === 'gold' ? 0xffc23d : sh === player ? (lk.beam === RB_I ? 'rainbow' : sh.base) : sh.team ? sh.color : BEAMS[0][1]; // your beam is always your pick; bots use the default beam unless on a team
-  addBeam(muzzle, end, bc, sh === player ? lk.bfx : 0);
-  if (!hit) { if (sh === player && lk.hfx) hitFx(end, bc); else burst(end, bc === 'rainbow' ? 0xc070ff : bc, 16, 5); }
+  shotFx(sh, o, dir, end, hs, hit);
   // rail jump: a beam that hits the world close to you pushes you away from the hit
   if (!hit) {
     scRailC.set(sh.pos.x, sh.pos.y + .9, sh.pos.z);
@@ -5833,13 +5828,25 @@ function fire(sh, dir) {
       if (sh === player) { tone(160, 700, .3, 'triangle', .16); fovKick = 9; player.lastRail = gt; }
     }
   }
+  if (hit) hitOne(sh, hit, o, dir, hs, end);
+}
+// how a shot looks and sounds: beam from the gun, sparks at the end, sound and gun kick. Online shots use it too.
+function shotFx(sh, o, dir, end, hs, hit) {
+  const rk = sh.rare && sh.rare.k;
+  if (sh === player) { vmTip.getWorldPosition(muzzle); }
+  else {
+    scFireR.set(Math.cos(sh.yaw), 0, -Math.sin(sh.yaw));
+    muzzle.copy(o).addScaledVector(scFireR, .4).addScaledVector(dir, .7); muzzle.y -= .55;
+  }
+  const bc = rk === 'gold' ? 0xffc23d : sh === player ? (lk.beam === RB_I ? 'rainbow' : sh.base) : sh.team ? sh.color : BEAMS[0][1]; // your beam is always your pick; bots use the default beam unless on a team
+  addBeam(muzzle, end, bc, sh === player ? lk.bfx : 0);
+  if (!hit) { if (sh === player && lk.hfx) hitFx(end, bc); else burst(end, bc === 'rainbow' ? 0xc070ff : bc, 16, 5); }
   if (sh === player) { sfx.fire(); if (lk.bfx === LT_I) sfx.crackle(); kick = 1; shake = Math.max(shake, .15); }
   else {
     const pd = player.alive ? player.pos.distanceTo(sh.pos) : 50;
     sfx.far(pd);
     if (player.alive && hit !== player && player.inMatch && rayEnt(o, dir, player, hs, 1.8) < Infinity) sfx.whiz();
   }
-  if (hit) hitOne(sh, hit, o, dir, hs, end);
 }
 function hitOne(sh, hit, o, dir, hs, end) {
   if (hit.prot > 0) { burst(end, 0xffffff, 20, 4); return; }
@@ -5930,14 +5937,82 @@ function kill(v, k, dist, head) {
     if (big || st || tags.length) sfx.ann();
   } else if (player.alive && player.pos.distanceTo(v.pos) < 25) tone(500, 900, .12, 'triangle', .06);
   if (v === player) {
-    sfx.die(); $('deadby').textContent = (head ? 'Headshot by ' : 'Beamed by ') + k.name + (LS() ? (v.lives > 0 ? ' (' + v.lives + (v.lives === 1 ? ' life' : ' lives') + ' left)' : '') : ''); $('dead').hidden = false;
-    $('flash').classList.add('on'); setTimeout(() => $('flash').classList.remove('on'), 60);
-    deathCam.copy(camera.position);
+    dieFx((head ? 'Headshot by ' : 'Beamed by ') + k.name + livesLeft(v));
   }
   addFeed(k, v, tags);
   drawBoard();
   if ((mode === 1 ? teamTotal(k.team) >= TEAMFRAGS : mode === 0 && k.score >= FRAGS) && endT <= 0) endT = 1.4;
 }
+const livesLeft = v => LS() && v.lives > 0 ? ' (' + v.lives + (v.lives === 1 ? ' life' : ' lives') + ' left)' : '';
+// your own death: sound, flash, who did it, and the camera floats up from here
+function dieFx(text) {
+  sfx.die(); $('deadby').textContent = text; $('dead').hidden = false;
+  $('flash').classList.add('on'); setTimeout(() => $('flash').classList.remove('on'), 60);
+  deathCam.copy(camera.position);
+}
+
+// ---------- online look and sound ----------
+// The game server decides what happens. mp-client.js calls these to show it the same way as offline.
+const scNetO = new V(), scNetD = new V(), scNetE = new V();
+const netFx = {
+  shot(sh, x, y, z, hit) {
+    if (sh === player) updateCamera(0); // the gun tip follows this frame's aim
+    const o = eyeOf(sh, scNetO), end = scNetE.set(x, y, z), d = scNetD.copy(end).sub(o), len = Math.max(.01, d.length());
+    shotFx(sh, o, d.divideScalar(len), end, len, hit);
+  },
+  blocked(x, y, z) { burst(scNetE.set(x, y, z), 0xffffff, 20, 4); },
+  shieldBreak(e) {
+    burst(scBurst.set(e.pos.x, e.pos.y + 1, e.pos.z), 0xffd166, 40, 7); tone(900, 300, .25, 'square', .1);
+    if (e === player) announce('Shield broken', 's');
+  },
+  kill(v, k) {
+    const c = scBurst.set(v.pos.x, v.pos.y + 1, v.pos.z);
+    burst(c, v.color, 80, 10); burst(c, 0xffffff, 25, 6);
+    if (k === player) {
+      if (lk.kfx) killFx(c, player.base);
+      sfx.kill(); $('hit').classList.remove('on'); void $('hit').offsetWidth; $('hit').classList.add('on');
+    } else if (player.alive && v !== player && player.pos.distanceTo(v.pos) < 25) tone(500, 900, .12, 'triangle', .06);
+  },
+  // your own moves: jump, dash, pad, portal
+  move(kind, dx, dz) {
+    if (kind === 'jump') sfx.jump();
+    else if (kind === 'pad') { sfx.pad(); fovKick = 8; burst(scBurst.set(player.pos.x, player.pos.y + .2, player.pos.z), 0xffffff, 16, 5); }
+    else if (kind === 'portal') { tone(300, 1200, .3, 'sine', .15); tone(1200, 300, .3, 'triangle', .08, .1); fovKick = 12; }
+    else if (kind === 'dash') {
+      sfx.dash(); fovKick = 10;
+      if (lk.dfx) dashFx(player, dx, dz);
+      else for (let i = 0; i < 14; i++) spark(player.pos.x, player.pos.y + .3 + Math.random() * 1.2, player.pos.z, -dx * 4 + (Math.random() - .5), Math.random(), -dz * 4 + (Math.random() - .5), player.color, .35);
+    }
+  },
+  ready() { sfx.ready(); },
+  empty() { sfx.empty(); },
+  die(killer, text) { player.killer = killer || null; dieFx(text); },
+  dieText(killer, text) { player.killer = killer || null; $('deadby').textContent = text; },
+  livesLeft,
+  // face the middle, like an offline spawn
+  respawn(x, z) {
+    player.yaw = player.prevYaw = Math.atan2(x, z); player.pitch = player.prevPitch = 0;
+    player.killer = null; $('dead').hidden = true;
+  },
+  // Last standing, no lives left: watch the others
+  out() { player.out = true; setTimeout(() => { if (window.__mpOn && player.out) { specOn(); $('specskip').hidden = true; } }, 1200); },
+  paint(e) { e.color = e.team ? TEAMC[e.team] : e.base; if (e.mesh) paintEnt(e); },
+  // Ghost flickers, almost never visible. Uses real time: the game clock stands still online
+  show(e) {
+    e.mesh.visible = e.alive && !(e.pw && e.pw.ghost && (performance.now() * .006) % 1 > .12);
+    if (e.shieldMesh) e.shieldMesh.visible = !!(e.pw && e.pw.shield);
+  },
+  drawPw,
+  // give the bots their own names and colors back
+  reset() {
+    for (const e of ents) {
+      e.pw = {}; e.out = false; e.team = 0; e.killer = null;
+      if (e === player) continue;
+      e.bot = true; e.name = e.ownName; netFx.paint(e); if (e.shieldMesh) e.shieldMesh.visible = false;
+    }
+    $('dead').hidden = true; $('spec').hidden = true; $('specskip').hidden = false; $('pw').innerHTML = '';
+  }
+};
 
 // ---------- capture the flag ----------
 const caps = [0, 0, 0];
@@ -6147,6 +6222,10 @@ function nukePulse(sh) {
 function updNuke(dt) { if (!nukeRing.visible) return; nukeT += dt; const k = nukeT / .55; nukeRing.scale.setScalar(.5 + k * NUKER); nukeRing.material.opacity = Math.max(0, 1 - k); if (k >= 1) nukeRing.visible = false; }
 
 // ---------- items ----------
+function drawPw() {
+  const pw = player.pw || {};
+  $('pw').innerHTML = ITEMKEYS.filter(k => k === 'shield' ? pw.shield : pw[k] > 0).map(k => `<span style="color:${hex(ITEMS[k].col)}">${ITEMS[k].name}${k === 'shield' || pw[k] === true ? '' : ' ' + Math.ceil(pw[k]) + 's'}</span>`).join('') + (player.rare ? `<span style="color:#ffc23d;border-color:#ffc23d">${RARE[player.rare.k].name} ${player.rare.t != null ? Math.ceil(player.rare.t) + 's' : player.rare.n + (player.rare.n > 1 ? ' kills' : player.rare.k === 'nuke' ? ' use' : ' kill')}</span>` : '');
+}
 function updItems(dt) {
   for (const it of items) {
     if (it.t > 0) { it.t -= dt; if (it.t <= 0) rollItem(it); continue; }
@@ -6163,8 +6242,7 @@ function updItems(dt) {
   }
   flushItemAnn(dt);
   if (state === 'play') {
-    const pw = player.pw || {};
-    $('pw').innerHTML = ITEMKEYS.filter(k => k === 'shield' ? pw.shield : pw[k] > 0).map(k => `<span style="color:${hex(ITEMS[k].col)}">${ITEMS[k].name}${k === 'shield' ? '' : ' ' + Math.ceil(pw[k]) + 's'}</span>`).join('') + (player.rare ? `<span style="color:#ffc23d;border-color:#ffc23d">${RARE[player.rare.k].name} ${player.rare.t != null ? Math.ceil(player.rare.t) + 's' : player.rare.n + (player.rare.n > 1 ? ' kills' : player.rare.k === 'nuke' ? ' use' : ' kill')}</span>` : '');
+    drawPw();
   }
 }
 
@@ -6773,10 +6851,10 @@ function drawBoard() {
     ? [1, 2, 3, 4].slice(0, NT()).map(t => `<li class="tm" style="color:${hex(TEAMC[t])}">${TEAMN[t]} team<b>${mode === 2 ? caps[t] + (caps[t] === 1 ? ' cap' : ' caps') : teamTotal(t)}</b></li>` + list.filter(e => e.team === t).map(row).join('')).join('')
     : list.map(row).join('');
 }
-function addFeed(k, v, tags) {
+function addFeed(k, v, tags, say) { // say: online picks its own taunt
   const li = document.createElement('li');
-  let taunt = '';
-  if (k && k.bot && botTauntOk(true, v === player || !(v && v.bot), k.streak, gt, lastTauntAt)) {
+  let taunt = say ? ' <em class="taunt">“' + esc(say) + '”</em>' : '';
+  if (say == null && k && k.bot && botTauntOk(true, v === player || !(v && v.bot), k.streak, gt, lastTauntAt)) {
     lastTauntAt = gt;
     taunt = ' <em class="taunt">“' + esc(pickBotTaunt((k.score || 0) * 17 + ((gt * 10) | 0) + (k.name || '').length)) + '”</em>';
   }
@@ -9622,7 +9700,7 @@ requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
 // online matches: always day. The arena is lit for everyone, so a night roll per player would only add a flashlight that washes out bright maps
 function applyMatchLook() { night = false; setWeather(); }
-window.__bc = {ents, player, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
+window.__bc = {ents, player, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, addFeed, netFx, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
 }
 </script>
 <script type="module" src="./mp-client.js"></script>

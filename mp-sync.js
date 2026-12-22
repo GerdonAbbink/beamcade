@@ -69,3 +69,39 @@ export function boardSignature(ents, names) {
     return e.id + ':' + e.score + ':' + e.deaths + ':' + e.team + ':' + (e.flags & 1) + ':' + n;
   }).join('|');
 }
+
+// Your own gun, run ahead of the server: recharge, speed boost time and the shot itself. Same order as sim.js step().
+// Returns true when this input fires.
+export function predictGun(e, fire, tick, lockTick, dt, recharge) {
+  if (!e.alive) return false;
+  const pw = e.pw || {};
+  e.charge = Math.min(1, e.charge + dt / recharge * (pw.over ? 2 : 1));
+  if (pw.speed > 0) pw.speed = Math.max(0, pw.speed - dt);
+  if (!fire || tick < lockTick || e.charge < 1) return false;
+  e.charge = 0;
+  return true;
+}
+
+export function moveState(e) {
+  return {alive: e.alive, ground: e.ground, dashCd: e.dashCd, x: e.x, y: e.y, z: e.z, vx: e.vx, vy: e.vy, vz: e.vz};
+}
+
+// What you did in one tick, from the state before and after it. Used for sounds.
+export function moveEvents(a, b) {
+  if (!a || !a.alive || !b.alive) return [];
+  if (Math.hypot(b.x - a.x, b.z - a.z) > 3) return a.y > -9 ? ['portal'] : [];
+  const out = [];
+  if (b.dashCd > a.dashCd + .5) out.push('dash');
+  if (b.vy > 10 && b.vy - a.vy > 11) out.push('pad');
+  else if (a.ground && !b.ground && b.vy > 6) out.push('jump');
+  return out;
+}
+
+// true the first time an event is seen. Player-host rooms send each event twice (snapshot + reliable channel).
+export function firstSeen(seen, ev) {
+  const key = ev.kind + ':' + (ev.tick | 0) + ':' + ev.a + ':' + ev.b;
+  if (seen.has(key)) return false;
+  seen.add(key);
+  if (seen.size > 400) seen.delete(seen.values().next().value);
+  return true;
+}

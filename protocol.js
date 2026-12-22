@@ -27,6 +27,8 @@ export const FL_BOT = 4;
 export const FL_PROT = 8;
 export const FL_FIRE = 16;
 export const FL_OUT = 32;
+export const FL_GHOST = 64;
+export const FL_SHIELD = 128;
 
 export const EV_SHOT = 1;
 export const EV_KILL = 2;
@@ -169,8 +171,9 @@ export function encodeRoom(info) {
 }
 
 export function encodeMatch(info) {
-  const json = encStr(JSON.stringify(info || {}));
-  return cat([new Uint8Array([S_MATCH]), json]);
+  // A full room does not fit in 255 bytes, so the text runs to the end of the packet. The length byte stays for old clients.
+  const json = new TextEncoder().encode(JSON.stringify(info || {}));
+  return cat([new Uint8Array([S_MATCH, Math.min(255, json.length)]), json]);
 }
 
 export function encodeEvent(ev) {
@@ -186,7 +189,7 @@ export function encodeEvent(ev) {
 }
 
 // Snapshot header: type, tick, ack, timeLeft, nEnts, then local-player physics
-// (vx, vy, vz, dashCd ms, onGround). Shared entity/event bytes follow.
+// (vx, vy, vz, dashCd ms, onGround, boost). Shared entity/event bytes follow.
 export const SNAP_HEAD = 22;
 export const SNAP_ENT = 16;
 
@@ -194,6 +197,12 @@ export function qDashCd(v) {
   return Math.max(0, Math.min(65535, Math.round((v || 0) * 1000)));
 }
 export function uDashCd(n) { return (n || 0) / 1000; }
+
+// One byte: speed boost time left (7 bits, 1/15 s steps, rounded up) and overcharge on/off (top bit).
+// It was always 0 before, so old and new clients and servers still understand each other.
+export function qBoost(loc) {
+  return Math.max(0, Math.min(127, Math.ceil((loc.speed || 0) * 15))) | (loc.over ? 128 : 0);
+}
 
 export function encodeSnapshot(snap) {
   const ents = snap.ents || [];
@@ -227,7 +236,7 @@ export function encodeSnapshot(snap) {
   v.setInt16(16, qPos(loc.vz || 0), true);
   v.setUint16(18, qDashCd(loc.dashCd), true);
   v.setUint8(20, loc.onGround ? 1 : 0);
-  v.setUint8(21, 0);
+  v.setUint8(21, qBoost(loc));
   let o = head;
   for (const e of ents) {
     v.setUint8(o, e.id & 255);
@@ -272,6 +281,7 @@ export function patchSnapshotClient(shared, {lastProcessedSeq, local} = {}) {
   v.setInt16(16, qPos(loc.vz || 0), true);
   v.setUint16(18, qDashCd(loc.dashCd), true);
   v.setUint8(20, loc.onGround ? 1 : 0);
+  v.setUint8(21, qBoost(loc));
   return out.buffer;
 }
 
@@ -325,7 +335,7 @@ export function decode(buf) {
   if (type === S_PONG) return {type, t: view.getUint32(1, true), ping: view.getUint16(5, true)};
   if (type === S_ERROR) return {type, msg: decStr(view, o)};
   if (type === S_ROOM || type === S_MATCH) {
-    const raw = decStr(view, o);
+    const raw = type === S_MATCH ? new TextDecoder().decode(u8.subarray(2)) : decStr(view, o);
     let info = {};
     try { info = JSON.parse(raw); } catch (e) { info = {}; }
     return {type, info};
@@ -346,7 +356,9 @@ export function decode(buf) {
       vy: uPos(view.getInt16(14, true)),
       vz: uPos(view.getInt16(16, true)),
       dashCd: uDashCd(view.getUint16(18, true)),
-      onGround: view.getUint8(20) !== 0
+      onGround: view.getUint8(20) !== 0,
+      speed: (view.getUint8(21) & 127) / 15,
+      over: (view.getUint8(21) & 128) !== 0
     };
     const ents = [];
     let i = SNAP_HEAD;
