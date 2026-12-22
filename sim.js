@@ -725,13 +725,14 @@ export function createMatch(opts = {}) {
   // which tricks a kill was. at = where the victim was on the shooter's screen
   function tricksOf(v, k, dist, head, at) {
     const up = rayWorld(map, {x: at.x, y: at.y + .05, z: at.z}, {x: 0, y: -1, z: 0}, 60) - .05;
-    const is = [head, !k.ground, !at.ground && up > 1.2, dist > 40, Math.hypot(k.vx, k.vz) > 14, v.killer !== k.id && k.killer === v.id];
+    const is = [head, !k.ground, !at.ground && up > 1.2, dist > 40, Math.hypot(k.vx, k.vz) > 14, k.killer === v.id];
     return is.reduce((n, on, i) => n | (on ? 1 << i : 0), 0);
   }
 
   function kill(v, k, dist, head, at) {
     const bits = tricksOf(v, k, dist, head, at);
     down(v);
+    if (k.killer === v.id) k.killer = null; // paid back, same as offline
     v.killer = k.id;
     k.score++; k.streak++;
     k.multi = gt - k.lastKill < 3 ? k.multi + 1 : 1; k.lastKill = gt;

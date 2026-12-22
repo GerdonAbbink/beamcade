@@ -68,6 +68,28 @@ function testTotals() {
   assert(trickNames(x.t).join() === 'Revenge' && x.p === 50 + 100 + 200 + 75, 'revenge ' + JSON.stringify(x));
 }
 
+// every time a rival beams you, you can pay them back once. Online and offline
+function testRevengeEveryTime() {
+  const {m, a, b, shoot} = duel();
+  const revenge = () => trickNames(shoot(.8).extra.t).includes('Revenge');
+  const beamed = () => { // B beams A, by the real rules
+    Object.assign(a, {x: 0, y: 0, z: 20, vx: 0, vy: 0, vz: 0, alive: true, prot: 0});
+    Object.assign(b, {x: 0, y: 0, z: 10, vx: 0, vy: 0, vz: 0, alive: true, charge: 1, lock: 0});
+    m.queueInput(1, {seq: beamed.seq = (beamed.seq || 0) + 1, fwd: 0, side: 0, buttons: BTN_FIRE, yaw: Math.PI, pitch: Math.atan2(.8 - EYE, 10)});
+    m.step();
+    const ev = m.snapshotFor(-1).events.filter(e => e.kind === EV_KILL).pop();
+    assert(ev && ev.a === 1 && ev.b === 0, 'B beams A');
+  };
+  assert(!revenge(), 'no revenge before they beam you');
+  for (let i = 1; i <= 3; i++) {
+    beamed();
+    assert(revenge(), 'revenge number ' + i);
+    assert(!revenge(), 'only one revenge per death, round ' + i);
+  }
+  const off = html.slice(html.indexOf('function kill(v, k, dist, head)'));
+  assert(/const wasKiller = k\.killer === v;\s+if \(wasKiller\) k\.killer = null;/.test(off.slice(0, 400)), 'same rule offline');
+}
+
 function testDoubleStyleShows() {
   const {m, a} = duel(); a.pw = {style: 9};
   const s = decode(encodeSnapshotShared(m.snapshotFor(-1)));
@@ -117,4 +139,4 @@ function testPay() {
   assert(mpWon(t, 0, 2, {a: 2, extra: {w: 1}}) && mpWon(t, 0, 2, {a: 2}) && !mpWon(t, 0, 2, {a: 255, extra: {w: 0}}), 'flags');
 }
 
-for (const t of [testPay, testAimLag, testSameAsOffline, testTricks, testTouchHead, testTotals, testDoubleStyleShows, testFlagAndHill]) { t(); console.log('ok', t.name); }
+for (const t of [testPay, testAimLag, testSameAsOffline, testTricks, testTouchHead, testTotals, testRevengeEveryTime, testDoubleStyleShows, testFlagAndHill]) { t(); console.log('ok', t.name); }
