@@ -4371,9 +4371,7 @@ function arenaPark() {
   world.add(new THREE.HemisphereLight(0xffffff, 0x8a8478, 1));
   const sun = new THREE.DirectionalLight(0xfff4d8, .72); sun.position.set(24, 36, 14); world.add(sun);
   floorPlane(0xc4c0b6);
-  const bowl = (x, z, a, b, c) => { const m = new THREE.Mesh(new THREE.RingGeometry(a, b, 40), new THREE.MeshLambertMaterial({color: c, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2})); m.rotation.x = -Math.PI / 2; m.position.set(x, .028, z); world.add(m); };
-  bowl(0, 0, 8, 15, 0xb0aca4); bowl(0, 0, 4, 7.4, 0x9e9a92);
-  bowl(-22, 18, 3.2, 6.4, 0xa8a49c); bowl(22, -18, 3.2, 6.4, 0xa8a49c);
+  skipIds(12); // the bowl paint used to be four meshes here; it is drawn after layout() now
   const graf = canvasTex(256, 128, (g, w, h) => {
     g.fillStyle = '#c8c4bc'; g.fillRect(0, 0, w, h);
     const cols = ['#ff2bd6', '#22f0ff', '#c6ff3d', '#ff9a2e', '#9b6bff'];
@@ -4381,13 +4379,13 @@ function arenaPark() {
     g.globalAlpha = 1; g.fillStyle = '#2a2440'; g.font = '700 42px sans-serif'; g.fillText('SKATE', 18, 78);
   });
   graf.wrapS = graf.wrapT = THREE.RepeatWrapping;
-  addBox(0, -41, 84, 2, 0, 2.4, ED, 0xb0aca4); addBox(0, 41, 84, 2, 0, 2.4, ED, 0xb0aca4); addBox(-41, 0, 2, 80, 0, 2.4, ED, 0xb0aca4); addBox(41, 0, 2, 80, 0, 2.4, ED, 0xb0aca4);
+  bareBox(0, -41, 84, 2, 0, 2.4, ED, 0xb0aca4); bareBox(0, 41, 84, 2, 0, 2.4, ED, 0xb0aca4); bareBox(-41, 0, 2, 80, 0, 2.4, ED, 0xb0aca4); bareBox(41, 0, 2, 80, 0, 2.4, ED, 0xb0aca4);
   const ledges = [];
-  layout({cols: [0xff2bd6, 0x22f0ff, 0xc6ff3d, 0xff9a2e, 0x9b6bff], tow: [0xb8b4ac, 0xb8b4ac, 0xb8b4ac, 0xb8b4ac], edge: ED, ramp: 0xd8d2c6, towerModel: true, mesa: 10, mesaFill: 0xc8c4bc, p1: 0xff2bd6, p2: 0x22f0ff, extra: (x, z, c, sx, sz) => {
+  layout({cols: [0xff2bd6, 0x22f0ff, 0xc6ff3d, 0xff9a2e, 0x9b6bff], tow: [0xb8b4ac, 0xb8b4ac, 0xb8b4ac, 0xb8b4ac], edge: ED, ramp: 0xd8d2c6, towerModel: true, rampModel: true, mesaModel: true, mesa: 10, mesaFill: 0xc8c4bc, p1: 0xff2bd6, p2: 0x22f0ff, extra: (x, z, c, sx, sz) => {
     bareBox(x, z, 7, 3.2, 0, 1.4, ED, 0xc8c4bc); ledges.push([x, z, sx, sz]);
     // the ledge is 7 long on x and 3.2 on z: the ramp must end at its face, or the ledge blocks it halfway
     const end = sx === sz ? 3.5 : 1.6;
-    addRamp(sx === sz ? 'x' : 'z', (sx === sz ? x : z) - sx * (end + 3.4), (sx === sz ? x : z) - sx * end, (sx === sz ? z : x) - 1.6, (sx === sz ? z : x) + 1.6, 1.4, ED, 0xd8d2c6);
+    bareRamp(sx === sz ? 'x' : 'z', (sx === sz ? x : z) - sx * (end + 3.4), (sx === sz ? x : z) - sx * end, (sx === sz ? z : x) - 1.6, (sx === sz ? z : x) + 1.6, 1.4, ED, 0xd8d2c6);
   }});
   const {walls, pillars} = shuffled();
   // low-poly models: solid() keeps the hitboxes of sim.js arena 5, the parts below only draw inside them
@@ -4395,10 +4393,11 @@ function arenaPark() {
   const LP = window.LowPoly, matte = [], steel = [], glow = [];
   const CONC = 0xa8a49c, CONC2 = 0x96928a, DARK = 0x6a6660, CHROME = 0xd4dae0, TEAL = 0x1fb8b0, PINK = 0xff2bd6, ORANGE = 0xff8a2e, LIME = 0xb4ec3a, VIOLET = 0x9b6bff;
   const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
-  const pipe = (a, b, rad, rad2 = rad) => { // six-sided tube from a to b
+  const pipe = (a, b, rad, rad2 = rad, open = false) => { // six-sided tube from a to b
     const A = new V(...a), dir = new V(...b).sub(A), len = dir.length();
-    return new THREE.CylinderGeometry(rad2, rad, len, 6).translate(0, len / 2, 0).applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), dir.normalize()))).translate(A.x, A.y, A.z);
+    return new THREE.CylinderGeometry(rad2, rad, len, 6, 1, open).translate(0, len / 2, 0).applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), dir.normalize()))).translate(A.x, A.y, A.z);
   };
+  const post = (a, b, rad) => pipe(a, b, rad, rad, true); // no end caps: both ends sit inside another part
   const put = (list, x, z, ry, parts) => { const matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z); for (const [geo, color] of parts) list.push({geo, color, matrix}); };
   // centre funbox: sloped sides under a flat deck, steel coping round the rim, steps with a hubba rail at both ends
   solid(0, 0, 10, 6, 0, 2.5);
@@ -4417,11 +4416,11 @@ function arenaPark() {
       steps.push([box(.8, hh, 3, x, hh / 2, -1.5), i % 2 ? CONC2 : CONC], [box(.12, .012, 3, x + .34, hh + .004, -1.5), k ? TEAL : ORANGE]);
     }
     put(matte, 0, 0, k * Math.PI, steps);
-    put(steel, 0, 0, k * Math.PI, [[pipe([4.9, 3, -2.88], [8, 1.0625, -2.88], .07), CHROME], ...[[5.3, 2], [6.9, 1], [7.8, .5]].map(([x, y]) => [pipe([x, y, -2.88], [x, 3 - (x - 4.9) * .625, -2.88], .045), DARK])]);
+    put(steel, 0, 0, k * Math.PI, [[pipe([4.9, 3, -2.88], [8, 1.0625, -2.88], .07), CHROME], ...[[5.3, 2], [6.9, 1], [7.8, .5]].map(([x, y]) => [post([x, y, -2.88], [x, 3 - (x - 4.9) * .625, -2.88], .045), DARK])]);
   }
-  for (const k of [-1, 1]) { // street art on the two long sloped sides
+  { // street art on the two long sloped sides
     const g = new THREE.PlaneGeometry(9.4, 1.8), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 3);
-    const art = new THREE.Mesh(g.rotateX(-Math.atan(.35 / 2.1)).translate(0, 1.05, 2.84), new THREE.MeshLambertMaterial({map: graf})); art.rotation.y = k < 0 ? Math.PI : 0; world.add(art);
+    world.add(LP.makeInstanced(g.rotateX(-Math.atan(.35 / 2.1)).translate(0, 1.05, 2.84), new THREE.MeshLambertMaterial({map: graf}), [{}, {rot: [0, Math.PI, 0]}]));
   }
   // light poles: concrete bollard, tapered steel pole, and two floodlights aimed down on the middle side
   const TILT = Math.PI / 2 + 1, beams = [], pools = [];
@@ -4435,7 +4434,7 @@ function arenaPark() {
     const heads = [];
     for (const k of [-1, 1]) {
       const aim = g => g.rotateX(TILT).translate(k * 1.05, 7.75, .22); // +y of the part points at the arena, tilted down
-      heads.push([pipe([0, 7.2, 0], [k * 1.05, 7.7, 0], .08), DARK], [aim(new THREE.CylinderGeometry(.56, .34, .4, 4).rotateY(Math.PI / 4).scale(1.2, 1, .8)), 0x3c3e46]);
+      heads.push([post([0, 7.2, 0], [k * 1.05, 7.7, 0], .08), DARK], [aim(new THREE.CylinderGeometry(.56, .34, .4, 4).rotateY(Math.PI / 4).scale(1.2, 1, .8)), 0x3c3e46]);
       put(glow, x, z, ry, [[aim(box(.8, .04, .5, 0, .21, 0)), 0xfff2c0]]);
       const lamp = new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z).multiply(new THREE.Matrix4().makeRotationX(TILT).setPosition(k * 1.05, 7.75, .22));
       const from = new V(0, .24, 0).applyMatrix4(lamp), dir = new V(0, 1, 0).transformDirection(lamp), len = from.y / -dir.y;
@@ -4460,7 +4459,7 @@ function arenaPark() {
     solid(x, z, w, d, 0, 1.15);
     const ry = w > d ? 0 : Math.PI / 2;
     put(matte, x, z, ry, [[LP.barricadeGeo(8, .92, 1.1).translate(0, .46, 0), CONC], [box(7.98, .07, .52, 0, .885, 0), c]]);
-    put(steel, x, z, ry, [[pipe([-4, 1.07, 0], [4, 1.07, 0], .08), CHROME], ...[-3.4, -1.1, 1.1, 3.4].map(px => [pipe([px, .9, 0], [px, 1.05, 0], .05), DARK])]);
+    put(steel, x, z, ry, [[pipe([-4, 1.07, 0], [4, 1.07, 0], .08), CHROME], ...[-3.4, -1.1, 1.1, 3.4].map(px => [post([px, .9, 0], [px, 1.05, 0], .05), DARK])]);
   }
   const PLY = 0xc99a5e, PLY2 = 0xa97b45, SEAT = [PINK, 0xd8dce0, TEAL, 0xd8dce0, ORANGE], TOP = 0x7c7870, murals = [], banners = [];
   const flat = (w, d, x, y, z) => new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, y, z); // painted stripe
@@ -4487,7 +4486,7 @@ function arenaPark() {
         murals.push({pos: [x + Math.sin(ry) * (q + .03), my, z + Math.cos(ry) * (q + .03)], rot: [0, ry, 0], scale: [mw, mh, 1]});
         for (const k of [-1, 1]) parts.push([box(mw + .24, .12, .1, 0, my + k * (mh / 2 + .06), q + .05), DARK], [box(.12, mh, .1, k * (mw / 2 + .06), my, q + .05), DARK]);
         // spray cans left at the foot of the wall
-        for (const [k, c] of [[0, PINK], [1, TEAL], [2, LIME]]) parts.push([new THREE.CylinderGeometry(.09, .09, .3, 6).translate(mw / 2 - .3 - k * .28, .15, q + .2), c], [new THREE.CylinderGeometry(.04, .07, .09, 6).translate(mw / 2 - .3 - k * .28, .345, q + .2), 0xf0f0f0]);
+        for (const [k, c] of [[0, PINK], [1, TEAL], [2, LIME]]) parts.push([new THREE.CylinderGeometry(.09, .09, .3, 6, 1, true).translate(mw / 2 - .3 - k * .28, .15, q + .2), c], [new THREE.ConeGeometry(.09, .12, 6, 1, true).translate(mw / 2 - .3 - k * .28, .36, q + .2), 0xf0f0f0]);
       } else if (ry === outX || ry === outZ) {
         for (const k of [-1, 1]) put(steel, x, z, ry, [[tube([k * (q - .4), .22, q + .03], [k * .3, h - 1.2, q + .03], .06), DARK]]);
       }
@@ -4525,7 +4524,7 @@ function arenaPark() {
     const legs = [], s = Math.sign(x), out = [s * Math.PI / 2, s > 0 ? Math.PI : 0];
     for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) {
       solid(x + dx, z + dz, .3, .3, 0, 5.5);
-      legs.push([pipe([dx, 0, dz], [dx, 5.5, dz], .17), 0x8d939c], [box(.5, .1, .5, dx, .05, dz), DARK]);
+      legs.push([post([dx, 0, dz], [dx, 5.5, dz], .17), 0x8d939c], [box(.5, .1, .5, dx, .05, dz), DARK]);
     }
     put(steel, x, z, 0, legs);
     put(matte, x, z, 0, [[box(6, .38, 6, 0, 5.69, 0), 0x4a4e58], [box(5.96, .12, 5.96, 0, 5.94, 0), PLY],
@@ -4559,20 +4558,79 @@ function arenaPark() {
     put(matte, x, 0, left ? 0 : Math.PI, parts);
     put(steel, x, 0, left ? 0 : Math.PI, [[pipe([2.42, 3.42, -6], [2.42, 3.42, 6], .08), CHROME]]);
   }
+  // mid blocks with their crate step: painted rim and steel coping
+  for (const s of [1, -1]) {
+    put(matte, s * 10, s * 10, 0, [[box(6, 1.8, 6, 0, .9, 0), CONC], [box(6, .2, 6, 0, 1.9, 0), s > 0 ? ORANGE : TEAL], [flat(5.6, 5.6, 0, 2.008, 0), CONC2],
+      [box(2, 1.08, 2, 0, .54, s * -4), CONC2], [box(2, .12, 2, 0, 1.14, s * -4), s > 0 ? ORANGE : TEAL]]);
+    put(steel, s * 10, s * 10, 0, [-1, 1].flatMap(k => [[tube([-3, 1.95, k * 2.96], [3, 1.95, k * 2.96], .08), CHROME], [tube([k * 2.96, 1.95, -3], [k * 2.96, 1.95, 3], .08), CHROME]]));
+  }
+  // every ramp: a concrete wedge with a painted line along both sides, so the slope reads on the bright floor
+  for (const r of ramps) {
+    const L = Math.abs(r.a1 - r.a0), W = r.c1 - r.c0, up = r.a1 > r.a0, wedge = new THREE.Shape(); wedge.moveTo(0, 0); wedge.lineTo(L, 0); wedge.lineTo(L, r.h);
+    const matrix = r.axis === 'x' ? new THREE.Matrix4().makeRotationY(up ? 0 : Math.PI).setPosition(r.a0, 0, up ? r.c0 : r.c1) : new THREE.Matrix4().makeRotationY(up ? -Math.PI / 2 : Math.PI / 2).setPosition(up ? r.c1 : r.c0, 0, r.a0);
+    matte.push({geo: new THREE.ExtrudeGeometry(wedge, {depth: W, bevelEnabled: false}), color: CONC, matrix});
+    const len = Math.hypot(L, r.h);
+    for (const z of [.12, W - .12]) matte.push({geo: flat(len, .16, len / 2, .012, z).rotateZ(Math.atan2(r.h, L)), color: DARK, matrix});
+  }
+  // bowls: painted rings with a low coping curb on the rims (looks only, .1 high, so nobody trips over it)
+  const paint = [], hidden = (x, z) => boxes.some(b => b.min[1] < .1 && b.max[1] > .1 && x > b.min[0] && x < b.max[0] && z > b.min[2] && z < b.max[2]);
+  for (const [bx, bz, rims] of [[0, 0, [[4, 7.4, 20, 0x88847c], [8, 15, 36, 0x9c978e]]], ...[[-22, 18], [22, -18]].map(([x, z]) => [x, z, [[3.2, 6.4, 20, 0x928e86]]])]) {
+    const curbs = [];
+    for (const [a, b, n, c] of rims) { paint.push({geo: new THREE.RingGeometry(a, b, n).rotateX(-Math.PI / 2), color: c, pos: [bx, .028, bz]}); curbs.push([b, n]); if (bx) curbs.push([a, 12]); }
+    for (const [r, n] of curbs) for (let i = 0; i < n; i++) {
+      const pt = (rad, k, y) => [bx + Math.cos(k / n * Math.PI * 2) * rad, y, bz + Math.sin(k / n * Math.PI * 2) * rad], ends = [pt(r, i, 0), pt(r, i + .5, 0), pt(r, i + 1, 0)];
+      // leave the curb out at jump pads, on ramps and where a block stands on it
+      if (ends.some(([x,, z]) => pads.some(p => Math.hypot(p.x - x, p.z - z) < 2) || ramps.some(q => rampY(q, x, z) !== null)) || ends.every(([x,, z]) => hidden(x, z))) continue;
+      const lines = [[-.2, .03], [-.09, .1], [.09, .1], [.2, .03]].map(([o, y]) => [pt(r + o, i, y), pt(r + o, i + 1, y)]), pos = [];
+      for (let k = 0; k < 3; k++) { const [[p, q], [u, v]] = [lines[k], lines[k + 1]]; pos.push(...p, ...q, ...u, ...q, ...v, ...u); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      matte.push({geo, color: i % 2 ? DARK : bx ? ORANGE : TEAL});
+    }
+  }
+  world.add(new THREE.Mesh(LP.mergeGeos(paint), LP.flatVertexMat({polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2})));
+  // park wall with a chain-link fence on top (looks only): posts and rails join the steel mesh, the wire is one see-through mesh
+  const wire = [], FY = 2.4, FH = 2.5, BAYS = 12;
+  for (let f = 0; f < 4; f++) {
+    const ry = f * Math.PI / 2, long = f % 2 ? 80 : 84;
+    put(matte, 0, 0, ry, [[box(long, 2.22, 2, 0, 1.11, -41), 0xa09c94], [box(long, .18, 2, 0, 2.31, -41), DARK]]);
+    put(glow, 0, 0, ry, [[box(79.8, .07, .05, 0, 2.2, -39.985), [PINK, TEAL, ORANGE, LIME][f]]]); // light line under the wall top, shows the edge at night
+    put(steel, 0, 0, ry, [[tube([-41.4, FY + FH, -41.4], [41.4, FY + FH, -41.4], .08), CHROME], [tube([-41.4, FY + .12, -41.4], [41.4, FY + .12, -41.4], .05), DARK],
+      ...Array.from({length: BAYS}, (_, i) => [tube([-41.4 + i * 82.8 / BAYS, FY, -41.4], [-41.4 + i * 82.8 / BAYS, FY + FH + .12, -41.4], .1), 0x8d939c])]);
+    wire.push({pos: [Math.sin(ry) * -41.4, FY + FH / 2, Math.cos(ry) * -41.4], rot: [0, ry, 0]});
+  }
+  const link = canvasTex(64, 64, (g, w, h) => { g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); for (const o of [-w, 0, w]) { g.moveTo(o, 0); g.lineTo(o + w, h); g.moveTo(o + w, 0); g.lineTo(o, h); } g.stroke(); });
+  link.wrapS = link.wrapT = THREE.RepeatWrapping; link.repeat.set(82.8 / .6, FH / .6);
+  const mesh = LP.makeInstanced(new THREE.PlaneGeometry(82.8, FH), new THREE.MeshLambertMaterial({map: link, color: 0x5c626c, transparent: true, opacity: .75, depthWrite: false, side: THREE.DoubleSide}), wire);
+  mesh.renderOrder = -1; world.add(mesh); // behind everything else see-through, such as the wall signs
   const ad = canvasTex(512, 32, (g, w, h) => {
     g.fillStyle = '#2a2440'; g.fillRect(0, 0, w, h); g.font = '700 25px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     ['#ff2bd6', '#22f0ff', '#c6ff3d'].forEach((c, i) => { g.fillStyle = c; g.fillText('BEAMCADE', w * (i * 2 + 1) / 6, h / 2 + 1); });
   });
   world.add(LP.makeInstanced(new THREE.PlaneGeometry(1, 1), new THREE.MeshLambertMaterial({map: graf}), murals), LP.makeInstanced(new THREE.PlaneGeometry(5.9, .36), new THREE.MeshLambertMaterial({map: ad}), banners));
   world.add(new THREE.Mesh(LP.mergeGeos(matte), LP.flatVertexMat({side: THREE.DoubleSide})), new THREE.Mesh(LP.mergeGeos(steel), LP.flatMetal(0xffffff, {vertexColors: true, side: THREE.DoubleSide})), new THREE.Mesh(LP.mergeGeos(glow), LP.nightTrimMat(0xffffff, {vertexColors: true, side: THREE.DoubleSide})));
-  {
-    const rig = new THREE.Group(), m = c => new THREE.MeshLambertMaterial({color: c});
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(4.2, .35, 3.2), m(0x3a3a42)); deck.position.y = .1;
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(.18, 1.4, .18), m(0x222228)); arm.position.set(0, .9, 0);
-    const cam = new THREE.Mesh(new THREE.BoxGeometry(1.1, .7, .8), m(0x1a1a20)); cam.position.set(0, 1.7, .2);
-    const lens = new THREE.Mesh(new THREE.CylinderGeometry(.22, .28, .4, 12), m(0x111118)); lens.rotation.x = Math.PI / 2; lens.position.set(0, 1.7, .7);
-    const led = new THREE.Mesh(new THREE.SphereGeometry(.12, 8, 6), new THREE.MeshBasicMaterial({color: 0xff3355})); led.position.set(.4, 2.05, .2);
-    rig.add(deck, arm, cam, lens, led);
+  { // broadcast drone: the deck fills the 4.2 x 3.2 x .5 hitbox (local y 0 to .5), the camera hangs under it and looks where it flies
+    const rig = new THREE.Group(), body = [], head = [], ROT = [[1.4, .9], [-1.4, .9], [1.4, -.9], [-1.4, -.9]], HULL = 0x4a4e58, DARKER = 0x24262c;
+    put(body, 0, 0, 0, [[box(4.18, .28, 3.18, 0, .15, 0), HULL], [box(1.4, .22, 3.2, 0, .39, 0), 0x6a707c], [box(4.2, .22, .42, 0, .388, 0), 0x6a707c],
+      ...[-1, 1].map(k => [flat(1.3, .16, 0, .506, k * 1.3), ORANGE])]);
+    for (const [x, z] of ROT) put(body, x, z, 0, [ // rotor shroud: outer wall, inner wall, rim
+      [new THREE.CylinderGeometry(.68, .68, .24, 8, 1, true).translate(0, .38, 0), ORANGE], [new THREE.CylinderGeometry(.58, .58, .24, 8, 1, true).translate(0, .38, 0), DARKER],
+      [new THREE.RingGeometry(.58, .68, 8, 1).rotateX(-Math.PI / 2).rotateY(Math.PI / 8).translate(0, .498, 0), 0xffb070]]);
+    const nod = (g, z = 0) => g.translate(0, 0, z).rotateX(.3).translate(0, -.72, 0); // camera parts, tilted down; +z is forward
+    put(head, 0, 0, 0, [
+      [new THREE.CylinderGeometry(.5, .62, .16, 8).translate(0, -.08, 0), 0x6a707c], ...[-1, 1].map(k => [box(.1, .74, .22, k * .56, -.5, 0), CHROME]), [nod(new THREE.CylinderGeometry(.07, .07, 1.1, 6).rotateZ(Math.PI / 2)), CHROME],
+      [nod(box(.84, .56, .9, 0, 0, 0)), HULL], [nod(box(.86, .1, .7, 0, .1, 0)), ORANGE],
+      [nod(new THREE.CylinderGeometry(.22, .26, .3, 8).rotateX(Math.PI / 2), .58), DARKER],
+      [nod(new THREE.CylinderGeometry(.52, .32, .34, 4, 1, true).rotateY(Math.PI / 4).rotateX(Math.PI / 2).scale(1, .75, 1), .86), DARKER] // matte box hood
+    ]);
+    const both = {side: THREE.DoubleSide}, deck = new THREE.Mesh(LP.mergeGeos(body), LP.flatVertexMat(both));
+    // red tally beacon at the back of the camera, and a lens glint
+    const tally = new THREE.Mesh(LP.mergeGeos([{geo: nod(new THREE.CylinderGeometry(.07, .1, .34, 6).rotateX(-Math.PI / 2), -.6), color: 0xff3355}, {geo: nod(new THREE.CircleGeometry(.17, 8), .74), color: 0x7ae0ff}]), LP.nightTrimMat(0xffffff, {vertexColors: true, ...both}));
+    const blades = LP.makeInstanced(LP.mergeGeos([{geo: flat(1.08, .15, 0, 0, 0), color: 0xe8ecf0}, {geo: flat(.15, 1.08, 0, .004, 0), color: 0xe8ecf0}, {geo: box(.18, .06, .18, 0, .01, 0), color: DARKER}]), LP.flatVertexMat(both), ROT.map(() => ({})));
+    // movers turn to face their path but the hitbox does not turn, so the deck and rotors are kept square with it
+    const square = m => m.matrixWorld.makeTranslation(rig.position.x, rig.position.y, rig.position.z), spin = new THREE.Matrix4();
+    deck.onBeforeRender = () => square(deck);
+    blades.onBeforeRender = () => { square(blades); ROT.forEach(([x, z], i) => blades.setMatrixAt(i, spin.makeRotationY((i % 3 ? 1 : -1) * gt * 23 + i).setPosition(x, .44, z))); blades.instanceMatrix.needsUpdate = true; };
+    rig.add(deck, new THREE.Mesh(LP.mergeGeos(head), LP.flatVertexMat(both)), tally, blades);
     addMover(4.2, 3.2, .5, (t, o) => o.set(Math.sin(t * .2) * 20, 6.2, -8 + Math.cos(t * .2) * 6), ED, null, rig);
   }
   spawns.push([3, -2, 2.5]);
