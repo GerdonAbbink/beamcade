@@ -177,6 +177,7 @@ function bindTransport(t) {
     snapHz = w.snapHz || 30;
     const map = buildMap({seed: w.seed, arena: w.arena, mode: w.mode});
     bc.buildArenaFromSim(map);
+    if (bc.syncViewport) bc.syncViewport({resetFov: true});
     if (bc.applyMatchLook) bc.applyMatchLook();
     mpMatch = createMatch({seed: w.seed, arena: w.arena, mode: w.mode, matchLen: clampRoundLen(w.matchLen == null ? MATCH : w.matchLen)});
     pending = [];
@@ -215,6 +216,7 @@ function bindTransport(t) {
 function bindNet() { bindTransport(net); }
 
 function startMpPlay() {
+  if (bc.syncViewport) bc.syncViewport({resetFov: true});
   bc.cdClear && bc.cdClear();
   bc.resetMatch();
   bc.ents.forEach((e) => {
@@ -227,6 +229,7 @@ function startMpPlay() {
   bc.player.name = 'You';
   bc.state = 'play';
   bc.hideMenu();
+  if (bc.syncViewport) bc.syncViewport({resetFov: true});
   bc.capturePlay && bc.capturePlay();
   bc.musicStart && bc.musicStart();
   hud('LIVE  0 ms', true);
