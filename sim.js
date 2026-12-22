@@ -164,7 +164,8 @@ const COVER = [
   {mid: [-8.2, 8.2, 3], wall: [6, 2, 1.6], pillar: [2.5, 7], keep: [[9.5, -1.5, 3]], lane: {w: 4, d: 3, y: 7, at: a => [Math.sin(a) * 22, -6]}},
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], keep: [[11, 0, 3]], lane: {w: 5.4, d: 3.2, y: 4.35, at: a => [Math.sin(a) * 18, Math.cos(a) * 10]}},
   {mid: [-8.2, 8.2, 3], wall: [8, 1.1, 1.15], pillar: [1.2, 8], keep: [[9.5, -1.5, 3]], lane: {w: 4.2, d: 3.2, y: 5.7, at: a => [Math.sin(a) * 20, -8 + Math.cos(a) * 6]}},
-  {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], keep: [[11, 0, 3], [-19.5, 9.5, 2.5], [-15, 9.5, 4], [19.5, -9.5, 2.5], [15, -9.5, 4]], lane: {w: 5.6, d: 1.2, y: 4.1, at: a => [Math.sin(a) * 16, 14]}}
+  {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], keep: [[11, 0, 3], [-19.5, 9.5, 2.5], [-15, 9.5, 4], [19.5, -9.5, 2.5], [15, -9.5, 4]], lane: {w: 5.6, d: 1.2, y: 4.1, at: a => [Math.sin(a) * 16, 14]}},
+  {mid: [-9.2, 9.2, 6], wall: [7, 1.6, 1.6], pillar: [2.5, 9], crates: [[8, 24, 2], [-8, -24, 2], [24, -8, 2], [-24, 8, 2]], keep: [[11, 0, 3]], lane: {w: 5, d: 5, y: 5.7, at: a => [Math.sin(a) * 12, 0]}}
 ];
 // map = {boxes, ramps, pads, portals, spawns} as layout() left them. Gives walls [x, z, w, d], pillars [x, z] and crates [x, z, size].
 function shuffleCover(arena, race, map, rnd) {
@@ -393,6 +394,34 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     }
     for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
     addMover(5.6, 1.2, .5, t => ({x: Math.sin(t * .35) * 16, y: 4.6, z: 14}));
+    spawns.push([0, 0, 2.5]);
+    hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: {x: 11, y: 0, z: 0}};
+  } else if (arena === 7) {
+    addBox(0, -41, 84, 2, 0, 24); addBox(0, 41, 84, 2, 0, 24); addBox(-41, 0, 2, 80, 0, 24); addBox(41, 0, 2, 80, 0, 24);
+    layout({mesa: 10, extra: (x, z) => solid(x, z, 5, 5, 0, 2.5)});
+    // stove with cookbook steps, and two boiling pots: their steam lifts you to the pan that slides over the stove
+    addBox(0, 0, 12, 12, 0, 2.5);
+    for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 6 + .8 * i - .4; addBox(x, 0, .8, 4, 0, h); addBox(-x, 0, .8, 4, 0, h); }
+    for (const s of [1, -1]) { addBox(s * 3.4, s * 3.4, 2.4, 2.4, 2.5, 1.1); vents.push({x: s * 3.4, y: 3.6, z: s * 3.4}); }
+    // baking trays on legs
+    for (const [x, z] of [[-16, 16], [16, -16]]) {
+      addFloat(x, z, 6, 6, 6);
+      for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .3, .3, 0, 5.5);
+    }
+    // sink full of suds: a rim around the water, .9 higher
+    addBox(-30, 0, 4, 11, 0, 2.6);
+    for (const s of [1, -1]) { addBox(-30 + s * 2.25, 0, .5, 12, 0, 3.5); addBox(-30, s * 5.75, 4, .5, 0, 3.5); }
+    // toaster, with two slices sticking out
+    addBox(30, 0, 5, 12, 0, 3.5);
+    for (const s of [1, -1]) addBox(30, s * 4, 3.6, .8, 3.5, .9);
+    floaters.push({x: -30, z: 0, top: 2.6}, {x: 30, z: 0, top: 3.5});
+    // two steps up to each of them
+    for (const s of [1, -1]) { addBox(s * 26.4, s * 3.6, 2.2, 2.2, 0, 1.2); addBox(s * 26.4, s * 1.3, 2.2, 2.2, 0, 2.4); }
+    const {walls, pillars, crates} = shuffled();
+    for (const [x, z] of pillars) addBox(x, z, 2.5, 2.5, 0, 9);
+    for (const [x, z, w, d] of walls) addBox(x, z, w, d, 0, 1.6);
+    for (const [x, z] of crates) addBox(x, z, 2, 2, 0, 2);
+    addMover(5, 5, .5, t => ({x: Math.sin(t * .35) * 12, y: 6.2, z: 0}));
     spawns.push([0, 0, 2.5]);
     hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: {x: 11, y: 0, z: 0}};
   } else {

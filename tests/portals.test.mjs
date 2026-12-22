@@ -10,9 +10,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 globalThis.THREE = THREE;
 await import('../lowpoly.js');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), sim = fs.readFileSync(path.join(root, 'sim.js'), 'utf8');
-const NAMES = ['Neon', 'Playroom', 'Battlefield', 'Rooftops', 'Orbital Dock', 'Skatepark', 'Pinball'];
+const NAMES = ['Neon', 'Playroom', 'Battlefield', 'Rooftops', 'Orbital Dock', 'Skatepark', 'Pinball', 'Kitchen'];
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
-function rounds(n, fn) { for (let arena = 0; arena < 7; arena++) for (let i = 1; i <= n; i++) fn(buildMap({seed: i * 7919, arena, mode: 0}), `${NAMES[arena]} seed ${i * 7919}`, arena); }
+function rounds(n, fn) { for (let arena = 0; arena < 8; arena++) for (let i = 1; i <= n; i++) fn(buildMap({seed: i * 7919, arena, mode: 0}), `${NAMES[arena]} seed ${i * 7919}`, arena); }
 const ent = o => ({vx: 0, vy: 0, vz: 0, yaw: 0, ground: true, dashCd: 0, pw: {}, prtCd: 0, inp: {fwd: 0, side: 0, jump: false, dash: false}, ...o});
 
 function testSameTable() {
@@ -22,7 +22,7 @@ function testSameTable() {
 
 function testSpots() {
   const seen = new Set(), at = p => [p.x, p.y, p.z, p.nx, p.nz].join();
-  for (let arena = 0; arena < 7; arena++) {
+  for (let arena = 0; arena < 8; arena++) {
     const l = buildMap({seed: 3, arena, mode: 0}).portals, keys = l.map(at);
     assert(l.length % 2 === 0 && l.length >= 2, NAMES[arena] + ': portals come in pairs');
     for (const p of l) assert(keys.includes(at({x: 0 - p.x, y: p.y, z: 0 - p.z, nx: 0 - p.nx, nz: 0 - p.nz})), NAMES[arena] + ': no mirrored spot for ' + at(p));
@@ -111,6 +111,7 @@ const game = new Function(...Object.keys(env), `let mode = 0, gt = 0, ventFx, fa
 // the way through: nothing solid where a body walks, from 1 in front of the ring to .3 behind it. What lies up to knee height does not count
 function testOpen() {
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), t = new THREE.Triangle(a, b, c), box = new THREE.Box3(), inv = new THREE.Matrix4(), m = new THREE.Matrix4();
+  // Kitchen (7) has the two plain ends, no object round them yet
   for (let arena = 0; arena < 7; arena++) for (const mode of [0, 5]) {
     game.build(arena, mode, 7919);
     game.world.updateMatrixWorld(true);

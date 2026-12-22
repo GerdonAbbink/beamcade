@@ -1,4 +1,4 @@
-// All 7 BeamCade maps: registration, indoor/outdoor class, and a clean Three.js build.
+// All 8 BeamCade maps: registration, indoor/outdoor class, and a clean Three.js build.
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
@@ -8,8 +8,8 @@ import {fileURLToPath} from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
-const NAMES = ['Neon', 'Playroom', 'Battlefield', 'Rooftops', 'Orbital Dock', 'Skatepark', 'Pinball'];
-const INDOOR = [true, true, false, false, true, false, true];
+const NAMES = ['Neon', 'Playroom', 'Battlefield', 'Rooftops', 'Orbital Dock', 'Skatepark', 'Pinball', 'Kitchen'];
+const INDOOR = [true, true, false, false, true, false, true, true];
 
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
 
@@ -31,7 +31,7 @@ function testRegister() {
   const mapsLit = html.match(/const MAPS = \[([\s\S]*?)\];/);
   assert(mapsLit, 'MAPS missing');
   const maps = [...mapsLit[1].matchAll(/\{name: '([^']+)', indoor: (true|false)\}/g)].map(m => ({name: m[1], indoor: m[2] === 'true'}));
-  assert(maps.length === 7, 'MAPS must list all 7 maps, got ' + maps.length);
+  assert(maps.length === 8, 'MAPS must list all 8 maps, got ' + maps.length);
   maps.forEach((m, i) => {
     assert(m.name === NAMES[i], 'MAPS name ' + NAMES[i]);
     assert(m.indoor === INDOOR[i], NAMES[i] + ' indoor flag must be ' + INDOOR[i]);
@@ -41,7 +41,7 @@ function testRegister() {
 
   for (const id of ['arena', 'parena']) {
     const btns = buttons(id);
-    assert(btns.length === 7, '#' + id + ' must have 7 arena buttons');
+    assert(btns.length === 8, '#' + id + ' must have 8 arena buttons');
     btns.forEach((b, i) => {
       assert(b.i === i, '#' + id + ' button index ' + i);
       assert(b.name === NAMES[i], '#' + id + ' label ' + NAMES[i]);
@@ -171,12 +171,12 @@ async function testBuild() {
 
     const meta = await evalJs('({names: window.__bc.ANAMES, maps: window.__bc.MAPS})');
     assert(meta.names.join('|') === NAMES.join('|'), 'runtime ANAMES mismatch');
-    assert(meta.maps.length === 7, 'runtime MAPS length');
+    assert(meta.maps.length === 8, 'runtime MAPS length');
     meta.maps.forEach((m, i) => {
       assert(m.name === NAMES[i] && m.indoor === INDOOR[i], 'runtime MAPS ' + NAMES[i]);
     });
 
-    for (let a = 0; a < 7; a++) {
+    for (let a = 0; a < 8; a++) {
       const indoor = INDOOR[a];
       const built = await evalJs(`(() => {
         const bc = window.__bc;

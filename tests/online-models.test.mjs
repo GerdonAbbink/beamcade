@@ -9,7 +9,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 globalThis.THREE = THREE;
 await import('../lowpoly.js');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const NAMES = ['Neon', 'Playroom', 'Battlefield', 'Rooftops', 'Orbital Dock', 'Skatepark', 'Pinball'];
+const NAMES = ['Neon', 'Playroom', 'Battlefield', 'Rooftops', 'Orbital Dock', 'Skatepark', 'Pinball', 'Kitchen'];
 const SEEDS = [1, 7, 42, 2026, 0xfffffff0];
 
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
@@ -41,7 +41,7 @@ const keys = (l, ...f) => l.map(o => f.map(k => typeof o[k] === 'number' ? round
 const same = (a, b, msg) => { const x = a.filter(k => !b.includes(k)), y = b.filter(k => !a.includes(k)); assert(!x.length && !y.length && a.length === b.length, `${msg}: only drawn ${x.slice(0, 3).join(' | ')}; only in sim.js ${y.slice(0, 3).join(' | ')}; ${a.length} vs ${b.length}`); };
 
 function eachMap(fn) {
-  for (let arena = 0; arena < 7; arena++) for (const mode of [0, 5]) for (const seed of SEEDS) {
+  for (let arena = 0; arena < 8; arena++) for (const mode of [0, 5]) for (const seed of SEEDS) {
     game.set(arena, mode);
     fn(buildMap({seed, arena, mode}), `${NAMES[arena]} mode ${mode} seed ${seed}`, arena);
   }
@@ -68,7 +68,7 @@ function testOnlineCollision() {
 }
 
 function testMoverModels() {
-  for (let arena = 0; arena < 7; arena++) {
+  for (let arena = 0; arena < 8; arena++) {
     game.set(arena, 0);
     const map = buildMap({seed: 7, arena, mode: 0}), sm = map.movers[0];
     game.buildArenaFromSim(map);

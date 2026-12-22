@@ -2227,7 +2227,7 @@ h1 span{color:var(--c)}
         </div>
         <div class="cust-card" id="custWorld">
           <div class="cust-hd"><span>Arena &amp; Environment</span><span class="cust-badge" id="wxNote" hidden>INDOOR</span></div>
-          <div class="row" id="arenaRow"><span>Arena</span><div class="seg" id="arena"><button data-a="0" class="on">Neon</button><button data-a="1">Playroom</button><button data-a="2">Battlefield</button><button data-a="3">Rooftops</button><button data-a="4">Orbital Dock</button><button data-a="5">Skatepark</button><button data-a="6">Pinball</button><button type="button" class="phonly" data-a="r">Random</button></div></div>
+          <div class="row" id="arenaRow"><span>Arena</span><div class="seg" id="arena"><button data-a="0" class="on">Neon</button><button data-a="1">Playroom</button><button data-a="2">Battlefield</button><button data-a="3">Rooftops</button><button data-a="4">Orbital Dock</button><button data-a="5">Skatepark</button><button data-a="6">Pinball</button><button data-a="7">Kitchen</button><button type="button" class="phonly" data-a="r">Random</button></div></div>
           <div class="row" id="themeRow"><span>Theme</span><div class="seg" id="theme"><button data-t="neon" class="on">Neon</button><button data-t="sunset">Sunset</button><button data-t="ice">Ice</button><button data-t="lava">Lava</button></div></div>
           <div class="row" id="nightRow"><span>Night</span><div class="seg" id="nightPick"><button data-v="random">Random</button><button data-v="day">Day</button><button data-v="night">Night</button></div></div>
           <div class="row" id="wxRow"><span>Weather</span><div class="seg" id="wxPick"><button data-v="random">Random</button><button data-v="clear">Clear</button><button data-v="rain">Rain</button><button data-v="fog">Fog</button><button data-v="storm">Storm</button><button data-v="snow">Snow</button><button data-v="wind">Wind</button></div></div>
@@ -2308,7 +2308,7 @@ h1 span{color:var(--c)}
         </div>
         <div class="row"><span>Bot skill</span><div class="seg" id="pdiff"><button data-d="0">Easy</button><button data-d="1">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
         <div class="row" id="ptrainRow" hidden><span>Training</span><div class="seg trainDiffSeg" id="ptrainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div></div>
-        <div class="row"><span>Arena</span><div class="seg" id="parena"><button data-a="0">Neon</button><button data-a="1">Playroom</button><button data-a="2">Battlefield</button><button data-a="3">Rooftops</button><button data-a="4">Orbital Dock</button><button data-a="5">Skatepark</button><button data-a="6">Pinball</button></div></div>
+        <div class="row"><span>Arena</span><div class="seg" id="parena"><button data-a="0">Neon</button><button data-a="1">Playroom</button><button data-a="2">Battlefield</button><button data-a="3">Rooftops</button><button data-a="4">Orbital Dock</button><button data-a="5">Skatepark</button><button data-a="6">Pinball</button><button data-a="7">Kitchen</button></div></div>
         <p class="note" id="pauseNote" style="margin:0">Arena and bot skill apply when you restart the round.</p>
       </div>
     </div>
@@ -2838,7 +2838,8 @@ const MAPS = [
   {name: 'Rooftops', indoor: false},
   {name: 'Orbital Dock', indoor: true},
   {name: 'Skatepark', indoor: false},
-  {name: 'Pinball', indoor: true}
+  {name: 'Pinball', indoor: true},
+  {name: 'Kitchen', indoor: true}
 ];
 const ANAMES = MAPS.map(m => m.name);
 function mapIndoor(a) { a = a == null ? arena : a; const m = MAPS[a]; return !m || m.indoor !== false; }
@@ -3002,7 +3003,8 @@ const COVER = [
   {mid: [-8.2, 8.2, 3], wall: [6, 2, 1.6], pillar: [2.5, 7], keep: [[9.5, -1.5, 3]], lane: {w: 4, d: 3, y: 7, at: a => [Math.sin(a) * 22, -6]}},
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], keep: [[11, 0, 3]], lane: {w: 5.4, d: 3.2, y: 4.35, at: a => [Math.sin(a) * 18, Math.cos(a) * 10]}},
   {mid: [-8.2, 8.2, 3], wall: [8, 1.1, 1.15], pillar: [1.2, 8], keep: [[9.5, -1.5, 3]], lane: {w: 4.2, d: 3.2, y: 5.7, at: a => [Math.sin(a) * 20, -8 + Math.cos(a) * 6]}},
-  {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], keep: [[11, 0, 3], [-19.5, 9.5, 2.5], [-15, 9.5, 4], [19.5, -9.5, 2.5], [15, -9.5, 4]], lane: {w: 5.6, d: 1.2, y: 4.1, at: a => [Math.sin(a) * 16, 14]}}
+  {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], keep: [[11, 0, 3], [-19.5, 9.5, 2.5], [-15, 9.5, 4], [19.5, -9.5, 2.5], [15, -9.5, 4]], lane: {w: 5.6, d: 1.2, y: 4.1, at: a => [Math.sin(a) * 16, 14]}},
+  {mid: [-9.2, 9.2, 6], wall: [7, 1.6, 1.6], pillar: [2.5, 9], crates: [[8, 24, 2], [-8, -24, 2], [24, -8, 2], [-24, 8, 2]], keep: [[11, 0, 3]], lane: {w: 5, d: 5, y: 5.7, at: a => [Math.sin(a) * 12, 0]}}
 ];
 // map = {boxes, ramps, pads, portals, spawns} as layout() left them. Gives walls [x, z, w, d], pillars [x, z] and crates [x, z, size].
 function shuffleCover(arena, race, map, rnd) {
@@ -5738,6 +5740,444 @@ function arenaPin() {
   hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: new V(11, 0, 0)};
   signFn = () => [wallSign('PINBALL', -39.85, 0, '#ff2bd6', true, 8.2, 22), wallSign('BEAMCADE', 39.85, Math.PI, '#c6ff3d', true, 8.2, 22)];
 }
+// Kitchen low-poly models (vault: Maps/Kitchen). You are tiny and run around on the worktop. Looks only: the hitboxes come from solid() in arenaKitchen() and layout().
+// Same three lists as the Playroom toys: matte, metal and glow, parts are [geometry, color] around the model's own origin.
+const KIT = {white: 0xf3efe6, cream: 0xffedc9, wood: 0xc08a52, wood2: 0xa87442, dark: 0x3a3230, steel: 0xb9c2cb, red: 0xd9443f, teal: 0x2a9d9a, yellow: 0xf2b632, green: 0x74b04a, pink: 0xf59ab5, choc: 0x5d3626, crust: 0xb87333, light: 0xffd98a};
+const kitModel = () => {
+  const m = {matte: [], metal: [], glow: []};
+  return Object.assign(m, {
+    box: (w, h, d, x, y, z, color, list = m.matte) => list.push([toyBox(w, h, d, x, y, z), color]),
+    slab: (w, d, y0, y1, cut, color, x = 0, z = 0, list = m.matte) => list.push([dockSlab(w, d, y0, y1, cut, x, z, 0), color]),
+    // eight-sided can, flat sides on the axes: r is half the width across the flats
+    can: (r0, r1, y0, y1, color, x = 0, z = 0, list = m.matte) => list.push([new THREE.CylinderGeometry(r1 / Math.cos(Math.PI / 8), r0 / Math.cos(Math.PI / 8), y1 - y0, 8).rotateY(Math.PI / 8).translate(x, (y0 + y1) / 2, z), color]),
+    // round spot lying on a surface
+    spot: (r, x, y, z, color, segs = 10, list = m.matte) => list.push([new THREE.CircleGeometry(r, segs).rotateX(-Math.PI / 2).translate(x, y, z), color]),
+    // the same part on all four sides; make() gives it for the +z side
+    sides: (make, color, list = m.matte) => { for (let k = 0; k < 4; k++) list.push([make(k).rotateY(k * Math.PI / 2), color]); }
+  });
+};
+// small fixed pattern, so models look the same every time and draw nothing from Math.random (Rail race seeds that)
+const kitVary = i => (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1;
+// leaves out hidden triangles: buried in another part, or lying on the floor (see dockTrim)
+function kitLean(m) {
+  const all = dockTrim([...m.matte, ...m.metal, ...m.glow]), a = m.matte.length, b = a + m.metal.length;
+  return {matte: all.slice(0, a), metal: all.slice(a, b), glow: all.slice(b)};
+}
+// tower 1: layer cake with dripping icing
+function kitCake(S, h) {
+  const m = kitModel(), q = S / 2, top = h - .7, n = Math.max(2, Math.round(top / 1.5)), lh = (top - .3) / n;
+  m.slab(S + .16, S + .16, 0, .3, .5, KIT.white);
+  for (let i = 0; i < n; i++) {
+    m.slab(S - .1, S - .1, .3 + i * lh, .3 + (i + 1) * lh - .3, .4, i % 2 ? 0xe0ab6a : 0xd0935a);
+    m.slab(S, S, .3 + (i + 1) * lh - .3, .3 + (i + 1) * lh, .45, i % 2 ? KIT.cream : KIT.red);
+  }
+  m.slab(S, S, top, h, .5, KIT.pink);
+  const count = Math.floor((S - 1) / .95);
+  for (let i = 0; i < count; i++) { // drips
+    const len = .35 + kitVary(i + S) * Math.min(1.3, h * .28), x = (i + .5 - count / 2) * .95;
+    m.sides(() => toyBox(.62, len, .1, x, top - len / 2 + .02, q), KIT.pink);
+  }
+  for (let i = 0; i < 22; i++) { // sprinkles, away from the middle where players and flags stand
+    const a = i * 2.4, r = q * (.45 + .4 * kitVary(i));
+    m.matte.push([new THREE.PlaneGeometry(.5, .14).rotateX(-Math.PI / 2).rotateY(i).translate(Math.cos(a) * r, h + .015, Math.sin(a) * r), [KIT.white, KIT.teal, KIT.yellow, KIT.red][i % 4]]);
+  }
+  m.sides(() => dockFace(S - 1.2, .1, 0, h - .16, q + .02), KIT.light, m.glow);
+  return m;
+}
+// tower 2: block of cheese with holes, on a wooden board
+function kitCheese(S, h) {
+  const m = kitModel(), q = S / 2, hole = 0xc98a1c;
+  m.slab(S + .16, S + .16, 0, .35, .3, KIT.wood);
+  m.slab(S, S, .35, h, .2, 0xf6c445);
+  for (let k = 0; k < 4; k++) for (let i = 0; i < 6; i++) {
+    const r = .28 + kitVary(i + k * 7) * Math.min(.62, h * .13), x = (kitVary(i * 3 + k) - .5) * (S - 2.4), y = 1.3 + kitVary(i * 5 + k * 2) * (h - 2.3);
+    m.matte.push([new THREE.CircleGeometry(r, 9).translate(x, y, q + .02 + i * .004).rotateY(k * Math.PI / 2), hole]);
+  }
+  for (let i = 0; i < 7; i++) { const a = i * 2.4, r = q * (.5 + .3 * kitVary(i + 4)); m.spot(.3 + kitVary(i) * .4, Math.cos(a) * r, h + .012 + i * .002, Math.sin(a) * r, hole, 9); }
+  m.sides(() => dockFace(S - .5, .1, 0, h - .2, q + .05), KIT.light, m.glow);
+  return m;
+}
+// tower 3: biscuit tin with a lid and a round label
+function kitTin(S, h) {
+  const m = kitModel(), q = S / 2, r = Math.min(1.9, h * .3), y = (h - .9) / 2 + .1;
+  m.slab(S - .06, S - .06, 0, h - 1, .7, 0x2f6f9f, 0, 0, m.metal);
+  m.slab(S, S, h - 1.05, h, .7, 0x3f86b8, 0, 0, m.metal);
+  m.slab(S, S, 0, .25, .7, KIT.steel, 0, 0, m.metal);
+  m.sides(() => new THREE.CircleGeometry(r * 1.2, 14).translate(0, y, q + .02), KIT.cream);
+  m.sides(() => new THREE.CircleGeometry(r, 12).translate(0, y, q + .04), KIT.crust);
+  for (let i = 0; i < 5; i++) { const a = i * 2.51, d = r * (i ? .55 : 0); m.sides(() => new THREE.CircleGeometry(r * .15, 6).translate(Math.cos(a) * d, y + Math.sin(a) * d, q + .06), KIT.choc); }
+  for (const s of [-1, 1]) m.sides(() => dockFace(.5, h - 1.9, s * (q - 1.2), h / 2 - .4, q + .01), KIT.yellow);
+  m.spot(q * .62, 0, h + .015, 0, KIT.cream, 16); m.spot(q * .55, 0, h + .03, 0, 0x2f6f9f, 16);
+  m.sides(() => dockFace(S - 1.5, .12, 0, h - .2, q + .02), KIT.light, m.glow);
+  return m;
+}
+// tower 4: a tall sandwich
+function kitSandwich(S, h) {
+  const m = kitModel(), q = S / 2, at = [0, .24, .33, .43, .52, .62, .72, 1].map(v => v * h), row = (i, w, cut, c) => m.slab(w, w, at[i], at[i + 1], cut, c);
+  row(0, S, .6, KIT.crust); row(1, S - .1, .9, KIT.green); row(2, S - .2, .5, 0xe88a8a); row(3, S, .12, KIT.yellow); row(4, S - .3, .8, 0xd84b3a); row(5, S - .1, .9, KIT.green); row(6, S, .6, KIT.crust);
+  // cheese corners hang over, lettuce edge is wavy, the crumb shows inside the crust
+  m.sides(() => playFlat([[-1.3, at[4]], [0, at[4] - h * .17], [1.3, at[4]]], q + .03), KIT.yellow);
+  const n = Math.floor(S / .9);
+  for (let i = 0; i < n; i++) for (const k of [1, 5]) m.sides(() => toyBox(.6, .2 + .16 * (i % 2), .1, (i + .5 - n / 2) * .9, at[k] + .06 - .05 * (i % 2), q), i % 2 ? KIT.green : 0x8fca5c);
+  m.slab(S - 1.1, S - 1.1, h - .02, h + .015, .5, KIT.cream);
+  for (const [y0, y1] of [[.14, at[1] - .16], [at[6] + .16, h - .2]]) m.sides(() => dockFace(S - 1.5, y1 - y0, 0, (y0 + y1) / 2, q + .015), 0xe9b877);
+  m.sides(() => dockFace(S - 1.5, .1, 0, h - .1, q + .03), KIT.light, m.glow);
+  return m;
+}
+// lookout on a tower (3x3x1.2): chocolate petit four with icing
+function kitPetitFour(c) {
+  const m = kitModel();
+  m.slab(3, 3, 0, .75, .3, KIT.choc); m.slab(3, 3, .75, 1.2, .3, c);
+  for (let i = 0; i < 3; i++) m.sides(() => toyBox(.5, .2 + .14 * (i % 2), .06, i - 1, .68, 1.49), c);
+  for (const s of [-1, 1]) m.box(1.9, .02, .16, 0, 1.205, s * .5, KIT.white);
+  m.sides(() => dockFace(2.2, .08, 0, 1.08, 1.52), KIT.light, m.glow);
+  return m;
+}
+// ramp: a chopping board leaning on a wedge. Low end at the origin, climbs L along +x to height h, W wide
+function kitBoard(L, W, h) {
+  const m = kitModel(), len = Math.hypot(L, h), tilt = Math.atan2(h, L);
+  const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(L, 0); sh.lineTo(L, h); sh.lineTo(0, 0);
+  m.matte.push([new THREE.ExtrudeGeometry(sh, {depth: W - .1, bevelEnabled: false}).translate(0, 0, .05 - W / 2), KIT.wood2]);
+  const on = (list, w, d, y0, y1, a, z, color) => list.push([toyBox(w, y1 - y0, d, a, (y0 + y1) / 2, z).rotateZ(tilt), color]);
+  for (let i = 0; i < 4; i++) on(m.matte, len, W / 4 - .04, -.1, .03, len / 2, (i - 1.5) * W / 4, i % 2 ? 0xd9a466 : 0xcb9355);
+  for (const z of [-1, 1]) { on(m.matte, len - 2.4, .1, .03, .035, len / 2 + .6, z * (W / 2 - .5), KIT.wood2); on(m.glow, len - .4, .07, .03, .05, len / 2, z * (W / 2 - .1), KIT.light); }
+  for (const a of [1.75, len - .6]) on(m.matte, .1, W - 1, .03, .035, a, 0, KIT.wood2); // juice groove
+  m.matte.push([new THREE.CircleGeometry(.32, 10).rotateX(-Math.PI / 2).translate(.95, .04, 0).rotateZ(tilt), KIT.dark]); // hole to hang it up
+  return m;
+}
+// empty corner (5x5x2.5): cooking pot with a flat lid
+function kitPot(c) {
+  const m = kitModel();
+  m.can(2.5, 2.5, 0, .25, KIT.dark); m.can(2.42, 2.5, .25, 2.05, c); m.can(2.5, 2.5, 2.05, 2.2, KIT.steel, 0, 0, m.metal); m.can(2.5, 2.4, 2.2, 2.5, c);
+  m.spot(.75, 0, 2.515, 0, KIT.dark, 10); m.spot(.55, 0, 2.53, 0, KIT.steel, 10, m.metal);
+  for (const s of [-1, 1]) for (const [w, d, x, z] of [[1.7, .22, 0, 2.78], [.22, .5, -.8, 2.6], [.22, .5, .8, 2.6]]) m.box(w, .28, d, x, 1.6, s * z, KIT.dark);
+  for (let k = 0; k < 8; k++) m.glow.push([dockFace(1.5, .08, 0, 1.95, 2.52).rotateY(k * Math.PI / 4), KIT.light]);
+  return m;
+}
+// boiling pot on the stove (2.4x2.4x1.1, stands on 2.5): the steam above it lifts you
+function kitBoil() {
+  const m = kitModel();
+  m.can(1.2, 1.2, 2.5, 3.5, KIT.steel, 0, 0, m.metal); m.can(1.2, 1.2, 3.5, 3.6, KIT.dark);
+  m.spot(1.08, 0, 3.61, 0, 0x8fd6f2, 8);
+  for (const [x, z, r] of [[.4, .3, .22], [-.45, .15, .17], [.05, -.5, .2], [-.2, .6, .13], [.65, -.3, .12]]) m.spot(r, x, 3.625, z, 0xe6f8ff, 7);
+  for (const s of [-1, 1]) m.box(.7, .12, .3, 0, 3.3, s * 1.3, KIT.dark);
+  for (let k = 0; k < 8; k++) m.glow.push([playFlat([[-.34, 2.5], [.34, 2.5], [.1, 2.86]], 1.23).rotateY(k * Math.PI / 4), 0x4aa8ff]); // gas flames
+  return m;
+}
+// stove 12x12x2.5: enamel body, two ovens, knobs, and a black hob with four burners. Two of them are hot, on the other two stand the pots
+function kitStove() {
+  const m = kitModel(), ring = (r0, r1, x, y, z, c, list) => list.push([new THREE.RingGeometry(r0, r1, 16).rotateX(-Math.PI / 2).translate(x, y, z), c]);
+  m.slab(12, 12, 0, .3, .5, KIT.dark); m.slab(11.94, 11.94, .3, 2.25, .5, KIT.white); m.slab(12, 12, 2.25, 2.5, .5, 0x2b2b31);
+  for (const x of [-3.4, 3.4]) for (const z of [-3.4, 3.4]) {
+    ring(1.35, 1.75, x, 2.515, z, KIT.steel, m.metal);
+    if (x * z < 0) for (const r of [.3, .75, 1.15]) ring(r - .14, r, x, 2.52, z, 0xff6a2a, m.glow);
+  }
+  ring(1.3, 1.42, 0, 2.515, 0, KIT.light, m.glow);
+  for (const f of [0, 1]) { // oven doors on the two sides without steps
+    const at = (g, c, list = m.matte) => list.push([g.rotateY(f * Math.PI), c]);
+    at(toyBox(7.6, 1.45, .06, 0, 1.12, 5.98), 0xd8d2c6); at(dockFace(5.8, .85, 0, .98, 6.02), 0x2a1c18); at(dockFace(5.2, .1, 0, .66, 6.03), 0xff8a3a, m.glow);
+    at(toyBox(6.4, .12, .12, 0, 1.65, 6.08), KIT.steel, m.metal);
+    for (const x of [-5, -4.4, 4.4, 5]) at(new THREE.CylinderGeometry(.2, .2, .14, 8).rotateX(Math.PI / 2).translate(x, 1.7, 6), KIT.red);
+    at(dockFace(10.6, .08, 0, 2.38, 6.02), KIT.light, m.glow);
+  }
+  return m;
+}
+// four cookbooks in a pile against the stove: the ends make the steps (each .8 deep, .5 high), going along +x from 6
+function kitBooks() {
+  const m = kitModel();
+  [KIT.red, KIT.teal, KIT.yellow, KIT.green].forEach((c, j) => {
+    const len = .8 * (4 - j), x = 6 + len / 2, y = .5 * j;
+    for (const v of [.04, .46]) m.box(len, .08, 4, x, y + v, 0, c);
+    m.box(len - .1, .34, 3.86, x - .05, y + .25, 0, KIT.cream); m.box(.08, .5, 4, 6 + len - .04, y + .25, 0, c);
+    m.box(.02, .1, 3.7, 6 + len + .005, y + .36, 0, KIT.light, m.glow);
+  });
+  return m;
+}
+// mid block (6x6x2): two waffles with butter and syrup, and a butter block (2x2x1.2) as the jump step on its -z side
+function kitWaffle() {
+  const m = kitModel(), GOLD = 0xe0a040, BROWN = 0xb8742a;
+  for (const y of [0, 1.02]) {
+    m.slab(5.9, 5.9, y, y + .96, .35, BROWN);
+    for (let i = 0; i < 6; i++) m.sides(() => toyBox(.5, .94, .1, (i - 2.5) * .96, y + .48, 2.95), GOLD);
+  }
+  m.box(5.6, .04, 5.6, 0, 1.01, 0, KIT.light, m.glow);
+  for (let i = 0; i < 7; i++) { const o = (i - 3) * .92; m.box(.3, .1, 5.7, o, 1.95, 0, GOLD); m.box(5.7, .1, .3, 0, 1.945, o, GOLD); }
+  m.spot(2, .3, 2.012, -.2, 0x8a4a16, 9); m.box(1.5, .03, 1.5, 0, 2.02, 0, 0xffe58a);
+  m.sides(() => dockFace(5, .08, 0, 1.9, 3.02), KIT.light, m.glow);
+  m.slab(2, 2, 0, .2, .2, KIT.white, 0, -4); m.slab(1.94, 1.94, .2, 1.2, .1, 0xffe27a, 0, -4);
+  for (let k = 0; k < 4; k++) m.glow.push([dockFace(1.6, .07, 0, 1.08, .99).rotateY(k * Math.PI / 2).translate(0, 0, -4), KIT.light]);
+  return m;
+}
+// pillars (2.5x2.5x9): salt shaker, pepper mill, ketchup and mustard bottle
+function kitPillar(k) {
+  const m = kitModel(), can = m.can;
+  if (k === 0) {
+    can(1.25, 1.25, 0, .4, KIT.steel, 0, 0, m.metal); can(1.2, 1.05, .4, 6.4, 0xdfeef4); can(1.24, 1.21, .4, 3.6, 0xffffff);
+    can(1.2, 1.2, 6.4, 7.6, KIT.steel, 0, 0, m.metal); can(1.2, .7, 7.6, 9, KIT.steel, 0, 0, m.metal);
+    for (const [x, z] of [[0, 0], [.35, 0], [-.35, 0], [0, .35], [0, -.35]]) m.spot(.1, x, 9.01, z, KIT.dark, 6);
+  } else if (k === 1) {
+    can(1.25, 1.2, 0, 1.2, 0x7a4326); can(1.05, 1.05, 1.2, 1.45, KIT.steel, 0, 0, m.metal); can(1.2, 1.2, 1.45, 3, 0x8f5230); can(1.2, .8, 3, 4.6, 0x8f5230); can(.8, 1.15, 4.6, 6.4, 0x8f5230);
+    can(1.15, 1.15, 6.4, 6.65, KIT.steel, 0, 0, m.metal); can(1.2, 1.2, 6.65, 7.7, 0x7a4326); can(1.2, .6, 7.7, 8.5, 0x7a4326); can(.35, .35, 8.5, 9, KIT.steel, 0, 0, m.metal);
+  } else {
+    const c = k === 2 ? KIT.red : 0xf0b81e, c2 = k === 2 ? 0xa82c28 : 0xc48a0c;
+    can(1.25, 1.25, 0, .5, c2); can(1.22, 1.22, .5, 6, c); can(1.22, .8, 6, 6.9, c); can(.95, .95, 6.9, 7.5, KIT.white); can(.5, .18, 7.5, 9, KIT.white);
+    m.sides(() => new THREE.PlaneGeometry(.98, 2.4).translate(0, 3.6, 1.235), KIT.cream);
+    m.sides(() => new THREE.CircleGeometry(.4, 8).translate(0, 3.7, 1.25), k === 2 ? KIT.red : KIT.choc);
+  }
+  for (const y of [.55, 2.95]) for (let i = 0; i < 8; i++) m.glow.push([dockFace(.98, .08, 0, y, 1.262).rotateY(i * Math.PI / 4), KIT.light]);
+  return m;
+}
+// cover (7 long, 1.6 deep and high, along x): a washing-up sponge or a chocolate bar in foil
+function kitCover(k) {
+  const m = kitModel();
+  if (k % 2) {
+    m.slab(7, 1.6, 0, 1.35, .08, KIT.choc);
+    for (let i = 0; i < 5; i++) m.box(1.24, .25, 1.5, (i - 2) * 1.4, 1.475, 0, 0x74452f);
+    m.box(3.1, 1.62, 1.62, -1.96, .81, 0, KIT.steel, m.metal); m.box(2.5, 1.64, 1.64, -2.28, .82, 0, k === 1 ? KIT.red : KIT.teal);
+    m.box(1.2, .1, 1.66, -2.3, .9, 0, KIT.cream);
+  } else {
+    m.slab(7, 1.6, 0, 1.15, .25, 0xf7cf3e); m.slab(7, 1.6, 1.15, 1.6, .25, 0x3f9a57);
+    for (const s of [-1, 1]) for (let i = 0; i < 8; i++) m.matte.push([new THREE.CircleGeometry(.09 + .1 * kitVary(i), 6).rotateY(s > 0 ? 0 : Math.PI).translate((i - 3.5) * .82, .25 + .65 * kitVary(i * 3 + 1), s * .815), 0xd3a41c]);
+  }
+  for (const s of [-1, 1]) m.glow.push([dockFace(6.4, .08, 0, k % 2 ? 1.2 : 1.17, s * .835, s > 0 ? 0 : Math.PI), KIT.light]);
+  return m;
+}
+// crate: sugar cube (2x2x2)
+function kitSugar() {
+  const m = kitModel();
+  m.matte.push([LowPoly.chamferBoxGeo(2, 2, 2, .14).translate(0, 1, 0), 0xfbf8f2]);
+  for (let i = 0; i < 6; i++) m.sides(k => dockFace(.14, .14, (kitVary(i + k) - .5) * 1.5, .3 + 1.4 * kitVary(i * 2 + k), 1.01), 0xd9d3c8);
+  m.sides(() => dockFace(1.5, .07, 0, 1.75, 1.012), KIT.light, m.glow);
+  return m;
+}
+// high deck (6x6, top at 6): baking tray with cookies, on four legs
+function kitTray() {
+  const m = kitModel(), q = 2.93;
+  m.slab(6, 6, 5.5, 5.96, .3, 0x59616a, 0, 0, m.metal);
+  for (const s of [-1, 1]) { m.box(5.4, .14, .14, 0, 5.93, s * q, KIT.steel, m.metal); m.box(.14, .14, 5.4, s * q, 5.93, 0, KIT.steel, m.metal); }
+  for (const [x, z] of [[-1.7, -1.7], [1.7, -1.7], [-1.7, 1.7], [1.7, 1.7], [0, 0]]) {
+    m.matte.push([new THREE.CylinderGeometry(.85, .9, .05, 9).translate(x, 5.98, z), KIT.crust]);
+    for (let i = 0; i < 4; i++) m.spot(.13, x + Math.cos(i * 1.7 + x) * .48, 6.012, z + Math.sin(i * 1.7 + x) * .48, KIT.choc, 5);
+  }
+  for (const x of [-2.6, 2.6]) for (const z of [-2.6, 2.6]) { m.box(.28, 5.5, .28, x, 2.75, z, KIT.steel, m.metal); m.box(.44, .2, .44, x, .1, z, KIT.red); m.box(.32, .1, .32, x, 1.6, z, KIT.light, m.glow); }
+  m.sides(() => dockFace(5.2, .1, 0, 5.7, 3.02), KIT.light, m.glow);
+  return m;
+}
+// sink (5x12, rim at 3.5, water at 2.6) with suds along the rim, and a tap that runs. The tap stands on the wall side
+function kitSink() {
+  const m = kitModel(), SUDS = 0xf4fbff;
+  m.slab(4.9, 11.9, 0, .4, .1, KIT.dark); m.box(4, .1, 11, 0, 2.55, 0, 0x7cc8e8);
+  for (const s of [-1, 1]) {
+    m.box(.5, 3.1, 12, s * 2.25, 1.95, 0, KIT.steel, m.metal); m.box(4, 3.1, .5, 0, 1.95, s * 5.75, KIT.steel, m.metal);
+    m.box(.52, .06, 12.02, s * 2.25, 3.475, 0, 0xe4eaee, m.metal); m.box(4, .06, .52, 0, 3.475, s * 5.75, 0xe4eaee, m.metal);
+    m.box(.03, .1, 11, s * 2.5, 3.2, 0, KIT.light, m.glow); m.box(4, .1, .03, 0, 3.2, s * 6, KIT.light, m.glow);
+  }
+  for (let i = 0; i < 16; i++) { // suds
+    const s = i % 2 ? 1 : -1, z = (i - 7.5) * .68, r = .4 + .35 * kitVary(i);
+    m.matte.push([new THREE.SphereGeometry(r, 6, 2, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, .5, 1).translate(s * (1.95 - r * .7), 2.6, z), SUDS]);
+  }
+  for (const [x, z, r] of [[.5, -4.2, .8], [-.4, -4.7, .6], [.2, 4.6, .7]]) m.spot(r, x, 2.615, z, SUDS, 9);
+  const pipe = (a, b, t) => m.metal.push([dockBeam(a, b, t), 0xdfe5ea]);
+  m.can(.4, .3, 3.5, 3.8, KIT.steel, -2.25, -4, m.metal);
+  pipe([-2.25, 3.7, -4], [-2.25, 7.6, -4], .32); pipe([-2.25, 7.5, -4], [-1.6, 8.4, -4], .32); pipe([-1.7, 8.35, -4], [-.4, 8.35, -4], .32); pipe([-.5, 8.45, -4], [.1, 7.3, -4], .32);
+  for (const [z, c] of [[-5, KIT.red], [-3, 0x3a8dde]]) { m.can(.2, .2, 3.5, 4, KIT.steel, -2.25, z, m.metal); m.box(.16, .16, .8, -2.25, 4.05, z, c); }
+  m.glow.push([new THREE.CylinderGeometry(.13, .17, 4.7, 6, 1, true).translate(.1, 4.95, -4), night ? 0x3a6a80 : 0xbfeaff]); // running water
+  return m;
+}
+// toaster (5x12x3.5): chrome body, two glowing slots with a slice of toast in each
+function kitToaster() {
+  const m = kitModel();
+  m.slab(5, 12, 0, .4, .7, KIT.dark); m.slab(4.96, 11.96, .4, 3.1, .7, KIT.steel, 0, 0, m.metal); m.slab(5, 12, 3.1, 3.5, .7, 0xd9443f);
+  for (const s of [-1, 1]) {
+    m.box(4.1, .02, 1.3, 0, 3.505, s * 4, KIT.dark); for (const z of [-.55, .55]) m.box(3.9, .02, .08, 0, 3.52, s * 4 + z, 0xff7a2e, m.glow);
+    m.box(3.6, .9, .8, 0, 3.95, s * 4, KIT.crust); for (const f of [-1, 1]) m.matte.push([dockFace(3.1, .66, 0, 3.93, s * 4 + f * .415, f > 0 ? 0 : Math.PI), 0xe9b877]);
+    m.box(3.1, .02, .4, 0, 4.4, s * 4, 0xe9b877);
+    m.matte.push([toyBox(.05, 1.6, 7, s * 2.48, 1.7, 0), KIT.red]); m.glow.push([dockFace(9, .1, s * 2.52, 2.8, 0, s * Math.PI / 2), KIT.light]);
+    for (const y of [1.3, 1.7, 2.1]) m.matte.push([toyBox(.03, .12, 6, s * 2.52, y, 0), KIT.white]);
+  }
+  m.box(.9, .3, .4, 0, 2.4, 6.1, KIT.dark); m.matte.push([dockFace(.24, 1.9, 0, 1.8, 6, 0), KIT.dark]); m.glow.push([new THREE.CircleGeometry(.2, 8).translate(1.4, 1.2, 6.01), 0xff7a2e]);
+  return m;
+}
+// step box (2.2x2.2): packet with a label
+function kitPacket(h, c, c2) {
+  const m = kitModel();
+  m.slab(2.2, 2.2, 0, h, .06, c); m.sides(() => dockFace(1.7, h * .5, 0, h * .5, 1.11), KIT.cream); m.sides(() => new THREE.CircleGeometry(h * .16, 8).translate(0, h * .5, 1.125), c2);
+  m.box(1.7, .02, 1.7, 0, h + .002, 0, c2); m.sides(() => dockFace(1.8, .07, 0, h - .1, 1.115), KIT.light, m.glow);
+  return m;
+}
+// jump pad: a fried egg. The bobbing ring of addPad() stays over it
+function kitEgg() {
+  const m = kitModel(), white = Array.from({length: 14}, (_, i) => { const a = i / 14 * Math.PI * 2, r = 1.5 + .16 * Math.sin(a * 3 + 1) + .1 * Math.sin(a * 5); return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r); });
+  m.matte.push([new THREE.ShapeGeometry(new THREE.Shape(white)).rotateX(-Math.PI / 2).translate(0, .05, 0), 0xffffff]);
+  m.matte.push([new THREE.ShapeGeometry(new THREE.Shape(white.map(p => p.clone().multiplyScalar(1.09)))).rotateX(-Math.PI / 2).translate(0, .035, 0), 0xc98f4e]);
+  m.glow.push([new THREE.SphereGeometry(.72, 10, 2, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, .25, 1).translate(0, .05, 0), 0xffb41f]);
+  return m;
+}
+// moving platform (5x5x.5): square grill pan on four chains. It turns half round at each end, so both ends look the same
+function kitPan() {
+  const m = kitModel(), IRON = 0x33363d;
+  m.slab(5, 5, 0, .5, .4, IRON);
+  for (let i = 0; i < 7; i++) m.box(4.2, .03, .24, 0, .505, (i - 3) * .62, 0x5a5f69);
+  for (const s of [-1, 1]) {
+    m.box(1.4, .2, .5, 0, .3, s * 2.72, KIT.red); m.box(4.2, .1, .03, 0, .25, s * 2.51, KIT.light, m.glow); m.box(.03, .1, 4.2, s * 2.51, .25, 0, KIT.light, m.glow);
+    for (const x of [-1, 1]) m.metal.push([dockBeam([x * 2.2, .4, s * 2.2], [x * .15, 8.1, s * .15], .09), KIT.steel]);
+  }
+  m.box(.7, .5, .7, 0, 8.2, 0, KIT.red);
+  const g = new THREE.Group(), parts = list => list.map(([geo, color]) => ({geo, color}));
+  g.add(playMesh(parts(m.matte), LowPoly.flatVertexMat()), playMesh(parts(m.metal), LowPoly.flatMetal(0xffffff, {vertexColors: true})), playMesh(parts(m.glow), LowPoly.nightTrimMat(0xffffff, {vertexColors: true})));
+  return g;
+}
+// rail over the stove, wall to wall: the pan slides along it, and a few big tools hang from it out of the way
+function kitRail() {
+  const m = kitModel(), hang = (x, make) => { m.box(.12, 1.2, .12, x, 13.5, 0, KIT.steel, m.metal); make(x); };
+  m.metal.push([new THREE.CylinderGeometry(.16, .16, 80, 6, 1, true).rotateZ(Math.PI / 2).translate(0, 14.1, 0), 0xdfe5ea]);
+  for (const x of [-39.7, 39.7]) m.box(.6, 1.6, 1.6, x, 14.1, 0, KIT.wood);
+  hang(-26, x => { m.box(.4, 2.4, .2, x, 11.8, 0, KIT.wood); m.box(1.8, 1.6, .14, x, 9.9, 0, KIT.steel, m.metal); });
+  hang(-21, x => { m.box(.3, 3, .2, x, 11.5, 0, KIT.red); m.metal.push([new THREE.SphereGeometry(.8, 8, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).translate(x, 10.2, 0), KIT.steel]); });
+  hang(21, x => { m.box(.4, 2, .3, x, 12, 0, KIT.teal); for (let i = 0; i < 4; i++) m.metal.push([new THREE.TorusGeometry(.7, .05, 3, 10).scale(1, 1.7, 1).rotateY(i * Math.PI / 4).translate(x, 9.9, 0), KIT.steel]); });
+  hang(26, x => { m.box(.4, 3.4, .24, x, 11.3, 0, KIT.wood); m.matte.push([new THREE.SphereGeometry(.8, 8, 5).scale(1, 1.3, .3).translate(x, 9, 0), KIT.wood2]); });
+  return m;
+}
+// Things on the walls, made with the wall at z = 0, facing +z. They stick out less than a body's width, so nobody walks into them.
+function kitTrim() {
+  const m = kitModel();
+  m.box(80, .8, .16, 0, .4, .08, KIT.wood); m.box(80, .07, .1, 0, .84, .05, KIT.light, m.glow); m.box(80, .8, .3, 0, 23.6, .15, KIT.white); m.box(80, .5, .06, 0, 7.6, .03, KIT.teal); m.box(80, .12, .06, 0, 8.1, .03, KIT.yellow);
+  return m;
+}
+// row of cupboards with a light under it
+function kitCupboards(c) {
+  const m = kitModel();
+  m.box(66, .4, .5, 0, 14.6, .25, KIT.wood); m.box(66, .1, .3, 0, 14.36, .2, lampCol(KIT.light), m.glow);
+  for (let i = 0; i < 9; i++) { const x = (i - 4) * 7.3; m.box(7, 7.8, .4, x, 18.8, .2, c); m.box(5.4, 6.2, .05, x, 18.8, .42, KIT.white); m.box(4.8, 5.6, .05, x, 18.8, .45, c); m.box(.24, 1.3, .16, x + (i % 2 ? -2.9 : 2.9), 16.4, .46, KIT.steel, m.metal); }
+  return m;
+}
+// shelf with jars
+function kitShelf() {
+  const m = kitModel();
+  m.box(24, .3, .52, 0, 9.6, .26, KIT.wood); for (const x of [-10, 0, 10]) m.box(.4, .9, .4, x, 9.1, .2, KIT.wood2);
+  [KIT.red, KIT.yellow, KIT.green, KIT.choc, KIT.pink, KIT.teal, 0xe88a3a].forEach((c, i) => {
+    const x = (i - 3) * 3.2, h = 2 + kitVary(i) * .9;
+    m.box(2, h, .44, x, 9.75 + h / 2, .24, c); m.box(2.04, .3, .46, x, 9.75 + h * .8, .24, 0xe4f1f4); m.box(1.7, .4, .48, x, 9.95 + h, .25, KIT.steel, m.metal); m.box(1.2, .8, .02, x, 9.75 + h * .4, .47, KIT.cream);
+  });
+  return m;
+}
+// window with checked half curtains and three herb pots
+function kitWindow() {
+  const m = kitModel(), sky = (g, c) => m.glow.push([g, c]);
+  sky(toyBox(15, 9, .04, 0, 15, .03), night ? 0x23336e : 0x9fe1ff);
+  if (night) { sky(playDot(1.2, 4, 17.2, .07, 12), 0xfff0b8); for (const [x, y] of [[-5, 18], [-2, 16.6], [1, 18.2], [-5.6, 14.6]]) sky(toyStar(.3).translate(x, y, .07), 0xfff0b8); }
+  else { sky(playDot(1.2, 4.4, 17.2, .07, 12), 0xffe27a); for (const [x, y, w] of [[-4, 17, 1.7], [-2.8, 17.4, 1.2], [1.2, 15.6, 1.3]]) sky(new THREE.CircleGeometry(1, 10).scale(w, .6, 1).translate(x, y, .08), 0xffffff); }
+  for (const s of [-1, 1]) { m.box(.7, 10, .34, s * 7.7, 15, .17, KIT.white); m.box(16.1, .7, .34, 0, 15 + s * 4.75, .17, KIT.white); }
+  m.box(.35, 9, .2, 0, 15, .12, KIT.white); m.box(16.8, .35, .5, 0, 10, .25, KIT.wood); m.box(16, .16, .16, 0, 14.4, .4, KIT.steel, m.metal);
+  for (let i = 0; i < 10; i++) for (let j = 0; j < 3; j++) m.box(1.46, .96, .06, (i - 4.5) * 1.5, 13.8 - j * .98, .42, (i + j) % 2 ? KIT.red : KIT.white);
+  for (const x of [-4.5, 0, 4.5]) { m.box(1.3, 1.1, .3, x, 10.72, .3, KIT.crust); for (const [dx, y, r] of [[-.45, 11.7, .5], [.45, 11.7, .5], [0, 12.1, .6]]) m.matte.push([new THREE.IcosahedronGeometry(r, 0).scale(1, 1, .3).translate(x + dx, y, .4), KIT.green]); }
+  return m;
+}
+function kitClock() {
+  const m = kitModel(), disc = (r, z, c) => m.matte.push([playDot(r, 0, 16, z, 20), c]);
+  m.matte.push([new THREE.CylinderGeometry(3.4, 3.4, .3, 20).rotateX(Math.PI / 2).translate(0, 16, .15), KIT.red]); disc(2.9, .32, KIT.white);
+  for (let i = 0; i < 12; i++) m.matte.push([toyBox(.2, i % 3 ? .4 : .8, .02, 0, 2.3, .34).rotateZ(i * Math.PI / 6).translate(0, 16, 0), KIT.dark]);
+  m.matte.push([toyBox(.24, 1.6, .03, 0, .7, .37).rotateZ(1).translate(0, 16, 0), KIT.dark], [toyBox(.16, 2.3, .03, 0, 1, .4).rotateZ(-1.05).translate(0, 16, 0), KIT.dark]); disc(.24, .43, KIT.red);
+  return m;
+}
+// fridge door with magnets and a note
+function kitFridge() {
+  const m = kitModel(), MINT = 0xa9dccb;
+  m.box(12, 21, .3, 0, 10.5, .15, 0x7fb8a6); m.box(11.5, 13.3, .16, 0, 7.1, .36, MINT); m.box(11.5, 6.4, .16, 0, 17.4, .36, MINT);
+  for (const [y, h] of [[10.8, 4], [16.3, 2.6]]) m.box(.4, h, .16, -4.9, y, .5, 0xdfe5ea, m.metal);
+  m.box(3, 3.8, .03, 1.6, 8.6, .46, KIT.white); for (let i = 0; i < 4; i++) m.box(2.2 - .5 * (i % 2), .16, .02, 1.5, 9.7 - i * .7, .48, KIT.dark); m.matte.push([playDot(.3, 1.6, 10.4, .5, 8), KIT.red]);
+  for (const [x, y, c] of [[3.8, 17, KIT.yellow], [2.4, 18.4, KIT.red], [.4, 16.8, 0x3a8dde], [4.2, 5.4, KIT.pink]]) m.matte.push([playDot(.45, x, y, .46, 7), c]);
+  return m;
+}
+// menu board with chalk lines
+function kitMenu() {
+  const m = kitModel(), chalk = (w, h, x, y, c = KIT.white) => m.matte.push([new THREE.PlaneGeometry(w, h).translate(x, y, .27), c]);
+  m.box(11, 10, .2, 0, 15, .1, KIT.wood); m.matte.push([new THREE.PlaneGeometry(10, 9).translate(0, 15, .22), 0x2c3a36]);
+  chalk(5, .5, 0, 18.4, KIT.yellow); for (let i = 0; i < 4; i++) { chalk(4.4 - (i % 2), .22, -2, 16.9 - i * 1.3); chalk(1, .22, 3.6, 16.9 - i * 1.3, KIT.pink); }
+  return m;
+}
+// soft puffs that rise from the boiling pots, up to where the steam carries you
+function kitSteam() {
+  const N = 6, puffs = LowPoly.makeInstanced(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: night ? .07 : .3, depthWrite: false}), Array.from({length: vents.length * N}, () => ({}))), o = new THREE.Object3D();
+  puffs.onBeforeRender = () => {
+    vents.forEach((v, j) => { for (let i = 0; i < N; i++) {
+      const t = (gt * .28 + i / N + j * .4) % 1, a = i * 2.4 + j;
+      o.position.set(v.x + Math.cos(a) * .4, v.y + t * 3.6, v.z + Math.sin(a) * .4); o.scale.setScalar(Math.max(.001, (.25 + t * .45) * Math.min(1, (1 - t) * 4))); o.updateMatrix(); puffs.setMatrixAt(j * N + i, o.matrix);
+    } });
+    puffs.instanceMatrix.needsUpdate = true;
+  };
+  puffs.onBeforeRender();
+  return puffs;
+}
+// a giant kitchen: you are tiny, and the worktop is the arena
+function arenaKitchen() {
+  const BG = 0xd6eee6, ED = KIT.dark, cols = [KIT.red, KIT.teal, KIT.yellow, KIT.green, 0x9b6bff], turn = Math.PI / 2;
+  scene.background.set(BG); scene.fog.color.set(BG); scene.fog.near = 70; scene.fog.far = 220;
+  solidMat = new THREE.MeshLambertMaterial({color: 0xffffff, side: THREE.DoubleSide});
+  world.add(new THREE.HemisphereLight(0xffffff, 0xb8b0a0, .85));
+  const dl = new THREE.DirectionalLight(0xfff2dc, .5); dl.position.set(20, 40, 14); world.add(dl);
+  const shell = [[0, -41, 84, 2], [0, 41, 84, 2], [-41, 0, 2, 80], [41, 0, 2, 80]], things = [], pots = [];
+  for (const [x, z, w, d] of shell) solid(x, z, w, d, 0, 24);
+  layout({cols, tow: cols, edge: ED, ramp: KIT.wood, mesa: 10, towerModel: true, rampModel: true, mesaModel: true, p1: KIT.red, p2: KIT.teal, extra: (x, z, c) => { solid(x, z, 5, 5, 0, 2.5); pots.push([x, z, c]); }});
+  // stove with cookbook steps, and two boiling pots: their steam lifts you to the pan that slides over the stove
+  solid(0, 0, 12, 12, 0, 2.5); things.push([kitStove(), 0, 0]);
+  for (let i = 1; i <= 4; i++) for (const s of [1, -1]) solid(s * (6 + .8 * i - .4), 0, .8, 4, 0, 2.5 - .5 * i);
+  for (const s of [1, -1]) { solid(s * 3.4, s * 3.4, 2.4, 2.4, 2.5, 1.1); vents.push({x: s * 3.4, y: 3.6, z: s * 3.4}); things.push([kitBoil(), s * 3.4, s * 3.4], [kitBooks(), 0, 0, s > 0 ? 0 : Math.PI]); }
+  // baking trays on legs
+  for (const [x, z] of [[-16, 16], [16, -16]]) {
+    solid(x, z, 6, 6, 5.5, .5); floaters.push({x, z, top: 6}); things.push([kitTray(), x, z]);
+    for (const dx of [2.6, -2.6]) for (const dz of [2.6, -2.6]) solid(x + dx, z + dz, .3, .3, 0, 5.5);
+  }
+  // sink full of suds: a rim around the water, .9 higher. Toaster with two slices sticking out. Two steps up to each
+  solid(-30, 0, 4, 11, 0, 2.6); solid(30, 0, 5, 12, 0, 3.5);
+  for (const s of [1, -1]) {
+    solid(-30 + s * 2.25, 0, .5, 12, 0, 3.5); solid(-30, s * 5.75, 4, .5, 0, 3.5); solid(30, s * 4, 3.6, .8, 3.5, .9);
+    solid(s * 26.4, s * 3.6, 2.2, 2.2, 0, 1.2); solid(s * 26.4, s * 1.3, 2.2, 2.2, 0, 2.4);
+    things.push([kitPacket(1.2, KIT.yellow, KIT.red), s * 26.4, s * 3.6], [kitPacket(2.4, KIT.teal, KIT.yellow), s * 26.4, s * 1.3]);
+  }
+  floaters.push({x: -30, z: 0, top: 2.6}, {x: 30, z: 0, top: 3.5}); things.push([kitSink(), -30, 0], [kitToaster(), 30, 0]);
+  const {walls, pillars, crates} = shuffled();
+  pillars.forEach(([x, z], i) => { solid(x, z, 2.5, 2.5, 0, 9); things.push([kitPillar(i), x, z]); });
+  walls.forEach(([x, z, w, d], i) => { solid(x, z, w, d, 0, 1.6); things.push([kitCover(i), x, z, w > d ? 0 : turn]); });
+  for (const [x, z] of crates) { solid(x, z, 2, 2, 0, 2); things.push([kitSugar(), x, z]); }
+  for (const [x, z, c] of pots) things.push([kitPot(c), x, z]);
+  for (const s of [1, -1]) things.push([kitWaffle(), s * 10, s * 10, s > 0 ? 0 : Math.PI]);
+  const lists = {matte: [], metal: [], glow: []};
+  const put = (model, x, y, z, ry = 0) => { const m = kitLean(model), matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z); for (const k in lists) for (const [geo, color] of m[k]) lists[k].push({geo, color, matrix}); };
+  for (const t of towers) {
+    put([kitCake, kitCheese, kitTin, kitSandwich][t.i](t.S, t.h), t.x, 0, t.z);
+    if (t.look) put(kitPetitFour([KIT.cream, KIT.pink, KIT.yellow, KIT.pink][t.i]), t.x + t.sx * (t.S / 2 - 1.5), t.h, t.z + t.sz * (t.S / 2 - 1.5));
+  }
+  for (const r of ramps) {
+    const up = r.a1 > r.a0, mid = (r.c0 + r.c1) / 2, m = kitBoard(Math.abs(r.a1 - r.a0), r.c1 - r.c0, r.h);
+    if (r.axis === 'x') put(m, r.a0, 0, mid, up ? 0 : Math.PI); else put(m, mid, 0, r.a0, up ? -turn : turn);
+  }
+  // pads: the egg goes in the shared meshes, the bobbing ring stays. Added light would turn white on the bright worktop, so blend it normally
+  for (const p of pads) {
+    put(kitEgg(), p.x, 0, p.z);
+    const g = p.cone.parent;
+    for (const o of [...g.children]) if (o !== p.cone) { g.remove(o); o.geometry.dispose(); o.material.dispose(); }
+    p.cone.geometry.dispose(); p.cone.material.dispose(); p.disc = {material: {}}; world.remove(g);
+  }
+  // all rings are one mesh that follows the bobbing of each pad
+  const halo = LowPoly.makeInstanced(new THREE.TorusGeometry(1.15, .06, 5, 28), new THREE.MeshBasicMaterial({color: 0xff8a1f, transparent: true, opacity: .85, depthWrite: false}), pads.map(() => ({})));
+  halo.onBeforeRender = () => { pads.forEach((p, i) => { p.cone.updateWorldMatrix(true, false); halo.setMatrixAt(i, p.cone.matrixWorld); }); halo.instanceMatrix.needsUpdate = true; };
+  halo.onBeforeRender(); world.add(halo);
+  // the room
+  things.push([kitRail(), 0, 0], [kitTrim(), 0, -40], [kitTrim(), 0, 40, Math.PI], [kitTrim(), -40, 0, turn], [kitTrim(), 40, 0, -turn]);
+  things.push([kitWindow(), -25, -40], [kitClock(), 24, -40], [kitFridge(), 25, 40, Math.PI], [kitMenu(), -24, 40, Math.PI], [kitCupboards(KIT.teal), -40, 0, turn], [kitCupboards(0xe8b04a), 40, 0, -turn], [kitShelf(), -40, -20, turn], [kitShelf(), 40, 20, -turn]);
+  for (const [m, x, z, ry] of things) put(m, x, 0, z, ry);
+  world.add(playMesh(lists.matte, LowPoly.flatVertexMat()), playMesh(lists.metal, LowPoly.flatMetal(0xffffff, {vertexColors: true, shininess: 40})), playMesh(lists.glow, LowPoly.nightTrimMat(0xffffff, {vertexColors: true})));
+  // tiled walls and a checked worktop
+  const tiles = (n, a, b, line) => { const t = canvasTex(256, 256, (g, w) => { g.fillStyle = line; g.fillRect(0, 0, w, w); for (let i = 0; i < 4; i++) { g.fillStyle = i % 3 ? b : a; g.fillRect(i % 2 * 128 + 2, (i >> 1) * 128 + 2, 124, 124); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...n); t.anisotropy = 4; return new THREE.MeshLambertMaterial({map: t}); };
+  world.add(playWalls(shell, tiles([14, 4], '#dff1ea', '#d3e9e1', '#b3d1c7')));
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(84, 84), tiles([7, 7], '#a8967c', '#98866d', '#85745e')); top.rotation.x = -turn; world.add(top);
+  addMover(5, 5, .5, (t, o) => o.set(Math.sin(t * .35) * 12, 6.2, 0), ED, null, kitPan());
+  makeVentFx(); world.add(kitSteam());
+  spawns.push([0, 0, 2.5]);
+  hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: new V(11, 0, 0)};
+  signFn = () => [wallSign('KITCHEN', -39.8, 0, '#fff', false, 19, 24), wallSign('BEAMCADE', 39.8, Math.PI, '#fff', false, 19, 24)];
+}
 let signMeshes = [];
 function makeSigns() { signMeshes.forEach(m => world.remove(m)); signMeshes = signFn ? signFn() : []; }
 if (document.fonts) document.fonts.ready.then(makeSigns);
@@ -5745,7 +6185,7 @@ if (document.fonts) document.fonts.ready.then(makeSigns);
 // same generator as mulberry32 in sim.js
 function seededRnd(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function buildModels() {
-  if (arena === 1) arenaPlay(); else if (arena === 2) arenaWar(); else if (arena === 3) arenaRoof(); else if (arena === 4) arenaDock(); else if (arena === 5) arenaPark(); else if (arena === 6) arenaPin(); else arenaNeon(THEMES[theme] || THEMES.neon);
+  if (arena === 1) arenaPlay(); else if (arena === 2) arenaWar(); else if (arena === 3) arenaRoof(); else if (arena === 4) arenaDock(); else if (arena === 5) arenaPark(); else if (arena === 6) arenaPin(); else if (arena === 7) arenaKitchen(); else arenaNeon(THEMES[theme] || THEMES.neon);
 }
 function buildArena() {
   disposeWorld();
