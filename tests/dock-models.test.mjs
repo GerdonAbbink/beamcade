@@ -21,7 +21,7 @@ const env = {
   THREE, LowPoly: globalThis.LowPoly, window: {LowPoly: globalThis.LowPoly}, V: THREE.Vector3,
   document: {createElement: () => ({getContext: () => ctx})}, canvasTex: () => new THREE.Texture(), glowTex: new THREE.Texture(), hex: () => '#fff',
   scene: {background: new THREE.Color(), fog: {color: new THREE.Color(), near: 0, far: 0}, add() {}},
-  touch: true, state: 'menu', gt: 0, ents: [], flags: [null, flag(), flag()], RAD: .4, syncViewport() {}, makeVentFx() {}, SOLO: () => false, itemAnn: {boot: 0}
+  touch: true, state: 'menu', gt: 0, ents: [], flags: [null, flag(), flag()], RAD: .4, syncViewport() {}, makeVentFx() {}, makeJetFx() {}, ventFx: null, fanFx: null, jetFx: null, jetFan: null, SOLO: () => false, itemAnn: {boot: 0}
 };
 const game = new Function(...Object.keys(env), `let mode = 0;\n${html.slice(from, to)}
   return {world, towers, boxes, models: () => ({pad: dockPad(), pylon: dockPylon(), barricade: dockBarricade(), freight: dockFreight(), catwalk: dockCatwalk(), lift: dockLift()}),
@@ -59,7 +59,7 @@ function testBudget() {
     calls++; tris += o.geometry.attributes.position.count / 3 * (o.isInstancedMesh ? o.count : 1);
   });
   console.log('  model draw calls', calls, 'triangles', tris);
-  assert(calls === 6, 'models should take 6 draw calls, got ' + calls);
+  assert(calls === 7, 'models should take 7 draw calls, got ' + calls);
   assert(tris > 2000 && tris < 15000, 'model triangles ' + tris);
 }
 
