@@ -4994,7 +4994,9 @@ function arenaPin() {
     low.forEach(([t, x, c]) => text(t, x, 288, 38, c));
     g.fillStyle = '#ff2bd6'; g.fillRect(0, 0, w, 8); g.fillStyle = '#22f0ff'; g.fillRect(0, H - 14, w, 6);
   });
-  const wallMat = new THREE.MeshLambertMaterial({map: board(['PLAYER 1', '045120'], ['HIGH SCORE', '987650'], [['BALL 3', 380, '#ffd166'], ['2X', 860, '#ff2bd6'], ['3X', 970, '#ffd166'], ['4X', 1080, '#c6ff3d'], ['5X', 1190, '#22f0ff'], ['CREDIT 07', 1668, '#ffd166']])});
+  // the boards light up by themselves at night, or they turn black there. By day the material is the same as a plain one
+  const boardMat = map => new THREE.MeshLambertMaterial(night ? {map, emissive: 0x9a9a9a, emissiveMap: map} : {map});
+  const wallMat = boardMat(board(['PLAYER 1', '045120'], ['HIGH SCORE', '987650'], [['BALL 3', 380, '#ffd166'], ['2X', 860, '#ff2bd6'], ['3X', 970, '#ffd166'], ['4X', 1080, '#c6ff3d'], ['5X', 1190, '#22f0ff'], ['CREDIT 07', 1668, '#ffd166']]));
   bareBox(0, -41, 84, 2, 0, 14, ED, wallMat); bareBox(0, 41, 84, 2, 0, 14, ED, wallMat); bareBox(-41, 0, 2, 80, 0, 14, ED, 0x3a1848); bareBox(41, 0, 2, 80, 0, 14, ED, 0x3a1848);
   const corners = [], TOW = [0xff2bd6, 0x22f0ff, 0xc6ff3d, 0xffd166];
   layout({cols: [PK, CY, LM, 0xffd166, 0xff9a2e], tow: TOW, edge: ED, ramp: 0xff5ec8, mesa: 10.5, mesaFill: 0x4a2060, p1: PK, p2: CY, towerModel: true, rampModel: true, mesaModel: true, extra: (x, z, c) => {
@@ -5005,7 +5007,7 @@ function arenaPin() {
   }});
   const slopes = [...ramps], {walls, pillars} = shuffled(); // slopes = the ramps of layout(), drawn further down
   // the other wall has its own board. Made after layout(), because each extra object id would shift the rail race course
-  const wallMat2 = new THREE.MeshLambertMaterial({map: board(['PLAYER 2', '031870'], ['JACKPOT', '250000'], [['TILT', 380, '#ff2bd6'], ['SHOOT AGAIN', 1024, '#c6ff3d'], ['MATCH 40', 1668, '#ffd166']])});
+  const wallMat2 = boardMat(board(['PLAYER 2', '031870'], ['JACKPOT', '250000'], [['TILT', 380, '#ff2bd6'], ['SHOOT AGAIN', 1024, '#c6ff3d'], ['MATCH 40', 1668, '#ffd166']]));
   for (const [z, m] of [[-41, wallMat], [41, wallMat2]]) { const w = new THREE.Mesh(new THREE.BoxGeometry(84, 14, 2), m); w.position.set(0, 7, z); world.add(w); }
   // pop bumpers: eight-sided mushroom that fills its square hitbox (w wide, h high), chrome studs mark the corners
   // flat paint, .02 above the surface: one face only, so it costs few triangles
