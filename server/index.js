@@ -1,7 +1,7 @@
 import http from 'node:http';
 import {WebSocketServer} from 'ws';
-import {RoomManager} from './rooms.js';
-import {initFirebase, verifyIdToken} from './firebase.js';
+import {RoomManager, countsForWorld} from './rooms.js';
+import {initFirebase, verifyIdToken, firebaseReady} from './firebase.js';
 import {
   decode, encodeWelcome, encodePong, encodeError, encodeSnapshot, encodeRoom, encodeMatch,
   C_HELLO, C_INPUT, C_PING, C_LEAVE, C_RESYNC, toArrayBuffer
@@ -119,7 +119,8 @@ async function handleWs(ws, req, presetCode) {
         const token = hello.token || '';
         if (token) {
           const user = await verifyIdToken(token);
-          if (user) { client.uid = user.uid; if (!hello.name) client.name = String(user.name).slice(0, 20); }
+          if (user) { client.uid = user.uid; client.boardName = user.name; if (!hello.name) client.name = user.name; }
+          if (ws.readyState !== 1) return; // left while we checked
         }
         const wantCode = (hello.room || presetCode || '').toUpperCase();
         let room = null;
@@ -198,7 +199,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
 
   if (req.method === 'GET' && url.pathname === '/health') {
-    return json(res, 200, {ok: true, rooms: rooms.rooms.size, tickHz: TICK_HZ, snapHz: SNAP_HZ});
+    return json(res, 200, {ok: true, rooms: rooms.rooms.size, tickHz: TICK_HZ, snapHz: SNAP_HZ, scores: firebaseReady()});
   }
 
   if ((req.method === 'GET' || req.method === 'POST') && url.pathname === '/matchmake') {
@@ -213,6 +214,7 @@ const server = http.createServer(async (req, res) => {
       arena: room.arena,
       seed: room.seed,
       humans: rooms.humanCount(room),
+      scores: firebaseReady() && countsForWorld(room), // does this match count for the world board
       ws: wsUrl(req) + '/ws'
     });
   }

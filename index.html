@@ -729,7 +729,7 @@ h1 span{color:var(--c)}
 #pMulti #mpCodeShow{margin:0;font-weight:800;letter-spacing:.08em;color:var(--l);cursor:pointer}
 #pMulti.panel.framed:not([hidden]){display:flex;flex-direction:column;min-height:0}
 #pMulti #mpLoadout{flex:none;min-height:40px;padding:6px 12px}
-#pMulti #mpQuick{flex:1 1 auto}
+#pMulti #mpQuick,#pMulti #mpRanked{flex:1 1 auto;width:auto;min-width:max-content}
 #mpQuickActs{display:flex;gap:6px;flex:1 1 auto;min-width:0}
 #mpRefresh{flex:none;min-height:40px;padding:6px 12px}
 #pMulti #mpPublicCard{
@@ -1083,7 +1083,7 @@ h1 span{color:var(--c)}
   #pMulti .mprow{min-height:36px;padding:4px 8px;gap:6px}
   #pMulti .mprow > small{min-width:64px;font-size:9px}
   #mpRecentPills .chip{min-height:32px;padding:4px 8px}
-  #pMulti #mpLoadout,#pMulti #mpQuick,#pMulti #mpRefresh{min-height:32px;padding:4px 10px;font-size:12px}
+  #pMulti #mpLoadout,#pMulti #mpQuick,#pMulti #mpRanked,#pMulti #mpRefresh{min-height:32px;padding:4px 10px;font-size:12px}
   #mpPublicCard{padding:6px 8px;gap:4px}
   #mpPublicCard .mp-pub-hd{gap:6px}
   #mpLobbyCount,#mpLobbyState{font-size:10px}
@@ -2241,6 +2241,7 @@ h1 span{color:var(--c)}
                 <span id="mpLobbyState">Ready</span>
                 <div id="mpQuickActs">
                   <button type="button" class="btn volt" id="mpQuick">Quick Play</button>
+                  <button type="button" class="btn" id="mpRanked" title="Free-for-all on the game server. It counts your score for the world board">Ranked</button>
                   <button type="button" class="btn alt" id="mpRefresh">Refresh</button>
                 </div>
               </div>
@@ -6211,6 +6212,7 @@ const netFx = {
     if (mode === 3) stat('survivor');
     if (arena === 1) stat('play');
   },
+  tell(text) { announce(text, 's'); },
   // your own moves: jump, dash, pad, portal
   move(kind, dx, dz) {
     if (kind === 'jump') sfx.jump();
@@ -8025,6 +8027,14 @@ $('shop').addEventListener('click', e => {
 // high score board: your best matches by style, this week and all time (kept in this browser)
 arena = Math.max(0, Math.min(ANAMES.length - 1, arena | 0));
 const weekOf = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); };
+// The world board's week: Monday 00:00 in Amsterdam, for every player. Same function as in server/firebase.js
+const AMS = new Intl.DateTimeFormat('en-GB', {timeZone: 'Europe/Amsterdam', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', hourCycle: 'h23'});
+function worldWeek(t) {
+  const at = x => Object.fromEntries(AMS.formatToParts(x).map(p => [p.type, +p.value]));
+  const n = at(t), d = new Date(Date.UTC(n.year, n.month - 1, n.day));
+  const mon = d.getTime() - (d.getUTCDay() + 6) % 7 * 864e5;
+  return at(mon - 72e5).hour === 0 ? mon - 72e5 : mon - 36e5; // summer time or winter time
+}
 let hs = [], hsTab = 'week', hsScope = 'mine';
 try { hs = JSON.parse(localStorage.getItem('beamcade-scores') || '[]'); } catch (e) {}
 function addScore(st) {
@@ -8238,7 +8248,7 @@ async function worldLoad(force) {
   const gen = (fb.gen[tab] = (fb.gen[tab] || 0) + 1);
   const {fs, D} = fb.mods; fb.loading[tab] = true;
   try {
-    const col = tab === 'week' ? fs.collection(D, 'weeks', String(weekOf(Date.now())), 'scores') : fs.collection(D, 'alltime');
+    const col = tab === 'week' ? fs.collection(D, 'weeks', String(worldWeek(Date.now())), 'scores') : fs.collection(D, 'alltime');
     const snap = await fs.getDocs(fs.query(col, fs.orderBy('s', 'desc'), fs.limit(10)));
     if (fb.gen[tab] !== gen) return;
     fb.world[tab] = snap.docs.map(d => Object.assign({id: d.id}, d.data()));
@@ -8254,7 +8264,7 @@ async function worldLoad(force) {
 async function fbSubmit(st) {
   if (!fb.ok || !fb.user || !(st > 0) || st > FB_MAX) return;
   const {fs, D} = fb.mods, uid = fb.user.uid, data = {s: Math.floor(st), name: fbName(), m: mode, a: arena, t: fs.serverTimestamp()};
-  for (const ref of [fs.doc(D, 'weeks', String(weekOf(Date.now())), 'scores', uid), fs.doc(D, 'alltime', uid)]) {
+  for (const ref of [fs.doc(D, 'weeks', String(worldWeek(Date.now())), 'scores', uid), fs.doc(D, 'alltime', uid)]) {
     try { const cur = await fs.getDoc(ref); if (!cur.exists() || cur.data().s < data.s) await fs.setDoc(ref, data); } catch (e) {}
   }
   fb.world = {}; fb.gen.week = (fb.gen.week || 0) + 1; fb.gen.all = (fb.gen.all || 0) + 1;
@@ -8414,7 +8424,7 @@ async function plSync() {
     cloud = (await syncRead(fs, ref)) || {};
     const boards = [];
     try { const a = await syncRead(fs, fs.doc(D, 'alltime', uid)); if (a) boards.push(a); } catch (e) {}
-    try { const w = await syncRead(fs, fs.doc(D, 'weeks', String(weekOf(Date.now())), 'scores', uid)); if (w) boards.push(w); } catch (e) {}
+    try { const w = await syncRead(fs, fs.doc(D, 'weeks', String(worldWeek(Date.now())), 'scores', uid)); if (w) boards.push(w); } catch (e) {}
     const meta = syncMeta(), base = meta.uid === uid ? meta.base || {} : {}, lt = meta.uid === uid ? meta.tt || {} : {}, ct = cloud.tt || {};
     M = syncMerge(syncSnap(), syncCloudMap(cloud), lt, ct, base);
     syncBackfillScores(M, boards);
@@ -9775,6 +9785,7 @@ window.__mpDrawLobby = drawMpLobby;
 $('mpHost') && $('mpHost').addEventListener('click', () => { initAudio(); hostCust = true; hostPublic = false; backTo = 'pMulti'; panel('pCustom'); drawHostCustUI(); });
 $('mpJoin') && $('mpJoin').addEventListener('click', () => { initAudio(); if (window.__mpJoin) window.__mpJoin(); });
 $('mpQuick') && $('mpQuick').addEventListener('click', () => { initAudio(); if (window.__mpQuick) window.__mpQuick(); else { $('mpNote').hidden = false; $('mpNote').textContent = 'Multiplayer client still loading…'; } });
+$('mpRanked') && $('mpRanked').addEventListener('click', () => { initAudio(); if (window.__mpRanked) window.__mpRanked(); else { $('mpNote').hidden = false; $('mpNote').textContent = 'Multiplayer client still loading…'; } });
 $('mpRefresh') && $('mpRefresh').addEventListener('click', () => { if (window.__mpRefreshLobbies) window.__mpRefreshLobbies(); });
 $('mpLobbies') && $('mpLobbies').addEventListener('click', e => {
   const b = e.target.closest('[data-joinlobby]'); if (!b) return;
