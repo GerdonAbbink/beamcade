@@ -60,6 +60,8 @@ export const SK = [
   {react: .38, err: .022, turn: 4.2, cone: .06, move: .8, think: .18, hold: 0, strafe: .45},
   {react: .22, err: .012, turn: 6.0, cone: .04, move: 1, think: .18, hold: 0, strafe: .45}
 ];
+// Capture the flag, same numbers as Normal in index.html: how often a bot goes for the flag, and how near it notices its own
+export const CTF_BOT = {commit: .66, grab: .8, near: 18, react: .45};
 export const BOT_TAUNTS = ['Too slow!', 'Beam cleaned!', 'Sit down.', 'Next!', 'Outplayed.', 'Stay down.', 'Gotcha!', 'Nice try.', 'Arcade rules.', 'Keep up!'];
 export const TAUNT_GAP = 8;
 export const ITEM_SPAWN_LABEL = {
@@ -117,6 +119,11 @@ export const ITEM_R = 1.25, RARE_R = 1.45; // floor rings of the power-ups (oute
 // pick-up area: a cylinder as wide as the floor ring and as tall as a player; touching it with any part of the body counts
 export const touchItem = (px, py, pz, it, r) => Math.hypot(px - it.x, pz - it.z) < r + RAD && Math.abs(py - it.y) < HGT;
 
+// does a w2 x d2 (half sizes) floor area around x, z touch any part of this ramp? Same in index.html and sim.js
+export function onRamp(r, x, z, w2, d2) {
+  const a = r.axis === 'x' ? x : z, c = r.axis === 'x' ? z : x, ha = r.axis === 'x' ? w2 : d2, hc = r.axis === 'x' ? d2 : w2;
+  return a + ha > Math.min(r.a0, r.a1) && a - ha < Math.max(r.a0, r.a1) && c + hc > r.c0 && c - hc < r.c1;
+}
 export function surfaceTop(boxes, ramps, x, z) {
   let top = 0;
   for (const b of boxes) {
@@ -418,7 +425,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   });
   const hills = [hill];
   for (const [x, z] of [[0, 26], [0, -26], [26, 0], [-26, 0], [22, 22], [-22, -22]]) {
-    if (boxes.some(b => b.max[1] > .3 && b.min[1] < 3 && x + 4 > b.min[0] && x - 4 < b.max[0] && z + 3 > b.min[2] && z - 3 < b.max[2]) || ramps.some(rr => rampY(rr, x, z) !== null)) continue;
+    if (boxes.some(b => b.max[1] > .3 && b.min[1] < 3 && x + 4 > b.min[0] && x - 4 < b.max[0] && z + 3 > b.min[2] && z - 3 < b.max[2]) || ramps.some(r => onRamp(r, x, z, 4, 3))) continue;
     hills.push({x, z, w: 8, d: 6, top: 0, ap: {x, y: 0, z}});
   }
   const [ta, tb] = (towers.diag || [0, 1]).map(i => towers.find(t => t.i === i) || towers[0]);
@@ -627,6 +634,131 @@ export function physics(map, e, dt) {
   if (e.y < -10) { e.x = 0; e.y = 3; e.z = 0; e.vx = e.vy = e.vz = 0; }
 }
 
+// ---------- bot routes ----------
+// A grid of spots a player can stand on (floor, ramps, steps, decks, tower tops), used by bots in Capture the flag.
+// It is built once, when the first bot joins, and only on the machine that runs the bots. A route map (field)
+// holds for every spot the next spot on the way to one goal, so a bot only has to look up its own spot.
+const NAV_N = 80, NAV_R = RAD + .05, NAV_JUMP = 1.15, NAV_PORTAL = 6;
+export function buildNav(map) {
+  const at = i => i - NAV_N / 2 + .5, idx = v => Math.max(0, Math.min(NAV_N - 1, Math.floor(v + NAV_N / 2)));
+  const cells = Array.from({length: NAV_N * NAV_N}, () => ({bs: [], rs: [], tops: [0], nodes: []})), nodes = [];
+  // hand every box and ramp to the spots it touches
+  const each = (x0, x1, z0, z1, fn) => {
+    for (let i = idx(x0 - 1); i <= idx(x1 + 1); i++) for (let j = idx(z0 - 1); j <= idx(z1 + 1); j++) fn(at(i), at(j), cells[i * NAV_N + j]);
+  };
+  for (const b of map.boxes) {
+    if (b.mover || b.max[1] <= 0) continue;
+    each(b.min[0], b.max[0], b.min[2], b.max[2], (x, z, c) => {
+      if (x + NAV_R <= b.min[0] || x - NAV_R >= b.max[0] || z + NAV_R <= b.min[2] || z - NAV_R >= b.max[2]) return;
+      c.bs.push(b); if (b.max[1] < 9) c.tops.push(b.max[1]);
+    });
+  }
+  for (const r of map.ramps) {
+    const a0 = Math.min(r.a0, r.a1), a1 = Math.max(r.a0, r.a1), onX = r.axis === 'x';
+    each(onX ? a0 : r.c0, onX ? a1 : r.c1, onX ? r.c0 : a0, onX ? r.c1 : a1, (x, z, c) => {
+      const y = rampTop(r, x, z, NAV_R), feet = rampTop(r, x, z, RAD * .5);
+      if (y !== null) c.rs.push({r, y});
+      if (feet !== null) c.tops.push(feet);
+    });
+  }
+  for (let i = 0; i < NAV_N; i++) for (let j = 0; j < NAV_N; j++) {
+    const x = at(i), z = at(j), cell = cells[i * NAV_N + j];
+    if (Math.max(Math.abs(x), Math.abs(z)) > 40 - RAD) continue;
+    for (const y of [...new Set(cell.tops)].sort((a, b) => a - b)) if (fits(cell, y)) { const n = {i: nodes.length, x, y, z, from: [], edge: y > .1 && !held(cell, x, y, z)}; nodes.push(n); cell.nodes.push(n); }
+  }
+  // room for a body with its feet at y
+  function fits(cell, y) {
+    if (!cell.bs.length && !cell.rs.length) return true;
+    return !cell.bs.some(b => b.max[1] > y + .02 && b.min[1] < y + HGT) && !cell.rs.some(t => t.y > y + .6);
+  }
+  // something under the middle of the body? If not, it stands on an edge and slips off easily: a poor spot to walk over
+  function held(cell, x, y, z) {
+    return cell.bs.some(b => Math.abs(b.max[1] - y) < .02 && x > b.min[0] - .2 && x < b.max[0] + .2 && z > b.min[2] - .2 && z < b.max[2] + .2) || map.ramps.some(q => { const t = rampY(q, x, z); return t !== null && Math.abs(t - y) < .5; });
+  }
+  const cellAt = (x, z) => cells[idx(x) * NAV_N + idx(z)];
+  // the spot under someone's feet; right next to a wall or an edge the nearest one around it
+  const nodeAt = (x, y, z) => {
+    let best = null, bd = 1e9;
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (const n of cellAt(x + dx, z + dz).nodes) {
+      const up = n.y - y, d = Math.hypot(n.x - x, n.z - z) + (up > .7 ? 20 + up : Math.abs(up) * .8);
+      if (d < bd) { bd = d; best = n; }
+    }
+    return best;
+  };
+  const link = (a, b, cost) => { if (a && b && a !== b) b.from.push(a.i, cost); }; // pairs of numbers: spot, cost
+  for (let i = 0; i < NAV_N; i++) for (let j = 0; j < NAV_N; j++) for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+    if (i + di < 0 || i + di >= NAV_N || j + dj < 0 || j + dj >= NAV_N) continue;
+    const here = cells[i * NAV_N + j], to = cells[(i + di) * NAV_N + j + dj];
+    // a ramp can be walked onto from its foot, but its side is a wall once it is higher than a step
+    let side = 0;
+    for (const {r, y} of to.rs) if (!here.rs.some(t => t.r === r) && (r.axis === 'x' ? dj : di)) side = Math.max(side, y);
+    for (const a of here.nodes) for (const b of to.nodes) {
+      const rise = b.y - a.y, y = Math.max(a.y, b.y);
+      if (side > a.y + .6 && !(rise > .6)) continue;
+      if (rise > NAV_JUMP || rise < 0 && !fits(to, y)) continue; // room to walk over the edge
+      if (rise > .6 && (di && dj || !fits(here, y))) continue;
+      if (di && dj && !(fits(cells[(i + di) * NAV_N + j], y) && fits(cells[i * NAV_N + j + dj], y))) continue; // no cutting corners
+      link(a, b, Math.hypot(di, dj) + (rise > .6 ? 2 : 0) + Math.max(0, -rise - 1) * .3 + (b.edge ? 2.5 : 0));
+    }
+  }
+  // jump pads: fly one for real to see where it lands, then again from the rim at a run, from all sides. Only a pad that always gets there counts.
+  const fly = (p, vx, vz, to) => {
+    const e = {x: p.x - vx / 6, y: 0, z: p.z - vz / 6, vx, vy: 0, vz, yaw: 0, ground: true, dashCd: 9, pw: {}, prtCd: 9, inp: {fwd: to ? 1 : 0, side: 0, jump: false, dash: false}};
+    if (to) e.yaw = Math.atan2(-vx, -vz); // running in
+    e.t = 0;
+    do { if (to && e.t > .05) e.yaw = Math.atan2(e.x - to.x, e.z - to.z); physics(map, e, TICK_DT); e.t += TICK_DT; } while (e.t < 3 && !e.ground);
+    return e;
+  };
+  for (const p of map.pads) {
+    const e = fly(p, 0, 0), land = nodeAt(e.x, e.y, e.z);
+    const sure = land && [[9, 0], [-9, 0], [0, 9], [0, -9], [6.4, 6.4], [6.4, -6.4], [-6.4, 6.4], [-6.4, -6.4]].every(([vx, vz]) => { const q = fly(p, vx, vz, land); return q.ground && Math.abs(q.y - land.y) < .7; });
+    for (const n of nodes) if (n.y < .1 && Math.hypot(n.x - p.x, n.z - p.z) < 2) {
+      for (let k = 1; k < n.from.length; k += 2) n.from[k] += 6;
+      if (sure) { n.fly = land; n.pad = p; link(n, land, e.t * MAXS); }
+    }
+  }
+  // portals: walk into one, come out of the other
+  map.portals.forEach((p, i) => {
+    const q = map.portals[i ^ 1], a = nodeAt(p.x + p.nx * .8, 0, p.z + p.nz * .8), b = q && nodeAt(q.x + q.nx * 1.5, 0, q.z + q.nz * 1.5);
+    if (a && b) { a.portal = {to: b, x: p.x - p.nx, z: p.z - p.nz}; link(a, b, NAV_PORTAL); }
+  });
+  // field: shortest way to one spot from everywhere (Dijkstra, with a bucket for every half metre)
+  function field(goal) {
+    const g = nodeAt(goal.x, goal.y, goal.z), dist = new Float32Array(nodes.length).fill(Infinity), next = new Int32Array(nodes.length).fill(-1), buckets = [];
+    if (!g) return {dist, next, goal};
+    dist[g.i] = 0; buckets[0] = [g];
+    for (let k = 0; k < buckets.length; k++) for (let m = 0; buckets[k] && m < buckets[k].length; m++) {
+      const b = buckets[k][m];
+      if (Math.floor(dist[b.i] * 2) < k) continue; // already done from a nearer bucket
+      for (let q = 0; q < b.from.length; q += 2) {
+        const i = b.from[q], d = dist[b.i] + b.from[q + 1];
+        if (d < dist[i] - 1e-4) { dist[i] = d; next[i] = b.i; (buckets[Math.floor(d * 2)] ||= []).push(nodes[i]); }
+      }
+    }
+    return {dist, next, goal};
+  }
+  // where to walk now: a little ahead while the way is straight, so bots don't zigzag from spot to spot
+  function step(f, e, out) {
+    let n = nodeAt(e.x, e.y, e.z), dx, dz; out.jump = false; out.fly = null;
+    if (n && e.ground && n.y > e.y + .7) { // slipped in under a ramp: first walk out to the nearest free floor
+      let bd = 1e9;
+      for (const m of nodes) { const d = Math.hypot(m.x - e.x, m.z - e.z); if (d < bd && Math.abs(m.y - e.y) < .7) { bd = d; n = m; } }
+      out.x = n.x; out.z = n.z; return out;
+    }
+    if (!n || f.next[n.i] < 0) { out.x = f.goal.x; out.z = f.goal.z; return out; }
+    for (let k = 0; k < 3; k++) {
+      const m = nodes[f.next[n.i]], rise = m ? m.y - n.y : 0;
+      if (k && (!m || n.fly === m || n.portal && n.portal.to === m || Math.abs(rise) > .05 || m.x - n.x !== dx || m.z - n.z !== dz)) return out;
+      if (n.portal && n.portal.to === m) { out.x = n.portal.x; out.z = n.portal.z; return out; }
+      if (n.fly === m) { out.fly = m; out.x = n.pad.x; out.z = n.pad.z; return out; }
+      dx = m.x - n.x; dz = m.z - n.z; n = m; out.x = m.x; out.z = m.z;
+      if (rise > .6) { out.jump = true; return out; }
+    }
+    return out;
+  }
+  return {nodes, nodeAt, field, step};
+}
+
 function mkEnt(id, name, bot) {
   return {
     id, name, bot: !!bot, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0,
@@ -714,7 +846,7 @@ export function createMatch(opts = {}) {
     e.x = s[0]; e.y = s[2] || 0; e.z = s[1]; e.vx = e.vy = e.vz = 0;
     e.yaw = Math.atan2(s[0], s[1]); e.pitch = 0;
     e.pw = {}; e.alive = true; e.charge = 1; e.prot = SPAWNPROT; e.lock = SPAWNLOCK; e.fireBuf = 0; e.dashCd = 0; e.ground = false;
-    e.ai.tgt = null; e.raceIdx = e.raceIdx || 0;
+    e.ai.tgt = e.ai.fly = null; e.raceIdx = e.raceIdx || 0;
     emit(3, e.id, 255, {x: e.x, y: e.y, z: e.z});
   }
 
@@ -865,6 +997,53 @@ export function createMatch(opts = {}) {
     return rayWorld(map, o, {x: dx / len, y: dy / len, z: dz / len}, len) >= len - .05;
   }
 
+  // ---------- bots in Capture the flag ----------
+  let nav = null;
+  const routes = {};
+  // route map to a base, or to a flag on the ground; made once and kept until that flag lies somewhere else
+  function routeTo(key, p) {
+    nav ||= buildNav(map);
+    const r = routes[key];
+    if (r && r.goal.x === p.x && r.goal.y === p.y && r.goal.z === p.z) return r;
+    return routes[key] = nav.field({x: p.x, y: p.y, z: p.z});
+  }
+  const near2 = (b, p) => Math.hypot(b.x - p.x, b.z - p.z);
+  // what this bot runs for: a place, and the route map that leads there
+  function ctfGoal(b) {
+    const t = b.team, mine = flags[t], theirs = flags[3 - t];
+    const base = k => ({p: flags[k].home, r: routeTo('base' + k, flags[k].home)}), lying = f => atHome(f) ? base(f.team) : {p: f.pos, r: routeTo('drop' + f.team, f.pos)};
+    if (b.flag) return base(t);
+    const thief = mine.carrier == null ? null : ents.find(e => e.id === mine.carrier);
+    if (thief && near2(b, thief) < CTF_BOT.near && Math.abs(thief.y - b.y) < 2) return {p: thief, r: null};
+    if (mine.carrier == null && !atHome(mine) && (near2(b, mine.pos) < CTF_BOT.near || theirs.carrier != null)) return lying(mine);
+    if (thief && theirs.carrier != null) return base(3 - t); // the thief must come home some time: wait for him there
+    if (theirs.carrier != null) return base(t);
+    return lying(theirs);
+  }
+  // steer to the goal whatever the gun points at. Sets fwd, side and jump
+  function ctfMove(b, dt) {
+    const ai = b.ai, inp = b.inp, mine = flags[b.team], theirs = flags[3 - b.team];
+    ai.ctfR = (ai.ctfR || 0) - dt;
+    if (ai.ctfR <= 0) {
+      const urgent = !atHome(mine) || (theirs.carrier == null && !atHome(theirs));
+      ai.ctfR = urgent ? CTF_BOT.react : .9 + rng() * .8;
+      ai.ctfOn = rng() < (urgent ? CTF_BOT.commit + .08 : CTF_BOT.grab);
+    }
+    if (!b.flag && !ai.ctfOn) { ai.fly = null; return null; }
+    const way = ai.way ||= {x: 0, z: 0};
+    if (b.ground || !ai.fly) {
+      const g = ctfGoal(b);
+      if (g.r) nav.step(g.r, b, way); else { way.x = g.p.x; way.z = g.p.z; way.jump = false; way.fly = null; }
+      ai.fly = way.fly;
+    } else { way.x = ai.fly.x; way.z = ai.fly.z; way.jump = false; } // on a jump pad: steer to where it lands
+    const dx = way.x - b.x, dz = way.z - b.z, l = Math.hypot(dx, dz);
+    if (l < .3) { inp.fwd = inp.side = 0; return way; }
+    const sy = Math.sin(b.yaw), cy = Math.cos(b.yaw);
+    inp.fwd = (dx * -sy + dz * -cy) / l; inp.side = (dx * cy + dz * -sy) / l;
+    inp.jump = way.jump;
+    return way;
+  }
+
   // bots can't see a ghost unless they are right next to it
   const ghosted = (e, b) => e.pw && e.pw.ghost > 0 && Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) > GHOSTNEAR;
 
@@ -946,11 +1125,8 @@ export function createMatch(opts = {}) {
       inp.fwd = 1;
     }
     if (mode === 2 && b.team) {
-      const mine = flags[b.team], theirs = flags[3 - b.team];
-      const g = b.flag ? mine.home : theirs.pos;
-      const wy = Math.atan2(-(g.x - b.x), -(g.z - b.z));
-      b.yaw += Math.max(-5 * dt, Math.min(5 * dt, angDiff(wy, b.yaw)));
-      inp.fwd = 1;
+      const way = ctfMove(b, dt);
+      if (way && !(tg && tg.alive)) ai.wp = {x: way.x, y: 0, z: way.z}; // nobody to aim at: look where you go
     }
     if (mode === 4 && hill && !(Math.abs(b.x - hill.x) < hill.w / 2 && Math.abs(b.z - hill.z) < hill.d / 2)) {
       const wy = Math.atan2(-(hill.x - b.x), -(hill.z - b.z));
@@ -1112,6 +1288,7 @@ export function createMatch(opts = {}) {
     e.uid = uid || null;
     if (TM) e.team = (slot % 2) + 1;
     ents.push(e);
+    if (bot && mode === 2) for (const t of [1, 2]) routeTo('base' + t, flags[t].home); // now, not in the middle of the match
     spawn(e);
     emit(6, e.id, 255, {name: e.name, bot: e.bot});
     return e;

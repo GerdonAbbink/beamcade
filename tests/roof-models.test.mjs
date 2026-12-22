@@ -131,14 +131,14 @@ function testNightCover() {
 }
 
 function testHills() {
-  // king of the hill: every spot lies flat on what is under it, with no ramp over its middle, offline and online
+  // king of the hill: every spot lies flat on what is under it, with no ramp over any part of it, offline and online
   const check = (hills, boxes, ramps, where) => {
     assert(hills.length > 1, where + ' has no spot to move the hill to');
     for (const h of hills) for (let a = 0; a < 16; a++) for (const f of [0, .5, 1]) {
       const r = Math.min(h.w, h.d) * .49 * f, x = h.x + Math.cos(a * Math.PI / 8) * r, z = h.z + Math.sin(a * Math.PI / 8) * r;
       const y = Math.max(0, ...boxes.filter(b => b.min[1] < h.top + 2 && x > b.min[0] && x < b.max[0] && z > b.min[2] && z < b.max[2]).map(b => b.max[1]));
       assert(Math.abs(y - h.top) < 1e-6, `${where} hill at ${h.x},${h.z} is at ${h.top}, ground is at ${y}`);
-      if (f === 0) assert(!ramps.some(q => { const u = q.axis === 'x' ? x : z, v = q.axis === 'x' ? z : x; return v > q.c0 && v < q.c1 && u > Math.min(q.a0, q.a1) && u < Math.max(q.a0, q.a1); }), where + ' hill lies in a ramp');
+      assert(!ramps.some(q => { const u = q.axis === 'x' ? x : z, v = q.axis === 'x' ? z : x; return v > q.c0 && v < q.c1 && u > Math.min(q.a0, q.a1) && u < Math.max(q.a0, q.a1); }), where + ' hill lies in a ramp');
     }
   };
   for (let i = 0; i < 20; i++) { game.build(4); check(game.hills(), game.boxes, game.ramps, 'offline'); }
