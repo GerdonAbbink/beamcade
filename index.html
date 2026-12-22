@@ -1423,57 +1423,6 @@ h1 span{color:var(--c)}
   #pPause .seg{width:100%}
   #pPause .seg button{flex:1 1 0;min-width:0;padding:0 6px}
 }
-/* Customize landscape phones: 2-col cards, tight labels, 7 mode tabs on one row */
-@media (max-height:519px) and (min-width:680px){
-  #pCustom{--cust-lw:74px}
-  #menu .card:has(#pCustom:not([hidden])){overflow:hidden;padding:4px 8px 4px}
-  #pCustom.panel.framed:not([hidden]){display:flex;flex-direction:column;min-height:0;overflow:hidden}
-  #pCustom .pbody{
-    display:flex;flex-direction:column;gap:3px;
-    flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;
-    padding:2px 4px 2px
-  }
-  #pCustom .cust-grid{gap:4px}
-  #pCustom .cust-card{padding:4px 6px}
-  #pCustom .cust-hd{margin:0 0 2px;font-size:9px}
-  #pCustom .cust-hd > span:first-child{display:none}
-  #pCustom .cust-hd:not(:has(.cust-badge:not([hidden]))){display:none}
-  #pCustom .cust-badge{padding:0 6px;font-size:8px}
-  #pCustom .row,#pCustom label.row{margin-top:3px;gap:6px;font-size:10px}
-  #pCustom .cust-card > .row:first-child,
-  #pCustom .cust-card > .cust-hd + .row{margin-top:0}
-  #pCustom .seg{padding:1px;gap:1px}
-  #pCustom .seg button,
-  #pCustom #mode button,
-  #pCustom #wxPick button,
-  #pCustom #arena button,
-  #pCustom #roomVis button{
-    min-height:22px;height:22px;padding:0 2px;font-size:10px;letter-spacing:0
-  }
-  #pCustom #mode button{font-size:9px}
-  #pCustom #arena button,#pCustom #wxPick button{font-size:9px}
-  #pCustom input[type=range]{height:22px;min-height:22px}
-  #pCustom #tsRow .val,#pCustom #botsRow .val{font-size:10px;padding:1px 4px}
-  #pCustom #tsNote{
-    position:sticky;bottom:0;z-index:1;
-    padding:3px 6px;font-size:10px;line-height:14px;min-height:20px
-  }
-  #pCustom .backrow{margin-top:2px}
-  #pCustom .backrow>.btn{min-height:32px;height:32px}
-}
-@media (max-height:400px) and (min-width:680px){
-  #pCustom .pbody{gap:2px;padding:1px 4px 1px}
-  #pCustom .cust-grid{gap:3px}
-  #pCustom .cust-card{padding:3px 5px}
-  #pCustom .seg button,
-  #pCustom #mode button,
-  #pCustom #wxPick button,
-  #pCustom #arena button,
-  #pCustom #roomVis button{min-height:20px;height:20px}
-  #pCustom input[type=range]{height:20px;min-height:20px}
-  #pCustom .backrow>.btn{min-height:30px;height:30px}
-}
-
 /* Profile / Me: hide landscape-only controls on every other layout, including desktop */
 #profTabs,#lookCats{display:none!important}
 
@@ -1924,6 +1873,162 @@ h1 span{color:var(--c)}
   background:#0b0618aa;font-size:13px;line-height:1.3;opacity:.9;text-align:left;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.3em
 }
+/* phone layout (G, 2026-12-22): sideways phones. Side bar on the left, every page clear of the camera hole, home starts with one tap, Customize in 3 steps.
+   One block at the end so it wins from the older phone rules above. The same query is PHONE in the script. */
+.phonly{display:none!important}
+#bcDock button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#bcDock .ic{width:20px;height:20px;flex:none}
+@media (max-height:519px) and (min-width:680px){
+  .phonly{display:revert!important}
+  #menu{
+    grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:10px;
+    padding:max(4px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))
+  }
+  #menu:has(> #bcDock[hidden]){grid-template-columns:minmax(0,1fr)}
+  #menu > #bcDock{
+    grid-column:1;grid-row:1 / span 2;width:76px;min-height:0;
+    grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(0,1fr);gap:5px;
+    padding:4px 0 0;background:none;border:0
+  }
+  #menu > #bcDock[hidden]{display:none}
+  #menu > #bcDock button{min-height:0;padding:2px;font-size:12px;letter-spacing:.03em;background:#0a0a18cc;border-color:#ffffff1a;border-radius:10px}
+  #menu > #bcDock button.on{background:var(--sel-tint);border-color:var(--c)}
+  #menu > #bcChrome{
+    grid-column:-2 / -1;grid-row:1;grid-template-columns:minmax(0,1fr) auto;
+    padding:2px 0 4px;background:none;border:0
+  }
+  #menu > #bcChrome .brand{display:none}
+  #menu > #bcChrome #bcScreen{justify-self:start;max-width:100%;font-size:18px}
+  #menu > #bcChrome .cr{font-size:13px}
+  #menu#menu#menu > .card{grid-column:-2 / -1;grid-row:2;width:100%!important;max-width:none;margin:0;padding:0}
+  #menu .card.sub .pbody{padding:4px;margin:0}
+  #menu .card.sub .panel.framed{padding:0;margin:0;width:100%}
+  #menu .card.sub .stick{padding:0 4px}
+  /* narrower pages beside the side bar */
+  #menu #pProfile .pbody{grid-template-columns:128px minmax(0,.8fr) minmax(0,1.2fr)}
+  #menu #pProfile[data-ptab="overview"] .pbody{grid-template-columns:128px minmax(0,1fr) auto}
+  #menu #pProfile[data-ptab="medals"] .pbody{grid-template-columns:128px minmax(0,1fr) minmax(0,1fr)}
+  #menu #profTabs{padding:0}
+  #menu #pProfile[data-ptab="looks"] #xsRow{flex-wrap:wrap}
+  #menu #pProfile[data-ptab="looks"] #xsRow input[type=range]{width:100%}
+  #menu #lookCats .chip{padding:2px;letter-spacing:0;min-height:32px;font-size:11px}
+  #menu #pSettings .setlayout{grid-template-columns:128px minmax(0,1fr)}
+  #menu #pSettings .settabs{padding:0;margin:0}
+  #menu #pSettings .setpane{overflow-y:auto}
+  #menu #pSettings .setpane .seg button{font-size:14px;padding:0 10px}
+  #menu #pShop #shop .cat{grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr)}
+  #menu #pShop #shop .cat .shoppicks{overflow-y:auto}
+
+  /* home: today's cards on the left, mode, Customize and a big Play under the right thumb */
+  #menu:not(.over) #pMain{overflow:hidden}
+  #menu:not(.over) #pMain .homegrid{display:block;height:100%}
+  #menu:not(.over) #pMain .hero{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:repeat(3,minmax(0,1fr));
+    gap:8px 10px;padding:4px;height:100%;background:none;border:0;overflow:visible
+  }
+  #menu:not(.over) #pMain .heroMain,#menu:not(.over) #pMain .heroSide{display:contents}
+  #menu:not(.over) #pMain .beamline,#menu:not(.over) #pMain .heroMain > div:has(h1){display:none}
+  #menu:not(.over) #pMain :is(#mutName,#daily,#rank){grid-column:1;margin:0;padding:4px 12px;min-height:0;overflow:hidden}
+  #menu:not(.over) #pMain #mutName{grid-row:1}
+  #menu:not(.over) #pMain #daily{grid-row:2;display:block;align-content:center}
+  #menu:not(.over) #pMain #rank{grid-row:3;display:block;align-content:center}
+  #menu:not(.over) #pMain .playrow{grid-column:2;grid-row:1 / span 3;display:flex;flex-direction:column;align-items:stretch;gap:8px;min-height:0;margin:0}
+  #menu:not(.over) #pMain .playrow > .btn{width:100%;margin:0}
+  #menu:not(.over) #pMain #offlinePlay{display:none}
+  #menu:not(.over) #pMain :is(#homeMode,#navCustom){
+    display:flex!important;flex:0 1 62px;min-height:44px;padding:4px 12px;gap:10px;justify-content:flex-start;align-items:center;
+    text-align:left;text-transform:none;letter-spacing:.02em
+  }
+  #menu:not(.over) #pMain #homeMode{order:1;border-color:var(--c);background:var(--sel-tint)}
+  #menu:not(.over) #pMain #navCustom{order:2}
+  #homeMode .ic{width:26px;height:26px;flex:none;color:var(--c)}
+  #homeMode > span{flex:1 1 auto;min-width:0}
+  #homeMode b,#navCustom > span{display:block;font-size:16px;font-weight:700;line-height:1.2}
+  #homeMode small,#navCustom small{font-size:13px;font-weight:500;line-height:1.2;color:#b9b9d6}
+  #navCustom > span{flex:1 1 auto}
+  #homeMode i{font-style:normal;font-size:13px;color:var(--c)}
+  #menu:not(.over) #pMain #play{order:3;flex:1 1 60px;min-height:52px;font-size:26px}
+  #menu.over #homeMode{display:none!important}
+
+  /* quick play: every mode in view, settings and Play in one row below */
+  #menu #pMode .pbody{
+    display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.8fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) 46px;gap:8px;overflow:hidden
+  }
+  #menu #pMode .pick{grid-column:1 / -1;grid-row:1;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:8px;margin:0;min-height:0}
+  #menu #pMode .pick button{min-height:0;padding:4px;align-items:center;justify-content:center;text-align:center;gap:4px;border-color:#ffffff2e;background:#12122acc;box-shadow:none}
+  #menu #pMode .pick button.on{border-color:var(--c);background:var(--sel-tint);box-shadow:0 0 12px rgba(0,240,255,.35)}
+  #menu #pMode .pick .ic{width:28px;height:28px;flex:none}
+  #menu #pMode .pick button.on .ic{color:var(--c)}
+  #menu #pMode .pick button b{font-size:15px;line-height:1.15;text-transform:none;letter-spacing:.01em}
+  #menu #pMode .pick button span{display:none}
+  #menu #pMode .row{grid-row:2;margin:0;min-width:0}
+  #menu #pMode .row > span{display:none}
+  #menu #pMode #qtrainRow{grid-column:1 / span 2}
+  #menu #pMode .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none;width:100%;height:46px}
+  #menu #pMode .seg button{min-height:0;height:100%;padding:0 2px;font-size:14px}
+  #menu #pMode #modeGo{grid-column:3;grid-row:2;display:flex!important;width:100%;min-height:0;height:46px;font-size:20px}
+
+  /* Customize: one step at a time, big tiles, no scroll */
+  #pCustom{--cust-lw:74px}
+  #menu #pCustom .pbody{display:flex;flex-direction:column;gap:8px;overflow:hidden}
+  #menu #pCustom #custSteps{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));flex:none;height:40px}
+  #menu #pCustom #custSteps button{min-height:0;height:100%;font-size:15px;font-weight:700}
+  #menu #pCustom #tsNote,#menu #pCustom .cust-hd{display:none}
+  #menu #pCustom .cust-grid{display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:0;align-items:stretch}
+  #menu #pCustom .cust-card{padding:0;border:0;background:none;display:none}
+  #menu #pCustom[data-step="1"] :is(#roomVisRow:not([hidden]),#custMode),
+  #menu #pCustom[data-step="2"] #custWorld,
+  #menu #pCustom[data-step="3"] #custRules{display:grid;min-height:0}
+  #menu #pCustom[data-step="1"] #roomVisRow{flex:none}
+  #menu #pCustom :is(#custMode,#custWorld,#custRules){flex:1 1 auto}
+  #menu #pCustom .row{margin:0;gap:8px;min-width:0;font-size:14px}
+  #menu #pCustom .row[hidden]{display:none}
+  #menu #pCustom .seg button{min-height:0;height:100%;font-size:14px}
+  #menu #pCustom .seg:not(#mode):not(#arena):not(#custSteps){height:42px}
+  #menu #pCustom :is(#modeRow,#arenaRow){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:stretch;min-height:0}
+  #menu #pCustom :is(#modeRow,#arenaRow) > span{display:none}
+  #menu #pCustom :is(#mode,#arena){height:100%;min-height:0;border:0;padding:0;background:none;gap:8px;grid-auto-rows:minmax(0,1fr)}
+  #menu #pCustom #mode{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #menu #pCustom #arena{grid-template-columns:repeat(var(--n,4),minmax(0,1fr))}
+  #menu #pCustom :is(#mode,#arena) button{border:1px solid #ffffff2e;border-radius:10px;background-color:#12122acc;color:var(--ink);font-size:15px;font-weight:700;white-space:normal;line-height:1.1}
+  #menu #pCustom #mode button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+  #menu #pCustom #mode .ic{width:26px;height:26px;display:block!important;flex:none}
+  #menu #pCustom #mode button.on{border-color:var(--c);background:var(--sel-tint);color:var(--c);box-shadow:0 0 12px rgba(0,240,255,.35)}
+  #menu #pCustom #arena button{
+    display:flex!important;align-items:flex-end;justify-content:flex-start;text-align:left;padding:4px 8px;font-size:14px;text-shadow:0 1px 3px #000,0 0 6px #000;
+    background-image:linear-gradient(transparent 40%,#000000b0),var(--pic,linear-gradient(160deg,#3a3a5c,#15152a));background-size:cover;background-position:center
+  }
+  #menu #pCustom #arena button.on{border:2px solid var(--c);box-shadow:0 0 12px rgba(0,240,255,.5)}
+  /* step 2: maps on top, then night beside weather (or beside the Neon colors) */
+  #menu #pCustom[data-step="2"] #custWorld{grid-template-columns:minmax(0,3fr) minmax(0,6fr);grid-template-rows:minmax(0,1fr) 42px;gap:8px}
+  #menu #pCustom #arenaRow{grid-column:1 / -1}
+  #menu #pCustom :is(#nightRow,#themeRow,#wxRow){grid-template-columns:minmax(0,1fr)}
+  #menu #pCustom :is(#nightRow,#themeRow,#wxRow) > span{display:none}
+  #menu #pCustom #nightRow{grid-column:1}
+  #menu #pCustom :is(#themeRow,#wxRow){grid-column:2}
+  #menu #pCustom #wxRow.locked{display:none}
+  #menu #pCustom #wxPick{grid-template-columns:repeat(7,minmax(0,1fr))}
+  #menu #pCustom :is(#wxPick,#nightPick) button{font-size:13px;padding:0 1px;letter-spacing:0}
+  /* step 3 */
+  #menu #pCustom[data-step="3"] #custRules{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;align-content:center}
+  #menu #pCustom #custRules .row{grid-template-columns:74px minmax(0,1fr)}
+  #menu #pCustom #custRules :is(#tsRow,#botsRow){grid-template-columns:74px minmax(0,1fr) 40px}
+  #menu #pCustom #custRules .seg button{font-size:13px;padding:0;letter-spacing:0}
+  #menu #pCustom #custRules .val{font-size:14px}
+  #menu #pCustom #custRules input[type=range]{height:42px;min-height:42px}
+  #menu #pCustom > .backrow{grid-auto-flow:row;grid-template-columns:minmax(0,1fr) minmax(0,220px);align-items:center;margin:4px 4px 0;gap:10px}
+  #menu #pCustom #custSum{display:block!important;font-size:14px;line-height:1.2;color:#b9b9d6}
+  #menu #pCustom #custPlay{min-height:0;height:46px;font-size:20px;padding:0 8px}
+
+  /* pause: maps as tiles in two rows */
+  #menu.pause #pPause .pausebox{width:min(760px,100%)}
+  #menu #pPause #parena{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:3px;max-width:none}
+  #menu #pPause #parena button{min-height:32px;height:34px;padding:0 2px;font-size:12px;line-height:1.05;letter-spacing:0;white-space:normal}
+  #menu #pPause #pdiff button,#menu #pPause #ptrainDiff button{min-height:40px}
+}
+@media (max-height:360px) and (min-width:680px){
+  #menu #pPause #parena button{min-height:28px;height:29px}
+}
 </style>
 </head>
 <body>
@@ -2024,7 +2129,8 @@ h1 span{color:var(--c)}
           <div class="playrow">
             <button class="btn alt" id="overMenu" hidden>Main Menu</button>
             <button class="btn" id="play">Play</button>
-            <button class="btn alt" data-p="pCustom" id="navCustom">Customize</button>
+            <button type="button" class="btn alt phonly" data-p="pMode" id="homeMode"></button>
+            <button class="btn alt" data-p="pCustom" id="navCustom"><span>Customize</span><small class="phonly">Pick map, weather, bots</small></button>
             <button class="btn alt" id="offlinePlay">Practice</button>
           </div>
           <div class="heroSide">
@@ -2054,6 +2160,7 @@ h1 span{color:var(--c)}
       <div class="row" id="qroundRow"><span>Round</span><div class="seg" id="qroundLen"><button type="button" data-r="90">90s</button><button type="button" data-r="180" class="on">3:00</button></div></div>
       <div class="row" id="qtrainRow"><span>Training</span><div class="seg trainDiffSeg" id="qtrainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div></div>
       <div class="pick" id="modePick"></div>
+      <button type="button" class="btn phonly" id="modeGo">Play</button>
       <button class="btn alt back">Back</button>
     </div>
     <div id="pShop" class="panel" hidden>
@@ -2108,23 +2215,24 @@ h1 span{color:var(--c)}
       <section class="psec" id="secBadges"><h3>Badges</h3><details id="badges"><summary></summary><ul></ul></details></section>
       <button class="btn alt back">Back</button>
     </div>
-    <div id="pCustom" class="panel" hidden>
+    <div id="pCustom" class="panel" hidden data-step="1">
+      <div class="seg phonly" id="custSteps" role="tablist" aria-label="Customize steps"><button type="button" role="tab" data-step="1" class="on">1 Mode</button><button type="button" role="tab" data-step="2">2 Map</button><button type="button" role="tab" data-step="3">3 Rules</button></div>
       <div class="cust-grid">
         <div class="cust-card full" id="roomVisRow" hidden>
           <div class="cust-hd"><span>Online Room</span><span class="cust-badge" id="custHostNote" hidden>ONLINE ROOM</span></div>
           <div class="row"><span>Room Visibility</span><div class="seg" id="roomVis"><button type="button" data-v="private" class="on">Private</button><button type="button" data-v="public">Public</button></div></div>
         </div>
-        <div class="cust-card full">
+        <div class="cust-card full" id="custMode">
           <div class="row" id="modeRow"><span>Mode</span><div class="seg" id="mode"><button data-m="0" class="on">Free-for-all</button><button data-m="1">Team battle</button><button data-m="2">Capture flag</button><button data-m="3">Last standing</button><button data-m="4">King of the hill</button><button data-m="5">Rail race</button><button data-m="6">Training range</button></div></div>
         </div>
-        <div class="cust-card">
+        <div class="cust-card" id="custWorld">
           <div class="cust-hd"><span>Arena &amp; Environment</span><span class="cust-badge" id="wxNote" hidden>INDOOR</span></div>
-          <div class="row" id="arenaRow"><span>Arena</span><div class="seg" id="arena"><button data-a="0" class="on">Neon</button><button data-a="1">Playroom</button><button data-a="2">Battlefield</button><button data-a="3">Rooftops</button><button data-a="4">Orbital Dock</button><button data-a="5">Skatepark</button><button data-a="6">Pinball</button></div></div>
+          <div class="row" id="arenaRow"><span>Arena</span><div class="seg" id="arena"><button data-a="0" class="on">Neon</button><button data-a="1">Playroom</button><button data-a="2">Battlefield</button><button data-a="3">Rooftops</button><button data-a="4">Orbital Dock</button><button data-a="5">Skatepark</button><button data-a="6">Pinball</button><button type="button" class="phonly" data-a="r">Random</button></div></div>
           <div class="row" id="themeRow"><span>Theme</span><div class="seg" id="theme"><button data-t="neon" class="on">Neon</button><button data-t="sunset">Sunset</button><button data-t="ice">Ice</button><button data-t="lava">Lava</button></div></div>
           <div class="row" id="nightRow"><span>Night</span><div class="seg" id="nightPick"><button data-v="random">Random</button><button data-v="day">Day</button><button data-v="night">Night</button></div></div>
           <div class="row" id="wxRow"><span>Weather</span><div class="seg" id="wxPick"><button data-v="random">Random</button><button data-v="clear">Clear</button><button data-v="rain">Rain</button><button data-v="fog">Fog</button><button data-v="storm">Storm</button><button data-v="snow">Snow</button><button data-v="wind">Wind</button></div></div>
         </div>
-        <div class="cust-card">
+        <div class="cust-card" id="custRules">
           <div class="cust-hd"><span>Players &amp; AI</span></div>
           <div class="row" id="tcRow"><span>Teams</span><div class="seg" id="tcount"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
           <label class="row" id="tsRow">Players per team <span class="val" id="tsizev"></span><input id="tsize" type="range" min="1" max="4" step="1" value="3"></label>
@@ -2135,7 +2243,7 @@ h1 span{color:var(--c)}
         </div>
       </div>
       <p class="note" id="tsNote"></p>
-      <div class="backrow"><button class="btn alt back">Back</button><button class="btn" id="custPlay">Play</button></div>
+      <div class="backrow"><button class="btn alt back">Back</button><span class="phonly" id="custSum"></span><button class="btn" id="custPlay">Play</button></div>
     </div>
     <div id="pSettings" class="panel" hidden>
       <div class="setlayout">
@@ -2260,11 +2368,11 @@ h1 span{color:var(--c)}
   </div>
   <nav id="bcRail" hidden></nav>
   <nav id="bcDock">
-    <button type="button" data-p="pMain" class="on">PLAY</button>
-    <button type="button" data-p="pMulti">MP</button>
-    <button type="button" data-p="pWeek">TRIALS</button>
-    <button type="button" data-p="pShop">SHOP</button>
-    <button type="button" data-p="pProfile">ME</button>
+    <button type="button" data-p="pMain" class="on"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l12 8-12 8z"/></svg><span>PLAY</span></button>
+    <button type="button" data-p="pMulti"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.5 3 3.5 15 0 18M12 3c-3.5 3-3.5 15 0 18"/></svg><span>ONLINE</span></button>
+    <button type="button" data-p="pWeek"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.8 6.3.7-4.7 4.2 1.3 6.3-5.6-3.2L6.4 20l1.3-6.3L3 9.5l6.3-.7z"/></svg><span>WEEKLY</span></button>
+    <button type="button" data-p="pShop"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/></svg><span>SHOP</span></button>
+    <button type="button" data-p="pProfile"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>ME</span></button>
   </nav>
 </div>
 <div id="tabBoard" hidden><div class="sheet"><div class="kicker">IN-MATCH SCOREBOARD · HOLD TAB</div><div id="tabBoardBody"></div></div></div>
@@ -7651,11 +7759,11 @@ function setTrainDiffUI() {
   if ($('trainDiffRow')) $('trainDiffRow').hidden = mode !== 6;
   if ($('diffRow')) $('diffRow').hidden = mode === 6 || botCount === 0;
   if ($('roundRow')) $('roundRow').hidden = mode === 5 || mode === 6;
-  if ($('qroundRow')) $('qroundRow').hidden = mode === 5 || mode === 6;
   if ($('ptrainRow')) $('ptrainRow').hidden = mode !== 6;
   const pdiffRow = $('pdiff') && $('pdiff').closest('.row'); if (pdiffRow) pdiffRow.hidden = mode === 6;
   if ($('pauseNote')) $('pauseNote').textContent = mode === 6 ? 'Arena applies when you restart. Training difficulty updates live.' : 'Arena and bot skill apply when you restart the round.';
   if (typeof drawCustSum === 'function') drawCustSum();
+  if (typeof drawQuick === 'function') drawQuick();
 }
 function bindTrainDiff(id) { const el = $(id); if (!el) return; el.addEventListener('click', e => { const b = e.target.closest('[data-td]'); if (!b) return; setTrainDiff(+b.dataset.td); }); }
 // ---------- rail race ----------
@@ -8351,8 +8459,44 @@ document.querySelector('#menu .card').addEventListener('click', e => {
   if (e.target.closest('.back')) { const t = backTo; backTo = null; if (hostCust) { hostCust = false; drawHostCustUI(); panel(t || 'pMulti'); return; } panel(t || 'pMain'); }
 });
 const MODES = [['Free-for-all', 'Everyone for themselves'], ['Team battle', 'Teams fight, bots fill the seats'], ['Capture flag', 'Bring their flag to your tower'], ['Last standing', '3 lives, the zone shrinks'], ['King of the hill', 'Stand alone 3s to capture, then hold to score'], ['Rail race', 'Rings and rail jumps, beams can\'t kill'], ['Training range', 'Hit moving or dashing targets in 60 seconds']];
-function drawModePick() { $('modePick').innerHTML = MODES.map(([n, d], i) => `<button data-mode="${i}"><b>${n}</b><span>${d}</span></button>`).join(''); }
-$('modePick').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (!b) return; initAudio(); panel('pMain'); quickStart(+b.dataset.mode); });
+// Phone layout (sideways phones): side bar, one tap to play, mode tiles, Customize in 3 steps. Same query as the CSS block "phone layout".
+const PHONE = matchMedia('(max-height:519px) and (min-width:680px)');
+const phoneUI = () => PHONE.matches;
+const MODE_ICONS = ['<circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.5 2.5M16.5 16.5L19 19M19 5l-2.5 2.5M7.5 16.5L5 19"/>',
+  '<circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="8" r="3"/><path d="M2.5 20c.5-4 2.5-6 5.5-6s5 2 5.5 6M14.5 14.2c3.5-.8 6.3 1.3 7 5.8"/>',
+  '<path d="M6 21V3M6 4h12l-3 4.5 3 4.5H6"/>',
+  '<path d="M12 20S3.5 14.5 3.5 8.8A4.5 4.5 0 0 1 12 6.5a4.5 4.5 0 0 1 8.5 2.3C20.5 14.5 12 20 12 20z"/>',
+  '<path d="M3 18l3-11 4 5 2-8 2 8 4-5 3 11zM3 21h18"/>',
+  '<path d="M4 6l7 6-7 6zM13 6l7 6-7 6z"/>',
+  '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  '<path d="M8.5 8.5a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.2-1.5 2.3M12 18v.1"/><circle cx="12" cy="12" r="10"/>'];
+const modeIcon = i => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MODE_ICONS[i < 0 ? 7 : i]}</svg>`;
+let qmode = 0; // the mode PLAY starts on a phone, -1 is Surprise
+const okQmode = v => Number.isInteger(v) && v >= -1 && v < MODES.length ? v : 0;
+function drawModePick() {
+  const ph = phoneUI(), list = MODES.map(([n, d], i) => [i, n, d]); if (ph) list.push([-1, 'Surprise', 'A random mode']);
+  $('modePick').innerHTML = list.map(([i, n, d]) => `<button type="button" data-mode="${i}"${ph && i === qmode ? ' class="on"' : ''}>${ph ? modeIcon(i) : ''}<b>${n}</b><span>${d}</span></button>`).join('');
+  drawQuick();
+}
+// phone only: the home mode card, and which quick play rows fit the picked mode
+function drawQuick() {
+  const solo = qmode === 5 || qmode === 6, sur = qmode < 0;
+  if (phoneUI()) {
+    $('qdiff').closest('.row').hidden = solo; $('qroundRow').hidden = solo; $('qtrainRow').hidden = qmode !== 6;
+  } else { $('qdiff').closest('.row').hidden = false; $('qroundRow').hidden = false; $('qtrainRow').hidden = false; }
+  const sub = ['Random map', qmode === 6 ? TRAIN_DIFFN[trainDiff] : solo ? 'Solo' : DIFFN[qdiff] + ' bots', solo ? '' : clampRoundLen(qRoundLen) === MATCH_SHORT ? '90s' : '3:00'].filter(Boolean).join(' · ');
+  $('homeMode').innerHTML = `${modeIcon(qmode)}<span><b>${sur ? 'Surprise' : MODES[qmode][0]}</b><small>${sub}</small></span><i>Change</i>`;
+}
+function quickGo() { panel('pMain'); quickStart(qmode < 0 ? Math.floor(Math.random() * 6) : qmode); }
+$('modePick').addEventListener('click', e => {
+  const b = e.target.closest('[data-mode]'); if (!b) return; initAudio();
+  if (phoneUI()) { qmode = +b.dataset.mode; save(); drawModePick(); return; }
+  panel('pMain'); quickStart(+b.dataset.mode);
+});
+for (const b of $('mode').children) b.insertAdjacentHTML('afterbegin', modeIcon(+b.dataset.m).replace('class="ic"', 'class="ic phonly"'));
+$('modeGo').addEventListener('click', () => { initAudio(); if (window.bcEnterFs) window.bcEnterFs(); quickGo(); });
+$('custSteps').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) custStep(b.dataset.step); });
+function custStep(n) { $('pCustom').dataset.step = n; for (const b of $('custSteps').children) { b.classList.toggle('on', b.dataset.step === String(n)); b.setAttribute('aria-selected', b.dataset.step === String(n)); } }
 // quick play: random map, theme, night and weather, 4 bots, its own bot skill. Customize values are kept aside and come back after the match.
 let cust = null, qdiff = 1, wasQuick = false;
 const custVals = () => ({mode, arena, theme, nightPick, wxPick, botCount, diff, tcount, tsize, roundLen});
@@ -8376,9 +8520,9 @@ function setRoundUI() {
   if ($('roundLen')) [...$('roundLen').children].forEach(b => b.classList.toggle('on', +b.dataset.r === roundLen));
   if ($('qroundLen')) [...$('qroundLen').children].forEach(b => b.classList.toggle('on', +b.dataset.r === qRoundLen));
   if ($('roundRow')) $('roundRow').hidden = mode === 5 || mode === 6;
-  if ($('qroundRow')) $('qroundRow').hidden = false;
+  drawQuick();
 }
-function setQdiffUI() { [...$('qdiff').children].forEach(b => b.classList.toggle('on', +b.dataset.d === qdiff)); }
+function setQdiffUI() { [...$('qdiff').children].forEach(b => b.classList.toggle('on', +b.dataset.d === qdiff)); drawQuick(); }
 $('qdiff').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; qdiff = +b.dataset.d; setQdiffUI(); save(); });
 bindTrainDiff('mainTrainDiff'); bindTrainDiff('qtrainDiff'); bindTrainDiff('trainDiff'); bindTrainDiff('ptrainDiff');
 let hostCust = false;
@@ -8407,6 +8551,7 @@ function drawCustSum() {
   else tail = (botCount === 0 ? '0 bots' : botCount + (botCount === 1 ? ' bot' : ' bots')) + ' (' + (DIFFN[diff] || 'Normal') + ')';
   const rd = (mode === 5 || mode === 6) ? '' : (clampRoundLen(roundLen) === MATCH_SHORT ? '90s' : '3:00');
   el.textContent = [map, md, nt, wx, tail, rd].filter(Boolean).join(' · ');
+  if ($('custSum')) $('custSum').textContent = el.textContent;
 }
 $('roomVis') && $('roomVis').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -8584,6 +8729,7 @@ $('play').addEventListener('click', () => {
   if (state === 'paused' || window.__mpMenu) resumeMatch();
   else if ($('menu').classList.contains('over')) rematchNow();
   else if (modeOnMain()) { panel('pMain'); quickStart(mode); }
+  else if (phoneUI()) { if (window.bcEnterFs) window.bcEnterFs(); quickGo(); }
   else { panel('pMode'); if (window.bcEnterFs) window.bcEnterFs(); }
 });
 // Desktop: mode chips sit on the main menu, so Play starts right away. Phones hide the chips and keep the mode screen.
@@ -8613,8 +8759,8 @@ $('diff').addEventListener('click', e => {
 function setDiffUI() { [...$('diff').children].forEach(b => b.classList.toggle('on', +b.dataset.d === diff)); if (typeof drawCustSum === 'function') drawCustSum(); }
 $('sens').addEventListener('input', e => { sens = +e.target.value; $('sensv').textContent = sens.toFixed(1); save(); });
 let dashRing = false;
-function save() { try { localStorage.setItem('beamcade', JSON.stringify({...(cust || custVals()), sens, vol, dashRing, qdiff, trainDiff, roundLen, qRoundLen})); } catch (e) {} }
-try { const s = JSON.parse(localStorage.getItem('beamcade') || '{}'); if (s.diff != null) diff = s.diff; if (s.qdiff != null) qdiff = s.qdiff; if (s.trainDiff != null) trainDiff = Math.max(0, Math.min(2, +s.trainDiff || 0)); if (s.sens) sens = s.sens; if (s.mode) mode = s.mode; if (s.arena != null) arena = Math.max(0, Math.min(ANAMES.length - 1, s.arena | 0)); if (s.theme && THEMES[s.theme]) theme = s.theme; if (s.dashRing) dashRing = true; if (s.nightPick) nightPick = s.nightPick; if (s.wxPick) wxPick = s.wxPick; if (s.tcount) tcount = Math.max(2, Math.min(4, s.tcount)); if (s.tsize) tsize = Math.max(1, Math.min(4, s.tsize)); if (s.botCount != null) botCount = Math.max(0, Math.min(7, s.botCount | 0)); if (s.roundLen != null) roundLen = clampRoundLen(s.roundLen); if (s.qRoundLen != null) qRoundLen = clampRoundLen(s.qRoundLen); if (s.vol != null) vol = s.vol; else if (s.music === false && s.voiceOn === false) vol = 0; } catch (e) {}
+function save() { try { localStorage.setItem('beamcade', JSON.stringify({...(cust || custVals()), sens, vol, dashRing, qdiff, qmode, trainDiff, roundLen, qRoundLen})); } catch (e) {} }
+try { const s = JSON.parse(localStorage.getItem('beamcade') || '{}'); if (s.diff != null) diff = s.diff; if (s.qdiff != null) qdiff = s.qdiff; if (s.qmode != null) qmode = okQmode(s.qmode); if (s.trainDiff != null) trainDiff = Math.max(0, Math.min(2, +s.trainDiff || 0)); if (s.sens) sens = s.sens; if (s.mode) mode = s.mode; if (s.arena != null) arena = Math.max(0, Math.min(ANAMES.length - 1, s.arena | 0)); if (s.theme && THEMES[s.theme]) theme = s.theme; if (s.dashRing) dashRing = true; if (s.nightPick) nightPick = s.nightPick; if (s.wxPick) wxPick = s.wxPick; if (s.tcount) tcount = Math.max(2, Math.min(4, s.tcount)); if (s.tsize) tsize = Math.max(1, Math.min(4, s.tsize)); if (s.botCount != null) botCount = Math.max(0, Math.min(7, s.botCount | 0)); if (s.roundLen != null) roundLen = clampRoundLen(s.roundLen); if (s.qRoundLen != null) qRoundLen = clampRoundLen(s.qRoundLen); if (s.vol != null) vol = s.vol; else if (s.music === false && s.voiceOn === false) vol = 0; } catch (e) {}
 setDiffUI(); setModeUI(); setTrainDiffUI(); setRoundUI(); $('sens').value = sens;
 $('roundLen') && $('roundLen').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; roundLen = clampRoundLen(+b.dataset.r); setRoundUI(); save(); drawCustSum(); });
 $('qroundLen') && $('qroundLen').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; qRoundLen = clampRoundLen(+b.dataset.r); setRoundUI(); save(); });
@@ -8811,7 +8957,15 @@ function drawSnd() { $('vol').value = vol; $('volv').textContent = vol ? vol + '
 $('vol').addEventListener('input', e => { vol = +e.target.value; drawSnd(); save(); if (vol && state === 'paused') musicStart(); });
 
 // ---------- arena and theme pickers ----------
+// map tiles: ceil(n / 2) columns, so 7, 9 or more maps stay in two rows. Pictures are maps/<name>.jpg, a map without one gets a plain tile.
+const mapPic = a => 'maps/' + ANAMES[a].toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.jpg';
+function mapTiles() {
+  for (const id of ['arena', 'parena']) $(id).style.setProperty('--n', Math.ceil((ANAMES.length + (id === 'arena' ? 1 : 0)) / 2));
+  if (!phoneUI()) return;
+  for (const b of $('arena').children) if (b.dataset.a !== 'r' && ANAMES[b.dataset.a] && !b.style.getPropertyValue('--pic')) b.style.setProperty('--pic', `url(${mapPic(+b.dataset.a)})`);
+}
 function drawArena() {
+  mapTiles();
   [...$('arena').children].forEach(b => b.classList.toggle('on', +b.dataset.a === arena));
   [...$('theme').children].forEach(b => b.classList.toggle('on', b.dataset.t === theme));
   $('themeRow').hidden = arena !== 0;
@@ -8827,7 +8981,11 @@ function drawArena() {
 $('nightPick').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; nightPick = b.dataset.v; rebuild(); });
 $('wxPick').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled || mapIndoor()) return; wxPick = b.dataset.v; rebuild(); });
 function rebuild() { night = nightPick === 'night'; buildArena(); setWeather(true); drawArena(); save(); ents.forEach(e => { if (e.alive) spawn(e); }); }
-$('arena').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; arena = +b.dataset.a; rebuild(); });
+$('arena').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  arena = b.dataset.a === 'r' ? (arena + 1 + Math.floor(Math.random() * (ANAMES.length - 1))) % ANAMES.length : +b.dataset.a; // Random picks another map now
+  rebuild();
+});
 $('theme').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; theme = b.dataset.t; rebuild(); });
 
 // ---------- ranking: every match earns XP, XP fills levels, levels give ranks ----------
@@ -9282,7 +9440,7 @@ function syncHydrate() {
   try { xs = +(localStorage.getItem('beamcade-xs') || 1) || 1; } catch (e) {}
   try {
     const s = JSON.parse(localStorage.getItem('beamcade') || '{}');
-    if (s.diff != null) diff = s.diff; if (s.qdiff != null) qdiff = s.qdiff; if (s.trainDiff != null) trainDiff = Math.max(0, Math.min(2, +s.trainDiff || 0));
+    if (s.diff != null) diff = s.diff; if (s.qdiff != null) qdiff = s.qdiff; if (s.qmode != null) qmode = okQmode(s.qmode); if (s.trainDiff != null) trainDiff = Math.max(0, Math.min(2, +s.trainDiff || 0));
     if (s.sens) sens = s.sens; if (s.mode) mode = s.mode; if (s.arena != null) arena = Math.max(0, Math.min(ANAMES.length - 1, s.arena | 0)); if (s.theme && THEMES[s.theme]) theme = s.theme;
     if (s.dashRing) dashRing = true; if (s.nightPick) nightPick = s.nightPick; if (s.wxPick) wxPick = s.wxPick;
     if (s.tcount) tcount = Math.max(2, Math.min(4, s.tcount)); if (s.tsize) tsize = Math.max(1, Math.min(4, s.tsize)); if (s.botCount != null) botCount = Math.max(0, Math.min(7, s.botCount | 0));
@@ -10374,7 +10532,7 @@ function drawChrome() {
 }
 function drawDock(id) {
   for (const b of document.querySelectorAll('#bcDock [data-p], #navRail [data-p]')) b.classList.toggle('on', b.dataset.p === id || (id === 'pMode' && b.dataset.p === 'pMain'));
-  if ($('bcScreen')) $('bcScreen').textContent = id === 'pPause' ? pauseOverlayTitle(!!window.__mpOn) : (SCREEN_LABEL[id] || 'MENU');
+  if ($('bcScreen')) $('bcScreen').textContent = id === 'pPause' ? pauseOverlayTitle(!!window.__mpOn) : (id === 'pMain' && phoneUI() ? 'BEAMCADE' : SCREEN_LABEL[id] || 'MENU');
 }
 function drawQuickModes() {
   const el = $('quickModes'); if (!el) return;
@@ -10453,6 +10611,7 @@ drawShop = function () {
   requestAnimationFrame(() => showOn($('shop')));
   drawChrome();
 };
+PHONE.addEventListener('change', () => { drawModePick(); drawArena(); if (!$('pMain').hidden) drawDock('pMain'); });
 SHOP_LAND.addEventListener('change', () => { if ($('pShop') && !$('pShop').hidden) drawShop(); });
 
 function drawTrials() {
@@ -10645,7 +10804,7 @@ function drawMpLobby() {
   if (emptyL) emptyL.hidden = lobbies.length > 0;
 }
 window.__mpDrawLobby = drawMpLobby;
-$('mpHost') && $('mpHost').addEventListener('click', () => { initAudio(); hostCust = true; hostPublic = false; backTo = 'pMulti'; panel('pCustom'); drawHostCustUI(); });
+$('mpHost') && $('mpHost').addEventListener('click', () => { initAudio(); hostCust = true; hostPublic = false; backTo = 'pMulti'; custStep(1); panel('pCustom'); drawHostCustUI(); });
 $('mpJoin') && $('mpJoin').addEventListener('click', () => { initAudio(); if (window.__mpJoin) window.__mpJoin(); });
 $('mpQuick') && $('mpQuick').addEventListener('click', () => { initAudio(); if (window.__mpQuick) window.__mpQuick(); else { $('mpNote').hidden = false; $('mpNote').textContent = 'Multiplayer client still loading…'; } });
 $('mpRefresh') && $('mpRefresh').addEventListener('click', () => { if (window.__mpRefreshLobbies) window.__mpRefreshLobbies(); });
@@ -10750,7 +10909,7 @@ showMenu = function (modeName) {
     if ($('pauseBadge')) { $('pauseBadge').textContent = pauseBadgeText(online, mode); $('pauseBadge').setAttribute('aria-label', pauseOverlayTitle(online)); }
     if ($('bcScreen')) $('bcScreen').textContent = pauseOverlayTitle(online);
   }
-  if (modeName === 'menu') { drawQuickModes(); drawPwaPrompt(); drawChrome(); if ($('bcScreen')) $('bcScreen').textContent = 'MAIN MENU'; }
+  if (modeName === 'menu') { drawQuickModes(); drawPwaPrompt(); drawChrome(); if ($('bcScreen')) $('bcScreen').textContent = phoneUI() ? 'BEAMCADE' : 'MAIN MENU'; }
   if (modeName === 'over') { drawLastScore(); if ($('bcScreen')) $('bcScreen').textContent = 'SCOREBOARD'; }
   if ((modeName === 'menu' || modeName === 'over') && typeof swCheck === 'function') swCheck();
 };
