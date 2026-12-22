@@ -2833,6 +2833,71 @@ function layout(o) {
   spawns.push(...SPAWNS);
 }
 
+// Neon low-poly models (vault: Maps/Neon). Every colour comes from the theme, so Neon, Sunset, Ice and Lava all work.
+function neonPalette(T) {
+  const [C, P, L, O, U] = T.cols;
+  return {hull: T.solid, rib: T.g2, plinth: T.bg, grid: T.g1, core: C, pink: P, lime: L, orange: O, pylon: U};
+}
+// look only: hitboxes come from solid(). Double-sided, like solidMat.
+function neonMesh(parts, glow) {
+  const LP = window.LowPoly, g = LP.mergeGeos(parts);
+  parts.forEach(p => p.geo.dispose());
+  return [g, glow == null ? LP.flatVertexMat({side: THREE.DoubleSide}) : LP.nightTrimMat(glow, {side: THREE.DoubleSide})];
+}
+// eight-sided flat ring, corners cut like the dais; r = half width, cut = corner size, w = band width
+function neonOctRing(r, cut, w) {
+  const oct = (r, c) => [[-r + c, -r], [r - c, -r], [r, -r + c], [r, r - c], [r - c, r], [-r + c, r], [-r, r - c], [-r, -r + c]].map(p => new THREE.Vector2(...p));
+  const sh = new THREE.Shape(oct(r, cut));
+  if (w < r) sh.holes.push(new THREE.Path(oct(r - w, cut * (r - w) / r)));
+  return new THREE.ShapeGeometry(sh);
+}
+// centre: octagon dais with corner buttresses, a glowing core in the deck, and four steps on each side
+function neonCore(pal) {
+  const LP = window.LowPoly, flat = [-Math.PI / 2, 0, 0], hull = [], glow = [];
+  hull.push(
+    {geo: LP.chamferBoxGeo(12, .3, 12, 1.1), pos: [0, .15, 0], color: pal.plinth},
+    {geo: LP.chamferBoxGeo(11.7, 1.9, 11.7, 1.1), pos: [0, 1.2, 0], color: pal.hull},
+    {geo: LP.chamferBoxGeo(12, .4, 12, 1.1), pos: [0, 2.3, 0], color: pal.rib},
+    {geo: neonOctRing(4.6, 1.9, 4.6), pos: [0, 2.515, 0], rot: flat, color: pal.hull},
+    {geo: neonOctRing(2.6, 1.08, 2.6), pos: [0, 2.53, 0], rot: flat, color: pal.plinth});
+  for (const x of [-1, 1]) for (const z of [-1, 1]) {
+    hull.push({geo: LP.chamferBoxGeo(1.64, 2.47, 1.64, .3), pos: [5.15 * x, 1.235, 5.15 * z], color: pal.rib});
+    glow.push({geo: new THREE.BoxGeometry(.5, .08, .5), pos: [5.15 * x, 2.45, 5.15 * z]},
+      {geo: new THREE.BoxGeometry(1.04, .12, .06), pos: [5.15 * x, 2.02, 5.97 * z]}, {geo: new THREE.BoxGeometry(.06, .12, 1.04), pos: [5.97 * x, 2.02, 5.15 * z]});
+  }
+  glow.push({geo: neonOctRing(3, 1.24, .4), pos: [0, 2.54, 0], rot: flat}, {geo: neonOctRing(.7, .29, .7), pos: [0, 2.54, 0], rot: flat});
+  // light band under the deck, between the buttresses
+  for (const s of [-1, 1]) {
+    glow.push({geo: new THREE.BoxGeometry(8.5, .12, .1), pos: [0, 2.02, 5.86 * s]}, {geo: new THREE.BoxGeometry(.1, .12, 8.5), pos: [5.86 * s, 2.02, 0]});
+    for (let i = 1; i <= 4; i++) {
+      const h = 2.5 - .5 * i, x = 6 + .8 * i - .4;
+      hull.push({geo: LP.chamferBoxGeo(.76, h, 4, .08), pos: [(x - .02) * s, h / 2, 0], color: i % 2 ? pal.hull : pal.rib});
+      glow.push({geo: new THREE.BoxGeometry(.08, .09, 3.7), pos: [(x + .36) * s, h - .07, 0]});
+    }
+  }
+  world.add(new THREE.Mesh(...neonMesh(hull)), new THREE.Mesh(...neonMesh(glow, pal.core)));
+}
+// four pylons: six-sided core, corner fins that fill the hitbox, a mid collar and two light strips
+function neonPylons(pal, spots) {
+  const LP = window.LowPoly, hull = [
+    {geo: LP.chamferBoxGeo(2.4, .6, 2.4, .5), pos: [0, .3, 0], color: pal.plinth},
+    {geo: LP.taperedPillarGeo(2.5, 8.1, 2.5, .72, 6), pos: [0, 4.05, 0], color: pal.hull},
+    {geo: LP.chamferBoxGeo(2.4, .8, 2.4, .5), pos: [0, 4.3, 0], color: pal.rib}];
+  const glow = [{geo: new THREE.OctahedronGeometry(.45), pos: [0, 8.55, 0]}];
+  for (const x of [-1, 1]) {
+    for (const z of [-1, 1]) hull.push({geo: LP.chamferBoxGeo(.6, 7.9, .6, .16), pos: [.92 * x, 3.95, .92 * z], color: pal.rib});
+    glow.push({geo: new THREE.BoxGeometry(.1, 3.2, .16), pos: [.98 * x, 2.2, 0]}, {geo: new THREE.BoxGeometry(.1, 3, .16), pos: [.98 * x, 6.3, 0]});
+    // bands at the foot and collar run over the fins, so the pylon reads from every side at night
+    for (const y of [.3, 4.3]) glow.push({geo: new THREE.BoxGeometry(.06, .12, 2.1), pos: [1.22 * x, y, 0]}, {geo: new THREE.BoxGeometry(2.1, .12, .06), pos: [0, y, 1.22 * x]});
+  }
+  // strips face the middle of the map; quarter turns keep the square hitbox
+  const at = spots.map(([x, z]) => ({pos: [x, 0, z], rot: [0, x ? 0 : Math.PI / 2, 0]}));
+  for (const part of [neonMesh(hull), neonMesh(glow, pal.pylon)]) {
+    const m = LP.makeInstanced(part[0], part[1], at);
+    m.frustumCulled = false; // three r128 culls by one copy's bounds, not by all four
+    world.add(m);
+  }
+}
 function arenaNeon(T) {
   const [C, P, L, O, U] = T.cols;
   scene.background.set(T.bg); scene.fog.color.set(T.bg); scene.fog.near = 35; scene.fog.far = 125;
@@ -2853,13 +2918,19 @@ function arenaNeon(T) {
   }
   if (T.amb) addAmbient(T.amb);
   addBox(0, -41, 84, 2, 0, 10, U); addBox(0, 41, 84, 2, 0, 10, U); addBox(-41, 0, 2, 80, 0, 10, U); addBox(41, 0, 2, 80, 0, 10, U);
-  addBox(0, 0, 12, 12, 0, 2.5, C);
-  for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 6 + .8 * i - .4; addBox(x, 0, .8, 4, 0, h, C); addBox(-x, 0, .8, 4, 0, h, C); }
-  for (const [x, z] of [[16, 0], [-16, 0], [0, 16], [0, -16]]) addBox(x, z, 2.5, 2.5, 0, 9, U);
+  // centre and pillars: hitboxes here (same as sim.js), models after layout()
+  const pal = neonPalette(T), pylons = [[16, 0], [-16, 0], [0, 16], [0, -16]];
+  solid(0, 0, 12, 12, 0, 2.5);
+  for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 6 + .8 * i - .4; solid(x, 0, .8, 4, 0, h); solid(-x, 0, .8, 4, 0, h); }
+  for (const [x, z] of pylons) solid(x, z, 2.5, 2.5, 0, 9);
+  // rail race lays out its course from a seeded Math.random, and three.js draws 4 numbers from it per object id.
+  // Skip what the 13 old boxes used (5 ids each), so the course still fits saved ghosts and best times.
+  if (mode === 5) for (let i = 0; i < 13 * 5 * 4; i++) Math.random();
   addBox(-14, 24, 8, 1.2, 0, 1.6, C); addBox(14, -24, 8, 1.2, 0, 1.6, C); addBox(24, 14, 1.2, 8, 0, 1.6, C); addBox(-24, -14, 1.2, 8, 0, 1.6, C);
   addFloat(-16, 16, 6, 6, 6, P); addFloat(16, -16, 6, 6, 6, L);
   addFloat(-30, 0, 5, 5, 3.5, C); addFloat(30, 0, 5, 5, 3.5, C);
   layout({cols: T.cols, tow: [], extra: (x, z, c, sx, sz) => { addBox(x, z, 6, 6, 0, 1.5, c); addBox(x - sx * 1.5, z - sz * 1.5, 1.5, 1.5, 1.5, 2, c); }});
+  neonCore(pal); neonPylons(pal, pylons);
   spawns.push([0, 0, 2.5]);
   hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: new V(11, 0, 0)};
   addMover(6, 6, .5, (t, o) => o.set(-8, 6, Math.sin(t * .25) * 28), C);
