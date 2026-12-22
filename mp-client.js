@@ -11,7 +11,7 @@ import {
 import {
   RECON_EASE_MS, lerpYaw, lerpPitch, reconDist, shouldHardSnap, easeRecon,
   interpTick, aimLagMs, findSnapPair, restoreLocalPhysics, boardSignature,
-  predictGun, moveState, moveEvents, firstSeen
+  holdShot, aimHelp, predictGun, moveState, moveEvents, firstSeen
 } from './mp-sync.js';
 
 function waitBc() {
@@ -102,8 +102,9 @@ let lifeAlive = null;   // null = not known yet
 let lastKiller = null;  // {ent, name, by, at}
 let gunReady = true;
 let hostMove = null;
+const held = {t: 0};    // a shot pressed a bit too early
 function resetFeel() {
-  seenEv = new Set(); predShots = []; lockTick = 0; lifeAlive = null; lastKiller = null; gunReady = true; hostMove = null;
+  seenEv = new Set(); predShots = []; lockTick = 0; lifeAlive = null; lastKiller = null; gunReady = true; hostMove = null; held.t = 0;
 }
 
 function armHello(ms) {
@@ -255,9 +256,10 @@ function startMpPlay() {
   note('');
 }
 
-function localInput() {
+// e = you in the game rules, lock = seconds until you may shoot after a spawn
+function localInput(e, lock) {
   if (window.__mpMenu) {
-    edgeButtons = 0;
+    edgeButtons = 0; held.t = 0;
     if (bc.setFirePressed) bc.setFirePressed(false);
     if (bc.setDashReq) bc.setDashReq(false);
     return {fwd: 0, side: 0, buttons: 0, yaw: bc.player.yaw, pitch: bc.player.pitch, tick: mpMatch ? mpMatch.tick : 0};
@@ -274,11 +276,28 @@ function localInput() {
   let buttons = 0;
   if (keys.Space || bc.jumpHeld()) buttons |= BTN_JUMP;
   if (bc.dashReq()) { edgeButtons |= BTN_DASH; bc.setDashReq(false); }
-  if (bc.firePressed()) { edgeButtons |= BTN_FIRE; bc.setFirePressed(false); }
+  let yaw = bc.player.yaw, pitch = bc.player.pitch;
+  const pressed = bc.firePressed(); bc.setFirePressed(false);
+  if (e) {
+    const shot = holdShot(held, pressed, e.alive && !mpRun.ended, e.charge, lock, TICK_DT);
+    if (shot === 'fire') {
+      edgeButtons |= BTN_FIRE;
+      const help = bc.touch && mpMatch && aimHelp(mpMatch.map, {x: e.x, y: e.y + EYE, z: e.z}, yaw, pitch, foesSeen());
+      if (help) ({yaw, pitch} = help);
+    } else if (shot) bc.netFx.noShot(shot);
+  }
   buttons |= edgeButtons;
   if (bc.touch) buttons |= BTN_TOUCH;
-  return {fwd, side, buttons, yaw: bc.player.yaw, pitch: bc.player.pitch, tick: mpMatch ? mpMatch.tick : 0};
+  return {fwd, side, buttons, yaw, pitch, tick: mpMatch ? mpMatch.tick : 0};
 }
+
+// Living enemies, where you see them
+function foesSeen() {
+  return [...remoteMesh.values()].filter(m => m.alive && !(m.team && m.team === bc.player.team)).map(m => m.pos);
+}
+
+// Seconds until you may shoot after a spawn, as far as this screen knows
+function lockLeft() { return mpMatch ? Math.max(0, lockTick - mpMatch.tick) * TICK_DT : 0; }
 
 function localEnt() {
   if (!mpMatch) return null;
@@ -387,6 +406,7 @@ function presentLocal(e) {
   p.charge = e.charge;
   p.alive = e.alive;
   p.dashCd = e.dashCd;
+  p.lock = lockLeft(); // the crosshair is dim until you may shoot
   if (e.charge < .5) gunReady = false;
   else if (e.charge >= 1 && !gunReady) { gunReady = true; if (e.alive) bc.netFx.ready(); }
   if (mpMatch && bc.syncVisualMovers) bc.syncVisualMovers(mpMatch.map);
@@ -400,7 +420,6 @@ function applyLocalPredict(inp) {
   presentLocal(e);
   moveFx(before, moveState(e));
   if (fired) showOwnShot(e);
-  else if ((inp.buttons & BTN_FIRE) && e.alive && e.charge < .85) bc.netFx.empty();
 }
 
 function meshForRemote(id) {
@@ -596,10 +615,9 @@ window.__mpSim = function (dt) {
     hostSess.frame(dt, () => {
       const me = hostSess.game && hostSess.game.match.ents.find(e => e.id === 0);
       if (me) noteHostMove(me);
-      const inp = localInput();
+      const inp = localInput(me, me ? me.lock : 0);
       bc.player.inp.fwd = inp.fwd; bc.player.inp.side = inp.side;
       edgeButtons = 0;
-      if (me && (inp.buttons & BTN_FIRE) && me.alive && me.charge < .85) bc.netFx.empty();
       return inp;
     });
     presentHost();
@@ -615,7 +633,7 @@ window.__mpSim = function (dt) {
   if (localSimEnt) presentLocal(localSimEnt);
   while (predAcc >= TICK_DT) {
     predAcc -= TICK_DT;
-    const inp = localInput();
+    const inp = localInput(localSimEnt, lockLeft());
     if (viewTick != null && mpMatch) inp.lag = aimLagMs(mpMatch.tick, viewTick, tickHz);
     bc.player.inp.fwd = inp.fwd; bc.player.inp.side = inp.side;
     const seq = transport.sendInput(inp);
