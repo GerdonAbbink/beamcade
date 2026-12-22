@@ -20,7 +20,7 @@ function client(arena, pick) {
   const any = () => new Proxy(function () {}, {get: (t, k) => k === Symbol.toPrimitive ? () => 0 : any(), set: () => true, apply: any, construct: () => ({})});
   class Mesh { constructor() { this.frustumCulled = true; } }
   const ctx = vm.createContext({
-    arena, scene: {fog: {near: 35, far: 125, color: any()}, background: any()}, world: {add() {}}, glowTex: {}, announce() {}, setTimeout() {},
+    arena, night: false, scene: {fog: {near: 35, far: 125, color: any()}, background: any()}, world: {add() {}, traverse() {}}, glowTex: {}, announce() {}, setTimeout() {},
     V: class { constructor(x, y, z) { this.x = x; this.y = y; this.z = z; } },
     THREE: {BufferGeometry: class { setAttribute() {} }, BufferAttribute: Mesh, LineSegments: Mesh, LineBasicMaterial: Mesh, Points: Mesh, PointsMaterial: Mesh, Color: Mesh, HemisphereLight: Mesh}
   });
