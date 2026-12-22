@@ -27,7 +27,7 @@ function build() {
   const env = {
     THREE, LowPoly: globalThis.LowPoly, mode: 0, V: THREE.Vector3, scene: {background: new THREE.Color(), fog: {color: new THREE.Color()}}, world: new THREE.Group(),
     boxes: [], ramps: [], towers: [], floaters: [], spawns: [], hex: () => '#fff', canvasTex: () => new THREE.Texture(), floorPlane() {}, wallSign() {},
-    layout() { atLayout = draws; }, addMover() {}
+    layout() { atLayout = draws; }, addMover() {}, shuffled: () => buildMap({seed: 7, arena: 1, mode: 0}).cover
   };
   try {
     const models = new Function(...Object.keys(env), 'let solidMat, hill, signFn;\n' + src + '\narenaPlay(); return {playTable, playCrayons, playBlocks};')(...Object.values(env));

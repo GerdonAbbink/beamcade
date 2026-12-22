@@ -103,6 +103,73 @@ export function surfaceTop(boxes, ramps, x, z) {
   return top;
 }
 
+// shuffled cover: walls, pillars and crates get a new spot every round. Rail race keeps the old spots, so saved ghosts fit.
+// This block must be the same in index.html and sim.js (tests/shuffle.test.mjs): online, both draw from the match seed right after layout().
+// lane = the path of the moving platform (a runs one round), w and d its size, y its underside; keep = spots [x, z, radius] to leave open
+const COVER_WALLS = [[-14, 24, 0], [14, -24, 0], [24, 14, 1], [-24, -14, 1]], COVER_PILLARS = [[16, 0], [-16, 0], [0, 16], [0, -16]];
+const COVER = [
+  {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.5, 9], keep: [[11, 0, 3]], lane: {w: 6, d: 6, y: 5.5, at: a => [-8, Math.sin(a) * 28]}},
+  {mid: [-14, 11.6, 6], wall: [6, 2, 4], pillar: [2.5, 9], crates: [[38, -20, 2.56], [-38, 22, 2.24], [6, 38, 1.92], [-37, -4, 1.76]], keep: [[13.5, 0, 3], [-16, 0, 3]], lane: {w: 3.2, d: 3.2, y: 0, at: a => [Math.cos(a) * 20, Math.sin(a) * 20]}},
+  {mid: [-8.2, 8.2, 3.8], wall: [8, 1.2, 1.6], pillar: [2.5, 7], crates: [[8, 22, 2], [-8, -22, 2], [22, -8, 2], [-22, 8, 2]], keep: [[9.5, -1.5, 3]], lane: {w: 5.4, d: 5.4, y: 0, at: () => [-8, -8]}},
+  {mid: [-8.2, 8.2, 3], wall: [6, 2, 1.6], pillar: [2.5, 7], keep: [[9.5, -1.5, 3]], lane: {w: 4, d: 3, y: 7, at: a => [Math.sin(a) * 22, -6]}},
+  {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], keep: [[11, 0, 3]], lane: {w: 5.4, d: 3.2, y: 4.35, at: a => [Math.sin(a) * 18, Math.cos(a) * 10]}},
+  {mid: [-8.2, 8.2, 3], wall: [8, 1.1, 1.15], pillar: [1.2, 8], keep: [[9.5, -1.5, 3]], lane: {w: 4.2, d: 3.2, y: 5.7, at: a => [Math.sin(a) * 20, -8 + Math.cos(a) * 6]}},
+  {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], keep: [[11, 0, 3], [-19.5, 9.5, 2.5], [-15, 9.5, 4], [19.5, -9.5, 2.5], [15, -9.5, 4]], lane: {w: 5.6, d: 1.2, y: 4.1, at: a => [Math.sin(a) * 16, 14]}}
+];
+// map = {boxes, ramps, pads, spawns} as layout() left them. Gives walls [x, z, w, d], pillars [x, z] and crates [x, z, size].
+function shuffleCover(arena, race, map, rnd) {
+  const o = COVER[arena], [long, thick, tall] = o.wall, GAP = 2.2;
+  const walls = COVER_WALLS.map(([x, z, turn]) => turn ? [x, z, thick, long] : [x, z, long, thick]), pillars = COVER_PILLARS.map(p => [...p]), crates = (o.crates || []).map(p => [...p]);
+  if (race) return {walls, pillars, crates};
+  // what every map has at a fixed spot: centre with its steps, high decks, side decks. Then towers, ramps (with room to run up) and the rest.
+  const solids = [[o.mid[0], o.mid[1], -o.mid[2], o.mid[2]], [-19, -13, 13, 19], [13, 19, -19, -13], [-32.5, -27.5, -6, 6], [27.5, 32.5, -6, 6]];
+  for (const b of map.boxes) if (b.max[1] > .3) solids.push([b.min[0], b.max[0], b.min[2], b.max[2]]);
+  for (const r of map.ramps) {
+    const up = Math.sign(r.a1 - r.a0), lo = Math.min(r.a0 - up * 1.5, r.a1), hi = Math.max(r.a0 - up * 1.5, r.a1);
+    solids.push(r.axis === 'x' ? [lo, hi, r.c0, r.c1] : [r.c0, r.c1, lo, hi]);
+  }
+  // open spots: portals and the way out of them, items, jump pads, floor spawns, and in front of the side vents of the dock
+  const open = [[0, 36, 5], [0, -36, 5], [0, 31, 4], [0, -31, 4], [0, 26, 3], [0, -26, 3], ...o.keep, ...map.pads.map(p => [p.x, p.z, 3]), ...map.spawns.filter(s => !s[2]).map(s => [s[0], s[1], 2])];
+  if (arena === 4) for (const x of [19, 21, 23, 25]) for (const z of [3.9, -3.9]) open.push([x, z, 2.2], [-x, z, 2.2]);
+  const free = (x, z, w, d, h) => {
+    const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2;
+    const far = (px, pz) => Math.hypot(Math.max(x0 - px, 0, px - x1), Math.max(z0 - pz, 0, pz - z1));
+    const hits = (cx, cz, hw, hd) => x0 < cx + hw && x1 > cx - hw && z0 < cz + hd && z1 > cz - hd;
+    if (Math.max(-x0, x1, -z0, z1) > 36) return false;
+    if (solids.some(s => x0 < s[1] + GAP && x1 > s[0] - GAP && z0 < s[3] + GAP && z1 > s[2] - GAP)) return false;
+    if (open.some(([px, pz, r]) => far(px, pz) < r)) return false;
+    // floor spots of King of the hill
+    if ([[0, 26], [0, -26], [26, 0], [-26, 0], [22, 22], [-22, -22]].some(([hx, hz]) => hits(hx, hz, 4.2, 3.2))) return false;
+    // jump pad flights (gravity 24): nothing to bump into on the way
+    for (const p of map.pads) for (let t = .05; t < p.vy / 12; t += .05) if (p.vy * t - 12 * t * t < h + .3 && far(p.x + p.dx * p.push * t, p.z + p.dz * p.push * t) < .9) return false;
+    // moving platform, with headroom for whoever stands under it
+    if (h + 2 > o.lane.y) for (let i = 0; i < 128; i++) { const [mx, mz] = o.lane.at(i / 128 * Math.PI * 2); if (hits(mx, mz, o.lane.w / 2 + 1.4, o.lane.d / 2 + 1.4)) return false; }
+    return true;
+  };
+  // each group is spread over the four quarters of the map, so no side ends up empty
+  const place = (list, h, reach, size) => {
+    const first = Math.floor(rnd() * 4), got = [];
+    list.forEach((s, i) => {
+      const q = (first + i) % 4, sx = q % 2 ? -1 : 1, sz = q === 0 || q === 3 ? 1 : -1;
+      for (let n = 0; n < 400; n++) {
+        const [w, d] = size(s, rnd), any = n > 200, x = Math.round(rnd() * reach * 4) / 4 * (any && rnd() < .5 ? -sx : sx), z = Math.round(rnd() * reach * 4) / 4 * (any && rnd() < .5 ? -sz : sz);
+        if (!free(x, z, w, d, h)) continue;
+        s[0] = x; s[1] = z; if (s.length > 3) { s[2] = w; s[3] = d; }
+        solids.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2]);
+        got.push(s);
+        return; // with no room at all, this one is left out for the round
+      }
+    });
+    return got;
+  };
+  return {
+    walls: place(walls, tall, 35, (s, r) => r() < .5 ? [long, thick] : [thick, long]),
+    pillars: place(pillars, o.pillar[1], 30, () => [o.pillar[0], o.pillar[0]]),
+    crates: place(crates, 3.2, 35, s => [s[2], s[2]])
+  };
+}
+// end of shuffled cover
+
 export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   const rng = mulberry32(seed >>> 0);
   const boxes = [{min: [-42, -2, -42], max: [42, 0, 42], x: 0, z: 0, w: 84, d: 84, y: -2, h: 2}];
@@ -158,18 +225,22 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     spawns.push(...SPAWNS);
   };
 
+  // walls, pillars and crates of this round; call right after layout()
+  let cover;
+  const shuffled = () => cover = shuffleCover(arena, mode === 5, {boxes, ramps, pads, spawns}, rng);
   let hill;
   let rareXZ = [0, 0], rareLift = 0;
   if (arena === 1) {
     addBox(0, -41, 84, 2, 0, 24); addBox(0, 41, 84, 2, 0, 24); addBox(-41, 0, 2, 80, 0, 24); addBox(41, 0, 2, 80, 0, 24);
     layout({mesa: 9, extra: (x, z) => solid(x, z, 5, 5, 0, 2.5)});
+    const {walls, pillars, crates} = shuffled();
     addBox(0, 0, 12, 12, 3.4, .6);
     for (const [x, z] of [[5, 5], [-5, 5], [5, -5], [-5, -5]]) addBox(x, z, 1, 1, 0, 3.4);
     for (let i = 1; i <= 7; i++) addBox(6 + .8 * i - .4, 0, .8, 4, 0, 4 - .5 * i);
     addRamp('x', -14, -6, -2, 2, 4);
-    [[16, 0], [-16, 0], [0, 16], [0, -16]].forEach(([x, z]) => solid(x, z, 2.5, 2.5, 0, 9));
-    [[-14, 24, 'x'], [14, -24, 'x'], [24, 14, 'z'], [-24, -14, 'z']].forEach(([x, z, ax]) => {
-      for (let i = -1; i <= 1; i++) addBox(ax === 'x' ? x + i * 2 : x, ax === 'z' ? z + i * 2 : z, 2, 2, 0, 2);
+    pillars.forEach(([x, z]) => solid(x, z, 2.5, 2.5, 0, 9));
+    walls.forEach(([x, z, w, d]) => {
+      for (let i = -1; i <= 1; i++) addBox(w > d ? x + i * 2 : x, w > d ? z : z + i * 2, 2, 2, 0, 2);
       addBox(x, z, 2, 2, 2, 2);
     });
     addFloat(-16, 16, 6, 6, 6); addFloat(16, -16, 6, 6, 6);
@@ -177,21 +248,22 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
       addFloat(x, 0, 5, 5, 3.5);
       for (const [dx, dz] of [[2, 2], [-2, 2], [2, -2], [-2, -2]]) addBox(x + dx, dz, .4, .4, 0, 3);
     }
-    [[38, -20, 1.6], [-38, 22, 1.4], [6, 38, 1.2], [-37, -4, 1.1]].forEach(([x, z, r]) => solid(x, z, r * 1.6, r * 1.6, 0, r * 2));
+    crates.forEach(([x, z, w]) => solid(x, z, w, w, 0, w * 1.25));
     spawns.push([0, 0, 4]);
     hill = {x: 0, z: 0, w: 12, d: 12, top: 4, ap: {x: 13.5, y: 0, z: 0}};
     addMover(3.2, 3.2, 2, t => ({x: Math.cos(t * .12) * 20, y: 2, z: Math.sin(t * .12) * 20}));
   } else if (arena === 2) {
     addBox(0, -41, 84, 2, 0, 8); addBox(0, 41, 84, 2, 0, 8); addBox(-41, 0, 2, 80, 0, 8); addBox(41, 0, 2, 80, 0, 8);
     layout({mesa: 13.5, extra: (x, z, sx, sz) => { addBox(x - sx * 2, z, 1.2, 7, 0, 1.6); addBox(x + sx, z + sz * 2, 2, 2, 0, 2); addBox(x + sx * 1.5, z - sz * 1.5, 2, 2, 0, 2); }});
+    const {walls, pillars, crates} = shuffled();
     addBox(0, 0, 10, 6, 0, 2.5);
     addBox(0, 3.4, 10.4, .8, 0, 1.2); addBox(0, -3.4, 10.4, .8, 0, 1.2);
     addBox(-1.2, 0, 4, 3.6, 2.5, 1.4);
     addBox(3.3, .6, 5, .5, 3.1, .5);
     for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 5 + .8 * i - .4; addBox(x, -1.5, .8, 3, 0, h); addBox(-x, 1.5, .8, 3, 0, h); }
-    for (const [x, z] of [[16, 0], [-16, 0], [0, 16], [0, -16]]) addBox(x, z, 2.5, 2.5, 0, 7);
-    for (const [x, z, w, d] of [[-14, 24, 8, 1.2], [14, -24, 8, 1.2], [24, 14, 1.2, 8], [-24, -14, 1.2, 8]]) addBox(x, z, w, d, 0, 1.6);
-    for (const [x, z] of [[8, 22], [-8, -22], [22, -8], [-22, 8]]) addBox(x, z, 2, 2, 0, 2);
+    for (const [x, z] of pillars) addBox(x, z, 2.5, 2.5, 0, 7);
+    for (const [x, z, w, d] of walls) addBox(x, z, w, d, 0, 1.6);
+    for (const [x, z] of crates) addBox(x, z, 2, 2, 0, 2);
     for (const [x, z] of [[-16, 16], [16, -16]]) {
       addFloat(x, z, 6, 6, 6);
       for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .35, .35, 0, 5.5);
@@ -206,10 +278,11 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   } else if (arena === 3) {
     for (const [x, z, w, d] of [[0, -41, 84, 2], [0, 41, 84, 2], [-41, 0, 2, 80], [41, 0, 2, 80]]) addBox(x, z, w, d, 0, 1.4);
     layout({});
+    const {walls, pillars} = shuffled();
     addBox(0, 0, 10, 6, 0, 2.5);
     for (let i = 1; i <= 4; i++) { const hh = 2.5 - .5 * i, x = 5 + .8 * i - .4; addBox(x, -1.5, .8, 3, 0, hh); addBox(-x, 1.5, .8, 3, 0, hh); }
-    for (const [x, z] of [[16, 0], [-16, 0], [0, 16], [0, -16]]) addBox(x, z, 2.5, 2.5, 0, 7);
-    for (const [x, z, w, d] of [[-14, 24, 6, 2], [14, -24, 6, 2], [24, 14, 2, 6], [-24, -14, 2, 6]]) { addBox(x, z, w, d, 0, 1.6); for (const f of [-1.75, .55]) vents.push(w > d ? {x: x + f, y: 1.6, z} : {x, y: 1.6, z: z - f}); }
+    for (const [x, z] of pillars) addBox(x, z, 2.5, 2.5, 0, 7);
+    for (const [x, z, w, d] of walls) { addBox(x, z, w, d, 0, 1.6); for (const f of [-1.75, .55]) vents.push(w > d ? {x: x + f, y: 1.6, z} : {x, y: 1.6, z: z - f}); }
     for (const [x, z] of [[-16, 16], [16, -16]]) {
       addFloat(x, z, 6, 6, 6);
       for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .35, .35, 0, 5.5);
@@ -221,10 +294,11 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   } else if (arena === 4) {
     addBox(0, -41, 84, 2, 0, 18); addBox(0, 41, 84, 2, 0, 18); addBox(-41, 0, 2, 80, 0, 18); addBox(41, 0, 2, 80, 0, 18);
     layout({mesa: 11, extra: (x, z) => addBox(x, z, 5.2, 5.2, 0, 2.2)});
+    const {walls, pillars} = shuffled();
     addBox(0, 0, 12, 12, 0, 2.5);
     for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 6 + .8 * i - .4; addBox(x, 0, .8, 4, 0, h); addBox(-x, 0, .8, 4, 0, h); }
-    for (const [x, z] of [[16, 0], [-16, 0], [0, 16], [0, -16]]) addBox(x, z, 2.2, 2.2, 0, 9);
-    for (const [x, z, w, d] of [[-14, 24, 8, 1.2], [14, -24, 8, 1.2], [24, 14, 1.2, 8], [-24, -14, 1.2, 8]]) addBox(x, z, w, d, 0, 1.6);
+    for (const [x, z] of pillars) addBox(x, z, 2.2, 2.2, 0, 9);
+    for (const [x, z, w, d] of walls) addBox(x, z, w, d, 0, 1.6);
     for (const [x, z] of [[-16, 16], [16, -16]]) {
       addFloat(x, z, 6, 6, 6);
       for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .3, .3, 0, 5.5);
@@ -239,10 +313,11 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
       addBox(x, z, 7, 3.2, 0, 1.4);
       addRamp(sx === sz ? 'x' : 'z', (sx === sz ? x : z) - sx * 5, (sx === sz ? x : z) - sx * 1.6, (sx === sz ? z : x) - 1.6, (sx === sz ? z : x) + 1.6, 1.4);
     }});
+    const {walls, pillars} = shuffled();
     addBox(0, 0, 10, 6, 0, 2.5);
     for (let i = 1; i <= 4; i++) { const hh = 2.5 - .5 * i, x = 5 + .8 * i - .4; addBox(x, -1.5, .8, 3, 0, hh); addBox(-x, 1.5, .8, 3, 0, hh); }
-    for (const [x, z] of [[16, 0], [-16, 0], [0, 16], [0, -16]]) addBox(x, z, 1.2, 1.2, 0, 8);
-    for (const [x, z, w, d] of [[-14, 24, 8, 1.1], [14, -24, 8, 1.1], [24, 14, 1.1, 8], [-24, -14, 1.1, 8]]) addBox(x, z, w, d, 0, 1.15);
+    for (const [x, z] of pillars) addBox(x, z, 1.2, 1.2, 0, 8);
+    for (const [x, z, w, d] of walls) addBox(x, z, w, d, 0, 1.15);
     for (const [x, z] of [[-16, 16], [16, -16]]) {
       addFloat(x, z, 6, 6, 6);
       for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .3, .3, 0, 5.5);
@@ -254,10 +329,11 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   } else if (arena === 6) {
     addBox(0, -41, 84, 2, 0, 14); addBox(0, 41, 84, 2, 0, 14); addBox(-41, 0, 2, 80, 0, 14); addBox(41, 0, 2, 80, 0, 14);
     layout({mesa: 10.5, extra: (x, z) => solid(x, z, 4.4, 4.4, 0, 2.4)});
+    const {walls, pillars} = shuffled();
     addBox(0, 0, 12, 12, 0, 2.5);
     for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 6 + .8 * i - .4; addBox(x, 0, .8, 4, 0, h); addBox(-x, 0, .8, 4, 0, h); }
-    for (const [x, z] of [[16, 0], [-16, 0], [0, 16], [0, -16]]) addBox(x, z, 2.2, 2.2, 0, 9);
-    for (const [x, z, w, d] of [[-14, 24, 8, 1.2], [14, -24, 8, 1.2], [24, 14, 1.2, 8], [-24, -14, 1.2, 8]]) addBox(x, z, w, d, 0, 1.6);
+    for (const [x, z] of pillars) addBox(x, z, 2.2, 2.2, 0, 9);
+    for (const [x, z, w, d] of walls) addBox(x, z, w, d, 0, 1.6);
     addRamp('x', -18, -12, 8, 11, 1.6); addRamp('x', 12, 18, -11, -8, 1.6);
     for (const [x, z] of [[-16, 16], [16, -16]]) {
       addFloat(x, z, 6, 6, 6);
@@ -271,11 +347,12 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     addBox(0, -41, 84, 2, 0, 10); addBox(0, 41, 84, 2, 0, 10); addBox(-41, 0, 2, 80, 0, 10); addBox(41, 0, 2, 80, 0, 10);
     addBox(0, 0, 12, 12, 0, 2.5);
     for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 6 + .8 * i - .4; addBox(x, 0, .8, 4, 0, h); addBox(-x, 0, .8, 4, 0, h); }
-    for (const [x, z] of [[16, 0], [-16, 0], [0, 16], [0, -16]]) addBox(x, z, 2.5, 2.5, 0, 9);
-    addBox(-14, 24, 8, 1.2, 0, 1.6); addBox(14, -24, 8, 1.2, 0, 1.6); addBox(24, 14, 1.2, 8, 0, 1.6); addBox(-24, -14, 1.2, 8, 0, 1.6);
     addFloat(-16, 16, 6, 6, 6); addFloat(16, -16, 6, 6, 6);
     addFloat(-30, 0, 5, 5, 3.5); addFloat(30, 0, 5, 5, 3.5);
     layout({extra: (x, z, sx, sz) => { addBox(x, z, 6, 6, 0, 1.5); addBox(x - sx * 1.5, z - sz * 1.5, 1.5, 1.5, 1.5, 2); }});
+    const {walls, pillars} = shuffled();
+    for (const [x, z] of pillars) addBox(x, z, 2.5, 2.5, 0, 9);
+    for (const [x, z, w, d] of walls) addBox(x, z, w, d, 0, 1.6);
     spawns.push([0, 0, 2.5]);
     hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: {x: 11, y: 0, z: 0}};
     addMover(6, 6, .5, t => ({x: -8, y: 6, z: Math.sin(t * .25) * 28}));
@@ -332,7 +409,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     race = pts.map(([x, y, z]) => ({x, y: y + 1.6, z}));
   }
 
-  return {seed, arena, mode, boxes, ramps, vents, jets, pads, portals, spawns, floaters, towers, movers, items, waypoints, rampEnds, towerTops, hills, hill, flags, race, rareSpot, rng};
+  return {seed, arena, mode, boxes, ramps, vents, jets, pads, portals, spawns, floaters, towers, movers, items, waypoints, rampEnds, towerTops, hills, hill, flags, race, rareSpot, cover, rng};
 }
 
 function overlap(e, b) {

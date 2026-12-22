@@ -26,8 +26,9 @@ function build(seed, mode = 0, plain = false) {
   const env = {
     THREE, LowPoly: globalThis.LowPoly, V: THREE.Vector3, scene: {background: new THREE.Color(), fog: {color: new THREE.Color()}}, world: new THREE.Group(), window: globalThis,
     boxes: [], ramps: [], towers: [], floaters: [], spawns: [], mode, night: false, glowTex: new THREE.Texture(), canvasTex: () => new THREE.Texture(),
-    floorPlane() {}, wallSign() {}, addMover() {}, addPad() {}, addPortal() {}
+    floorPlane() {}, wallSign() {}, addMover() {}, addPortal() {}, arena: 5, pads: []
   };
+  env.addPad = (x, z, dx, dz, vy, push) => env.pads.push({x, z, dx, dz, vy, push});
   new Function(...Object.keys(env), 'seed', 'let solidMat, hill, signFn;\n' + src.replace('let layoutRnd = null', 'let layoutRnd = seed ? seededRnd(seed) : null') + '\narenaPark();')(...Object.values(env), seed);
   return env;
 }
