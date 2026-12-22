@@ -128,11 +128,11 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .card{width:min(440px,100%);text-align:center}
 .psec{text-align:left;margin:0 0 14px;padding:12px 14px}.psec>h3{margin:0 0 10px!important;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--c);opacity:.9}
 #xsRow{margin:8px 0 0}#secBadges details{margin:0}
-/* desktop profile: three columns (stats and badges left, looks middle, high scores right) in a wide card, so there is little scrolling */
+/* desktop profile: three columns (stats and badges left, looks middle, match history right) in a wide card, so there is little scrolling */
 @media (min-width:900px) and (min-height:520px){
 .card.wide{width:min(1320px,96vw)}.card.wide .panel>.back,.card.wide .stick{width:min(440px,100%);margin-left:auto;margin-right:auto}
 #pProfile .pbody{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr) minmax(0,320px);column-gap:22px;align-items:start}
-#pProfile .pbody>*{grid-column:1}#pProfile .pbody>#secLooks{grid-column:2;grid-row:1/span 8}#pProfile .pbody>#secScores{grid-column:3;grid-row:1/span 8;position:sticky;top:0}#secLooks #looks{margin-top:0}
+#pProfile .pbody>*{grid-column:1}#pProfile .pbody>#secLooks{grid-column:2;grid-row:1/span 8}#pProfile .pbody>#secHist{grid-column:3;grid-row:1/span 8;position:sticky;top:0}#secLooks #looks{margin-top:0}
 #looks .cat{margin:0 0 10px}#looks .cat .prev{aspect-ratio:5/1}
 }
 @media (min-width:1240px) and (min-height:520px){#looks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 22px;align-items:start}#looks .cat .prev{aspect-ratio:4/1}}
@@ -142,7 +142,6 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .hbtn:hover{border-color:var(--c);color:var(--c)}a.hbtn,.hbtn.shop{color:var(--p);border-color:#ff2bd666}.hbtn.shop:hover{color:#fff;border-color:var(--p);box-shadow:0 0 12px #ff2bd655}
 .iseg{display:flex;border:1px solid #ffffff2e;border-radius:var(--bevel);overflow:visible;padding:2px;gap:2px;flex:none}.iseg button{width:38px;height:34px;display:grid;place-items:center;border:1px solid transparent;border-radius:var(--bevel-sm);background:none;color:var(--ink);opacity:.68;cursor:pointer;padding:0}
 .iseg button:hover{opacity:1}.iseg button.on{background:var(--p);color:#07040f;opacity:1}
-#hsCap{margin:-4px 0 10px;font-size:12px;opacity:.65;text-transform:none;letter-spacing:0}
 .panel h2{margin:4px 0 12px;font-size:26px;color:#fff;text-shadow:0 0 14px var(--p)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;text-align:left}
 .seg{display:flex;border:1px solid #ffffff33;border-radius:var(--bevel);overflow:visible;padding:2px;gap:2px}
@@ -163,14 +162,15 @@ input[type=range]{width:55%;accent-color:var(--c);height:44px}
 .wbar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--c),var(--p))}.wt:first-child .wbar i{border-radius:6px 0 0 6px}
 .wnum{text-align:center;font-size:12px;opacity:.7;margin-top:5px}.wt.next .wnum{opacity:1;color:var(--c);font-weight:700}
 .nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.nav .btn{margin:0}
-#scores .seg{margin:0 auto 8px;width:max-content}#scores ol{list-style:none;margin:0 0 10px;padding:0;text-align:left}#scores li{display:grid;grid-template-columns:28px 90px 1fr;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;background:#ffffff0a;margin-bottom:4px}#scores li:first-child b{color:var(--p)}#scores li span{opacity:.6}#scores li small{opacity:.7;font-size:12px}.hsn{color:var(--p);font-weight:700}
-#scores li{grid-template-columns:30px 1fr;row-gap:0;padding:7px 10px}#scores li b{font-size:17px;font-variant-numeric:tabular-nums}#scores li small{grid-column:2}#scores li span{grid-row:span 2;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:#ffffff14;font-size:12px;font-weight:700;opacity:1}
-#scores li:nth-child(1) span{background:#ffd23e;color:#07040f}#scores li:nth-child(2) span{background:#cfd8e6;color:#07040f}#scores li:nth-child(3) span{background:#d98a4a;color:#07040f}#scores li:first-child{background:#ff2bd614;border:1px solid #ff2bd640}
-#scores .empty{text-align:center;padding:18px 8px;opacity:.7;font-size:14px}#scores .empty b{display:block;font-size:26px;margin-bottom:4px;opacity:.6}
+#hist ol{list-style:none;margin:0;padding:0;text-align:left}#hist li{display:grid;grid-template-columns:30px 1fr;align-items:center;column-gap:8px;padding:7px 10px;border-radius:8px;background:#ffffff0a;margin-bottom:4px}
+#hist li b{font-size:14px}#hist li small{grid-column:2;opacity:.75;font-size:12px;font-variant-numeric:tabular-nums}#hist li i{grid-row:span 2;width:26px;height:26px;display:grid;place-items:center;border-radius:8px;background:#ffffff14;font-size:12px;font-weight:800;font-style:normal}
+#hist li.won i{background:var(--l);color:#07040f}#hist li.lost i{background:#ff2bd62e;color:#ff9aea}
+.hsn{color:var(--p);font-weight:700}
+#hist .empty{text-align:center;padding:18px 8px;opacity:.7;font-size:14px}
+@media (min-width:900px) and (min-height:520px){#hist{max-height:62vh;overflow-y:auto}}
 #prof .lv{display:flex;align-items:center;gap:12px}#prof .lv i{flex:none;width:52px;height:52px;display:grid;place-items:center;border-radius:14px;border:2px solid var(--c);color:var(--c);font-style:normal;font-size:22px;font-weight:700;box-shadow:0 0 14px #22f0ff55 inset,0 0 10px #22f0ff44}
 #prof .lv b{display:block;font-size:18px}#prof .lv small{opacity:.7}#prof .xp{height:8px!important;margin:10px 0 4px!important}#prof .xp i{box-shadow:0 0 8px var(--c)}
 #prof .tiles b{display:block;font-size:18px;font-variant-numeric:tabular-nums;line-height:1.1}#prof .tiles small{font-size:11px;opacity:.65;text-transform:uppercase;letter-spacing:.05em}#prof .tiles .bank b{color:var(--p)}
-#scores .seg+.seg{margin-top:-2px}#scores li.me{outline:1px solid var(--c)}#acct{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;font-size:14px}#acct button{width:auto;margin:0;min-height:40px;padding:0 16px;font-size:15px}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #pMode .pick{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pick button{min-height:64px;border:1px solid var(--p);border-radius:var(--bevel);background:rgba(255,42,133,.16);color:var(--ink);cursor:pointer;text-align:left;padding:8px 12px;box-shadow:none}
@@ -707,9 +707,8 @@ h1 span{color:var(--c)}
   flex:none;font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--c);text-transform:uppercase;min-width:92px
 }
 #pMulti .mprow .grow{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-#mpRecentPills{display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-width:0}
-#mpRecentPills .chip{min-height:36px;cursor:pointer}
-#mpRecentEmpty{margin:0;font-size:12px;opacity:.55}
+#mpPlayerRow{display:flex;align-items:stretch;gap:8px}
+#mpPlayerRow #mpPlayer{flex:1 1 auto;min-width:0}
 #mpPlayerName{font-weight:800;color:var(--namec,#fff)}
 #mpPlayerTitle{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--c);text-transform:uppercase}
 #mpLoadChip{
@@ -728,7 +727,7 @@ h1 span{color:var(--c)}
 #mpStats small{font-size:9px;color:var(--muted);letter-spacing:.08em}
 #pMulti #mpCodeShow{margin:0;font-weight:800;letter-spacing:.08em;color:var(--l);cursor:pointer}
 #pMulti.panel.framed:not([hidden]){display:flex;flex-direction:column;min-height:0}
-#pMulti #mpLoadout{flex:none;min-height:40px;padding:6px 12px}
+#pMulti #mpLoadout{flex:none;margin:0;min-height:40px;padding:6px 20px}
 #pMulti #mpQuick{flex:1 1 auto}
 #mpQuickActs{display:flex;gap:6px;flex:1 1 auto;min-width:0}
 #mpRefresh{flex:none;min-height:40px;padding:6px 12px}
@@ -956,7 +955,7 @@ h1 span{color:var(--c)}
   #pProfile .pbody > #secLoadout{grid-column:1;grid-row:5}
   #pProfile .pbody > #secBadges{grid-column:1;grid-row:6}
   #pProfile .pbody > #secLooks{grid-column:2;grid-row:4 / span 8}
-  #pProfile .pbody > #secScores{grid-column:3;grid-row:4 / span 8}
+  #pProfile .pbody > #secHist{grid-column:3;grid-row:4 / span 8}
   #prof .tiles div{flex:1 1 0;min-width:0}
 }
 @media (max-width:899px), (max-height:519px){
@@ -1082,7 +1081,7 @@ h1 span{color:var(--c)}
   #pMulti .mpact .btn,#pMulti #lobbyCode{min-height:40px;font-size:12px;padding:4px 8px}
   #pMulti .mprow{min-height:36px;padding:4px 8px;gap:6px}
   #pMulti .mprow > small{min-width:64px;font-size:9px}
-  #mpRecentPills .chip{min-height:32px;padding:4px 8px}
+  #mpPlayerRow{gap:6px}
   #pMulti #mpLoadout,#pMulti #mpQuick,#pMulti #mpRefresh{min-height:32px;padding:4px 10px;font-size:12px}
   #mpPublicCard{padding:6px 8px;gap:4px}
   #mpPublicCard .mp-pub-hd{gap:6px}
@@ -1520,7 +1519,7 @@ h1 span{color:var(--c)}
   #pProfile[data-ptab="looks"] #secLooks,
   #pProfile[data-ptab="medals"] #secMedals,
   #pProfile[data-ptab="medals"] #secBadges,
-  #pProfile[data-ptab="scores"] #secScores{display:flex;flex-direction:column}
+  #pProfile[data-ptab="history"] #secHist{display:flex;flex-direction:column}
 
   /* Tab 1 — Overview: banner card + sign-in beside it + full-width stats */
   #pProfile[data-ptab="overview"] .pbody{
@@ -1686,23 +1685,18 @@ h1 span{color:var(--c)}
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%
   }
 
-  /* Tab 4 — High Scores */
-  #pProfile[data-ptab="scores"] #secScores{
+  #pProfile[data-ptab="overview"] #prof .tiles .bank{grid-column:span 2}
+
+  /* Tab 4 — Match history */
+  #pProfile[data-ptab="history"] #secHist{
     grid-column:2 / span 2;grid-row:1;padding:6px 8px
   }
-  #pProfile[data-ptab="scores"] #secScores > h3{margin:0 0 2px!important;flex:none;min-height:0}
-  #pProfile[data-ptab="scores"] #hsCap{display:none}
-  #pProfile[data-ptab="scores"] #scores{flex:1 1 auto;min-height:0;overflow:hidden}
-  #pProfile[data-ptab="scores"] #scores ol{
-    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
-    grid-template-rows:repeat(5,minmax(0,1fr));
-    gap:3px;margin:0;height:100%;align-content:stretch
-  }
-  #pProfile[data-ptab="scores"] #scores li{margin:0;padding:1px 6px;min-height:0}
-  #pProfile[data-ptab="scores"] #scores li b{font-size:13px;line-height:1.05}
-  #pProfile[data-ptab="scores"] #scores li small{font-size:10px;line-height:1.05}
-  #pProfile[data-ptab="scores"] #scores li span{width:18px;height:18px;font-size:10px}
-  #pProfile[data-ptab="scores"] #acct{margin:0 0 4px}
+  #pProfile[data-ptab="history"] #secHist > h3{margin:0 0 4px!important;flex:none;min-height:0}
+  #pProfile[data-ptab="history"] #hist{flex:1 1 auto;min-height:0;overflow-y:auto}
+  #pProfile[data-ptab="history"] #hist ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  #pProfile[data-ptab="history"] #hist li{margin:0;padding:4px 8px}
+  #pProfile[data-ptab="history"] #hist li b{font-size:12px;line-height:1.15}
+  #pProfile[data-ptab="history"] #hist li small{font-size:10px;line-height:1.2}
 }
 @media (pointer:coarse) and (max-height:519px) and (min-width:680px){
   #pProfile #profTabs .chip,
@@ -2101,7 +2095,7 @@ h1 span{color:var(--c)}
         <button type="button" class="chip on" data-ptab="overview">Overview</button>
         <button type="button" class="chip" data-ptab="looks">Looks &amp; Loadout</button>
         <button type="button" class="chip" data-ptab="medals">Medals &amp; Badges</button>
-        <button type="button" class="chip" data-ptab="scores">High Scores</button>
+        <button type="button" class="chip" data-ptab="history">Match History</button>
       </div>
       <div class="banner" id="profBanner"></div>
       <section class="psec" id="secAccount"><h3>Account</h3><div id="acctCard"></div></section>
@@ -2110,7 +2104,7 @@ h1 span{color:var(--c)}
       <section class="psec" id="secLoadout"><h3>Equipped loadout</h3><div id="loadout"></div></section>
       <section class="psec" id="secLooks"><h3 class="hrow"><span>Looks</span><button class="hbtn shop" data-p="pShop" data-from="pProfile" aria-label="Shop" title="Shop"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/></svg></button></h3><div class="glowpad shopcats" id="lookCats"></div><div id="looks"></div>
       <label class="row" id="xsRow">Crosshair size <span class="val" id="xsv"></span><input id="xs" type="range" min="0.5" max="2" step="0.1" value="1"></label></section>
-      <section class="psec" id="secScores"><h3 class="hrow"><span>High scores</span><span class="iseg" id="hsScope" style="flex:none"><button data-v="mine" aria-label="My scores" title="My scores"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button><button data-v="world" aria-label="World scores" title="World scores"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 3.2 3 14.8 0 18c-3-3.2-3-14.8 0-18z"/></svg></button></span><span class="iseg" id="hsTab" style="flex:none"><button data-v="week" aria-label="This week" title="This week"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><button data-v="all" aria-label="All time" title="All time"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12c-2-2.7-3.6-4-5.5-4a4 4 0 0 0 0 8c1.9 0 3.5-1.3 5.5-4zm0 0c2 2.7 3.6 4 5.5 4a4 4 0 0 0 0-8c-1.9 0-3.5 1.3-5.5 4z"/></svg></button></span></h3><p id="hsCap"></p><div id="scores"></div></section>
+      <section class="psec" id="secHist"><h3>Match history</h3><div id="hist"></div></section>
       <section class="psec" id="secBadges"><h3>Badges</h3><details id="badges"><summary></summary><ul></ul></details></section>
       <button class="btn alt back">Back</button>
     </div>
@@ -2220,17 +2214,14 @@ h1 span{color:var(--c)}
               <button class="btn alt" id="mpJoin">Join Room</button>
             </div>
             <p id="mpCodeShow" hidden title="Copy room code"></p>
-            <div class="mprow" id="mpRecent">
-              <small>Recent</small>
-              <div class="grow" id="mpRecentPills"></div>
-              <p class="note" id="mpRecentEmpty">No recent rooms yet</p>
-            </div>
-            <div class="mprow" id="mpPlayer">
-              <small>Player</small>
-              <div class="grow">
-                <b id="mpPlayerName">Player</b>
-                <span id="mpPlayerTitle" hidden></span>
-                <span id="mpLoadChip"><i id="mpBeamDot"></i><span id="mpLoadText">Cyan · Standard</span></span>
+            <div id="mpPlayerRow">
+              <div class="mprow" id="mpPlayer">
+                <small>Player</small>
+                <div class="grow">
+                  <b id="mpPlayerName">Player</b>
+                  <span id="mpPlayerTitle" hidden></span>
+                  <span id="mpLoadChip"><i id="mpBeamDot"></i><span id="mpLoadText">Cyan · Standard</span></span>
+                </div>
               </div>
               <button type="button" class="btn alt" id="mpLoadout" data-p="pShop" data-from="pMulti">Loadout</button>
             </div>
@@ -3089,9 +3080,74 @@ function neonMesa(pal, c) {
   for (let k = 0; k < 4; k++) glow.push([at(neonTurn(dockFace(1.3, .09, 0, 1.05, 1.025), k)), c]);
   return {hull, glow};
 }
-// draws everything of phase 2 in four draw calls: one lit and one glowing mesh, and the four cover walls instanced
-function neonModels(pal, cols, walls, floats, empty) {
-  const LP = window.LowPoly, lit = [], lamps = [], glowMat = () => LP.nightTrimMat(0xffffff, {vertexColors: true}), [C] = cols;
+// Phase 3: the shell around the arena. A wall is len wide and 10 high, its inner face on z 0 looking at +z, 2 thick like the hitbox.
+// The foot, light rail and top rail reach the hitbox face, the panel between them sits .25 back.
+function neonShell(pal, len) {
+  return {
+    hull: [[neonBar(len, .8, 2, 0, .4, -1), pal.plinth], [neonBar(len, 8.6, 1.75, 0, 5.1, -1.125), pal.hull], [neonBar(len, .6, .3, 0, 2.4, -.15), pal.rib], [neonBar(len, .6, 2, 0, 9.7, -1), pal.rib]],
+    glow: [[dockFace(len, .16, 0, 2.4, .02), pal.pylon], [dockFace(len, .1, 0, 9.7, .02), pal.grid]]
+  };
+}
+// plate on a wall, looking at +z: half width a at y0 and b at y1, z0 to z1. Only the front and the sides, the rest is hidden in the wall.
+function neonPlate(a, b, y0, y1, z0, z1) {
+  const g = new THREE.BufferGeometry(), quad = (p, q, r, s) => [...p, ...q, ...r, ...p, ...r, ...s];
+  const [A, B, C, D] = [[-a, y0], [a, y0], [b, y1], [-b, y1]], f = p => [...p, z1], k = p => [...p, z0];
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([...quad(f(A), f(B), f(C), f(D)), ...quad(f(B), k(B), k(C), f(C)), ...quad(k(A), f(A), f(D), k(D))]), 3));
+  g.userData.open = true;
+  return g;
+}
+// slanted rib between the foot and the top rail: wide at the bottom, narrow at the top
+function neonRib(pal) {
+  return {hull: [[neonPlate(.8, .3, .8, 9.4, -.26, -.02), pal.rib]], glow: []};
+}
+// post on a wall, beside a sign or in a corner of the arena: a plate with two light strips
+function neonPost(pal, c) {
+  const hull = [[neonPlate(.8, .8, .8, 9.4, -.26, -.01), pal.rib]], glow = [];
+  for (const x of [-.5, .5]) glow.push([dockFace(.12, 5.6, x, 6.1, .02), c]);
+  return {hull, glow};
+}
+// cap with a crystal on top of the wall, over each post (looks only, it stands above the hitbox)
+function neonCap(pal, c) {
+  return {hull: [[new THREE.CylinderGeometry(.6, 1.41, .9, 4).rotateY(Math.PI / 4).translate(0, .45, 0), pal.rib]], glow: [[new THREE.OctahedronGeometry(.7).scale(.75, 1.3, .75).translate(0, 1.9, 0), c]]};
+}
+// sliding sky shuttle 6x6x.5: moves along z and turns half round at each end, so front and back look the same
+function neonShuttle(pal, c) {
+  const hull = [[dockSlab(6, 6, 0, .5, .9), pal.rib], [neonDeck(2.55, .75, 2.55, .51), pal.hull]];
+  const glow = [[neonDeck(2.8, .84, .14, .52), c]];
+  const arrow = new THREE.Shape([[-1.1, 0], [0, .8], [1.1, 0], [1.1, .4], [0, 1.2], [-1.1, .4]].map(p => new THREE.Vector2(...p)));
+  for (const k of [0, 2]) {
+    for (const z of [.35, 1.15]) glow.push([neonTurn(new THREE.ShapeGeometry(arrow).rotateX(-Math.PI / 2).rotateY(Math.PI).translate(0, .53, z), k), c]);
+    glow.push([neonTurn(dockFace(3.4, .14, 0, .25, 3.025), k), c], [neonTurn(dockFace(3.4, .14, 0, .25, 3.025), k + 1), c]);
+    // fin under each end, sloping back to the pods
+    hull.push([neonTurn(dockSide([[2.8, 0], [1.4, 0], [1.4, -.55]], 1.5), k + 1), pal.rib]);
+    // thruster pod under each side, with a glowing nozzle at both ends
+    hull.push([neonTurn(new THREE.CylinderGeometry(.5, .5, 3.8, 6, 1, true).rotateX(Math.PI / 2).translate(1.7, -.42, 0), k), pal.hull]);
+    for (const z of [-1, 1]) {
+      hull.push([neonTurn(new THREE.CylinderGeometry(.6, .6, .5, 6).rotateX(Math.PI / 2).translate(1.7, -.42, z * 2), k), pal.rib]);
+      glow.push([neonTurn(new THREE.CircleGeometry(.4, 6).rotateY(z > 0 ? 0 : Math.PI).translate(1.7, -.42, z * 2.27), k), c]);
+    }
+  }
+  return {hull, glow};
+}
+// pads and portals keep their look with less to draw: halos and portal rings with fewer sides, and all flat pad rings in one mesh. Call after layout().
+function neonLighten() {
+  const flat = [], halo = new THREE.TorusGeometry(1.15, .06, 5, 28), hoop = new THREE.TorusGeometry(1.5, .12, 6, 32);
+  let mat = null;
+  for (const p of pads) {
+    const g = p.cone.parent, ring = g.children[0];
+    p.cone.geometry.dispose(); p.cone.geometry = halo;
+    flat.push({geo: ring.geometry, color: ring.material.color, pos: [p.x, g.position.y, p.z], rot: [-Math.PI / 2, 0, 0]});
+    g.remove(ring); mat = ring.material;
+  }
+  for (const p of portals) { const ring = p.disc.parent.children[0]; ring.geometry.dispose(); ring.geometry = hoop; }
+  const all = LowPoly.mergeGeos(flat); flat.forEach(f => f.geo.dispose());
+  mat.color = new THREE.Color(0xffffff); mat.vertexColors = true;
+  world.add(new THREE.Mesh(all, mat));
+}
+// draws everything of phases 2 and 3 but the shuttle in five draw calls: one lit and one glowing mesh, the four cover walls and the wall ribs instanced.
+// Returns the shuttle for addMover().
+function neonModels(pal, T, walls, floats, empty) {
+  const LP = window.LowPoly, lit = [], lamps = [], glowMat = () => LP.nightTrimMat(0xffffff, {vertexColors: true}), cols = T.cols, [C, P, L, O, U] = cols;
   const list = (parts, matrix) => parts.map(([geo, color]) => ({geo, color, matrix}));
   const put = (m, x, y, z, ry = 0) => { const matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z); lit.push(...list(m.hull, matrix)); lamps.push(...list(m.glow, matrix)); };
   const mesh = parts => { const g = LP.mergeGeos(parts); parts.forEach(p => p.geo.dispose()); return g; };
@@ -3108,9 +3164,27 @@ function neonModels(pal, cols, walls, floats, empty) {
     const mid = (r.c0 + r.c1) / 2, up = Math.sign(r.a1 - r.a0), m = neonRamp(pal, i < towers.length ? cols[towers[i].i + 1] : C, Math.abs(r.a1 - r.a0), r.h, r.c1 - r.c0);
     if (r.axis === 'x') put(m, r.a0, 0, mid, up > 0 ? 0 : Math.PI); else put(m, mid, 0, r.a0, -up * Math.PI / 2);
   });
+  // walls at z -40 (BEAMCADE sign), z 40 (second sign), x -40 and x 40; corner posts take the colour of their corner
+  const ribs = [];
+  const corner = (x, z) => x > 0 ? (z > 0 ? P : O) : (z > 0 ? U : L);
+  for (const [x, z, ry, len, sign] of [[0, -40, 0, 84, T.s1], [0, 40, Math.PI, 84, T.s2], [-40, 0, Math.PI / 2, 80], [40, 0, -Math.PI / 2, 80]]) {
+    const at = (u, back = 0) => [x + u * Math.cos(ry) - back * Math.sin(ry), z - u * Math.sin(ry) - back * Math.cos(ry)]; // u along the wall, back into it
+    put(neonShell(pal, len), x, 0, z, ry);
+    for (const s of [-1, 1]) {
+      const [cx, cz] = at(39.2 * s);
+      put(neonPost(pal, corner(cx, cz)), cx, 0, cz, ry);
+      if (!sign) continue;
+      const [px, pz] = at(20 * s), [qx, qz] = at(20 * s, 1), [ex, ez] = at(41 * s, 1);
+      put(neonPost(pal, sign), px, 0, pz, ry); put(neonCap(pal, sign), qx, 10, qz); put(neonCap(pal, corner(ex, ez)), ex, 10, ez);
+    }
+    for (let u = -36; u <= 36; u += 8) if (!sign || Math.abs(u) !== 20) { const [rx, rz] = at(u); ribs.push({pos: [rx, 0, rz], rot: [0, ry, 0]}); }
+  }
   world.add(new THREE.Mesh(mesh(lit), LP.flatVertexMat()), new THREE.Mesh(mesh(lamps), glowMat()));
   const wall = neonBarrier(pal), at = walls.map(([x, z, w, d]) => ({pos: [x, 0, z], rot: [0, w > d ? 0 : Math.PI / 2, 0]}));
-  world.add(LP.makeInstanced(mesh(list(wall.hull)), LP.flatVertexMat(), at), LP.makeInstanced(mesh(list(wall.glow)), glowMat(), at));
+  world.add(LP.makeInstanced(mesh(list(wall.hull)), LP.flatVertexMat(), at), LP.makeInstanced(mesh(list(wall.glow)), glowMat(), at), LP.makeInstanced(mesh(list(neonRib(pal).hull)), LP.flatVertexMat(), ribs));
+  const sh = neonShuttle(pal, C), shuttle = new THREE.Group();
+  shuttle.add(new THREE.Mesh(mesh(list(sh.hull)), LP.flatVertexMat()), new THREE.Mesh(mesh(list(sh.glow)), glowMat()));
+  return shuttle;
 }
 function arenaNeon(T) {
   const [C, P, L, O, U] = T.cols;
@@ -3131,7 +3205,8 @@ function arenaNeon(T) {
     s.position.set(0, 20, -220); world.add(s);
   }
   if (T.amb) addAmbient(T.amb);
-  addBox(0, -41, 84, 2, 0, 10, U); addBox(0, 41, 84, 2, 0, 10, U); addBox(-41, 0, 2, 80, 0, 10, U); addBox(41, 0, 2, 80, 0, 10, U);
+  for (const s of [-1, 1]) bareBox(0, 41 * s, 84, 2, 0, 10, U);
+  for (const s of [-1, 1]) bareBox(41 * s, 0, 2, 80, 0, 10, U); // outer walls, drawn by neonModels()
   // centre: hitboxes here (same as sim.js), models after layout()
   const pal = neonPalette(T);
   solid(0, 0, 12, 12, 0, 2.5);
@@ -3147,10 +3222,10 @@ function arenaNeon(T) {
   const {walls, pillars: pylons} = shuffled();
   for (const [x, z] of pylons) solid(x, z, 2.5, 2.5, 0, 9);
   for (const [x, z, w, d] of walls) solid(x, z, w, d, 0, 1.6);
-  neonCore(pal); neonPylons(pal, pylons); neonModels(pal, T.cols, walls, floats, empty);
+  neonCore(pal); neonPylons(pal, pylons); const shuttle = neonModels(pal, T, walls, floats, empty); neonLighten();
   spawns.push([0, 0, 2.5]);
   hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: new V(11, 0, 0)};
-  addMover(6, 6, .5, (t, o) => o.set(-8, 6, Math.sin(t * .25) * 28), C);
+  addMover(6, 6, .5, (t, o) => o.set(-8, 6, Math.sin(t * .25) * 28), C, null, shuttle);
   signFn = () => [wallSign('BEAMCADE', -39.9, 0, T.s1, true), wallSign('ONE BEAM. ONE HIT.', 39.9, Math.PI, T.s2, true)];
 }
 
@@ -3323,8 +3398,87 @@ function playLego(w, d, h, layers, pitch, studs, x0, y0, z0) {
   }
   return m;
 }
-// draws the toys on the hitboxes that layout() made
-function playToys(towers, ramps, drums, mesa, cols, lids) {
+// Phase 3 toys. Clouds, stools, balls and trampolines go in the same three lists; the train moves, so it has its own two meshes.
+// cloud (6x6, top at 6): puffs with flat tops you stand on, cords to the ceiling and paper stars under it
+function playCloud(turn) {
+  const m = {matte: [], metal: [], glow: []}, CORD = 0xc9a26b, WHITE = 0xe9f5ff; // a cool white, the warm floor light tints it
+  const puff = (r, x, z, y, color) => {
+    const g = new THREE.IcosahedronGeometry(r, 1).scale(1, .45, 1).translate(x, y, z), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) if (p.getY(i) > 6) p.setY(i, 6);
+    m.matte.push([g, color]);
+  };
+  m.matte.push([dockSlab(5.4, 5.4, 5.5, 5.97, 1, 0, 0, 0), WHITE]);
+  for (const x of [-1, 1]) for (const z of [-1, 1]) puff(1.4, x * 1.8, z * 1.8, 5.75, WHITE);
+  for (const k of [-1, 1]) { puff(1.15, k * 2, 0, 5.7, WHITE); puff(1.15, 0, k * 2, 5.7, WHITE); }
+  puff(1.7, 0, 0, 5.85, WHITE);
+  // the cords leave the corners and meet high up, so the middle stays free to stand and look around
+  for (const x of [-1, 1]) for (const z of [-1, 1]) { m.matte.push([dockBeam([x * 2.6, 5.9, z * 2.6], [0, 13, 0], .07), CORD]); m.glow.push([toyBox(.2, .14, .2, x * 2.6, 6.02, z * 2.6), 0xffe08a]); } // lit knots, so the edge shows at night
+  m.matte.push([dockBeam([0, 12.95, 0], [0, 24, 0], .1), CORD]);
+  [[-1.7, .9, 4.3, .42], [1.5, 1.6, 3.9, .36], [.5, -1.7, 4.1, .48]].forEach(([x, z, y, r], i) => {
+    m.matte.push([dockBeam([x, y + r * .8, z], [x, 5.5, z], .035), CORD]);
+    for (const back of [0, Math.PI]) m.glow.push([toyStar(r).rotateY(turn + i + back).translate(x, y, z), 0xffe08a]);
+  });
+  return m;
+}
+// stool (5x5, top at 3.5) on four legs; the rungs are high enough to walk under
+function playStool() {
+  const m = {matte: [], metal: [], glow: []}, WOOD = 0xc98a5a, GREEN = 0x2bb673;
+  m.matte.push([dockSlab(5, 5, 3, 3.48, .35), GREEN], [dockSlab(4, 4, 3.4, 3.5, .3, 0, 0, 0), 0x5fd69b]);
+  for (const x of [-2, 2]) for (const z of [-2, 2]) m.matte.push([LowPoly.taperedPillarGeo(.4, 3, .4, .9, 8).translate(x, 1.5, z), WOOD]);
+  for (const k of [-2, 2]) m.matte.push([toyBox(3.8, .16, .14, 0, 2.5, k), WOOD], [toyBox(.14, .16, 3.8, k, 2.3, 0), WOOD]);
+  m.glow.push([dockSlab(5.03, 5.03, 3.1, 3.15, .36, 0, 0, 0), 0xffe08a]); // light line, for night matches
+  return m;
+}
+// beach ball: six panels, on a dark disc
+function playBall(r, c, turn) {
+  const m = {matte: [], metal: [], glow: []};
+  for (let k = 0; k < 6; k++) m.matte.push([new THREE.SphereGeometry(r, 2, 6, k * Math.PI / 3, Math.PI / 3).rotateZ(.5).rotateY(turn).translate(0, r, 0), k % 2 ? 0xffffff : c]);
+  m.matte.push([new THREE.CylinderGeometry(r * .6, r * .6, .04, 10).translate(0, .02, 0), 0x5a3a2a]);
+  return m;
+}
+// trampoline: dark mat, coloured frame, little legs
+function playTramp(c) {
+  const m = {matte: [], metal: [], glow: []}, flat = g => g.rotateX(-Math.PI / 2).translate(0, .38, 0);
+  m.matte.push([flat(new THREE.RingGeometry(1, 1.4, 16)), c], [flat(new THREE.CircleGeometry(1, 16)), 0x2a2440]);
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .78; m.matte.push([toyBox(.15, .35, .15, Math.cos(a) * 1.2, .2, Math.sin(a) * 1.2), 0x3b2a4a]); }
+  return m;
+}
+// toy train (3.2x3.2x2, drives to +z): boiler and cab roof end at the hitbox top, so you stand on them; only the stack is higher
+function playTrain() {
+  const m = {matte: [], metal: [], glow: []}, RED = 0xff5e78, BLUE = 0x3a8dde, GOLD = 0xffd166, DARK = 0x2a2440, LIGHT = 0xffe08a;
+  const add = (geo, color) => m.matte.push([geo, color]);
+  // eight-sided tube along z with a flat top, a bit wider than high
+  const tube = (r, z0, z1) => new THREE.CylinderGeometry(r, r, z1 - z0, 8).rotateY(Math.PI / 8).rotateX(Math.PI / 2).scale(1.45, 1, 1).translate(0, 1.2, (z0 + z1) / 2);
+  add(toyBox(2.4, .3, 3, 0, .5, 0), DARK);
+  add(tube(.8, -.4, 1.2), RED); add(tube(.74, 1.15, 1.42), DARK);
+  for (const z of [0, .95]) add(tube(.84, z - .07, z + .07), GOLD);
+  for (const s of [-1, 1]) {
+    add(toyBox(.6, .1, 1.9, s * 1.3, 1.08, .5), BLUE); // running board over the wheels
+    for (const z of [-.95, .85]) {
+      add(new THREE.CylinderGeometry(.5, .5, .24, 8).rotateY(Math.PI / 8).rotateZ(Math.PI / 2).translate(s * 1.42, .5, z), GOLD);
+      for (const a of [0, Math.PI / 2]) add(toyBox(.06, .72, .12, 0, 0, 0).rotateX(a + .4).translate(s * (a ? 1.55 : 1.56), .5, z), DARK);
+      add(toyBox(.08, .24, .24, s * 1.58, .5, z), RED);
+    }
+    m.glow.push([toyBox(.04, .5, .6, s * 1.46, 1.42, -1), LIGHT]); // cab windows
+  }
+  // cab with a wider roof
+  add(dockSlab(2.9, 1.2, .65, 1.8, .15, 0, -.98, 0), BLUE);
+  add(dockSlab(3.2, 1.4, 1.76, 2, .25, 0, -.9), GOLD);
+  // flared stack
+  add(new THREE.CylinderGeometry(.36, .2, .5, 8).translate(0, 2.12, .6), DARK); add(new THREE.CylinderGeometry(.4, .4, .1, 8).translate(0, 2.4, .6), GOLD);
+  // cowcatcher: a wedge with bars
+  const w = new THREE.Shape(); w.moveTo(1.3, .1); w.lineTo(1.7, .1); w.lineTo(1.3, .62); w.lineTo(1.3, .1);
+  add(new THREE.ExtrudeGeometry(w, {depth: 2.3, bevelEnabled: false}).translate(0, 0, -1.15).rotateY(-Math.PI / 2), DARK);
+  for (let i = -2; i <= 2; i++) add(dockBeam([i * .5, .14, 1.7], [i * .5, .64, 1.32], .1), GOLD);
+  add(new THREE.CylinderGeometry(.34, .34, .1, 8).rotateX(Math.PI / 2).translate(0, 1.25, 1.44), GOLD);
+  m.glow.push([new THREE.CylinderGeometry(.25, .25, .1, 8).rotateX(Math.PI / 2).translate(0, 1.25, 1.49), LIGHT]);
+  const g = new THREE.Group();
+  g.add(playMesh(m.matte.map(([geo, color]) => ({geo, color})), LowPoly.flatVertexMat()), playMesh(m.glow.map(([geo, color]) => ({geo, color})), LowPoly.nightTrimMat(0xffffff, {vertexColors: true})));
+  return g;
+}
+function playMesh(list, mat) { const g = LowPoly.mergeGeos(list); list.forEach(p => p.geo.dispose()); return new THREE.Mesh(g, mat); }
+// draws the toys on the hitboxes that layout() made; more = other toys that stand still, as [toy, x, z]
+function playToys(towers, ramps, drums, mesa, cols, lids, more) {
   const lists = {matte: [], metal: [], glow: []}, studs = [];
   const put = (m, x, y, z, ry = 0) => { const matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z); for (const k in lists) for (const [geo, color] of m[k]) lists[k].push({geo, color, matrix}); };
   for (const t of towers) {
@@ -3338,14 +3492,14 @@ function playToys(towers, ramps, drums, mesa, cols, lids) {
     if (r.axis === 'x') put(m, r.a0, 0, mid, up ? 0 : Math.PI); else put(m, mid, 0, r.a0, up ? -Math.PI / 2 : Math.PI / 2);
   }
   for (const [x, z, c] of drums) put(playDrum(c), x, 0, z);
+  for (const [m, x, z] of more) put(m, x, 0, z);
   const [R, B, Y, G, V] = cols;
   for (const s of [1, -1]) {
     const x = s * mesa, z = s * (mesa - 4);
     put(playLego(6, 6, 2, s > 0 ? [[B, Y], [V, R]] : [[R, G], [B, V]], 1.5, studs, x, 0, x), x, 0, x);
     put(playLego(2, 2, 1.2, [[s > 0 ? G : Y]], 1, studs, x, 0, z), x, 0, z);
   }
-  const mesh = (list, mat) => { const g = LowPoly.mergeGeos(list); list.forEach(p => p.geo.dispose()); return new THREE.Mesh(g, mat); };
-  world.add(mesh(lists.matte, LowPoly.flatVertexMat()), mesh(lists.metal, LowPoly.flatMetal(0xffffff, {vertexColors: true})), mesh(lists.glow, LowPoly.nightTrimMat(0xffffff, {vertexColors: true})));
+  world.add(playMesh(lists.matte, LowPoly.flatVertexMat()), playMesh(lists.metal, LowPoly.flatMetal(0xffffff, {vertexColors: true})), playMesh(lists.glow, LowPoly.nightTrimMat(0xffffff, {vertexColors: true})));
   world.add(LowPoly.makeInstanced(LowPoly.mergeGeos([{geo: new THREE.CylinderGeometry(.3, .32, STUD, 8, 1, true), pos: [0, STUD / 2, 0]}, {geo: new THREE.CircleGeometry(.3, 8, Math.PI / 2), pos: [0, STUD, 0], rot: [-Math.PI / 2, 0, 0]}]), LowPoly.flatVertexMat(), studs));
 }
 
@@ -3377,7 +3531,18 @@ function arenaPlay() {
   }});
   const {walls, pillars, crates: balls} = shuffled();
   // models go in after layout(): three.js takes ids from Math.random, and Rail race seeds that for its course
-  playToys(towers, ramps, drums, 9, toyCols, [0xc23a55, 0x2a6aa8, 0xd08f00, 0x1e8a55]);
+  const toys = [];
+  // clouds hung from the ceiling, and stools by the walls
+  for (const [x, z] of [[-16, 16], [16, -16]]) { solid(x, z, 6, 6, 5.5, .5); floaters.push({x, z, top: 6}); toys.push([playCloud(x), x, z]); }
+  for (const x of [-30, 30]) {
+    solid(x, 0, 5, 5, 3, .5); floaters.push({x, z: 0, top: 3.5}); toys.push([playStool(), x, 0]);
+    for (const [dx, dz] of [[2, 2], [-2, 2], [2, -2], [-2, -2]]) solid(x + dx, dz, .4, .4, 0, 3);
+  }
+  // bouncy balls
+  balls.forEach(([x, z, w], i) => { solid(x, z, w, w, 0, w * 1.25); toys.push([playBall(w / 1.6, [0xff5e78, 0x3a8dde, 0xffb000, 0x2bb673][i], i * 1.3), x, z]); });
+  // trampolines: addPad() made six meshes for each; draw them with the other toys instead
+  for (const p of pads) { const g = p.cone.parent; toys.push([playTramp(g.children.find(o => o.geometry.type === 'RingGeometry').material.color), p.x, p.z]); world.remove(g); }
+  playToys(towers, ramps, drums, 9, toyCols, [0xc23a55, 0x2a6aa8, 0xd08f00, 0x1e8a55], toys);
   // kids' table in the middle, with book stairs and a slide
   solid(0, 0, 12, 12, 3.4, .6);
   for (const [x, z] of [[5, 5], [-5, 5], [5, -5], [-5, -5]]) solid(x, z, 1, 1, 0, 3.4);
@@ -3396,42 +3561,17 @@ function arenaPlay() {
     block(x, z, 2, 'BCDA'[k], cs[(k + 2) % 4]);
   });
   world.add(playBlocks(blocks));
-  // clouds hung from the ceiling, and stools by the walls
-  for (const [x, z] of [[-16, 16], [16, -16]]) {
-    addFloat(x, z, 6, 6, 6, 0x6ec6ff, 0xffffff);
-    for (const [dx, dz, r] of [[-2, -1, 2], [1.5, 1, 2.3], [0, -2, 1.8]]) { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), new THREE.MeshLambertMaterial({color: 0xffffff})); s.position.set(x + dx, 6.6, z + dz); s.scale.y = .5; world.add(s); }
-  }
-  const stoolLegs = [];
-  for (const x of [-30, 30]) {
-    addFloat(x, 0, 5, 5, 3.5, ED, 0x2bb673);
-    for (const [dx, dz] of [[2, 2], [-2, 2], [2, -2], [-2, -2]]) { solid(x + dx, dz, .4, .4, 0, 3); stoolLegs.push({pos: [x + dx, 1.5, dz]}); }
-  }
-  const legs = LowPoly.makeInstanced(LowPoly.taperedPillarGeo(.4, 3, .4, .9, 8), LowPoly.flatLambert(0xc98a5a, {side: THREE.DoubleSide}), stoolLegs);
-  legs.frustumCulled = false; world.add(legs);
-  // bouncy balls
-  balls.forEach(([x, z, w], i) => {
-    const r = w / 1.6, c = [0xff5e78, 0x3a8dde, 0xffb000, 0x2bb673][i];
-    const b = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), new THREE.MeshLambertMaterial({color: c})); b.position.set(x, r, z); world.add(b); solid(x, z, w, w, 0, w * 1.25);
-  });
   spawns.push([0, 0, 4]);
   hill = {x: 0, z: 0, w: 12, d: 12, top: 4, ap: new V(13.5, 0, 0)};
-  {
-    // a toy train going round the rug
-    const tr = new THREE.Group(), m = c => new THREE.MeshLambertMaterial({color: c});
-    const body = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.6, 3.2), m(0xff5e78)); body.position.y = 1.2;
-    const cab = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.2, 1.2), m(0x3a8dde)); cab.position.set(0, 2.6, -1);
-    const chim = new THREE.Mesh(new THREE.CylinderGeometry(.35, .45, 1.2, 10), m(0x2a2440)); chim.position.set(0, 2.6, 1.1);
-    tr.add(body, cab, chim);
-    for (const [x, z] of [[1.7, 1], [-1.7, 1], [1.7, -1], [-1.7, -1]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, .3, 14), m(0xffd166)); w.rotation.z = Math.PI / 2; w.position.set(x, .5, z); tr.add(w); }
-    addMover(3.2, 3.2, 2, (t, o) => o.set(Math.cos(t * .12) * 20, 2, Math.sin(t * .12) * 20), 0x3b2a4a, null, tr);
-  }
+  // the toy train goes round the rug
+  addMover(3.2, 3.2, 2, (t, o) => o.set(Math.cos(t * .12) * 20, 2, Math.sin(t * .12) * 20), ED, null, playTrain());
   signFn = () => [wallSign('PLAY TIME', -39.8, 0, '#fff', false, 19, 26), wallSign('BEAMCADE', 39.8, Math.PI, '#fff', false, 19, 26)];
 }
-// Battlefield low-poly models (vault: Maps/Battlefield, Phases 1 and 2). Looks only: every model sits on the same solid() boxes as sim.js.
+// Battlefield low-poly models (vault: Maps/Battlefield, Phases 1 to 3). Looks only: every model sits on the same solid() boxes as sim.js.
 // Own seeded random, so rail race courses (seeded Math.random) stay the same.
 const warRnd = seed => () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
 // skin between rings of points, listed bottom to top; each ring runs +x, -z, -x, +z so faces point outwards
-function warLoft(rings, capBottom) {
+function warLoft(rings, capBottom, openTop) {
   const pos = [], tri = (a, b, c) => pos.push(...a, ...b, ...c), n = rings[0].length;
   const mid = r => r.reduce((m, p) => [m[0] + p[0] / n, m[1] + p[1] / n, m[2] + p[2] / n], [0, 0, 0]);
   for (let k = 0; k + 1 < rings.length; k++) for (let i = 0; i < n; i++) {
@@ -3439,7 +3579,7 @@ function warLoft(rings, capBottom) {
     tri(a[i], a[j], b[j]); tri(a[i], b[j], b[i]);
   }
   const top = rings[rings.length - 1], bot = rings[0], ct = mid(top), cb = mid(bot);
-  for (let i = 0; i < n; i++) { const j = (i + 1) % n; tri(ct, top[i], top[j]); if (capBottom) tri(cb, bot[j], bot[i]); }
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (!openTop) tri(ct, top[i], top[j]); if (capBottom) tri(cb, bot[j], bot[i]); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
   return g;
 }
@@ -3460,8 +3600,12 @@ function warMany(geo, list) {
 }
 // a plump sandbag, 1 x 1 x 1, standing on y = 0
 function warBagGeo() {
-  const ring = (w, d, c, y) => [[w, d - c], [w, c - d], [w - c, -d], [c - w, -d], [-w, c - d], [-w, d - c], [c - w, d], [w - c, d]].map(([x, z]) => [x, y, z]);
-  return warLoft([ring(.42, .4, .12, 0), ring(.5, .5, .15, .45), ring(.38, .34, .12, 1)]);
+  // six sides and a top without a middle point: 28 triangles, and there are up to 250 bags
+  const ring = (w, d, c, y) => [[w, 0], [w - c, -d], [c - w, -d], [-w, 0], [c - w, d], [w - c, d]].map(([x, z]) => [x, y, z]);
+  const top = ring(.42, .36, .1, 1), g = warLoft([ring(.46, .42, .08, 0), ring(.5, .5, .1, .45), top], false, true);
+  const cap = [1, 2, 3, 4].flatMap(k => [...top[0], ...top[k], ...top[k + 1]]);
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([...g.attributes.position.array, ...cap]), 3));
+  return g;
 }
 // a row of bags from the middle (x, z) along an axis; keep(x, z) can leave gaps
 function warBagRow(bags, rnd, x, z, len, thick, y, h, alongX, shift, keep) {
@@ -3673,6 +3817,92 @@ function warContainer(parts, x, dir, [main, rib, dark]) {
   }
   for (let i = 0; i < 4; i++) parts.push(warBox(.62, 3.06, .09, x - 1.65 + i * 1.1, .2, -dir * 5.92, i % 2 ? main : rib, 'TB' + rear));
 }
+// Phase 3: outlines and the wire coil share one line mesh, so they cost one draw call and no triangles
+const warEdges = (lines, geo, x = 0, y = 0, z = 0) => { const e = new THREE.EdgesGeometry(geo).translate(x, y, z); lines.push(...e.attributes.position.array); e.dispose(); };
+function warBlock(parts, lines, x, z, w, d, y, h, color, hide = 'B') {
+  const b = warBox(w, h, d, x, y, z, color, hide), full = new THREE.BoxGeometry(w, h, d);
+  parts.push(b); warEdges(lines, full, x, y + h / 2, z); full.dispose();
+}
+// the plain wooden wedge for a ramp hitbox
+function warRamp(parts, lines, r, color) {
+  const up = r.a1 > r.a0, g = warSide([[0, 0], [Math.abs(r.a1 - r.a0), 0], [Math.abs(r.a1 - r.a0), r.h]], 0, r.c1 - r.c0);
+  if (r.axis === 'x') g.rotateY(up ? 0 : Math.PI).translate(r.a0, 0, up ? r.c0 : r.c1);
+  else g.rotateY(up ? -Math.PI / 2 : Math.PI / 2).translate(up ? r.c1 : r.c0, 0, r.a0);
+  parts.push({geo: g, color}); warEdges(lines, g);
+}
+// arena wall: inner face and top, sloped buttresses, crossed wire brackets and a coil of barbed wire on top.
+// Buttresses stay under .35 deep: players stop at the wall (RAD .4), so nobody can look inside one.
+function warPerimeter(parts, lines) {
+  const C = 0x8a857c, W = 0x2a2a2a, butt = [];
+  for (const [x, z, w, d, hide] of [[0, -41, 84, 2, 'RLBK'], [0, 41, 84, 2, 'RLBF'], [-41, 0, 2, 80, 'LBFK'], [41, 0, 2, 80, 'RBFK']]) warBlock(parts, lines, x, z, w, d, 0, 8, C, hide);
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2, cs = Math.cos(a), sn = Math.sin(a), at = (u, v) => [u * cs + v * sn, v * cs - u * sn]; // u along the wall, v outwards
+    for (let u = -35; u <= 35; u += 10) if (i % 2 || Math.abs(u) > 12) { const [x, z] = at(u, 40); butt.push({pos: [x, 0, z], rot: [0, a + Math.PI / 2, 0]}); } // no buttress behind the wall signs
+    for (let u = -40; u <= 40; u += 10) for (const k of [1, -1]) { const [x, z] = at(u, 40.5 + k * .04); parts.push({geo: warBox(.1, 1.5, .08, 0, 0, 0, 0, 'TB').geo, pos: [x, 8.65, z], rot: [0, a, k * .5], color: W}); }
+    for (const y of [8.55, 9.1]) { const [x, z] = at(0, 40.5); parts.push(warBox(i % 2 ? .06 : 82, .06, i % 2 ? 82 : .06, x, y, z, W, i % 2 ? 'FK' : 'RL')); }
+    let last = null;
+    for (let k = 0; k <= 520; k++) { const t = k * Math.PI / 4, [x, z] = at(-41 + k * 82 / 520, 40.5 + Math.cos(t) * .42), p = [x, 8.85 + Math.sin(t) * .42, z]; if (last) lines.push(...last, ...p); last = p; }
+  }
+  warMany(warSide([[0, 0], [.34, 0], [.34, 1.1], [.14, 1.9], [.14, 6.7], [0, 7.3]], -.8, .8), butt.map(b => ({...b, color: 0x77726a})));
+}
+// spots for mud craters, kept apart so they never overlap; ok(x, z, r) can refuse a spot, each() runs for every new one
+function warCraterSpots(list, ok, each) {
+  for (let tries = 0; list.length < 18 && tries < 400; tries++) {
+    const x = (Math.random() * 2 - 1) * 36, z = (Math.random() * 2 - 1) * 36, r = 1.5 + Math.random() * 2.5;
+    if (list.some(([cx, cz, cr]) => Math.hypot(cx - x, cz - z) < (cr + r) * 1.3 + .6) || !ok(x, z, r)) continue;
+    list.push([x, z, r]); each();
+  }
+}
+// raised rims, looks only: at most .16 high, so feet hardly sink in. They stay off pads, portals, ramps, the lift and the floor spots of King of the hill.
+function warCraterFree(x, z, r) {
+  const R = r * 1.3, off = (px, pz, w, d) => Math.hypot(Math.max(Math.abs(x - px) - w, 0), Math.max(Math.abs(z - pz) - d, 0)) > R;
+  return pads.every(p => off(p.x, p.z, 1.5, 1.5)) && portals.every(p => off(p.x, p.z, 1.6, 1.6))
+    && [[0, 26], [0, -26], [26, 0], [-26, 0], [22, 22], [-22, -22]].every(([hx, hz]) => off(hx, hz, 4, 3)) && off(9.5, -1.5, 1.2, 1.2) && off(-8, -8, 2.5, 2.5)
+    && ramps.every(q => { const a = (q.a0 + q.a1) / 2, l = Math.abs(q.a1 - q.a0) / 2, c = (q.c0 + q.c1) / 2, w = (q.c1 - q.c0) / 2; return q.axis === 'x' ? off(a, c, l, w) : off(c, a, w, l); })
+    && !boxes.some(b => b.min[1] < .1 && b.max[1] > .1 && x > b.min[0] && x < b.max[0] && z > b.min[2] && z < b.max[2]);
+}
+function warCraters(list) {
+  const parts = [], N = 10;
+  for (const [x, z, r] of list) {
+    const rag = [], top = [];
+    for (let i = 0; i < N; i++) { rag.push(.93 + Math.random() * .07); top.push(.09 + Math.random() * .07); }
+    const ring = (k, y) => rag.map((f, i) => { const a = i / N * Math.PI * 2; return [x + Math.cos(a) * r * k * f, y ?? top[i], z - Math.sin(a) * r * k * f]; });
+    parts.push({geo: warLoft([ring(1.3, 0), ring(1.05)], false, true), color: 0x6e5a40}, {geo: warLoft([ring(1.05), ring(.84, .03)], false, true), color: 0x4a3a2a}, {geo: warLoft([ring(.84, .03)]), color: 0x33281d});
+  }
+  const m = new THREE.Mesh(LowPoly.mergeGeos(parts), LowPoly.flatVertexMat({polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2})); world.add(m); return m;
+}
+// goods lift: four guide rails (hitboxes), a beam with a pulley over two sides, and the moving deck.
+// The other two sides stay open. Beams run outside the deck, so they never cross the view of whoever rides it.
+function warLift(parts, lamps, X, Z) {
+  const Y = 0xffb000, ST = 0x4e4f4a, DK = 0x2b2a26, PL = 0x6b6c63;
+  for (const a of [1, -1]) for (const b of [1, -1]) {
+    const x = X + a * 2.2, z = Z + b * 2.2;
+    solid(x, z, .25, .25, 0, 7);
+    parts.push(warBox(.25, 7, .25, x, 0, z, Y, 'B'), warBox(.5, .16, .5, x, 0, z, DK, 'B'));
+    for (const y of [1.6, 3.4, 5.2]) parts.push(warBox(.27, .3, .27, x, y, z, DK, 'TB')); // dark bands: how high the deck is reads from far
+  }
+  for (const b of [1, -1]) {
+    const z = Z + b * 2.2;
+    parts.push(warBox(4.9, .26, .2, X, 7, z, ST), warBox(.5, .3, .34, X, 7.26, z, DK, 'B'),
+      {geo: new THREE.CylinderGeometry(.34, .34, .12, 8), pos: [X, 6.82, z + b * .18], rot: [Math.PI / 2, 0, 0], color: Y});
+    for (const o of [.3, -.3]) parts.push({geo: new THREE.CylinderGeometry(.025, .025, 6.8, 3, 1, true), pos: [X + o, 3.4, z + b * .18], color: DK});
+    for (const a of [1, -1]) parts.push(warBox(.09, .85, .09, X + a * 1.85, 6.28, z, ST, 'TB', [0, 0, a * -.75]));
+  }
+  lamps.push({geo: new THREE.CylinderGeometry(.13, .16, .24, 6), pos: [X - 2.2, 7.38, Z - 2.2], color: 0xffb040}, {geo: new THREE.CylinderGeometry(.13, .16, .24, 6), pos: [X + 2.2, 7.38, Z + 2.2], color: 0xffb040});
+  // deck, standing on y 0 with its top at .5; it fills the 4 x .5 x 4 hitbox
+  const deck = [warBox(3.9, .3, 3.9, 0, .1, 0, DK, 'T'), warBox(4, .12, 4, 0, .37, 0, ST), warBox(.3, .1, 3.7, 1.1, 0, 0, ST, 'T'), warBox(.3, .1, 3.7, -1.1, 0, 0, ST, 'T')];
+  for (const a of [1, -1]) for (const b of [1, -1]) {
+    deck.push(warBox(1.72, .01, 1.72, a * .88, .49, b * .88, (a > 0) === (b > 0) ? PL : 0x606158, 'B'));
+    deck.push(warBox(.6, .34, .05, a * 1.7, .03, b * 1.975, Y, b > 0 ? 'K' : 'F'), warBox(.05, .34, .6, a * 1.975, .03, b * 1.7, Y, a > 0 ? 'L' : 'R'));
+  }
+  // yellow and black edge on the two open sides, low rails on the closed ones
+  for (const a of [1, -1]) for (let i = 0; i < 6; i++) deck.push(warBox(.16, .012, .62, a * 1.9, .49, -1.6 + i * .64, i % 2 ? DK : Y, 'B'));
+  for (const b of [1, -1]) {
+    deck.push(warBox(3.8, .08, .08, 0, 1.12, b * 1.94, Y), warBox(3.8, .06, .05, 0, .8, b * 1.94, ST, 'RL'));
+    for (const x of [-1.86, 0, 1.86]) deck.push(warBox(.08, .63, .08, x, .49, b * 1.94, ST, 'TB'));
+  }
+  const g = new THREE.Group(); g.add(new THREE.Mesh(LowPoly.mergeGeos(deck), warMat())); return g;
+}
 // a battlefield: bunkers, a wrecked tank, sandbags, craters, smoke and distant shelling
 function arenaWar() {
   const BG = 0x77716a, ED = 0x24201a;
@@ -3681,22 +3911,12 @@ function arenaWar() {
   world.add(new THREE.HemisphereLight(0xffdcb0, 0x3a3228, .85));
   const sun = new THREE.DirectionalLight(0xffa860, .6); sun.position.set(-30, 18, -40); world.add(sun);
   floorPlane(0x5b4a36);
-  // craters and scorch marks on the mud
-  // craters never overlap each other, so their circles don't flicker
-  const craters = [];
-  for (let i = 0, tries = 0; i < 18 && tries < 400; tries++) {
-    const x = (Math.random() * 2 - 1) * 36, z = (Math.random() * 2 - 1) * 36, rr = 1.5 + Math.random() * 2.5;
-    if (craters.some(([cx, cz, cr]) => Math.hypot(cx - x, cz - z) < (cr + rr) * 1.3 + .6)) continue;
-    craters.push([x, z, rr]); i++;
-    const c = new THREE.Mesh(new THREE.CircleGeometry(rr, 20), new THREE.MeshLambertMaterial({color: 0x3a2e22, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2})); c.rotation.x = -Math.PI / 2; c.position.set(x, .025, z);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(rr, rr * 1.3, 20), new THREE.MeshLambertMaterial({color: 0x6e5a40, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2})); ring.rotation.x = -Math.PI / 2; ring.position.set(x, .025, z);
-    world.add(c, ring);
-  }
+  // everything up to layout() skips the ids of the plain meshes it replaced, so the rail race course stays the same
+  const craters = [], lines = [];
+  warCraterSpots(craters, () => true, () => skipIds(6));
   // concrete perimeter with barbed wire on top
-  addBox(0, -41, 84, 2, 0, 8, ED); addBox(0, 41, 84, 2, 0, 8, ED); addBox(-41, 0, 2, 80, 0, 8, ED); addBox(41, 0, 2, 80, 0, 8, ED);
-  const wire = new THREE.MeshLambertMaterial({color: 0x2a2a2a});
-  for (let k = -40; k <= 40; k += 5) for (const [x, z] of [[k, -40.5], [k, 40.5], [-40.5, k], [40.5, k]]) boxMesh(x, z, .15, .15, 8, 1.2, null, wire);
-  for (const [x, z, w, d] of [[0, -40.5, 82, .06], [0, 40.5, 82, .06], [-40.5, 0, .06, 82], [40.5, 0, .06, 82]]) { boxMesh(x, z, w, d, 8.6, .06, null, wire); boxMesh(x, z, w, d, 9.1, .06, null, wire); }
+  bareBox(0, -41, 84, 2, 0, 8, ED); bareBox(0, 41, 84, 2, 0, 8, ED); bareBox(-41, 0, 2, 80, 0, 8, ED); bareBox(41, 0, 2, 80, 0, 8, ED);
+  skipIds(153);
   // all sandbags (cover walls and bunker rims) go in one list and become one draw call
   const rnd = warRnd(4711), bags = [], cores = [];
   // the other models collect in `still`, unlit lamps in `lamps`: one draw call each. Crates are instanced.
@@ -3704,10 +3924,18 @@ function arenaWar() {
   const crate = (x, z, turn) => { solid(x, z, 2, 2, 0, 2); crates.push([x, z, turn]); };
   // the 72 burned numbers stand in for the ids Three.js drew for the 3 old boxes in a corner: rail race seeds Math.random, so without them its towers (and saved ghosts) would shift
   // bunkers are the towers, wooden planks are the ramps
-  layout({cols: [0xffb000, 0x9fb35a, 0xd2752a, 0xb0b0b0, 0x7fa34a], tow: [0x8f8a80, 0x8f8a80, 0x8f8a80, 0x8f8a80], edge: ED, ramp: 0x8a6a42, mesa: 13.5, mesaFill: 0x8f8a80, p1: 0xffa040, p2: 0x60c0ff, extra: (x, z, c, sx, sz) => { warBagWall(bags, cores, rnd, x - sx * 2, z, 1.2, 7, 1.6); for (let i = 0; i < 72; i++) Math.random(); crate(x + sx, z + sz * 2, false); crate(x + sx * 1.5, z - sz * 1.5, true); traps.push([sx * 37.6, sz * 37.6, sx + sz * .4]); }});
+  layout({cols: [0xffb000, 0x9fb35a, 0xd2752a, 0xb0b0b0, 0x7fa34a], tow: [0x8f8a80, 0x8f8a80, 0x8f8a80, 0x8f8a80], edge: ED, ramp: 0x8a6a42, mesa: 13.5, mesaFill: 0x8f8a80, towerModel: true, rampModel: true, mesaModel: true, p1: 0xffa040, p2: 0x60c0ff, extra: (x, z, c, sx, sz) => { warBagWall(bags, cores, rnd, x - sx * 2, z, 1.2, 7, 1.6); for (let i = 0; i < 72; i++) Math.random(); crate(x + sx, z + sz * 2, false); crate(x + sx * 1.5, z - sz * 1.5, true); traps.push([sx * 37.6, sz * 37.6, sx + sz * .4]); }});
   const {walls, pillars, crates: ammo} = shuffled();
+  warPerimeter(still, lines);
+  const mud = craters.filter(c => warCraterFree(...c)); warCraterSpots(mud, warCraterFree, () => {}); warCraters(mud);
+  for (const r of ramps) warRamp(still, lines, r, 0x8a6a42);
+  for (const s of [1, -1]) { warBlock(still, lines, s * 13.5, s * 13.5, 6, 6, 0, 2, 0x8f8a80); warBlock(still, lines, s * 13.5, s * 9.5, 2, 2, 0, 1.2, 0x8f8a80); }
+  // pad halos and portal rings: same look with fewer sides, they were a quarter of all triangles here
+  for (const p of pads) { p.cone.geometry.dispose(); p.cone.geometry = new THREE.TorusGeometry(1.15, .06, 5, 28); }
+  for (const p of portals) { const ring = p.disc.parent.children[0]; ring.geometry.dispose(); ring.geometry = new THREE.TorusGeometry(1.5, .12, 6, 32); }
   for (const t of towers) {
     const {x, z, sx, sz, S, h} = t, q = S / 2;
+    warBlock(still, lines, x, z, S, S, 0, h, 0x8f8a80); if (t.look) warBlock(still, lines, x + sx * (q - 1.5), z + sz * (q - 1.5), 3, 3, h, 1.2, 0x8f8a80);
     warBunker(still, t);
     // sandbag rim, open where the ramp comes up and where the lookout stands
     const keep = (bx, bz) => !(t.look && Math.abs(bx - x - sx * (q - 1.5)) < 1.9 && Math.abs(bz - z - sz * (q - 1.5)) < 1.9)
@@ -3725,17 +3953,18 @@ function arenaWar() {
   // watchtowers are the high platforms, shipping containers the low ones
   for (const [x, z] of [[-16, 16], [16, -16]]) warWatch(still, lamps, x, z);
   warContainer(still, -30, 1, [0x8c3b24, 0x9a4830, 0x5e2617]); warContainer(still, 30, -1, [0x4a6660, 0x587670, 0x30443f]);
+  const lift = warLift(still, lamps, -8, -8);
+  const edge = new THREE.BufferGeometry(); edge.setAttribute('position', new THREE.BufferAttribute(new Float32Array(lines), 3)); world.add(new THREE.LineSegments(edge, new THREE.LineBasicMaterial({color: ED})));
   warMesh(still); world.add(new THREE.Mesh(LowPoly.mergeGeos(lamps), LowPoly.nightTrimMat(0xffffff, {vertexColors: true})));
   addAmbient('ash');
   ambient.light = new THREE.PointLight(0xffa040, 0, 160); world.add(ambient.light);
   spawns.push([3, -2, 2.5]);
   hill = {x: 0, z: 0, w: 10, d: 6, top: 2.5, ap: new V(9.5, 0, -1.5)};
   rareXZ = [3, -2];
-  for (const [dx, dz] of [[2.2, 2.2], [-2.2, 2.2], [2.2, -2.2], [-2.2, -2.2]]) addBox(-8 + dx, -8 + dz, .25, .25, 0, 7, ED, 0xffb000);
-  addMover(4, 4, .5, (t, o) => o.set(-8, .5 + 5.5 * (.5 - .5 * Math.cos(t * .5)), -8), ED, 0x5a5a52);
+  addMover(4, 4, .5, (t, o) => o.set(-8, .5 + 5.5 * (.5 - .5 * Math.cos(t * .5)), -8), ED, null, lift);
   signFn = () => [wallSign('BEAMCADE', -39.85, 0, '#e8d9a8', 'stencil', 4.5, 24), wallSign("NO MAN'S LAND", 39.85, Math.PI, '#e8d9a8', 'stencil', 4.5, 24)];
 }
-// Rooftops low-poly models (vault: Maps/Rooftops, phase 2). Looks only, on the same hitboxes as sim.js arena 3.
+// Rooftops low-poly models (vault: Maps/Rooftops, phases 2 and 3). Looks only, on the same hitboxes as sim.js arena 3.
 // Each returns {hull, glow}: lists of [geometry, color] around the model's own centre, standing on y 0.
 const ROOF = {dark: 0x2e2a36, plinth: 0x3a3442, wall: 0x5c5468, trim: 0x74647c, cap: 0x9a8894, steel: 0x8c929c, light: 0xb4bac2, door: 0x59687a, rust: 0x8a5644, rustLight: 0xa06a50, warm: 0xffb84a, cy: 0x7ae0ff, pink: 0xff2bd6};
 const ROOF_CORNER = [0xffd27a, 0x7ae0ff, 0xff2bd6, 0xc6ff3d]; // each corner has its own light color, same as its ramp and pad
@@ -3833,7 +4062,7 @@ function roofBillboard(inner) {
       for (const e of [-1, 1]) add(dockBeam([-2.45 * e, 3.5, 2.6 + e * .05], [2.45 * e, 5.45, 2.6 + e * .05], .13), ROOF.light);
       continue;
     }
-    ROOF_LETTERS.forEach((strokes, n) => { for (const [x0, y0, x1, y1] of strokes) { const X = x => -2.12 + n * 1.13 + x * .85, Y = y => 3.85 + y * 1.2; glow.push([put(dockBeam([X(x0), Y(y0), 2.6], [X(x1), Y(y1), 2.6], .13)), ROOF.pink]); } });
+    ROOF_LETTERS.forEach((strokes, n) => { for (const [x0, y0, x1, y1] of strokes) { const X = x => -2.12 + n * 1.13 + x * .85, Y = y => 3.85 + y * 1.2; glow.push([put(roofRod([X(x0), Y(y0), 2.6], [X(x1), Y(y1), 2.6], .085)), ROOF.pink]); } });
     // floodlight arms lean out from the deck edge and shine back on the sign
     for (const x of [-1.55, 1.55]) {
       add(dockBeam([x, 5.6, 2.95], [x, 5.85, 3.6], .09), ROOF.dark);
@@ -3846,7 +4075,7 @@ function roofBillboard(inner) {
 // shed 5x12x3.5; its door, windows and pipes are on the +x side, the rail runs along -x
 function roofShed() {
   const m = {hull: [], glow: []}, {hull, glow} = m, front = g => dockTurn(g, 1); // front: x runs along the wall, z points out
-  hull.push([roofBox(5, .3, 12, 0, 0, 0), ROOF.plinth], [roofSiding(4.92, 11.92, .3, 3.12, .16, .3), ROOF.rust], [roofBox(4.5, .37, 11.5, 0, 3.1, 0), ROOF.wall]);
+  hull.push([roofBox(5, .3, 12, 0, 0, 0), ROOF.plinth], [roofSiding(4.92, 11.92, .3, 3.12, .16, .45), ROOF.rust], [roofBox(4.5, .37, 11.5, 0, 3.1, 0), ROOF.wall]);
   for (const x of [-1, 1]) {
     for (const z of [-1, 1]) hull.push([roofBox(.4, 2.85, .4, x * 2.3, .28, z * 5.8), ROOF.trim]);
     hull.push([roofBox(.4, .4, 12, x * 2.3, 3.1, 0), ROOF.cap], [roofBox(4.2, .4, .4, 0, 3.1, x * 5.8), ROOF.cap]);
@@ -3860,10 +4089,10 @@ function roofShed() {
     hull.push([front(roofBox(1.3, 1.1, .2, x, 1.2, 2.38)), ROOF.light]);
     for (const e of [-1, 1]) glow.push([front(roofBox(.5, .86, .03, x + e * .29, 1.32, 2.49)), 0xc98a3c]);
   }
-  const pipe = (len, r) => new THREE.CylinderGeometry(r, r, len, 6);
+  const pipe = (len, r, open) => new THREE.CylinderGeometry(r, r, len, 6, 1, open);
   hull.push([front(pipe(3, .13).rotateZ(Math.PI / 2).translate(3.6, 2.45, 2.42)), ROOF.light], [front(pipe(3, .13).rotateZ(Math.PI / 2).translate(3.6, .7, 2.42)), ROOF.light]);
   for (const x of [2.5, 3.6, 4.7]) {
-    hull.push([front(pipe(1.9, .1).translate(x, 1.55, 2.42)), ROOF.steel], [front(pipe(.12, .26).rotateX(Math.PI / 2).translate(x, 1.6, 2.53)), 0xd0563c]);
+    hull.push([front(pipe(1.9, .1, true).translate(x, 1.55, 2.42)), ROOF.steel], [front(pipe(.12, .26).rotateX(Math.PI / 2).translate(x, 1.6, 2.53)), 0xd0563c]);
     hull.push([front(roofBox(.4, .12, .24, x, 2.1, 2.42)), ROOF.dark]);
   }
   // back: a vent grille; ends: a wide roller door
@@ -3877,6 +4106,90 @@ function roofShed() {
   hull.push([roofBox(.08, .08, 11.6, -2.4, 3.8, 0), ROOF.light]); for (let i = 0; i < 5; i++) hull.push([roofBox(.08, .35, .08, -2.4, 3.48, -5.7 + i * 2.85), ROOF.light]);
   return m;
 }
+// window-cleaner gondola, a 4x3x.5 moving platform. Movers turn to face their travel, so its long side is z, and both halves are the same because it turns round at each end.
+// y 0 is the underside, the deck top is at .5, the cable runs 2.6 above y 0. Rails, winches and ropes have no hitbox: they stay thin and leave the middle free.
+const ROOF_CABLE = 9.6;
+function roofGondola() {
+  const hull = [[roofBox(2.8, .38, 3.8, 0, 0, 0), ROOF.door], [roofBox(2.6, .1, 3.6, 0, .4, 0), ROOF.wall]], glow = [];
+  for (let i = 0; i < 6; i++) hull.push([dockTop(2.4, .12, 0, .505, -1.5 + i * .6), ROOF.steel]); // deck slats
+  for (const k of [0, 2]) {
+    const add = (g, c) => hull.push([dockTurn(g, k), c]), lamp = (g, c) => glow.push([dockTurn(g, k), c]);
+    // deck edge: a yellow end beam with dark stripes, a light line along each side
+    add(roofBox(3, .3, .2, 0, .2, 1.9), 0xe0a030); add(roofBox(.2, .3, 3.6, 1.4, .2, 0), 0xe0a030);
+    for (const x of [-1, 0, 1]) add(dockFace(.3, .3, x, .35, 2.005), ROOF.dark);
+    lamp(roofBox(.06, .08, 3.6, 1.44, .08, 0), ROOF.cy); lamp(roofBox(2.4, .08, .06, 0, .08, 1.94), ROOF.cy);
+    // low rail on the two long sides, open at the ends
+    for (const z of [-1.7, 0, 1.7]) add(roofRod([1.42, .5, z], [1.42, 1, z], .04), ROOF.light);
+    add(roofRod([1.42, 1, -1.75], [1.42, 1, 1.75], .045), ROOF.light); add(roofRod([1.42, .76, -1.7], [1.42, .76, 1.7], .03), ROOF.light);
+    // winch: a rope drum between two plates, with the rope going up to a trolley on the cable
+    for (const x of [-.42, .42]) add(roofBox(.08, .46, .4, x, .5, 1.72), ROOF.dark);
+    add(new THREE.CylinderGeometry(.16, .16, .8, 6, 1, true).rotateZ(Math.PI / 2).translate(0, .75, 1.72), ROOF.rustLight);
+    add(roofRod([0, .8, 1.72], [0, 2.4, 1.72], .03), ROOF.dark);
+    add(roofBox(.1, .34, .5, 0, 2.36, 1.72), 0xe0a030);
+    add(new THREE.CylinderGeometry(.13, .13, .16, 6).rotateZ(Math.PI / 2).translate(0, 2.72, 1.72), ROOF.steel);
+    // bucket and squeegee in a corner
+    add(new THREE.CylinderGeometry(.17, .13, .3, 6).translate(1.1, .65, 1.35), ROOF.cy); add(roofRod([1.2, .5, 1], [1.36, 1.15, .8], .025), ROOF.rustLight); add(roofBox(.06, .06, .4, 1.36, 1.12, .8), ROOF.dark);
+    lamp(roofBox(.5, .1, .1, 0, .98, 1.72), ROOF.warm); // work lamp
+  }
+  return {hull, glow};
+}
+// low wall along one side of the roof, looking at it from inside: it runs along x, its inner face is at z -40. Fits the 2 x 1.4 hitbox.
+function roofParapet() {
+  const hull = [[dockFace(80, .84, 0, .7, -40.1), 0x6c5d6e], [roofBox(80, .3, .3, 0, 0, -40.15), ROOF.plinth]], glow = [];
+  // stone caps: one long sloped profile with a dark joint every 4
+  const cap = new THREE.Shape([[-40, 1.1], [-40, 1.33], [-41, 1.4], [-42, 1.33], [-42, 1.1]].map(([z, y]) => new THREE.Vector2(-z, y)));
+  hull.push([new THREE.ExtrudeGeometry(cap, {depth: 80, bevelEnabled: false}).rotateY(Math.PI / 2).translate(-40, 0, 0), ROOF.cap]);
+  for (let x = -36; x <= 36; x += 4) hull.push([dockFace(.08, .23, x, 1.215, -39.99), ROOF.plinth], [new THREE.PlaneGeometry(.08, 1).rotateX(-Math.PI / 2 + .07).translate(x, 1.372, -40.5), ROOF.plinth]);
+  for (const x of [-30, -10, 10, 30]) hull.push([roofBox(1, .8, .12, x, .3, -40.06), ROOF.trim]);
+  // drains
+  for (const x of [-20, 20]) { hull.push([dockFace(.9, .3, x, .5, -40.09), 0x14101c], [roofBox(1.1, .08, .2, x, .28, -40.02), ROOF.steel]); for (const e of [-.5, .5]) hull.push([roofBox(.1, .4, .1, x + e, .32, -40.06), ROOF.steel]); }
+  // corner stone with a small light
+  hull.push([roofBox(2, 1.4, 2, 41, 0, -41), ROOF.trim]); glow.push([roofBox(.5, .16, .5, 40.6, 1.4, -40.6), ROOF.warm]);
+  return {hull, glow};
+}
+// one skyline building, seen from the roof only: no back and no underside. x runs away from the roof, `top` is its height above the street at y -22.
+// kind 0 flat roof with a machine room, 1 stepped top, 2 stepped top with a spire, 3 water tower, 4 sloped roof
+function roofBuilding(w, top, kind) {
+  const m = {hull: [], glow: []}, blocks = kind === 1 || kind === 2 ? [[w, top * .66], [w * .74, top * .86], [w * .46, top]] : [[w, top]], y1 = top - 22, stone = 0x2a2036, edge = 0x4a3a58;
+  let y0 = 0;
+  m.walls = blocks.map(([b, y]) => { const from = y0; y0 = y; if (y < 44) m.hull.push([dockTop(b, b, 0, y - 22, 0), stone]); return [b, from - 22, y - 22]; });
+  if (y1 < 1) return m; // hidden behind the roof edge
+  if (kind !== 4) for (const [b, , y] of m.walls) m.hull.push([dockFace(b + .3, .7, -b / 2 - .15, y, 0, -Math.PI / 2), edge]);
+  if (kind === 0) m.hull.push([roofBox(w * .4, 2.2, w * .3, w * .1, y1, w * .18), edge]);
+  if (kind === 2) {
+    m.hull.push([new THREE.CylinderGeometry(.1, w * .16, 9, 4, 1, true).translate(0, y1 + 4.5, 0), edge]);
+    m.glow.push([new THREE.OctahedronGeometry(.45).translate(0, y1 + 9.2, 0), 0xff3355]);
+  }
+  if (kind === 3) {
+    const r = Math.min(2.6, w * .24), wood = 0x6a4636;
+    for (const a of [-1, 1]) for (const b of [-1, 1]) m.hull.push([roofRod([a * r * .8, y1, b * r * .8], [a * r * .6, y1 + 2.6, b * r * .6], .16), edge]);
+    m.hull.push([new THREE.CylinderGeometry(r, r, 3.4, 8).translate(0, y1 + 4.3, 0), wood], [new THREE.CylinderGeometry(0, r * 1.15, 1.7, 8, 1, true).translate(0, y1 + 6.85, 0), 0x3c2c3c]);
+  }
+  if (kind === 4) {
+    const h = w * .5, a = -w / 2, b = w / 2, s = new THREE.Shape([[a, 0], [b, 0], [b, h], [a, .4]].map(q => new THREE.Vector2(...q)));
+    m.hull.push([new THREE.ExtrudeGeometry(s, {depth: w, bevelEnabled: false}).translate(0, y1, -w / 2), edge]);
+  }
+  return m;
+}
+// leaves out triangles nobody can see: flat on the floor (not with floor = false), or fully inside another box of the same list or of `more`. Parts as for LowPoly.mergeGeos().
+function roofSkin(parts, more = [], floor = true) {
+  const M = p => p.matrix || new THREE.Matrix4().compose(new V(...(p.pos || [0, 0, 0])), new THREE.Quaternion().setFromEuler(new THREE.Euler(...(p.rot || [0, 0, 0]))), new V(1, 1, 1));
+  const ready = l => l.map(p => { const geo = (p.geo.index ? p.geo.toNonIndexed() : p.geo.clone()).applyMatrix4(M(p)); geo.computeBoundingBox(); return {geo, bb: geo.boundingBox, color: p.color, src: p.geo}; });
+  const mine = ready(parts), size = new V(), solidBox = ({src, bb}) => { if (src.type !== 'BoxGeometry') return false; const q = src.parameters, v = q.width * q.height * q.depth; bb.getSize(size); return Math.abs(size.x * size.y * size.z - v) < v * .001; };
+  const hide = [...mine, ...ready(more)].filter(solidBox), a = new V(), b = new V(), c = new V(), n = new V(), t = new V(), near = new THREE.Box3();
+  return mine.map(({geo, bb, color}) => {
+    const p = geo.attributes.position, by = hide.filter(h => h.bb.intersectsBox(near.copy(bb).expandByScalar(.01))).map(h => h.bb.clone().expandByScalar(.0005)), keep = [];
+    for (let i = 0; i < p.count; i += 3) {
+      a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2);
+      if (floor && a.y < .002 && b.y < .002 && c.y < .002 && a.y > -.01) continue;
+      n.subVectors(b, a).cross(t.subVectors(c, a)).normalize().multiplyScalar(.003);
+      for (const v of [a, b, c]) v.add(n);
+      if (by.some(h => h.containsPoint(a) && h.containsPoint(b) && h.containsPoint(c))) continue;
+      for (const v of [a, b, c]) { v.sub(n); keep.push(v.x, v.y, v.z); }
+    }
+    return {geo: new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(keep), 3)), color};
+  }).filter(p => p.geo.attributes.position.count);
+}
 // rooftops: a city roof at dusk, low walls at the edge and a skyline all around
 function arenaRoof() {
   const BG = 0x3a2350, ED = 0x1a1424;
@@ -3885,29 +4198,57 @@ function arenaRoof() {
   world.add(new THREE.HemisphereLight(0xffc8a0, 0x302040, .85));
   const sun = new THREE.DirectionalLight(0xff7a40, .7); sun.position.set(40, 12, -30); world.add(sun);
   floorPlane(0x3b3a46);
-  // tar patches on the roof
-  for (let i = 0; i < 10; i++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(3 + Math.random() * 6, 3 + Math.random() * 6), new THREE.MeshLambertMaterial({color: 0x2c2b35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2})); p.rotation.x = -Math.PI / 2; p.rotation.z = Math.random() * 3; p.position.set((Math.random() * 2 - 1) * 34, .025, (Math.random() * 2 - 1) * 34); world.add(p); }
-  // low wall at the roof edge (the invisible bound keeps everyone on the roof)
-  for (const [x, z, w, d] of [[0, -41, 84, 2], [0, 41, 84, 2], [-41, 0, 2, 80], [41, 0, 2, 80]]) addBox(x, z, w, d, 0, 1.4, ED, 0x7a6a78);
-  // the city skyline: lit windows that also glow at night
+  // tar patches, the low wall at the roof edge (the invisible bound keeps everyone on the roof) and the skyline are drawn after layout().
+  // Rail race seeds Math.random, so skipIds() and the 78 window numbers stand in for what the old meshes drew here: the course stays the same and saved ghosts still fit
+  const tar = [], city = [];
+  for (let i = 0; i < 10; i++) { const w = 3 + Math.random() * 6, d = 3 + Math.random() * 6; skipIds(3); tar.push([w, d, Math.random() * 3, (Math.random() * 2 - 1) * 34, (Math.random() * 2 - 1) * 34]); }
+  for (const [x, z, w, d] of [[0, -41, 84, 2], [0, 41, 84, 2], [-41, 0, 2, 80], [41, 0, 2, 80]]) bareBox(x, z, w, d, 0, 1.4, ED, 0x7a6a78);
   for (let i = 0; i < 46; i++) {
-    const a = i / 46 * Math.PI * 2 + Math.random() * .08, d = 62 + Math.random() * 40, w = 7 + Math.random() * 10, h = 14 + Math.random() * 50;
-    const t = canvasTex(64, 128, (g, cw, ch) => { g.fillStyle = '#120c1c'; g.fillRect(0, 0, cw, ch); for (let y = 4; y < ch; y += 10) for (let x = 4; x < cw; x += 10) { const q = Math.random(); g.fillStyle = q < .3 ? '#ffd27a' : q < .38 ? '#7ae0ff' : '#22182e'; g.fillRect(x, y, 5, 6); } });
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / 10, h / 20);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), new THREE.MeshBasicMaterial({map: t})); m.position.set(Math.cos(a) * d, h / 2 - 22, Math.sin(a) * d); m.rotation.y = -a; world.add(m);
+    city.push([i / 46 * Math.PI * 2 + Math.random() * .08, 62 + Math.random() * 40, 7 + Math.random() * 10, 14 + Math.random() * 50]);
+    if (mode === 5) for (let k = 0; k < 78; k++) Math.random();
+    skipIds(4);
   }
   // roof towers (stair houses)
-  layout({cols: [0xff7a40, 0xffd27a, 0x7ae0ff, 0xff2bd6, 0xc6ff3d], tow: [0x5c5468, 0x5c5468, 0x5c5468, 0x5c5468], edge: ED, ramp: 0x8a7a6a, mesaFill: 0x5c5468, towerModel: true, p1: 0xff7a40, p2: 0x7ae0ff});
+  layout({cols: [0xff7a40, 0xffd27a, 0x7ae0ff, 0xff2bd6, 0xc6ff3d], tow: [0x5c5468, 0x5c5468, 0x5c5468, 0x5c5468], edge: ED, ramp: 0x8a7a6a, mesaFill: 0x5c5468, towerModel: true, rampModel: true, mesaModel: true, p1: 0xff7a40, p2: 0x7ae0ff});
+  const mids = boxes.filter(b => b.max[1] === 2 || b.max[1] === 1.2), slopes = [...ramps]; // the plain blocks and ramps of layout()
   const {walls: acs, pillars} = shuffled();
   // low-poly models: solid() keeps the plain hitbox (same as sim.js arena 3), the model is only looks and fits that box.
-  // One-off models collect in `still` and unlit lamps in `lamps`, one draw call each; repeated models are instanced.
+  // Everything that stands still collects in `still` and unlit lamps in `lamps`, one draw call each; only the turning fans are instanced.
   const LP = window.LowPoly, still = [], lamps = [];
   const bx = (list, x, z, w, d, y, h, color, rot) => list.push({geo: new THREE.BoxGeometry(w, h, d), pos: [x, y + h / 2, z], color, rot});
   const sq = (list, half0, half1, y, h, color) => list.push({geo: new THREE.CylinderGeometry(half1 * Math.SQRT2, half0 * Math.SQRT2, h, 4).rotateY(Math.PI / 4), pos: [0, y + h / 2, 0], color}); // square, tapered
-  const merged = (list, mat) => world.add(new THREE.Mesh(LP.mergeGeos(list), mat));
   const lampMat = () => LP.nightTrimMat(0xffffff, {vertexColors: true});
   const place = (m, x, z, ry = 0) => { const matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z); for (const [from, to] of [[m.hull, still], [m.glow, lamps]]) for (const [geo, color] of from) to.push({geo, color, matrix}); };
-  const repeat = (list, spots, mat) => { const m = LP.makeInstanced(LP.mergeGeos(list), mat || LP.flatVertexMat(), spots); m.frustumCulled = false; world.add(m); return m; }; // r128 culls instances by the first one only
+  const copies = (list, to, spots) => { const skin = roofSkin(list); for (const [x, z, ry = 0] of spots) { const matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z); for (const {geo, color} of skin) to.push({geo, color, matrix}); } };
+  // tar patches lie flat on the roof
+  world.add(new THREE.Mesh(LP.mergeGeos(tar.map(([w, d, r, x, z]) => ({geo: new THREE.PlaneGeometry(w, d).rotateZ(r).rotateX(-Math.PI / 2), pos: [x, .025, z], color: 0x2c2b35}))), LP.flatVertexMat({polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2})));
+  // plain blocks and ramps of layout(), with their dark outlines in one mesh
+  const lines = [], plain = (geo, color) => { still.push({geo, color}); lines.push(...new THREE.EdgesGeometry(geo).attributes.position.array); };
+  for (const {min: a, max: b} of mids) plain(new THREE.BoxGeometry(b[0] - a[0], b[1], b[2] - a[2]).translate((a[0] + b[0]) / 2, b[1] / 2, (a[2] + b[2]) / 2), 0x5c5468);
+  for (const {axis, a0, a1, c0, c1, h} of slopes) {
+    const L = Math.abs(a1 - a0), up = a1 > a0, g = new THREE.ExtrudeGeometry(new THREE.Shape([[0, 0], [L, 0], [L, h]].map(p => new THREE.Vector2(...p))), {depth: c1 - c0, bevelEnabled: false});
+    plain(axis === 'x' ? up ? g.translate(a0, 0, c0) : g.rotateY(Math.PI).translate(a0, 0, c1) : up ? g.rotateY(-Math.PI / 2).translate(c1, 0, a0) : g.rotateY(Math.PI / 2).translate(c0, 0, a0), 0x8a7a6a);
+  }
+  world.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(lines), 3)), new THREE.LineBasicMaterial({color: ED})));
+  // low wall with stone caps around the roof
+  for (let k = 0; k < 4; k++) place(roofParapet(), 0, 0, k * Math.PI / 2);
+  // the city skyline: one mesh for all lit windows, which also glow at night. Tops, spires and water towers go in `still`.
+  const CELL = 1.56, win = canvasTex(128, 256, (g, cw, ch) => { g.fillStyle = '#120c1c'; g.fillRect(0, 0, cw, ch); for (let y = 1; y < ch; y += 8) for (let x = 2; x < cw; x += 8) { const q = Math.random(); g.fillStyle = q < .3 ? '#ffd27a' : q < .38 ? '#7ae0ff' : '#22182e'; g.fillRect(x, y, 4, 5); } });
+  win.wrapS = win.wrapT = THREE.RepeatWrapping;
+  const wp = [], wu = [];
+  city.forEach(([a, d, w, top], i) => {
+    const m = roofBuilding(w, top, [3, 1, 0, 2, 4, 1, 3, 2, 0][i % 9]), cos = Math.cos(a), sin = Math.sin(a);
+    place(m, cos * d, sin * d, -a);
+    for (const [b, y0, y1] of m.walls) {
+      const q = b / 2, cols = Math.round(b / CELL), rows = Math.max(1, Math.round((y1 - y0) / CELL)), ou = (i * 5 % 16) / 16, ov = (i * 7 % 32) / 32, u = ou + cols / 16, v = ov + rows / 32;
+      for (const [x0, z0, x1, z1] of [[-q, -q, -q, q], [-q, q, q, q], [q, -q, -q, -q]]) {
+        const P = (x, y, z) => wp.push(cos * (d + x) - sin * z, y, sin * (d + x) + cos * z);
+        P(x0, y0, z0); P(x1, y0, z1); P(x1, y1, z1); P(x0, y0, z0); P(x1, y1, z1); P(x0, y1, z0);
+        wu.push(ou, ov, u, ov, u, v, ou, ov, u, v, ou, v);
+      }
+    }
+  });
+  world.add(new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(wp), 3)).setAttribute('uv', new THREE.BufferAttribute(new Float32Array(wu), 2)), new THREE.MeshBasicMaterial({map: win})));
   // stair houses on the towers of layout()
   for (const t of towers) {
     const m = roofStairHouse(t); place(m, t.x, t.z);
@@ -3952,7 +4293,7 @@ function arenaRoof() {
     stack.push({geo: new THREE.CylinderGeometry(.32, .38, .9, 8), pos: [o, 7.45, 0], color: 0xc8703c}, {geo: new THREE.CylinderGeometry(.4, .4, .14, 8), pos: [o, 7.83, 0], color: 0xe08a50});
     embers.push({geo: new THREE.CylinderGeometry(.24, .24, .02, 8), pos: [o, 7.91, 0], color: 0xff8a30});
   }
-  repeat(stack, pillars.map(([x, z]) => ({pos: [x, 0, z]}))); repeat(embers, pillars.map(([x, z]) => ({pos: [x, 0, z]})), lampMat());
+  copies(stack, still, pillars); copies(embers, lamps, pillars);
   // air conditioning units are the low cover: the lid has two real holes with a fan sunk in each, and a duct bends into the roof
   const ac = [], fan = [], fanX = [-1.75, .55];
   for (const [x, z, w, d] of acs) solid(x, z, w, d, 0, 1.6);
@@ -3966,12 +4307,12 @@ function arenaRoof() {
   const duct = new THREE.Shape([[2.2, .7], [2.45, .6], [2.45, 0], [3, 0], [3, 1.1], [2.85, 1.45], [2.5, 1.6], [2.2, 1.6]].map(p => new THREE.Vector2(...p)));
   ac.push({geo: new THREE.ExtrudeGeometry(duct, {depth: 1.6, bevelEnabled: false}), pos: [0, 0, -.8], color: 0xa2a8b0});
   bx(ac, 2.72, 0, .6, 1.8, 0, .12, 0x6e747e);
-  for (let i = 0; i < 4; i++) fan.push({geo: new THREE.BoxGeometry(.56, .03, .3), color: 0x8a94a2, matrix: new THREE.Matrix4().makeRotationY(i * Math.PI / 2).multiply(new THREE.Matrix4().makeTranslation(.4, 0, 0)).multiply(new THREE.Matrix4().makeRotationX(.45))});
+  for (let i = 0; i < 4; i++) fan.push({geo: new THREE.PlaneGeometry(.56, .3).rotateX(-Math.PI / 2), color: 0x8a94a2, matrix: new THREE.Matrix4().makeRotationY(i * Math.PI / 2).multiply(new THREE.Matrix4().makeTranslation(.4, 0, 0)).multiply(new THREE.Matrix4().makeRotationX(.45))});
   fan.push({geo: new THREE.CylinderGeometry(.14, .18, .16, 6), color: 0xe0a030});
   const turn = (w, d) => w > d ? 0 : Math.PI / 2;
-  repeat(ac, acs.map(([x, z, w, d]) => ({pos: [x, 0, z], rot: [0, turn(w, d), 0]})));
+  copies(ac, still, acs.map(([x, z, w, d]) => [x, z, turn(w, d)]));
   for (const [x, z, w, d] of acs) for (const f of fanX) vents.push(w > d ? {x: x + f, y: 1.6, z} : {x, y: 1.6, z: z - f});
-  fanFx = repeat(fan, vents.map(v => ({pos: [v.x, 1.43, v.z]})));
+  fanFx = LP.makeInstanced(LP.mergeGeos(fan), LP.flatVertexMat(), vents.map(v => ({pos: [v.x, 1.43, v.z]}))); world.add(fanFx); // seen from above only, so flat blades will do
   makeVentFx();
   for (const [x, z, w, d] of acs) for (const s of [1, -1]) if (w > d) bx(lamps, x - .35, z + s * .97, 4.6, .06, 1.17, .06, 0x7ae0ff); else bx(lamps, x + s * .97, z + .35, .06, 4.6, 1.17, .06, 0x7ae0ff);
   // billboards on legs are the high platforms, sheds the low ones
@@ -3981,14 +4322,22 @@ function arenaRoof() {
     place(roofBillboard(x > 0 ? [0, 3] : [1, 2]), x, z);
   }
   for (const x of [-30, 30]) { solid(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); place(roofShed(), x, 0, x > 0 ? Math.PI : 0); }
-  merged(still, LP.flatVertexMat()); merged(lamps, lampMat());
-  // a window-cleaner gondola slides across on a cable
-  boxMesh(0, -6, 56, .06, 9.6, .06, null, 0x222222);
-  addMover(4, 3, .5, (t, o) => o.set(Math.sin(t * .25) * 22, 7.5, -6), ED, 0x7ae0ff);
+  // a window-cleaner gondola slides across on a cable between two masts on the sheds
+  still.push({geo: roofRod([-28, ROOF_CABLE, -6], [28, ROOF_CABLE, -6], .035), color: 0x222222});
+  for (const s of [-1, 1]) {
+    still.push({geo: roofBox(.18, ROOF_CABLE - 3.3, .18, s * 28, 3.48, -5.8), color: ROOF.steel}, {geo: roofBox(.12, .12, .5, s * 28, ROOF_CABLE - .06, -5.95), color: 0xe0a030});
+    still.push({geo: roofRod([s * 28, ROOF_CABLE - .2, -5.8], [s * 31.5, 3.5, -5.8], .05), color: ROOF.light});
+  }
+  const cab = new THREE.Group(), {hull, glow} = roofGondola(), parts = l => l.map(([geo, color]) => ({geo, color}));
+  cab.add(new THREE.Mesh(LP.mergeGeos(roofSkin(parts(hull), [], false)), LP.flatVertexMat()), new THREE.Mesh(LP.mergeGeos(roofSkin(parts(glow), parts(hull), false)), lampMat()));
+  cab.rotation.y = Math.PI / 2;
+  addMover(4, 3, .5, (t, o) => o.set(Math.sin(t * .25) * 22, 7.5, -6), ED, null, cab);
   spawns.push([3, -2, 2.5]);
   hill = {x: 0, z: 0, w: 10, d: 6, top: 2.5, ap: new V(9.5, 0, -1.5)};
   // big neon signs stand on the roof edge
-  for (const z of [-41.3, 41.3]) { boxMesh(0, z, 23, .3, 1.4, 5.4, ED, 0x1a1424); }
+  for (const z of [-41.3, 41.3]) { bx(still, 0, z, 23, .3, 1.3, 5.5, 0x1a1424); for (const y of [1.35, 6.7]) bx(still, 0, z, 23.2, .4, y, .14, ROOF.steel); for (const x of [-11.5, 11.5]) bx(still, x, z, .2, .4, 1.3, 5.5, ROOF.steel); }
+  // one mesh for everything lit, one for all lamps
+  world.add(new THREE.Mesh(LP.mergeGeos(roofSkin(still)), LP.flatVertexMat()), new THREE.Mesh(LP.mergeGeos(roofSkin(lamps, still)), lampMat()));
   signFn = () => [wallSign('BEAMCADE', -41.1, 0, '#ff2bd6', true, 4.1, 22), wallSign('ROOFTOPS', 41.1, Math.PI, '#7ae0ff', true, 4.1, 22)];
 }
 // Orbital Dock low-poly models (vault: Maps/Orbital Dock). Looks only: the hitboxes come from solid() in arenaDock() and layout().
@@ -4138,22 +4487,136 @@ function dockLift() {
   hull.push([at(dockBox(1.4, .3, .06, 0, .35, -1)), DOCK.dark]); glow.push([at(dockBox(.4, .16, .05, 0, .85, -1.01)), DOCK.am]);
   return {hull, glow};
 }
+// dish on a mast, standing at (x, y, z) and turned to the middle of the map; tip = where the beacon blinks
+function dockRadar(m, x, y, z, sx, sz) {
+  const at = g => g.rotateY(Math.atan2(-sx, -sz)).translate(x, y, z);
+  m.hull.push([at(new THREE.CylinderGeometry(.42, .52, .35, 8).translate(0, .17, 0)), DOCK.steel], [at(new THREE.CylinderGeometry(.05, .09, 2, 5).translate(0, 1.3, 0)), DOCK.light]);
+  const dish = g => at(g.rotateX(1).translate(0, 1.35, .2));
+  m.hull.push([dish(new THREE.CylinderGeometry(.62, .14, .26, 6)), DOCK.light], [dish(new THREE.CircleGeometry(.5, 6).rotateX(-Math.PI / 2).translate(0, .145, 0)), DOCK.dark], [dish(new THREE.CylinderGeometry(.03, .06, .45, 4).translate(0, .35, 0)), DOCK.steel]);
+  m.tip = [x, y + 2.4, z];
+}
+// corner control tower S x S x h, c = colour of its corner: buttresses, a window band under the roof, a flat deck.
+// The middle of the deck is a spawn and flag spot, so the radar stands at the outer corner. It has no hitbox, the lookout (3x3x1.2) has.
+function dockTower(t, c) {
+  const {S, h, sx, sz} = t, q = S / 2, gap = S - 2.8, win = Math.min(1.3, (h - 1.15) / 2), top = h - .85, mid = top - win / 2, sill = top - win - .2, low = sill - .5;
+  const hull = [[dockSlab(S, S, 0, .5, .5, 0, 0, 0), DOCK.dark], [dockSlab(S - .3, S - .3, .45, h - .45, .5, 0, 0, 0), DOCK.hull], [dockSlab(S - .04, S - .04, sill, sill + .2, .5, 0, 0, 0), DOCK.steel], [dockSlab(S - .04, S - .04, top, h - .5, .5, 0, 0, 0), DOCK.steel], [dockSlab(S, S, h - .5, h, .5), DOCK.plate], [dockRing(q - .8, .8, q - .8, h + .01), DOCK.hull]];
+  const glow = [[dockRing(q - .4, .62, .16, h + .025), c]], m = {hull, glow};
+  for (let k = 0; k < 4; k++) {
+    const add = (geo, color) => hull.push([dockTurn(geo, k), color]), lamp = (geo, color) => glow.push([dockTurn(geo, k), color]);
+    add(dockSlab(1.4, 1.4, .45, h - .45, .4, q - .7, q - .7, 0), DOCK.plate);
+    lamp(dockFace(.2, h - 1.4, 0, h / 2, q * Math.SQRT2 - .265).rotateY(Math.PI / 4), c); // stripe down the cut corner
+    add(dockFace(gap, win, 0, mid, q - .13), 0x08131f); // dark glass, lit from inside along its lower edge
+    lamp(dockFace(gap, .12, 0, mid - win / 2 + .1, q - .11), k % 2 ? DOCK.am : DOCK.cy);
+    for (const x of [-gap / 4, 0, gap / 4]) add(dockFace(.14, win, x, mid, q - .09), DOCK.steel);
+    lamp(dockFace(gap, .1, 0, h - .25, q + .02), c);
+    if (low > .5) for (const x of [-1, 0, 1]) add(dockFace(gap / 3 - .3, low - .2, x * gap / 3, .5 + low / 2, q - .13), DOCK.dark); // armour panels
+  }
+  if (t.look) {
+    const a = sx * (q - 1.5), b = sz * (q - 1.5), at = g => g.translate(a, h, b);
+    hull.push([at(dockSlab(3, 3, 0, 1.2, .5)), DOCK.steel], [at(dockRing(1.15, .4, 1.15, 1.21)), DOCK.hull]);
+    for (let k = 0; k < 4; k++) { hull.push([at(dockTurn(dockFace(1.8, .42, 0, .72, 1.51), k)), 0x08131f]); glow.push([at(dockTurn(dockFace(1.8, .08, 0, .56, 1.525), k)), c]); }
+    dockRadar(m, sx * (q - .65), h + 1.2, sz * (q - .65), sx, sz);
+  } else dockRadar(m, sx * (q - .8), h, sz * (q - .8), sx, sz);
+  return m;
+}
+// empty corner, 5.2x5.2x2.2: an eight-sided fuel tank in a cradle, c = colour of its core band. Tank and bumpers are flat on top, to stand on.
+function dockTank(c) {
+  const oct = (r0, r1, y0, y1, open) => new THREE.CylinderGeometry(r1 / Math.cos(Math.PI / 8), r0 / Math.cos(Math.PI / 8), y1 - y0, 8, 1, !!open).rotateY(Math.PI / 8).translate(0, (y0 + y1) / 2, 0);
+  const hull = [[dockSlab(5.2, 5.2, 0, .35, .5), DOCK.dark], [oct(2.4, 2.4, .3, 1.9, true), DOCK.light], [oct(2.4, 2.1, 1.9, 2.2), DOCK.steel], [oct(.75, .6, 2.2, 2.26), DOCK.dark]];
+  const glow = [[oct(2.42, 2.42, .98, 1.24, true), c], [dockRing(1.5, .62, .12, 2.215), c]];
+  for (const y of [.5, 1.5]) hull.push([oct(2.5, 2.5, y, y + .22), DOCK.plate]); // clamping bands
+  for (let k = 0; k < 4; k++) {
+    hull.push([dockTurn(dockSlab(1.1, 1.1, .3, 2.2, .3, 2.05, 2.05, 0), k), DOCK.plate], [dockTurn(dockBox(.22, .9, .5, 2.42, 1.1, 0), k), DOCK.steel]);
+    glow.push([dockTurn(dockTop(.6, .6, 2.05, 2.215, 2.05), k), DOCK.am]);
+  }
+  return {hull, glow};
+}
+// shuttle on the 5.4x3.2x.7 platform: nose to +z (movers turn that way), flat deck at y .7, keel hanging under it
+function dockShuttle() {
+  // hull = six-sided rings along z: [z, half width of deck, waist and keel, height of deck, waist and keel]
+  const rings = [[-2.55, .95, 1.2, .7, .7, .3, -.1], [-1.6, 1.1, 1.35, .8, .7, .28, -.4], [1, 1.1, 1.35, .75, .7, .28, -.4], [1.7, .95, 1.15, .6, .66, .25, -.3], [2.7, .5, .6, .4, .3, .16, 0]];
+  const pts = rings.map(([z, a, b, c, ya, yb, yc]) => [[a, ya, z], [b, yb, z], [c, yc, z], [-c, yc, z], [-b, yb, z], [-a, ya, z]]), pos = [];
+  const quad = (a, b, c, d) => pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+  for (let i = 0; i + 1 < pts.length; i++) for (let j = 0; j < 6; j++) quad(pts[i][j], pts[i + 1][j], pts[i + 1][(j + 1) % 6], pts[i][(j + 1) % 6]);
+  for (const [r, back] of [[pts[0], true], [pts[pts.length - 1], false]]) for (let j = 1; j < 5; j++) pos.push(...r[0], ...(back ? r[j] : r[j + 1]), ...(back ? r[j + 1] : r[j]));
+  const body = new THREE.BufferGeometry(); body.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  const hull = [[body, DOCK.light], [dockBox(.5, .1, 3, 0, .7, -.7), DOCK.steel]], glow = [];
+  // canopy: a low wedge on the sloping nose
+  const can = [[-.8, .69, .5], [.8, .69, .5], [.5, .86, 1.05], [-.5, .86, 1.05], [-.46, .36, 2.5], [.46, .36, 2.5]], tri = [[0, 2, 1], [0, 3, 2], [3, 5, 2], [3, 4, 5], [0, 4, 3], [1, 2, 5], [0, 1, 5], [0, 5, 4]];
+  const cab = new THREE.BufferGeometry(); cab.setAttribute('position', new THREE.BufferAttribute(new Float32Array(tri.flatMap(t => t.flatMap(i => can[i]))), 3));
+  hull.push([cab, 0x0c2238]);
+  for (const s of [-1, 1]) {
+    // swept wing, its top level with the deck
+    const w = [[1, 1.4], [1.6, -.3], [1.6, -2.3], [1, -2.3]].map(([x, z]) => new THREE.Vector2(s * x, -z));
+    hull.push([new THREE.ExtrudeGeometry(new THREE.Shape(w), {depth: .2, bevelEnabled: false}).rotateX(-Math.PI / 2).translate(0, .495, 0), DOCK.steel]);
+    hull.push([dockBox(.1, .26, 1.1, s * 1.6, .57, -1.5), DOCK.dark]); glow.push([dockBox(.06, .12, .5, s * 1.65, .6, -1.2), DOCK.am]);
+    hull.push([new THREE.CylinderGeometry(.24, .4, .5, 6).rotateX(Math.PI / 2).translate(s * .55, .28, -2.75), DOCK.plate]); // thruster bell
+    glow.push([new THREE.CircleGeometry(.3, 6).rotateY(Math.PI).translate(s * .55, .28, -3.02), DOCK.cy]);
+    for (const [r, l, c] of [[.28, 1.5, 0x0a4a66], [.15, .9, 0x3ab8d8]]) glow.push([new THREE.ConeGeometry(r, l, 6, 1, true).rotateX(-Math.PI / 2).translate(s * .55, .28, -3.02 - l / 2), c]); // exhaust
+    glow.push([new THREE.PlaneGeometry(.1, 2.4).rotateX(Math.PI / 2).translate(s * .5, -.42, -.3), DOCK.cy]); // light strips under the belly
+    glow.push([dockTop(.07, 2.8, s * .85, .715, -.8), DOCK.cy]);
+  }
+  return {hull, glow};
+}
+// leaves out the triangles nobody can see: those lying on the floor (or on nothing, with floor = false) and those buried in another block of the model.
+// A triangle is buried when its corners, moved a hair outwards, are all inside one block without dents. Gives [geometry, colour] pairs again.
+function dockTrim(parts, floor = true) {
+  const A = new V(), B = new V(), C = new V(), blocks = [];
+  const list = parts.map(([geo, color]) => {
+    const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position.array, tris = [];
+    for (let i = 0; i < p.length; i += 9) {
+      A.fromArray(p, i); B.fromArray(p, i + 3).sub(A); C.fromArray(p, i + 6).sub(A);
+      const n = B.cross(C).normalize(); tris.push([i, n.x, n.y, n.z, n.dot(A)]);
+    }
+    g.computeBoundingBox();
+    // flat shapes hold nothing; dented ones are left alone
+    const {min, max} = g.boundingBox, inside = (x, y, z, e) => tris.every(t => t[1] * x + t[2] * y + t[3] * z <= t[4] + e);
+    let solid = Math.min(max.x - min.x, max.y - min.y, max.z - min.z) > .02 && !/Shape|Plane|Circle|Ring/.test(geo.type) && !(geo.parameters && geo.parameters.openEnded);
+    for (let i = 0; solid && i < p.length; i += 3) solid = inside(p[i], p[i + 1], p[i + 2], .001);
+    if (solid) blocks.push({min, max, inside, geo});
+    return {geo, color, p, tris};
+  });
+  return list.map(({geo, color, p, tris}) => {
+    const keep = [];
+    for (const [i, nx, ny, nz] of tris) {
+      const at = [0, 3, 6].map(k => [p[i + k] + nx * .01, p[i + k + 1] + ny * .01, p[i + k + 2] + nz * .01]);
+      if (floor && at.every(v => v[1] < .01)) continue;
+      if (blocks.some(b => b.geo !== geo && at.every(([x, y, z]) => x > b.min.x && x < b.max.x && y > b.min.y && y < b.max.y && z > b.min.z && z < b.max.z && b.inside(x, y, z, 0)))) continue;
+      for (let k = 0; k < 9; k++) keep.push(p[i + k]);
+    }
+    const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(new Float32Array(keep), 3));
+    return [out, color];
+  });
+}
+// models that look the same every round are made and trimmed once
+const dockMade = {};
+const dockOnce = make => dockMade[make.name] || (dockMade[make.name] = dockTrimmed(make()));
+const dockTrimmed = (m, floor) => ({hull: dockTrim(m.hull, floor), glow: dockTrim(m.glow, floor)});
 // one-off models share two meshes (lit and glowing); pillars and barricades are instanced
-function dockModels(pylons, walls) {
+function dockModels(pylons, walls, tanks, cols) {
   const LP = window.LowPoly, lit = [], lamps = [], glowMat = () => LP.nightTrimMat(0xffffff, {vertexColors: true});
   const geo = list => LP.mergeGeos(list.map(([geo, color]) => ({geo, color})));
   const put = (m, x, z, ry) => { const matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z); for (const [from, to] of [[m.hull, lit], [m.glow, lamps]]) for (const [geo, color] of from) to.push({geo, color, matrix}); };
   const repeat = (m, spots) => world.add(LP.makeInstanced(geo(m.hull), LP.flatVertexMat(), spots), LP.makeInstanced(geo(m.glow), glowMat(), spots));
-  put(dockPad(), 0, 0, 0);
+  put(dockOnce(dockPad), 0, 0, 0);
   for (const s of [1, -1]) {
-    put(dockFreight(), s * 30, 0, s > 0 ? Math.PI : 0); // vents face the middle
-    put(dockCatwalk(), s * 16, s * -16, 0);
-    put(dockLift(), s * 11, s * 11, s > 0 ? 0 : Math.PI); // crate faces the middle
+    put(dockOnce(dockFreight), s * 30, 0, s > 0 ? Math.PI : 0); // vents face the middle
+    put(dockOnce(dockCatwalk), s * 16, s * -16, 0);
+    put(dockOnce(dockLift), s * 11, s * 11, s > 0 ? 0 : Math.PI); // crate faces the middle
   }
+  const tips = [], tint = new THREE.Color();
+  for (const t of towers) { const m = dockTower(t, cols[t.i + 1]); put(dockTrimmed(m), t.x, t.z, 0); tips.push([t.x + m.tip[0], m.tip[1], t.z + m.tip[2], t.look ? DOCK.cy : 0xff3355]); }
+  for (const [x, z, c] of tanks) put(dockTrimmed(dockTank(c)), x, z, 0);
+  // blinking beacons on the masts, all in one draw call
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(tips.flatMap(t => t.slice(0, 3)), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(tips.flatMap(t => tint.set(t[3]).toArray()), 3));
+  const beacons = new THREE.Points(g, new THREE.PointsMaterial({size: 1.7, map: glowTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false}));
+  beacons.onBeforeRender = () => { beacons.material.opacity = gt % 1.4 < .7 ? 1 : .25; };
+  world.add(beacons);
   world.add(new THREE.Mesh(LP.mergeGeos(lit), LP.flatVertexMat()), new THREE.Mesh(LP.mergeGeos(lamps), glowMat()));
   jetFan = LP.makeInstanced(LP.mergeGeos(dockFan()), LP.flatVertexMat({side: THREE.DoubleSide}), jets.map(() => ({}))); world.add(jetFan); makeJetFx();
-  repeat(dockPylon(), pylons.map(([x, z]) => ({pos: [x, 0, z], rot: [0, Math.abs(x) >= Math.abs(z) ? 0 : Math.PI / 2, 0]})));
-  repeat(dockBarricade(), walls.map(([x, z, w, d]) => ({pos: [x, 0, z], rot: [0, w > d ? 0 : Math.PI / 2, 0]})));
+  repeat(dockOnce(dockPylon), pylons.map(([x, z]) => ({pos: [x, 0, z], rot: [0, Math.abs(x) >= Math.abs(z) ? 0 : Math.PI / 2, 0]})));
+  repeat(dockOnce(dockBarricade), walls.map(([x, z, w, d]) => ({pos: [x, 0, z], rot: [0, w > d ? 0 : Math.PI / 2, 0]})));
 }
 // orbital dock: a space-station hangar under a giant starfield skylight (indoor)
 function arenaDock() {
@@ -4175,14 +4638,11 @@ function arenaDock() {
   const rim = new THREE.Mesh(new THREE.TorusGeometry(20, .18, 8, 48), new THREE.MeshBasicMaterial({color: CY})); rim.rotation.x = Math.PI / 2; rim.position.y = 17.55; world.add(rim);
   // airlock frames on the long walls
   for (const z of [-39.85, 39.85]) { boxMesh(-16, z, 8, .18, 0, 8, ED, 0x1a2838); boxMesh(16, z, 8, .18, 0, 8, ED, 0x1a2838); boxMesh(-16, z, 6.4, .08, 1.2, 5.6, null, 0x0a2030); boxMesh(16, z, 6.4, .08, 1.2, 5.6, null, 0x0a2030); }
-  layout({cols: [CY, 0xff2bd6, 0xc6ff3d, AM, 0x7ae0ff], tow: [0x3a4a62, 0x3a4a62, 0x3a4a62, 0x3a4a62], edge: ED, ramp: 0x4a5a72, mesa: 11, mesaModel: true, p1: CY, p2: AM, extra: (x, z, c) => {
-    addBox(x, z, 5.2, 5.2, 0, 2.2, ED, 0x3a4a62);
-    const pod = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 2.2, 10), new THREE.MeshLambertMaterial({color: c})); pod.position.set(x, 1.1, z); world.add(pod);
+  const cols = [CY, 0xff2bd6, 0xc6ff3d, AM, 0x7ae0ff], tanks = [];
+  layout({cols, tow: [0x3a4a62, 0x3a4a62, 0x3a4a62, 0x3a4a62], edge: ED, ramp: 0x4a5a72, mesa: 11, towerModel: true, mesaModel: true, p1: CY, p2: AM, extra: (x, z, c) => {
+    bareBox(x, z, 5.2, 5.2, 0, 2.2, ED, 0x3a4a62); skipIds(3); // 3 = the old pod
+    tanks.push([x, z, c]);
   }});
-  for (const t of towers) {
-    const pod = new THREE.Mesh(new THREE.CylinderGeometry(t.S * .28, t.S * .32, 1.4, 10), new THREE.MeshLambertMaterial({color: 0x4a5c78})); pod.position.set(t.x, t.h + (t.look ? 1.9 : .7), t.z); world.add(pod);
-    boxMesh(t.x, t.z, t.S + .3, .18, t.h * .45, .22, null, CY);
-  }
   // hitboxes of the middle structures (same as sim.js arena 4); dockModels() draws them.
   // Keep the models after layout(): rail race seeds Math.random, and every three.js object takes numbers from it
   const {walls, pillars: pylons} = shuffled();
@@ -4196,16 +4656,13 @@ function arenaDock() {
   }
   // freight modules; their vents blow a side wind towards the middle (jets, same as sim.js)
   for (const x of [-30, 30]) { solid(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); for (const z of [-3.9, 3.9]) jets.push({x: x - Math.sign(x) * 2.5, y: 1.65, z, nx: -Math.sign(x), nz: 0}); }
-  dockModels(pylons, walls);
+  dockModels(pylons, walls, tanks, cols);
   for (const [x, z] of pylons) { const lamp = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: CY, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false})); lamp.scale.set(2.2, 2.2, 1); lamp.position.set(x, 9.3, z); world.add(lamp); }
   {
-    const sh = new THREE.Group(), m = c => new THREE.MeshLambertMaterial({color: c});
-    const hull = new THREE.Mesh(new THREE.BoxGeometry(5.4, 1.1, 3.2), m(0x8aa0b8)); hull.position.y = .15;
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(.9, 1.6, 8), m(0xc8d8ea)); nose.rotation.z = -Math.PI / 2; nose.position.set(3.2, .15, 0);
-    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.6, .8, 2.2), m(0x1a3048)); cab.position.set(.6, .9, 0);
-    const glow = new THREE.Mesh(new THREE.BoxGeometry(4.6, .08, .18), new THREE.MeshBasicMaterial({color: CY})); glow.position.set(0, -.35, 1.4);
-    const glow2 = glow.clone(); glow2.position.z = -1.4;
-    sh.add(hull, nose, cab, glow, glow2);
+    const LP = window.LowPoly, sh = new THREE.Group(), m = dockTrimmed(dockShuttle(), false), geo = list => LP.mergeGeos(list.map(([geo, color]) => ({geo, color})));
+    sh.add(new THREE.Mesh(geo(m.hull), new THREE.MeshPhongMaterial({vertexColors: true, flatShading: true, shininess: 40})));
+    sh.add(new THREE.Mesh(geo(m.glow), new THREE.MeshBasicMaterial({vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false})));
+    sh.rotation.y = Math.PI / 2; // the lap starts along x
     addMover(5.4, 3.2, .7, (t, o) => o.set(Math.sin(t * .22) * 18, 5.4 + Math.sin(t * .7) * .35, Math.cos(t * .22) * 10), ED, null, sh);
   }
   spawns.push([0, 0, 2.5]);
@@ -4220,9 +4677,7 @@ function arenaPark() {
   world.add(new THREE.HemisphereLight(0xffffff, 0x8a8478, 1));
   const sun = new THREE.DirectionalLight(0xfff4d8, .72); sun.position.set(24, 36, 14); world.add(sun);
   floorPlane(0xc4c0b6);
-  const bowl = (x, z, a, b, c) => { const m = new THREE.Mesh(new THREE.RingGeometry(a, b, 40), new THREE.MeshLambertMaterial({color: c, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2})); m.rotation.x = -Math.PI / 2; m.position.set(x, .028, z); world.add(m); };
-  bowl(0, 0, 8, 15, 0xb0aca4); bowl(0, 0, 4, 7.4, 0x9e9a92);
-  bowl(-22, 18, 3.2, 6.4, 0xa8a49c); bowl(22, -18, 3.2, 6.4, 0xa8a49c);
+  skipIds(12); // the bowl paint used to be four meshes here; it is drawn after layout() now
   const graf = canvasTex(256, 128, (g, w, h) => {
     g.fillStyle = '#c8c4bc'; g.fillRect(0, 0, w, h);
     const cols = ['#ff2bd6', '#22f0ff', '#c6ff3d', '#ff9a2e', '#9b6bff'];
@@ -4230,13 +4685,13 @@ function arenaPark() {
     g.globalAlpha = 1; g.fillStyle = '#2a2440'; g.font = '700 42px sans-serif'; g.fillText('SKATE', 18, 78);
   });
   graf.wrapS = graf.wrapT = THREE.RepeatWrapping;
-  addBox(0, -41, 84, 2, 0, 2.4, ED, 0xb0aca4); addBox(0, 41, 84, 2, 0, 2.4, ED, 0xb0aca4); addBox(-41, 0, 2, 80, 0, 2.4, ED, 0xb0aca4); addBox(41, 0, 2, 80, 0, 2.4, ED, 0xb0aca4);
+  bareBox(0, -41, 84, 2, 0, 2.4, ED, 0xb0aca4); bareBox(0, 41, 84, 2, 0, 2.4, ED, 0xb0aca4); bareBox(-41, 0, 2, 80, 0, 2.4, ED, 0xb0aca4); bareBox(41, 0, 2, 80, 0, 2.4, ED, 0xb0aca4);
   const ledges = [];
-  layout({cols: [0xff2bd6, 0x22f0ff, 0xc6ff3d, 0xff9a2e, 0x9b6bff], tow: [0xb8b4ac, 0xb8b4ac, 0xb8b4ac, 0xb8b4ac], edge: ED, ramp: 0xd8d2c6, towerModel: true, mesa: 10, mesaFill: 0xc8c4bc, p1: 0xff2bd6, p2: 0x22f0ff, extra: (x, z, c, sx, sz) => {
+  layout({cols: [0xff2bd6, 0x22f0ff, 0xc6ff3d, 0xff9a2e, 0x9b6bff], tow: [0xb8b4ac, 0xb8b4ac, 0xb8b4ac, 0xb8b4ac], edge: ED, ramp: 0xd8d2c6, towerModel: true, rampModel: true, mesaModel: true, mesa: 10, mesaFill: 0xc8c4bc, p1: 0xff2bd6, p2: 0x22f0ff, extra: (x, z, c, sx, sz) => {
     bareBox(x, z, 7, 3.2, 0, 1.4, ED, 0xc8c4bc); ledges.push([x, z, sx, sz]);
     // the ledge is 7 long on x and 3.2 on z: the ramp must end at its face, or the ledge blocks it halfway
     const end = sx === sz ? 3.5 : 1.6;
-    addRamp(sx === sz ? 'x' : 'z', (sx === sz ? x : z) - sx * (end + 3.4), (sx === sz ? x : z) - sx * end, (sx === sz ? z : x) - 1.6, (sx === sz ? z : x) + 1.6, 1.4, ED, 0xd8d2c6);
+    bareRamp(sx === sz ? 'x' : 'z', (sx === sz ? x : z) - sx * (end + 3.4), (sx === sz ? x : z) - sx * end, (sx === sz ? z : x) - 1.6, (sx === sz ? z : x) + 1.6, 1.4, ED, 0xd8d2c6);
   }});
   const {walls, pillars} = shuffled();
   // low-poly models: solid() keeps the hitboxes of sim.js arena 5, the parts below only draw inside them
@@ -4244,10 +4699,11 @@ function arenaPark() {
   const LP = window.LowPoly, matte = [], steel = [], glow = [];
   const CONC = 0xa8a49c, CONC2 = 0x96928a, DARK = 0x6a6660, CHROME = 0xd4dae0, TEAL = 0x1fb8b0, PINK = 0xff2bd6, ORANGE = 0xff8a2e, LIME = 0xb4ec3a, VIOLET = 0x9b6bff;
   const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
-  const pipe = (a, b, rad, rad2 = rad) => { // six-sided tube from a to b
+  const pipe = (a, b, rad, rad2 = rad, open = false) => { // six-sided tube from a to b
     const A = new V(...a), dir = new V(...b).sub(A), len = dir.length();
-    return new THREE.CylinderGeometry(rad2, rad, len, 6).translate(0, len / 2, 0).applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), dir.normalize()))).translate(A.x, A.y, A.z);
+    return new THREE.CylinderGeometry(rad2, rad, len, 6, 1, open).translate(0, len / 2, 0).applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), dir.normalize()))).translate(A.x, A.y, A.z);
   };
+  const post = (a, b, rad) => pipe(a, b, rad, rad, true); // no end caps: both ends sit inside another part
   const put = (list, x, z, ry, parts) => { const matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z); for (const [geo, color] of parts) list.push({geo, color, matrix}); };
   // centre funbox: sloped sides under a flat deck, steel coping round the rim, steps with a hubba rail at both ends
   solid(0, 0, 10, 6, 0, 2.5);
@@ -4266,11 +4722,11 @@ function arenaPark() {
       steps.push([box(.8, hh, 3, x, hh / 2, -1.5), i % 2 ? CONC2 : CONC], [box(.12, .012, 3, x + .34, hh + .004, -1.5), k ? TEAL : ORANGE]);
     }
     put(matte, 0, 0, k * Math.PI, steps);
-    put(steel, 0, 0, k * Math.PI, [[pipe([4.9, 3, -2.88], [8, 1.0625, -2.88], .07), CHROME], ...[[5.3, 2], [6.9, 1], [7.8, .5]].map(([x, y]) => [pipe([x, y, -2.88], [x, 3 - (x - 4.9) * .625, -2.88], .045), DARK])]);
+    put(steel, 0, 0, k * Math.PI, [[pipe([4.9, 3, -2.88], [8, 1.0625, -2.88], .07), CHROME], ...[[5.3, 2], [6.9, 1], [7.8, .5]].map(([x, y]) => [post([x, y, -2.88], [x, 3 - (x - 4.9) * .625, -2.88], .045), DARK])]);
   }
-  for (const k of [-1, 1]) { // street art on the two long sloped sides
+  { // street art on the two long sloped sides
     const g = new THREE.PlaneGeometry(9.4, 1.8), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 3);
-    const art = new THREE.Mesh(g.rotateX(-Math.atan(.35 / 2.1)).translate(0, 1.05, 2.84), new THREE.MeshLambertMaterial({map: graf})); art.rotation.y = k < 0 ? Math.PI : 0; world.add(art);
+    world.add(LP.makeInstanced(g.rotateX(-Math.atan(.35 / 2.1)).translate(0, 1.05, 2.84), new THREE.MeshLambertMaterial({map: graf}), [{}, {rot: [0, Math.PI, 0]}]));
   }
   // light poles: concrete bollard, tapered steel pole, and two floodlights aimed down on the middle side
   const TILT = Math.PI / 2 + 1, beams = [], pools = [];
@@ -4284,7 +4740,7 @@ function arenaPark() {
     const heads = [];
     for (const k of [-1, 1]) {
       const aim = g => g.rotateX(TILT).translate(k * 1.05, 7.75, .22); // +y of the part points at the arena, tilted down
-      heads.push([pipe([0, 7.2, 0], [k * 1.05, 7.7, 0], .08), DARK], [aim(new THREE.CylinderGeometry(.56, .34, .4, 4).rotateY(Math.PI / 4).scale(1.2, 1, .8)), 0x3c3e46]);
+      heads.push([post([0, 7.2, 0], [k * 1.05, 7.7, 0], .08), DARK], [aim(new THREE.CylinderGeometry(.56, .34, .4, 4).rotateY(Math.PI / 4).scale(1.2, 1, .8)), 0x3c3e46]);
       put(glow, x, z, ry, [[aim(box(.8, .04, .5, 0, .21, 0)), 0xfff2c0]]);
       const lamp = new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z).multiply(new THREE.Matrix4().makeRotationX(TILT).setPosition(k * 1.05, 7.75, .22));
       const from = new V(0, .24, 0).applyMatrix4(lamp), dir = new V(0, 1, 0).transformDirection(lamp), len = from.y / -dir.y;
@@ -4309,7 +4765,7 @@ function arenaPark() {
     solid(x, z, w, d, 0, 1.15);
     const ry = w > d ? 0 : Math.PI / 2;
     put(matte, x, z, ry, [[LP.barricadeGeo(8, .92, 1.1).translate(0, .46, 0), CONC], [box(7.98, .07, .52, 0, .885, 0), c]]);
-    put(steel, x, z, ry, [[pipe([-4, 1.07, 0], [4, 1.07, 0], .08), CHROME], ...[-3.4, -1.1, 1.1, 3.4].map(px => [pipe([px, .9, 0], [px, 1.05, 0], .05), DARK])]);
+    put(steel, x, z, ry, [[pipe([-4, 1.07, 0], [4, 1.07, 0], .08), CHROME], ...[-3.4, -1.1, 1.1, 3.4].map(px => [post([px, .9, 0], [px, 1.05, 0], .05), DARK])]);
   }
   const PLY = 0xc99a5e, PLY2 = 0xa97b45, SEAT = [PINK, 0xd8dce0, TEAL, 0xd8dce0, ORANGE], TOP = 0x7c7870, murals = [], banners = [];
   const flat = (w, d, x, y, z) => new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, y, z); // painted stripe
@@ -4336,7 +4792,7 @@ function arenaPark() {
         murals.push({pos: [x + Math.sin(ry) * (q + .03), my, z + Math.cos(ry) * (q + .03)], rot: [0, ry, 0], scale: [mw, mh, 1]});
         for (const k of [-1, 1]) parts.push([box(mw + .24, .12, .1, 0, my + k * (mh / 2 + .06), q + .05), DARK], [box(.12, mh, .1, k * (mw / 2 + .06), my, q + .05), DARK]);
         // spray cans left at the foot of the wall
-        for (const [k, c] of [[0, PINK], [1, TEAL], [2, LIME]]) parts.push([new THREE.CylinderGeometry(.09, .09, .3, 6).translate(mw / 2 - .3 - k * .28, .15, q + .2), c], [new THREE.CylinderGeometry(.04, .07, .09, 6).translate(mw / 2 - .3 - k * .28, .345, q + .2), 0xf0f0f0]);
+        for (const [k, c] of [[0, PINK], [1, TEAL], [2, LIME]]) parts.push([new THREE.CylinderGeometry(.09, .09, .3, 6, 1, true).translate(mw / 2 - .3 - k * .28, .15, q + .2), c], [new THREE.ConeGeometry(.09, .12, 6, 1, true).translate(mw / 2 - .3 - k * .28, .36, q + .2), 0xf0f0f0]);
       } else if (ry === outX || ry === outZ) {
         for (const k of [-1, 1]) put(steel, x, z, ry, [[tube([k * (q - .4), .22, q + .03], [k * .3, h - 1.2, q + .03], .06), DARK]]);
       }
@@ -4374,7 +4830,7 @@ function arenaPark() {
     const legs = [], s = Math.sign(x), out = [s * Math.PI / 2, s > 0 ? Math.PI : 0];
     for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) {
       solid(x + dx, z + dz, .3, .3, 0, 5.5);
-      legs.push([pipe([dx, 0, dz], [dx, 5.5, dz], .17), 0x8d939c], [box(.5, .1, .5, dx, .05, dz), DARK]);
+      legs.push([post([dx, 0, dz], [dx, 5.5, dz], .17), 0x8d939c], [box(.5, .1, .5, dx, .05, dz), DARK]);
     }
     put(steel, x, z, 0, legs);
     put(matte, x, z, 0, [[box(6, .38, 6, 0, 5.69, 0), 0x4a4e58], [box(5.96, .12, 5.96, 0, 5.94, 0), PLY],
@@ -4408,20 +4864,79 @@ function arenaPark() {
     put(matte, x, 0, left ? 0 : Math.PI, parts);
     put(steel, x, 0, left ? 0 : Math.PI, [[pipe([2.42, 3.42, -6], [2.42, 3.42, 6], .08), CHROME]]);
   }
+  // mid blocks with their crate step: painted rim and steel coping
+  for (const s of [1, -1]) {
+    put(matte, s * 10, s * 10, 0, [[box(6, 1.8, 6, 0, .9, 0), CONC], [box(6, .2, 6, 0, 1.9, 0), s > 0 ? ORANGE : TEAL], [flat(5.6, 5.6, 0, 2.008, 0), CONC2],
+      [box(2, 1.08, 2, 0, .54, s * -4), CONC2], [box(2, .12, 2, 0, 1.14, s * -4), s > 0 ? ORANGE : TEAL]]);
+    put(steel, s * 10, s * 10, 0, [-1, 1].flatMap(k => [[tube([-3, 1.95, k * 2.96], [3, 1.95, k * 2.96], .08), CHROME], [tube([k * 2.96, 1.95, -3], [k * 2.96, 1.95, 3], .08), CHROME]]));
+  }
+  // every ramp: a concrete wedge with a painted line along both sides, so the slope reads on the bright floor
+  for (const r of ramps) {
+    const L = Math.abs(r.a1 - r.a0), W = r.c1 - r.c0, up = r.a1 > r.a0, wedge = new THREE.Shape(); wedge.moveTo(0, 0); wedge.lineTo(L, 0); wedge.lineTo(L, r.h);
+    const matrix = r.axis === 'x' ? new THREE.Matrix4().makeRotationY(up ? 0 : Math.PI).setPosition(r.a0, 0, up ? r.c0 : r.c1) : new THREE.Matrix4().makeRotationY(up ? -Math.PI / 2 : Math.PI / 2).setPosition(up ? r.c1 : r.c0, 0, r.a0);
+    matte.push({geo: new THREE.ExtrudeGeometry(wedge, {depth: W, bevelEnabled: false}), color: CONC, matrix});
+    const len = Math.hypot(L, r.h);
+    for (const z of [.12, W - .12]) matte.push({geo: flat(len, .16, len / 2, .012, z).rotateZ(Math.atan2(r.h, L)), color: DARK, matrix});
+  }
+  // bowls: painted rings with a low coping curb on the rims (looks only, .1 high, so nobody trips over it)
+  const paint = [], hidden = (x, z) => boxes.some(b => b.min[1] < .1 && b.max[1] > .1 && x > b.min[0] && x < b.max[0] && z > b.min[2] && z < b.max[2]);
+  for (const [bx, bz, rims] of [[0, 0, [[4, 7.4, 20, 0x88847c], [8, 15, 36, 0x9c978e]]], ...[[-22, 18], [22, -18]].map(([x, z]) => [x, z, [[3.2, 6.4, 20, 0x928e86]]])]) {
+    const curbs = [];
+    for (const [a, b, n, c] of rims) { paint.push({geo: new THREE.RingGeometry(a, b, n).rotateX(-Math.PI / 2), color: c, pos: [bx, .028, bz]}); curbs.push([b, n]); if (bx) curbs.push([a, 12]); }
+    for (const [r, n] of curbs) for (let i = 0; i < n; i++) {
+      const pt = (rad, k, y) => [bx + Math.cos(k / n * Math.PI * 2) * rad, y, bz + Math.sin(k / n * Math.PI * 2) * rad], ends = [pt(r, i, 0), pt(r, i + .5, 0), pt(r, i + 1, 0)];
+      // leave the curb out at jump pads, on ramps and where a block stands on it
+      if (ends.some(([x,, z]) => pads.some(p => Math.hypot(p.x - x, p.z - z) < 2) || ramps.some(q => rampY(q, x, z) !== null)) || ends.every(([x,, z]) => hidden(x, z))) continue;
+      const lines = [[-.2, .03], [-.09, .1], [.09, .1], [.2, .03]].map(([o, y]) => [pt(r + o, i, y), pt(r + o, i + 1, y)]), pos = [];
+      for (let k = 0; k < 3; k++) { const [[p, q], [u, v]] = [lines[k], lines[k + 1]]; pos.push(...p, ...q, ...u, ...q, ...v, ...u); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      matte.push({geo, color: i % 2 ? DARK : bx ? ORANGE : TEAL});
+    }
+  }
+  world.add(new THREE.Mesh(LP.mergeGeos(paint), LP.flatVertexMat({polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2})));
+  // park wall with a chain-link fence on top (looks only): posts and rails join the steel mesh, the wire is one see-through mesh
+  const wire = [], FY = 2.4, FH = 2.5, BAYS = 12;
+  for (let f = 0; f < 4; f++) {
+    const ry = f * Math.PI / 2, long = f % 2 ? 80 : 84;
+    put(matte, 0, 0, ry, [[box(long, 2.22, 2, 0, 1.11, -41), 0xa09c94], [box(long, .18, 2, 0, 2.31, -41), DARK]]);
+    put(glow, 0, 0, ry, [[box(79.8, .07, .05, 0, 2.2, -39.985), [PINK, TEAL, ORANGE, LIME][f]]]); // light line under the wall top, shows the edge at night
+    put(steel, 0, 0, ry, [[tube([-41.4, FY + FH, -41.4], [41.4, FY + FH, -41.4], .08), CHROME], [tube([-41.4, FY + .12, -41.4], [41.4, FY + .12, -41.4], .05), DARK],
+      ...Array.from({length: BAYS}, (_, i) => [tube([-41.4 + i * 82.8 / BAYS, FY, -41.4], [-41.4 + i * 82.8 / BAYS, FY + FH + .12, -41.4], .1), 0x8d939c])]);
+    wire.push({pos: [Math.sin(ry) * -41.4, FY + FH / 2, Math.cos(ry) * -41.4], rot: [0, ry, 0]});
+  }
+  const link = canvasTex(64, 64, (g, w, h) => { g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); for (const o of [-w, 0, w]) { g.moveTo(o, 0); g.lineTo(o + w, h); g.moveTo(o + w, 0); g.lineTo(o, h); } g.stroke(); });
+  link.wrapS = link.wrapT = THREE.RepeatWrapping; link.repeat.set(82.8 / .6, FH / .6);
+  const mesh = LP.makeInstanced(new THREE.PlaneGeometry(82.8, FH), new THREE.MeshLambertMaterial({map: link, color: 0x5c626c, transparent: true, opacity: .75, depthWrite: false, side: THREE.DoubleSide}), wire);
+  mesh.renderOrder = -1; world.add(mesh); // behind everything else see-through, such as the wall signs
   const ad = canvasTex(512, 32, (g, w, h) => {
     g.fillStyle = '#2a2440'; g.fillRect(0, 0, w, h); g.font = '700 25px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     ['#ff2bd6', '#22f0ff', '#c6ff3d'].forEach((c, i) => { g.fillStyle = c; g.fillText('BEAMCADE', w * (i * 2 + 1) / 6, h / 2 + 1); });
   });
   world.add(LP.makeInstanced(new THREE.PlaneGeometry(1, 1), new THREE.MeshLambertMaterial({map: graf}), murals), LP.makeInstanced(new THREE.PlaneGeometry(5.9, .36), new THREE.MeshLambertMaterial({map: ad}), banners));
   world.add(new THREE.Mesh(LP.mergeGeos(matte), LP.flatVertexMat({side: THREE.DoubleSide})), new THREE.Mesh(LP.mergeGeos(steel), LP.flatMetal(0xffffff, {vertexColors: true, side: THREE.DoubleSide})), new THREE.Mesh(LP.mergeGeos(glow), LP.nightTrimMat(0xffffff, {vertexColors: true, side: THREE.DoubleSide})));
-  {
-    const rig = new THREE.Group(), m = c => new THREE.MeshLambertMaterial({color: c});
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(4.2, .35, 3.2), m(0x3a3a42)); deck.position.y = .1;
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(.18, 1.4, .18), m(0x222228)); arm.position.set(0, .9, 0);
-    const cam = new THREE.Mesh(new THREE.BoxGeometry(1.1, .7, .8), m(0x1a1a20)); cam.position.set(0, 1.7, .2);
-    const lens = new THREE.Mesh(new THREE.CylinderGeometry(.22, .28, .4, 12), m(0x111118)); lens.rotation.x = Math.PI / 2; lens.position.set(0, 1.7, .7);
-    const led = new THREE.Mesh(new THREE.SphereGeometry(.12, 8, 6), new THREE.MeshBasicMaterial({color: 0xff3355})); led.position.set(.4, 2.05, .2);
-    rig.add(deck, arm, cam, lens, led);
+  { // broadcast drone: the deck fills the 4.2 x 3.2 x .5 hitbox (local y 0 to .5), the camera hangs under it and looks where it flies
+    const rig = new THREE.Group(), body = [], head = [], ROT = [[1.4, .9], [-1.4, .9], [1.4, -.9], [-1.4, -.9]], HULL = 0x4a4e58, DARKER = 0x24262c;
+    put(body, 0, 0, 0, [[box(4.18, .28, 3.18, 0, .15, 0), HULL], [box(1.4, .22, 3.2, 0, .39, 0), 0x6a707c], [box(4.2, .22, .42, 0, .388, 0), 0x6a707c],
+      ...[-1, 1].map(k => [flat(1.3, .16, 0, .506, k * 1.3), ORANGE])]);
+    for (const [x, z] of ROT) put(body, x, z, 0, [ // rotor shroud: outer wall, inner wall, rim
+      [new THREE.CylinderGeometry(.68, .68, .24, 8, 1, true).translate(0, .38, 0), ORANGE], [new THREE.CylinderGeometry(.58, .58, .24, 8, 1, true).translate(0, .38, 0), DARKER],
+      [new THREE.RingGeometry(.58, .68, 8, 1).rotateX(-Math.PI / 2).rotateY(Math.PI / 8).translate(0, .498, 0), 0xffb070]]);
+    const nod = (g, z = 0) => g.translate(0, 0, z).rotateX(.3).translate(0, -.72, 0); // camera parts, tilted down; +z is forward
+    put(head, 0, 0, 0, [
+      [new THREE.CylinderGeometry(.5, .62, .16, 8).translate(0, -.08, 0), 0x6a707c], ...[-1, 1].map(k => [box(.1, .74, .22, k * .56, -.5, 0), CHROME]), [nod(new THREE.CylinderGeometry(.07, .07, 1.1, 6).rotateZ(Math.PI / 2)), CHROME],
+      [nod(box(.84, .56, .9, 0, 0, 0)), HULL], [nod(box(.86, .1, .7, 0, .1, 0)), ORANGE],
+      [nod(new THREE.CylinderGeometry(.22, .26, .3, 8).rotateX(Math.PI / 2), .58), DARKER],
+      [nod(new THREE.CylinderGeometry(.52, .32, .34, 4, 1, true).rotateY(Math.PI / 4).rotateX(Math.PI / 2).scale(1, .75, 1), .86), DARKER] // matte box hood
+    ]);
+    const both = {side: THREE.DoubleSide}, deck = new THREE.Mesh(LP.mergeGeos(body), LP.flatVertexMat(both));
+    // red tally beacon at the back of the camera, and a lens glint
+    const tally = new THREE.Mesh(LP.mergeGeos([{geo: nod(new THREE.CylinderGeometry(.07, .1, .34, 6).rotateX(-Math.PI / 2), -.6), color: 0xff3355}, {geo: nod(new THREE.CircleGeometry(.17, 8), .74), color: 0x7ae0ff}]), LP.nightTrimMat(0xffffff, {vertexColors: true, ...both}));
+    const blades = LP.makeInstanced(LP.mergeGeos([{geo: flat(1.08, .15, 0, 0, 0), color: 0xe8ecf0}, {geo: flat(.15, 1.08, 0, .004, 0), color: 0xe8ecf0}, {geo: box(.18, .06, .18, 0, .01, 0), color: DARKER}]), LP.flatVertexMat(both), ROT.map(() => ({})));
+    // movers turn to face their path but the hitbox does not turn, so the deck and rotors are kept square with it
+    const square = m => m.matrixWorld.makeTranslation(rig.position.x, rig.position.y, rig.position.z), spin = new THREE.Matrix4();
+    deck.onBeforeRender = () => square(deck);
+    blades.onBeforeRender = () => { square(blades); ROT.forEach(([x, z], i) => blades.setMatrixAt(i, spin.makeRotationY((i % 3 ? 1 : -1) * gt * 23 + i).setPosition(x, .44, z))); blades.instanceMatrix.needsUpdate = true; };
+    rig.add(deck, new THREE.Mesh(LP.mergeGeos(head), LP.flatVertexMat(both)), tally, blades);
     addMover(4.2, 3.2, .5, (t, o) => o.set(Math.sin(t * .2) * 20, 6.2, -8 + Math.cos(t * .2) * 6), ED, null, rig);
   }
   spawns.push([3, -2, 2.5]);
@@ -4448,15 +4963,15 @@ function arenaPin() {
     const g = new THREE.ExtrudeGeometry(sh, {depth: h - 2 * bev, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 1});
     return g.rotateX(-Math.PI / 2).translate(0, bev - h, 0);
   };
-  // thin flat outline lying on a surface, points given in x/z
-  const decal = (pts, h = .03) => {
-    const sh = new THREE.Shape(); pts.forEach(([x, z], i) => i ? sh.lineTo(x, -z) : sh.moveTo(x, -z));
-    return new THREE.ExtrudeGeometry(sh, {depth: h, bevelEnabled: false}).rotateX(-Math.PI / 2);
+  // same block without its underside, for parts that stand on something: a third fewer triangles
+  const block = (w, d, h, cut, bev = .06) => {
+    const ring = (q, y) => { const a = w / 2 - q, b = d / 2 - q; return [[-a + cut, -b], [a - cut, -b], [a, -b + cut], [a, b - cut], [a - cut, b], [-a + cut, b], [-a, b - cut], [-a, -b + cut]].map(([x, z]) => [x, y, z]); };
+    const rings = [ring(0, -h), ring(0, -bev), ring(bev, 0)], top = rings[2], p = [];
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 8; i++) { const j = (i + 1) % 8, lo = rings[k], hi = rings[k + 1]; p.push(...lo[i], ...hi[i], ...hi[j], ...lo[i], ...hi[j], ...lo[j]); }
+    for (let i = 1; i < 7; i++) p.push(...top[0], ...top[i + 1], ...top[i]);
+    return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
   };
-  // floor paint: no depth write and drawn first, so jump pads and rings at the same height do not flicker against it
-  const lane = (x, z, w, d, c) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({color: c, transparent: true, opacity: .55, depthWrite: false})); m.renderOrder = -2; m.rotation.x = -Math.PI / 2; m.position.set(x, .03, z); world.add(m); };
-  lane(0, 0, 4, 70, 0x3a1850); lane(0, 0, 70, 4, 0x3a1850);
-  for (const [x, z] of [[-12, 12], [12, -12], [-12, -12], [12, 12]]) { const d = new THREE.Mesh(new THREE.CircleGeometry(1.6, 20), new THREE.MeshBasicMaterial({color: 0xffd166, transparent: true, opacity: .35, depthWrite: false})); d.renderOrder = -1; d.rotation.x = -Math.PI / 2; d.position.set(x, .032, z); world.add(d); }
+  skipIds(18); // the floor paint used to be made here. It is one mesh now, built at the end
   // scoreboard walls: one big backglass per wall, drawn once over the full 84 x 14 so nothing repeats. The middle stays free for the wall sign
   const board = (left, right, low) => canvasTex(2048, 512, (g, w, h) => {
     const H = 2048 / 6, box = (x, y, bw, bh, c) => { g.fillStyle = '#07030c'; g.fillRect(x, y, bw, bh); g.strokeStyle = c; g.lineWidth = 5; g.strokeRect(x, y, bw, bh); };
@@ -4475,45 +4990,85 @@ function arenaPin() {
     g.fillStyle = '#ff2bd6'; g.fillRect(0, 0, w, 8); g.fillStyle = '#22f0ff'; g.fillRect(0, H - 14, w, 6);
   });
   const wallMat = new THREE.MeshLambertMaterial({map: board(['PLAYER 1', '045120'], ['HIGH SCORE', '987650'], [['BALL 3', 380, '#ffd166'], ['2X', 860, '#ff2bd6'], ['3X', 970, '#ffd166'], ['4X', 1080, '#c6ff3d'], ['5X', 1190, '#22f0ff'], ['CREDIT 07', 1668, '#ffd166']])});
-  addBox(0, -41, 84, 2, 0, 14, ED, wallMat); const backWall = addBox(0, 41, 84, 2, 0, 14, ED, wallMat); addBox(-41, 0, 2, 80, 0, 14, ED, 0x3a1848); addBox(41, 0, 2, 80, 0, 14, ED, 0x3a1848);
+  bareBox(0, -41, 84, 2, 0, 14, ED, wallMat); bareBox(0, 41, 84, 2, 0, 14, ED, wallMat); bareBox(-41, 0, 2, 80, 0, 14, ED, 0x3a1848); bareBox(41, 0, 2, 80, 0, 14, ED, 0x3a1848);
   const corners = [], TOW = [0xff2bd6, 0x22f0ff, 0xc6ff3d, 0xffd166];
-  layout({cols: [PK, CY, LM, 0xffd166, 0xff9a2e], tow: TOW, edge: ED, ramp: 0xff5ec8, mesa: 10.5, mesaFill: 0x4a2060, p1: PK, p2: CY, towerModel: true, extra: (x, z, c) => {
+  layout({cols: [PK, CY, LM, 0xffd166, 0xff9a2e], tow: TOW, edge: ED, ramp: 0xff5ec8, mesa: 10.5, mesaFill: 0x4a2060, p1: PK, p2: CY, towerModel: true, rampModel: true, mesaModel: true, extra: (x, z, c) => {
     solid(x, z, 4.4, 4.4, 0, 2.4);
     // the model is built after layout(); the 6 skipped ids are the old bumper's, so the course stays the same
     corners.push([x, z, c]);
     skipIds(6);
   }});
-  const {walls, pillars} = shuffled();
+  const slopes = [...ramps], {walls, pillars} = shuffled(); // slopes = the ramps of layout(), drawn further down
   // the other wall has its own board. Made after layout(), because each extra object id would shift the rail race course
-  backWall.material = new THREE.MeshLambertMaterial({map: board(['PLAYER 2', '031870'], ['JACKPOT', '250000'], [['TILT', 380, '#ff2bd6'], ['SHOOT AGAIN', 1024, '#c6ff3d'], ['MATCH 40', 1668, '#ffd166']])});
+  const wallMat2 = new THREE.MeshLambertMaterial({map: board(['PLAYER 2', '031870'], ['JACKPOT', '250000'], [['TILT', 380, '#ff2bd6'], ['SHOOT AGAIN', 1024, '#c6ff3d'], ['MATCH 40', 1668, '#ffd166']])});
+  for (const [z, m] of [[-41, wallMat], [41, wallMat2]]) { const w = new THREE.Mesh(new THREE.BoxGeometry(84, 14, 2), m); w.position.set(0, 7, z); world.add(w); }
   // pop bumpers: eight-sided mushroom that fills its square hitbox (w wide, h high), chrome studs mark the corners
   // flat paint, .02 above the surface: one face only, so it costs few triangles
   const paint = pts => new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2).translate(0, .02, 0);
   const star = (r, r2) => paint(Array.from({length: 10}, (_, i) => { const a = i * Math.PI / 5, q = i % 2 ? r2 : r; return [Math.cos(a) * q, -Math.sin(a) * q]; }));
   const hoop = (r, w) => new THREE.RingGeometry(r - w, r, 16).rotateX(-Math.PI / 2).translate(0, .02, 0);
   const tube = (rt, rb, h, n = 8) => new THREE.CylinderGeometry(rt, rb, h, n, 1, true); // no end caps, where they never show
+  // table shell: chrome side rails along the walls, a lockbar on top and one light line. Every rail is half sunk in the wall, so nothing sticks out into the arena
+  const rail = (len, r, x, y, z, alongX) => put(chrome, tube(r, r, len, 6), 0xd8dcec, x, y, z, alongX ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0]);
+  for (const s of [-1, 1]) {
+    put(plastic, new THREE.BoxGeometry(2, 14, 80), 0x3a1848, s * 41, 7, 0);
+    put(plastic, new THREE.BoxGeometry(84, .3, 2.2), 0x1c0a26, 0, 14.15, s * 41); put(plastic, new THREE.BoxGeometry(2.2, .3, 79.8), 0x1c0a26, s * 41, 14.15, 0);
+    for (const [y, r] of [[.3, .16], [13.8, .24]]) { rail(80, r, 0, y, s * 40, true); rail(80, r, s * 40, y, 0); }
+    // the long sides have no scoreboard: a double rail with a light line between
+    for (const y of [6.4, 7.6]) rail(80, .2, s * 40, y, 0);
+    put(neon, new THREE.PlaneGeometry(79, .34), s > 0 ? CY : PK, s * 39.96, 7, 0, [0, -s * Math.PI / 2, 0]);
+    // corner posts, each with a big chrome ball on the wall top: out of play, so it never hides a player or a beam
+    for (const u of [-1, 1]) {
+      const c = [PK, CY, LM, 0xffd166][(s + 1) + (u + 1) / 2];
+      put(chrome, tube(.3, .3, 14, 6), 0xd8dcec, s * 40, 7, u * 40);
+      put(plastic, tube(1.1, 1.5, .8), 0x5c2a78, s * 41, 14.7, u * 41); put(neon, cyl(1.2, 1.2, .16), c, s * 41, 15.1, u * 41);
+      put(chrome, new THREE.IcosahedronGeometry(1.8, 1), 0xe8ecff, s * 41, 16.6, u * 41);
+    }
+  }
+  // ramps of layout(): solid wedge with a light line along both edges of the slope
+  const wedge = (r, fill) => {
+    const L = Math.abs(r.a1 - r.a0), W = r.c1 - r.c0, up = Math.sign(r.a1 - r.a0), turn = r.axis === 'x' ? (up > 0 ? 0 : Math.PI) : -up * Math.PI / 2, m = (r.c0 + r.c1) / 2;
+    const at = (list, geo, col) => put(list, geo, col, r.axis === 'x' ? r.a0 : m, 0, r.axis === 'x' ? m : r.a0, [0, turn, 0]);
+    const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(L, 0); sh.lineTo(L, r.h);
+    at(plastic, new THREE.ExtrudeGeometry(sh, {depth: W, bevelEnabled: false}).translate(0, 0, -W / 2), fill);
+    return (geo, col) => at(neon, geo, col);
+  };
+  for (const r of slopes) {
+    const L = Math.abs(r.a1 - r.a0), W = r.c1 - r.c0, len = Math.hypot(L, r.h), glow = wedge(r, 0xff5ec8);
+    for (const s of [-1, 1]) glow(new THREE.PlaneGeometry(len - .1, .12).rotateX(-Math.PI / 2).translate(len / 2, .02, s * (W / 2 - .12)).rotateZ(Math.atan2(r.h, L)), 0xffe0f6);
+  }
+  // mid blocks with their jump step
+  for (const s of [1, -1]) {
+    const m = s * 10.5, c = s > 0 ? PK : LM;
+    put(plastic, block(6, 6, 2, .1), 0x4a2060, m, 2, m); put(plastic, block(2, 2, 1.2, .1), 0x4a2060, m, 1.2, s * 6.5);
+    for (const u of [-1, 1]) {
+      put(neon, new THREE.PlaneGeometry(5.6, .12).rotateX(-Math.PI / 2), c, m, 2.02, m + u * 2.75); put(neon, new THREE.PlaneGeometry(.12, 5.38).rotateX(-Math.PI / 2), c, m + u * 2.74, 2.02, m);
+      put(neon, new THREE.BoxGeometry(5.8, .1, .04), c, m, 1.7, m + u * 3); put(neon, new THREE.BoxGeometry(.04, .1, 5.8), c, m + u * 3, 1.7, m); // seen from the floor at night
+      put(neon, new THREE.PlaneGeometry(1.6, .1).rotateX(-Math.PI / 2), c, m, 1.22, s * 6.5 + u * .8);
+    }
+  }
   const popBumper = (x, z, y, w, h, c) => {
     const R = w / 2 / Math.cos(Math.PI / 8), turn = [0, Math.PI / 8, 0];
-    const ring = (list, rt, rb, y0, y1, col) => put(list, (list === plastic && y1 < 1 ? tube : cyl)(rt * R, rb * R, (y1 - y0) * h), col, x, y + (y0 + y1) / 2 * h, z, turn);
-    put(plastic, slab(w, w, .1 * h, .14 * w, .03), 0x1c0a26, x, y + .1 * h, z);
+    const ring = (list, rt, rb, y0, y1, col, make = list === plastic && y1 < 1 ? tube : cyl) => put(list, make(rt * R, rb * R, (y1 - y0) * h), col, x, y + (y0 + y1) / 2 * h, z, turn);
+    put(plastic, block(w, w, .1 * h, .14 * w, .03), 0x1c0a26, x, y + .1 * h, z);
     ring(plastic, .86, .99, .1, .26, c);
     ring(neon, .9, .9, .26, .32, 0xffffff);
     ring(plastic, .84, .84, .32, .6, 0xf4eeff);
     ring(chrome, .94, .94, .6, .67, 0xd8dcec);
-    ring(neon, 1, .84, .67, .78, 0x6a2f8c); // unlit, or the underside goes black
-    ring(neon, 1, 1, .78, .84, c);
+    ring(neon, 1, .84, .67, .78, 0x6a2f8c, tube); // unlit, or the underside goes black
+    ring(neon, 1, 1, .78, .84, c, tube);
     ring(plastic, .9, .99, .84, 1, c);
     put(neon, star(.3 * w, .13 * w), 0xfff2a0, x, y + h, z);
     put(neon, hoop(.4 * w, .04 * w), 0xffffff, x, y + h, z);
     for (const dx of [-1, 1]) for (const dz of [-1, 1]) {
-      put(chrome, cyl(.045 * w, .045 * w, .5 * h, 6), 0xd8dcec, x + dx * .41 * w, y + .3 * h, z + dz * .41 * w);
+      put(chrome, tube(.045 * w, .045 * w, .5 * h, 6), 0xd8dcec, x + dx * .41 * w, y + .3 * h, z + dz * .41 * w);
       put(plastic, cyl(.06 * w, .06 * w, .14 * h, 6), c, x + dx * .41 * w, y + .42 * h, z + dz * .41 * w);
     }
   };
   for (const [x, z, c] of corners) popBumper(x, z, 0, 4.4, 2.4, c);
   for (const t of towers) {
     const c = [CY, LM, 0xffd166, 0xff9a2e][t.i], q = t.S / 2;
-    boxMesh(t.x, t.z, t.S, t.S, 0, t.h, ED, TOW[t.i]);
+    put(plastic, new THREE.BoxGeometry(t.S, t.h, t.S), TOW[t.i], t.x, t.h / 2, t.z);
     // neon rails on the tower edges and a rim under the top
     for (const s of [-1, 1]) {
       for (const u of [-1, 1]) put(neon, new THREE.BoxGeometry(.16, t.h - .02, .16), c, t.x + s * (q - .06), t.h / 2 - .01, t.z + u * (q - .06));
@@ -4531,25 +5086,25 @@ function arenaPin() {
   }
   // centre island: flat top for the hill, spawn and rare power-up, with a plunger lane cut into both long sides
   solid(0, 0, 12, 12, 0, 2.5);
-  put(plastic, slab(11.9, 10.1, 2.1, .1), 0x3a1848, 0, 2.05, 0);
+  put(plastic, block(11.9, 10.1, 2.1, .1), 0x3a1848, 0, 2.05, 0);
   put(plastic, slab(12, 12, .5, .8), 0x5c2a78, 0, 2.5, 0);
-  put(plastic, slab(12, 12, .4, .8), 0x1c0a26, 0, .4, 0);
+  put(plastic, block(12, 12, .4, .8), 0x1c0a26, 0, .4, 0);
   put(neon, slab(11.96, 11.96, .12, .8, .02), PK, 0, 2, 0);
   for (const s of [1, -1]) {
     const c = s > 0 ? LM : CY, z = s * 5.5, y = 1.15;
-    for (const x of [-4.9, 4.9]) put(plastic, slab(2.1, .95, 1.7, .25), 0x5c2a78, x, 2.05, s * 5.45);
+    for (const x of [-4.9, 4.9]) put(plastic, block(2.1, .95, 1.7, .25), 0x5c2a78, x, 2.05, s * 5.45);
     // chrome rod and knob, coil spring, then the ball waiting in the lane
     put(chrome, cyl(.12, .12, 3.6, 6), 0xd8dcec, -s * 2, y, z, [0, 0, Math.PI / 2]);
     put(chrome, new THREE.IcosahedronGeometry(.4, 0), 0xffd166, -s * 3.4, y, z);
-    for (let i = 0; i < 7; i++) put(chrome, new THREE.TorusGeometry(.3, .07, 4, 8), 0xffd166, -s * (2.6 - i * .36), y, z, [0, Math.PI / 2, 0]);
+    for (let i = 0; i < 7; i++) put(chrome, new THREE.TorusGeometry(.3, .07, 3, 7), 0xffd166, -s * (2.6 - i * .36), y, z, [0, Math.PI / 2, 0]);
     put(chrome, cyl(.42, .42, .22), 0xd8dcec, -s * .1, y, z, [0, 0, Math.PI / 2]);
     put(chrome, new THREE.IcosahedronGeometry(.46, 1), 0xe8ecff, s * .6, y, z);
     for (const ry of [.6, 1.7]) put(chrome, new THREE.BoxGeometry(7.8, .1, .1), 0xd8dcec, 0, ry, s * 5.85);
-    for (let i = 0; i < 3; i++) put(neon, decal([[-.3, -.35], [.1, -.35], [.4, 0], [.1, .35], [-.3, .35], [0, 0]]), c, s * (1.6 + i * .7), y, s * 5.06, [s * Math.PI / 2, s > 0 ? 0 : Math.PI, 0]);
+    for (let i = 0; i < 3; i++) put(neon, paint([[-.3, -.35], [.1, -.35], [.4, 0], [.1, .35], [-.3, .35], [0, 0]]), c, s * (1.6 + i * .7), y, s * 5.06, [s * Math.PI / 2, s > 0 ? 0 : Math.PI, 0]);
   }
   for (let i = 0; i < 8; i++) {
     const t = i * Math.PI / 4;
-    put(neon, decal([[3.2, 0], [4.1, -.45], [4.1, .45]], .02), i % 2 ? CY : 0xffd166, 0, 2.5, 0, [0, t, 0]);
+    put(neon, paint([[3.2, 0], [4.1, -.45], [4.1, .45]]), i % 2 ? CY : 0xffd166, 0, 2.5, 0, [0, t, 0]);
   }
   // steps: a dark riser with a neon front edge and an arrow that points up to the island
   for (let i = 1; i <= 4; i++) {
@@ -4557,9 +5112,9 @@ function arenaPin() {
     for (const s of [1, -1]) {
       const c = s > 0 ? 0xff5ec8 : CY;
       solid(s * x, 0, .8, 4, 0, h);
-      put(plastic, slab(.8, 4, h, .02, .03), s > 0 ? 0x8a2f74 : 0x1f6f8c, s * x, h, 0);
+      put(plastic, block(.8, 4, h, .02, .03), s > 0 ? 0x8a2f74 : 0x1f6f8c, s * x, h, 0);
       put(neon, new THREE.BoxGeometry(.04, .1, 3.8), c, s * (x + .38), h - .1, 0);
-      put(neon, decal([[-.3, 0], [.05, -.9], [.3, -.9], [-.05, 0], [.3, .9], [.05, .9]], .02), c, s * x, h, 0, [0, s > 0 ? 0 : Math.PI, 0]);
+      put(neon, paint([[-.3, 0], [.05, -.9], [.3, -.9], [-.05, 0], [.3, .9], [.05, .9]]), c, s * x, h, 0, [0, s > 0 ? 0 : Math.PI, 0]);
     }
   }
   // neon posts: hourglass bumper posts, widest at player height so the hitbox reads right
@@ -4567,41 +5122,41 @@ function arenaPin() {
     const c = [PK, CY, LM, 0xffd166][k];
     solid(x, z, 2.2, 2.2, 0, 9);
     const R = 1.1 / Math.cos(Math.PI / 8), turn = [0, Math.PI / 8, 0];
-    const ring = (list, rt, rb, y0, y1, col) => put(list, cyl(rt * R, rb * R, y1 - y0), col, x, (y0 + y1) / 2, z, turn);
-    ring(plastic, 1, 1, 0, .4, 0x1c0a26);
+    const ring = (list, rt, rb, y0, y1, col, make = tube) => put(list, make(rt * R, rb * R, y1 - y0), col, x, (y0 + y1) / 2, z, turn); // cyl where an end shows
+    ring(plastic, 1, 1, 0, .4, 0x1c0a26, cyl);
     ring(plastic, .9, .96, .4, 2.8, 0x5c2a78);
     ring(plastic, .68, .9, 2.8, 4, 0x5c2a78);
     ring(chrome, .68, .68, 4, 5.6, 0xd8dcec);
     ring(plastic, .96, .68, 5.6, 7.2, 0x5c2a78);
-    ring(neon, 1, 1, 7.2, 7.5, c);
+    ring(neon, 1, 1, 7.2, 7.5, c, cyl);
     ring(plastic, .96, 1, 7.5, 8.1, c);
     ring(plastic, .5, .96, 8.1, 8.75, c);
-    ring(neon, .2, .5, 8.75, 9, 0xffffff);
-    ring(neon, 1, 1, 2.7, 2.95, c);
-    for (const y of [4.4, 5.2]) put(neon, new THREE.TorusGeometry(.8, .12, 6, 12), c, x, y, z, [Math.PI / 2, 0, 0]);
+    ring(neon, .2, .5, 8.75, 9, 0xffffff, cyl);
+    ring(neon, 1, 1, 2.7, 2.95, c, cyl);
+    for (const y of [4.4, 5.2]) put(neon, new THREE.TorusGeometry(.82, .12, 4, 8).rotateZ(Math.PI / 8), c, x, y, z, [Math.PI / 2, 0, 0]);
   }
   // slingshot cover: chrome posts with a rubber band around a kicker, and a plastic shield on top
   for (const [k, [x, z, w, d]] of walls.entries()) {
     const c = [PK, CY, LM, 0xffd166][k];
     solid(x, z, w, d, 0, 1.6);
     const turn = w > d ? 0 : Math.PI / 2, rot = [0, turn, 0], at = (list, geo, col, u, y) => put(list, geo, col, x + u * Math.cos(turn), y, z - u * Math.sin(turn), rot);
-    at(plastic, slab(8, 1.2, .14, .5, .03), 0x1c0a26, 0, .14);
-    at(neon, slab(7.9, 1.12, .08, .5, .02), c, 0, .22);
-    at(plastic, slab(6.7, .96, 1.1, .3), 0x5c2a78, 0, 1.3);
-    for (const u of [-3.55, 0, 3.55]) at(chrome, cyl(.4, .4, 1.2), 0xd8dcec, u, .75);
-    for (const y of [.72, 1.12]) at(plastic, slab(8, 1.2, .2, .5, .05), 0xf4eeff, 0, y);
-    at(plastic, slab(8, 1.2, .32, .4, .1), c, 0, 1.58);
-    at(neon, decal([[-2.6, .12], [-.3, -.34], [-.1, .02], [2.6, -.12], [.3, .34], [.1, -.02]], .02), 0xffffff, 0, 1.58);
+    at(plastic, block(8, 1.2, .14, .5, .03), 0x1c0a26, 0, .14);
+    at(neon, block(7.9, 1.12, .08, .5, .02), c, 0, .22);
+    at(plastic, block(6.7, .96, 1.1, .3), 0x5c2a78, 0, 1.3);
+    for (const u of [-3.55, 0, 3.55]) at(chrome, tube(.4, .4, 1.2), 0xd8dcec, u, .75);
+    for (const y of [.72, 1.12]) at(plastic, block(8, 1.2, .2, .5, .05), 0xf4eeff, 0, y);
+    at(plastic, block(8, 1.2, .32, .4, .1), c, 0, 1.58);
+    at(neon, paint([[-2.6, .12], [-.3, -.34], [-.1, .02], [2.6, -.12], [.3, .34], [.1, -.02]]), 0xffffff, 0, 1.58);
   }
   // flipper ramps beside the centre: the wedge is the hitbox, a big flipper lies on the slope with its pivot at the high end
   for (const [x, z, c, fill] of [[-15, 9.5, PK, 0x8a2f74], [15, -9.5, CY, 0x1f6f8c]]) {
-    addRamp('x', x - 3, x + 3, z - 1.5, z + 1.5, 1.6, ED, 0x3a1848);
+    bareRamp('x', x - 3, x + 3, z - 1.5, z + 1.5, 1.6, ED, 0x3a1848); wedge(ramps[ramps.length - 1], 0x3a1848);
     const tilt = Math.atan2(1.6, 6), L = Math.hypot(1.6, 6), rot = [0, 0, tilt];
     // u runs along the slope from its middle, up is how far a part sits above it
     const on = (list, geo, col, u, dz, up = 0) => put(list, geo, col, x + u * Math.cos(tilt) - up * Math.sin(tilt), .8 + u * Math.sin(tilt) + up * Math.cos(tilt), z + dz, rot);
-    const bat = (r1, r2, h) => decal([...Array.from({length: 7}, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 6; return [1.75 + Math.cos(a) * r1, Math.sin(a) * r1]; }), ...Array.from({length: 5}, (_, i) => { const a = Math.PI / 2 + i * Math.PI / 4; return [-2.45 + Math.cos(a) * r2, Math.sin(a) * r2]; })], h);
-    on(neon, bat(1.25, .58, .02), c, 0, 0);
-    on(plastic, bat(1.08, .42, .04), 0xf4eeff, 0, 0);
+    const bat = (r1, r2) => paint([...Array.from({length: 7}, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 6; return [1.75 + Math.cos(a) * r1, Math.sin(a) * r1]; }), ...Array.from({length: 5}, (_, i) => { const a = Math.PI / 2 + i * Math.PI / 4; return [-2.45 + Math.cos(a) * r2, Math.sin(a) * r2]; })]);
+    on(neon, bat(1.25, .58), c, 0, 0);
+    on(plastic, bat(1.08, .42), 0xf4eeff, 0, 0, .02);
     on(chrome, cyl(.62, .66, .06, 10), 0xd8dcec, 1.75, 0, .04);
     on(neon, cyl(.22, .22, .02, 6), c, 1.75, 0, .08);
     for (let i = 0; i < 3; i++) on(neon, paint([[-.2, -.24], [.06, -.24], [.26, 0], [.06, .24], [-.2, .24], [0, 0]]), c, -1.6 + i * .7, 0, .04);
@@ -4626,14 +5181,14 @@ function arenaPin() {
     for (const s of [-1, 1]) {
       // trim light under the deck, and a wire hoop between the posts on each side
       put(neon, new THREE.BoxGeometry(5, .05, .12), c, x, 5.49, z + s * 2.3); put(neon, new THREE.BoxGeometry(.12, .05, 4.7), c, x + s * 2.3, 5.49, z);
-      for (const [list, g, r] of [[chrome, [x, 4.3, z + s * 2.6], 0], [chrome, [x + s * 2.6, 4.3, z], Math.PI / 2]]) put(list, new THREE.TorusGeometry(2.6, .05, 4, 10, Math.PI).scale(1, .45, 1), 0xd8dcec, ...g, [0, r, 0]);
+      for (const [list, g, r] of [[chrome, [x, 4.3, z + s * 2.6], 0], [chrome, [x + s * 2.6, 4.3, z], Math.PI / 2]]) put(list, new THREE.TorusGeometry(2.6, .05, 3, 8, Math.PI).scale(1, .45, 1), 0xd8dcec, ...g, [0, r, 0]);
     }
     for (const dx of [2.6, -2.6]) for (const dz of [2.6, -2.6]) {
       solid(x + dx, z + dz, .28, .28, 0, 5.5);
       put(chrome, tube(.15, .15, 5.5, 6), 0xd8dcec, x + dx, 2.75, z + dz);
       put(plastic, cyl(.2, .3, .16, 6), 0x1c0a26, x + dx, .08, z + dz);
       put(neon, tube(.18, .18, .12, 6), c, x + dx, 1.6, z + dz);
-      put(neon, hoop(.3, .3), c, x + dx * .88, 6, z + dz * .88);
+      put(neon, new THREE.CircleGeometry(.3, 8).rotateX(-Math.PI / 2).translate(0, .02, 0), c, x + dx * .88, 6, z + dz * .88);
     }
     put(neon, hoop(2, .12), c, x, 6, z);
     put(neon, star(1.3, .55), 0xfff2a0, x, 6, z);
@@ -4642,22 +5197,22 @@ function arenaPin() {
   for (const s of [-1, 1]) {
     const x = s * 30, c = s > 0 ? CY : PK;
     solid(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5});
-    put(plastic, slab(5, 12, .4, .5), 0x1c0a26, x, .4, 0);
-    put(plastic, slab(4.84, 11.84, 2.8, .5), 0x4a2060, x, 3.1, 0);
+    put(plastic, block(5, 12, .4, .5), 0x1c0a26, x, .4, 0);
+    put(plastic, block(4.84, 11.84, 2.8, .5), 0x4a2060, x, 3.1, 0);
     put(plastic, slab(5, 12, .5, .5, .08), 0x5c2a78, x, 3.5, 0);
     put(neon, slab(4.96, 11.96, .1, .5, .02), c, x, 2.95, 0);
-    put(neon, slab(4.96, 11.96, .08, .5, .02), c, x, .5, 0);
-    for (const dx of [-2.24, 2.24]) for (const dz of [-5.74, 5.74]) put(chrome, cyl(.24, .24, 2.6, 6), 0xd8dcec, x + dx, 1.7, dz);
+    put(neon, block(4.96, 11.96, .08, .5, .02), c, x, .5, 0);
+    for (const dx of [-2.24, 2.24]) for (const dz of [-5.74, 5.74]) put(chrome, tube(.24, .24, 2.6, 6), 0xd8dcec, x + dx, 1.7, dz);
     for (const f of [-1, 1]) {
       // lit arrows on the long sides that point up to the lane, with a lamp under each
       for (let i = -2; i <= 2; i++) {
         put(neon, paint([[-.45, -.6], [.05, -.6], [.5, 0], [.05, .6], [-.45, .6], [0, 0]]), i % 2 ? 0xffd166 : c, x + f * 2.42, 1.9, i * 2.05, [0, f > 0 ? Math.PI : 0, Math.PI / 2]);
-        put(chrome, cyl(.2, .24, .08, 8), 0xe8ecff, x + f * 2.42, .95, i * 2.05, [0, 0, -f * Math.PI / 2]);
+        put(chrome, tube(0, .24, .12, 6), 0xe8ecff, x + f * 2.42, .95, i * 2.05, [0, 0, -f * Math.PI / 2]);
       }
       // gate: thin wires on the rim, the spinner hangs above head height
       const z = f * 5.4;
       for (const dx of [-2.3, 2.3]) { put(chrome, tube(.07, .07, 2.4, 5), 0xd8dcec, x + dx, 4.7, z); put(plastic, cyl(.14, .2, .12, 6), c, x + dx, 3.56, z); }
-      put(chrome, new THREE.TorusGeometry(2.3, .07, 5, 12, Math.PI).scale(1, .45, 1), 0xd8dcec, x, 5.9, z);
+      put(chrome, new THREE.TorusGeometry(2.3, .07, 4, 8, Math.PI).scale(1, .45, 1), 0xd8dcec, x, 5.9, z);
       put(chrome, tube(.05, .05, 4.6, 5), 0xd8dcec, x, 6.2, z, [0, 0, Math.PI / 2]);
       put(plastic, new THREE.BoxGeometry(1.5, .8, .06), c, x, 6.2, z, [f * .45, 0, 0]);
       put(neon, new THREE.BoxGeometry(1.1, .16, .1), 0xfff2a0, x, 6.2, z, [f * .45, 0, 0]);
@@ -4689,6 +5244,30 @@ function arenaPin() {
     addMover(5.6, 1.2, .5, (t, o) => o.set(Math.sin(t * .35) * 16, 4.6, 14), ED, null, bar);
   }
   [plastic, chrome, neon].forEach((list, i) => world.add(new THREE.Mesh(LP.mergeGeos(list), mats[i])));
+  // floor paint in one mesh, later parts lie over earlier ones: cross lanes, bonus spots, then lit arrows in a dark frame.
+  // No depth write and drawn first, so jump pads and rings at the same height do not flicker against it
+  const floor = [], flat = (geo, color, alpha, x, z, turn = 0) => { put(floor, geo.rotateX(-Math.PI / 2), color, x, 0, z, [0, turn, 0]); floor[floor.length - 1].alpha = alpha; };
+  flat(new THREE.PlaneGeometry(4, 70), 0x3a1850, .55, 0, 0); flat(new THREE.PlaneGeometry(70, 4), 0x3a1850, .55, 0, 0);
+  for (const [x, z] of [[-12, 12], [12, -12], [-12, -12], [12, 12]]) flat(new THREE.CircleGeometry(1.6, 12), 0xffd166, .35, x, z);
+  // arrows never lie near a jump pad (G wants none there), an item, or under a model
+  const open = (x, z) => pads.every(p => Math.hypot(p.x - x, p.z - z) > 3) && !boxes.some(b => b.max[1] > .1 && b.min[1] < 2 && x > b.min[0] - 1.1 && x < b.max[0] + 1.1 && z > b.min[2] - 1.1 && z < b.max[2] + 1.1) && ramps.every(r => rampTop(r, x, z, .6) === null);
+  const arrow = (x, z, dx, dz, c) => {
+    if (!open(x, z)) return;
+    const turn = Math.atan2(-dz, dx);
+    for (const [r, col, alpha] of [[.95, 0x0c0414, .9], [.66, c, .85]]) flat(new THREE.ShapeGeometry(new THREE.Shape([0, 1, 2].map(i => new THREE.Vector2(Math.cos(i * Math.PI / 1.5) * r, Math.sin(i * Math.PI / 1.5) * r)))), col, alpha, x, z, turn);
+  };
+  for (const s of [-1, 1]) {
+    for (const x of [14, 16.4, 18.8, 21.2, 23.6]) arrow(s * x, 0, -s, 0, s > 0 ? PK : CY); // up the steps
+    for (const z of [17, 19.4, 21.8, 30, 32.4]) arrow(0, s * z, 0, s, s > 0 ? PK : CY); // to the portals
+  }
+  for (const r of ramps) {
+    const up = Math.sign(r.a1 - r.a0), m = (r.c0 + r.c1) / 2;
+    for (const q of [1.3, 3.3]) if (r.axis === 'x') arrow(r.a0 - up * q, m, up, 0, 0xffd166); else arrow(m, r.a0 - up * q, 0, up, 0xffd166);
+  }
+  const paintGeo = LP.mergeGeos(floor), rgba = [], rgb = paintGeo.attributes.color.array;
+  floor.forEach(p => { for (let n = p.geo.index.count; n--;) { const i = rgba.length / 4 * 3; rgba.push(rgb[i], rgb[i + 1], rgb[i + 2], p.alpha); } });
+  paintGeo.setAttribute('color', new THREE.Float32BufferAttribute(rgba, 4));
+  const paintMesh = new THREE.Mesh(paintGeo, new THREE.MeshBasicMaterial({vertexColors: true, transparent: true, depthWrite: false})); paintMesh.renderOrder = -2; paintMesh.position.y = .03; world.add(paintMesh);
   spawns.push([0, 0, 2.5]);
   hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: new V(11, 0, 0)};
   signFn = () => [wallSign('PINBALL', -39.85, 0, '#ff2bd6', true, 8.2, 22), wallSign('BEAMCADE', 39.85, Math.PI, '#c6ff3d', true, 8.2, 22)];
@@ -6200,14 +6779,12 @@ const netFx = {
     for (const f of [flags[1], flags[2]]) if (f.carrier) carryFlag(f);
     drawFlags(performance.now() * .0015);
   },
-  // match over: your style goes to the shop and the high scores, XP counts for your rank and the weekly track,
+  // match over: the match goes in your history, your style goes to the shop, XP counts for your rank and the weekly track,
   // a win counts for badges and the daily challenge. Same rules as endMatch(). Online has no Hard bots and no mutator, so those two badges stay offline
-  pay(xp, won, deaths) {
+  pay(xp, won, deaths, kills, draw) {
+    addMatch({r: won ? 1 : draw ? 2 : 0, k: kills, d: deaths, o: 1});
     addBank(player.style); addXP(xp); weekAdd(lastXP);
     announce('+' + player.style + ' style for the shop', 'g'); announce('+' + xp + ' XP', 's');
-    try { if (player.style > +(localStorage.getItem('beamcade-best') || 0)) localStorage.setItem('beamcade-best', player.style); } catch (e) {}
-    if (mode !== 5) { const note = addScore(player.style).replace(/<[^>]*>/g, ''); if (note) announce(note, 'g'); }
-    if (mode !== 5 && mode !== 6) fbSubmit(player.style);
     if (!won) return;
     chalAdd('win', 1);
     if (deaths === 0) stat('flawless');
@@ -7554,8 +8131,6 @@ function endMatch() {
   if (document.pointerLockElement) document.exitPointerLock();
   const rank = ents.filter(e => e.inMatch).sort(LS() ? (a, b) => (b.out ? b.outAt : 1e9) - (a.out ? a.outAt : 1e9) || b.lives - a.lives || b.score - a.score : (a, b) => b.score - a.score || a.deaths - b.deaths);
   const place = rank.indexOf(player) + 1;
-  let best = 0, newBest = false;
-  try { best = +(localStorage.getItem('beamcade-best') || 0); if (player.style > best) { localStorage.setItem('beamcade-best', player.style); newBest = best > 0; } } catch (e) {}
   const tot = [1, 2, 3, 4].slice(0, NT()).map(t => mode === 2 ? caps[t] : teamTotal(t)), top = Math.max(...tot), tops = tot.filter(x => x === top).length, b1 = tot[0];
   const won = mode === 5 ? race.idx >= race.cps.length : TM() ? b1 === top && tops === 1 : place === 1;
   let raceNote = '';
@@ -7572,8 +8147,7 @@ function endMatch() {
   }
   const title = mode === 6 ? trainNote : mode === 5 ? raceNote : TM() ? (tops > 1 ? 'Draw' : b1 === top ? 'Your team wins' : TEAMN[tot.indexOf(top) + 1] + ' team wins') + ' ' + tot.join(' : ') : place === 1 ? (LS() ? 'Last beam standing!' : 'You win') : ['', '', '2nd place', '3rd place', '4th place', '5th place'][place];
   addBank(player.style);
-  const hsNote = mode === 5 ? '' : addScore(player.style);
-  if (mode !== 5 && mode !== 6) fbSubmit(player.style);
+  addMatch({r: mode === 6 ? 3 : won ? 1 : TM() && tops > 1 && b1 === top ? 2 : 0, k: player.score, d: player.deaths, x: mode === 5 ? (won ? +race.t.toFixed(1) : 0) : mode === 6 ? train.hits : undefined});
   wkCheck();
   lastEndPre = {lvl: rk.lvl, xp: rk.xp, wp: wk.p, wt: wkTier()};
   if (mode === 6) addXP(10 + train.hits * 3); else if (mode === 5) addXP(race.idx * 5 + (won ? 40 : 0)); else addXP(25 + player.score * 10 + Math.floor(player.style / 20) + (won ? 50 : 0) + effDiff() * 10);
@@ -7589,7 +8163,7 @@ function endMatch() {
   say(won ? 'Victory' : title.replace(/!/g, ''));
   if (won) sfx.win();
   musicStop(); applyMut(false);
-  $('result').innerHTML = `<h2>${title}</h2><ol>${rank.map((e, i) => `<li class="${e === player ? 'me' : ''}"><span>${i + 1}</span><span style="color:${e === player && nameCss() ? nameCss() : hex(e.color)}">${e === player ? selfNameHTML(e.name) : esc(e.name)}</span><b>${e.score}</b></li>`).join('')}</ol><p>${player.score} frags, ${player.deaths} deaths, ${player.style} style${newBest ? ' (new best)' : best ? ' (best ' + best + ')' : ''} · +${player.style} style for the shop</p>${hsNote}`;
+  $('result').innerHTML = `<h2>${title}</h2><ol>${rank.map((e, i) => `<li class="${e === player ? 'me' : ''}"><span>${i + 1}</span><span style="color:${e === player && nameCss() ? nameCss() : hex(e.color)}">${e === player ? selfNameHTML(e.name) : esc(e.name)}</span><b>${e.score}</b></li>`).join('')}</ol><p>${player.score} frags, ${player.deaths} deaths, ${player.style} style · +${player.style} style for the shop</p>`;
   showMenu('over');
   setTeams(false); resetFlags(false); zoneR = 999; $('zw').hidden = true; $('spec').hidden = true; $('board').hidden = false; race.group.clear(); race.cps = []; ghostMesh.visible = false; trainClear();
   restoreCust(); menuBots();
@@ -8025,30 +8599,26 @@ $('shop').addEventListener('click', e => {
   drawChrome(); CATS.forEach(([kk]) => { if (!MERGE[kk]) drawBuy(kk); }); drawBuy(k); chipState($('shop'), k, i, true); drawLooks();
   announce('Bought: ' + CATS.find(c => c[0] === k)[2][i][0], 'g'); tone(600, 1400, .3, 'triangle', .15);
 });
-// high score board: your best matches by style, this week and all time (kept in this browser)
 arena = Math.max(0, Math.min(ANAMES.length - 1, arena | 0));
 const weekOf = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); };
-let hs = [], hsTab = 'week', hsScope = 'mine';
-try { hs = JSON.parse(localStorage.getItem('beamcade-scores') || '[]'); } catch (e) {}
-function addScore(st) {
-  if (st <= 0) return '';
-  const e = {s: st, m: mode, a: arena, t: Date.now()}, wk = weekOf(e.t);
-  const weekList = hs.filter(x => weekOf(x.t) === wk).sort((a, b) => b.s - a.s), allList = hs.slice().sort((a, b) => b.s - a.s);
-  const wr = weekList.filter(x => x.s >= st).length + 1, ar = allList.filter(x => x.s >= st).length + 1;
-  hs.push(e); hs.sort((a, b) => b.s - a.s);
-  // keep the top 20 of all time and everything from this week
-  hs = hs.filter((x, i) => i < 20 || weekOf(x.t) === wk);
-  try { localStorage.setItem('beamcade-scores', JSON.stringify(hs)); } catch (er) {}
-  return ar === 1 && allList.length ? '<p class="hsn">New all-time high score!</p>' : wr <= 10 ? `<p class="hsn">#${wr} on this week's high score board</p>` : '';
+// match history: your last matches, newest first (kept in this browser, follows your account when signed in).
+// t when, m mode, a arena, r result (1 won, 0 lost, 2 draw, 3 no result), s style, k frags, d deaths, o online, x race seconds or training targets
+const MH_KEY = 'beamcade-matches', MH_MAX = 50;
+const mhClean = l => (Array.isArray(l) ? l : []).filter(e => e && +e.t > 0).sort((a, b) => b.t - a.t).slice(0, MH_MAX);
+let mh = []; mhLoad();
+function mhLoad() { try { mh = mhClean(JSON.parse(localStorage.getItem(MH_KEY) || '[]')); } catch (e) { mh = []; } }
+function addMatch(o) {
+  mh = mhClean([{t: Date.now(), m: mode, a: arena, s: player.style, ...o}, ...mh]);
+  try { localStorage.setItem(MH_KEY, JSON.stringify(mh)); } catch (e) {}
 }
-// ---------- online high scores: Firebase (Google login + Firestore) ----------
-// Paste the web app config from the Firebase console here. Online scores only work on the game's own site (GitHub Pages), not inside the Claude viewer.
+// ---------- Google sign-in and profile sync: Firebase ----------
+// Paste the web app config from the Firebase console here. Sign-in only works on the game's own site (GitHub Pages), not inside the Claude viewer.
 const FB_CONFIG = {apiKey: "AIzaSyBySG2SyRZuvuRH2ieZ_YbBw9pb2nK2YRg", authDomain: "beamcade-valtrix.firebaseapp.com", projectId: "beamcade-valtrix", storageBucket: "beamcade-valtrix.firebasestorage.app", messagingSenderId: "861179222345", appId: "1:861179222345:web:4450e66bbba60f39f8a298", measurementId: "G-888KE7LCGE"}; // web config is public by design; the Firestore rules protect the data
-const FB_V = '10.12.2', FB_MAX = 100000;
+const FB_V = '10.12.2';
 const FB_GOOGLE_CLIENT = '861179222345-qpe0arqs5q4c185mbh8l40sb3vi0kmsp.apps.googleusercontent.com';
-const fb = {ok: false, user: null, err: '', mods: null, world: {}, loading: {}, gen: {}, busy: false, gisNext: false, gisP: null};
+const fb = {ok: false, user: null, err: '', mods: null, busy: false, gisNext: false, gisP: null};
 const fbFramed = (() => { try { return window.top !== window; } catch (e) { return true; } })();
-function fbAuthRedraw() { if (!$('pProfile').hidden) drawProfile(); else drawScores(); }
+function fbAuthRedraw() { if (!$('pProfile').hidden) drawProfile(); }
 function fbAuthMsg(e) {
   const code = (e && e.code) || (typeof e === 'string' ? e : '') || '';
   if (code === 'auth/popup-blocked') return 'Pop-up blocked. Allow pop-ups, then tap Sign in again.';
@@ -8094,9 +8664,9 @@ async function fbInit() {
     } catch (e) {
       fb.err = fbAuthMsg(e);
     }
-    auth.onAuthStateChanged(A, u => { fb.user = u; fb.world = {}; fb.loading = {}; fb.gen.week = (fb.gen.week || 0) + 1; fb.gen.all = (fb.gen.all || 0) + 1; if (u && !u.isAnonymous) syncKick(); else { syncNote = ''; syncErr = false; } if (!$('pProfile').hidden) drawProfile(); else if (hsScope === 'world') drawScores(); });
+    auth.onAuthStateChanged(A, u => { fb.user = u; if (u && !u.isAnonymous) syncKick(); else { syncNote = ''; syncErr = false; } fbAuthRedraw(); });
     fbAuthRedraw();
-  } catch (e) { fb.err = 'Online scores could not load.'; if (!$('pProfile').hidden) drawProfile(); }
+  } catch (e) { fb.err = 'Sign in could not load.'; if (!$('pProfile').hidden) drawProfile(); }
 }
 function fbSignInGis() {
   const {auth, A} = fb.mods;
@@ -8151,9 +8721,9 @@ async function fbSignOut() {
     try { await fb.mods.auth.signOut(fb.mods.A); } catch (e) {}
     fb.user = (fb.mods.A && fb.mods.A.currentUser) || null;
   } else fb.user = null;
-  fb.world = {}; fb.loading = {}; fb.gen.week = (fb.gen.week || 0) + 1; fb.gen.all = (fb.gen.all || 0) + 1; fb.err = '';
+  fb.err = '';
   syncNote = ''; syncErr = false;
-  if (!$('pProfile').hidden) drawProfile(); else drawScores();
+  fbAuthRedraw();
 }
 const fbName = () => ((fb.user && fb.user.displayName) || 'Player').split(' ')[0].slice(0, 20);
 const FB_PROVIDERS = {'google.com':'Google','github.com':'GitHub','apple.com':'Apple','password':'Email','twitter.com':'Twitter','facebook.com':'Facebook','microsoft.com':'Microsoft','yahoo.com':'Yahoo','phone':'Phone','anonymous':'Guest'};
@@ -8186,7 +8756,7 @@ function drawAccount() {
     sec.classList.add('wait');
     el.innerHTML = land
       ? '<div class="acctrow"><div class="acctmeta"><div class="acctwho">Sign-in unavailable</div></div></div>'
-      : '<div class="acctrow"><div class="acctmeta"><div class="acctst">Sign-in unavailable here</div><div class="acctwho">Playing as guest</div><div class="acctsub">World scores and Google sign-in work on gerdonabbink.github.io/beamcade</div></div></div>';
+      : '<div class="acctrow"><div class="acctmeta"><div class="acctst">Sign-in unavailable here</div><div class="acctwho">Playing as guest</div><div class="acctsub">Google sign-in works on gerdonabbink.github.io/beamcade</div></div></div>';
     return;
   }
   if (!FB_CONFIG) {
@@ -8218,55 +8788,13 @@ function drawAccount() {
     el.innerHTML = `<div class="acctrow"><div class="acctmeta"><div class="acctwho">${esc(fb.err)}</div></div><button type="button" class="btn" id="fbInProf">Sign in</button></div>`;
     return;
   }
-  el.innerHTML = `<div class="acctrow"><div class="acctmeta"><div class="acctst">${guest ? 'Playing as guest' : 'Not signed in'}</div><div class="acctwho">${guest ? 'Guest session' : 'No account connected'}</div><div class="acctsub">${esc(fb.err || 'Sign in with Google to put your scores on the world board')}</div></div><button type="button" class="btn" id="fbInProf">${land ? 'Sign in' : 'Sign in with Google'}</button></div>`;
-}
-function acctHTML() {
-  if (fbFramed) return '<p class="note">World scores work on the game\'s own site: gerdonabbink.github.io/beamcade</p>';
-  if (!FB_CONFIG) return '<p class="note">World scores are not set up yet.</p>';
-  if (!fb.ok) return `<p class="note">${fb.err || 'Loading...'}</p>`;
-  return `<div id="acct">${fbSignedIn() ? `<span>Signed in as <b>${esc(fbName())}</b></span><button type="button" class="btn alt" id="fbOut">Sign out</button>${syncNote ? `<span class="note" style="margin:0">${esc(syncNote)}</span>` : ''}` : `<button type="button" class="btn" id="fbIn">Sign in with Google</button><span class="note" style="margin:0">${esc(fb.err || 'to put your scores on the board')}</span>`}</div>`;
-}
-function worldHTML() {
-  const L = fb.world[hsTab];
-  if (!fb.ok) return '';
-  if (!L) return '<p class="note">Loading...</p>';
-  if (!L.length) return '<p class="note">No world scores yet. Be the first!</p>';
-  const me = fb.user && fb.user.uid;
-  return `<ol>${L.map((x, i) => `<li class="${x.id === me ? 'me' : ''}"><span>${i + 1}</span><b>${x.s}</b><small>${esc(x.name || 'Player')} · ${(MODES[x.m] || ['?'])[0]} · ${ANAMES[x.a] || ''}</small></li>`).join('')}</ol>`;
-}
-async function worldLoad(force) {
-  if (!fb.ok || !fb.mods) return;
-  const tab = hsTab;
-  if (fb.loading[tab] || (fb.world[tab] && !force)) return;
-  const gen = (fb.gen[tab] = (fb.gen[tab] || 0) + 1);
-  const {fs, D} = fb.mods; fb.loading[tab] = true;
-  try {
-    const col = tab === 'week' ? fs.collection(D, 'weeks', String(weekOf(Date.now())), 'scores') : fs.collection(D, 'alltime');
-    const snap = await fs.getDocs(fs.query(col, fs.orderBy('s', 'desc'), fs.limit(10)));
-    if (fb.gen[tab] !== gen) return;
-    fb.world[tab] = snap.docs.map(d => Object.assign({id: d.id}, d.data()));
-  } catch (e) {
-    if (fb.gen[tab] !== gen) return;
-    fb.world[tab] = []; fb.err = 'Could not load world scores.';
-  } finally {
-    if (fb.gen[tab] === gen) fb.loading[tab] = false;
-  }
-  if (fb.gen[tab] === gen && !$('pProfile').hidden && hsScope === 'world' && hsTab === tab) drawScores();
-}
-// send a finished match's style; the server keeps only your best (week and all time)
-async function fbSubmit(st) {
-  if (!fb.ok || !fb.user || !(st > 0) || st > FB_MAX) return;
-  const {fs, D} = fb.mods, uid = fb.user.uid, data = {s: Math.floor(st), name: fbName(), m: mode, a: arena, t: fs.serverTimestamp()};
-  for (const ref of [fs.doc(D, 'weeks', String(weekOf(Date.now())), 'scores', uid), fs.doc(D, 'alltime', uid)]) {
-    try { const cur = await fs.getDoc(ref); if (!cur.exists() || cur.data().s < data.s) await fs.setDoc(ref, data); } catch (e) {}
-  }
-  fb.world = {}; fb.gen.week = (fb.gen.week || 0) + 1; fb.gen.all = (fb.gen.all || 0) + 1;
+  el.innerHTML = `<div class="acctrow"><div class="acctmeta"><div class="acctst">${guest ? 'Playing as guest' : 'Not signed in'}</div><div class="acctwho">${guest ? 'Guest session' : 'No account connected'}</div><div class="acctsub">${esc(fb.err || 'Sign in with Google to keep your progress on every device')}</div></div><button type="button" class="btn" id="fbInProf">${land ? 'Sign in' : 'Sign in with Google'}</button></div>`;
 }
 // ---------- player profile in Firestore (players/<uid>) for signed-in players ----------
-// Shop items, style bank, XP/rank, badges, looks, settings, weekly track, scores and records follow your Google account.
+// Shop items, style bank, XP/rank, badges, looks, settings, weekly track, match history and records follow your Google account.
 // Sync only runs on the main menu. Counters (style bank, XP, weekly points) add what each device earned since its last sync,
 // lists are joined, records keep the best, settings/looks keep the newest. Cloud data is pulled and shown first; a failed write never blocks the pull.
-const SYNC_FIX = ['beamcade', 'beamcade-adapt', 'beamcade-badges', 'beamcade-bank', 'beamcade-best', 'beamcade-look', 'beamcade-owned', 'beamcade-rank', 'beamcade-scores', 'beamcade-sfx', 'beamcade-train', 'beamcade-week', 'beamcade-xs'];
+const SYNC_FIX = ['beamcade', 'beamcade-adapt', 'beamcade-badges', 'beamcade-bank', 'beamcade-best', 'beamcade-look', 'beamcade-matches', 'beamcade-owned', 'beamcade-rank', 'beamcade-scores', 'beamcade-sfx', 'beamcade-train', 'beamcade-week', 'beamcade-xs'];
 const syncKey = k => SYNC_FIX.includes(k) || /^beamcade-(race2|ghost)-\d+$/.test(k);
 let syncWant = false, syncBusy = false, syncLocalSeq = 0, syncLastWrite = 0, syncNote = '', syncErr = false;
 const SYNC_MIN_MS = 2100; // Firestore rules allow one players/<uid> write per 2s
@@ -8282,41 +8810,12 @@ const xpRank = t => { t = Math.max(0, Math.floor(+t || 0)); let lvl = 1, guard =
 const jp = (v, d) => { try { return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
 function syncSetNote(msg, err) {
   syncNote = msg || ''; syncErr = !!err;
-  try { if (!$('pProfile').hidden) drawAccount(); else if (hsScope === 'world') drawScores(); } catch (e) {}
+  try { if (!$('pProfile').hidden) drawAccount(); } catch (e) {}
 }
 function syncKick() {
   if (!fbSignedIn()) return;
   syncWant = true;
-  plSync().catch(() => { syncBusy = false; syncWant = true; syncSetNote('Could not sync scores.', true); });
-}
-function syncTs(t) {
-  if (t == null) return Date.now();
-  if (typeof t === 'number' && isFinite(t)) return t;
-  if (typeof t.toMillis === 'function') { try { return t.toMillis(); } catch (e) {} }
-  if (t.seconds != null) return (+t.seconds) * 1000 + Math.floor((+t.nanoseconds || 0) / 1e6);
-  return Date.now();
-}
-function syncBoardScore(doc) {
-  if (!doc) return null;
-  const s = Math.floor(+doc.s || 0);
-  if (!(s > 0) || s > FB_MAX) return null;
-  return {s, m: Math.max(0, Math.min(6, Math.floor(+doc.m || 0))), a: Math.max(0, Math.min(9, Math.floor(+doc.a || 0))), t: syncTs(doc.t)};
-}
-function syncBackfillScores(M, boards) {
-  let list = jp(M['beamcade-scores'], []);
-  if (!Array.isArray(list)) list = [];
-  let best = +M['beamcade-best'] || 0, top = list.reduce((m, x) => Math.max(m, +(x && x.s) || 0), 0);
-  const wkNow = weekOf(Date.now());
-  for (const b of boards || []) {
-    const e = syncBoardScore(b); if (!e) continue;
-    best = Math.max(best, e.s);
-    const has = list.some(x => x && +x.s === e.s);
-    if (!has || e.s > top) { if (!has) list.push(e); top = Math.max(top, e.s); }
-  }
-  list.sort((a, b) => b.s - a.s);
-  M['beamcade-scores'] = JSON.stringify(list.filter((e, i) => i < 20 || weekOf(e.t) === wkNow));
-  if (best > 0) M['beamcade-best'] = String(Math.max(+M['beamcade-best'] || 0, best));
-  return M;
+  plSync().catch(() => { syncBusy = false; syncWant = true; syncSetNote('Could not sync profile.', true); });
 }
 function syncCloudMap(c) {
   const C = Object.assign({}, (c && c.d) || {});
@@ -8349,7 +8848,10 @@ function syncMerge(L, C, lt, ct, base) {
       const x = jp(a, {}) || {}, y = jp(b, {}) || {}, st = Object.assign({}, y.stats);
       for (const s in x.stats || {}) st[s] = Math.max(st[s] || 0, x.stats[s] || 0);
       M[k] = JSON.stringify({stats: st, got: Object.assign({}, y.got, x.got)});
-    } else if (k === 'beamcade-scores') {
+    } else if (k === MH_KEY) {
+      const seen = new Set();
+      M[k] = JSON.stringify(mhClean([...jp(a, []), ...jp(b, [])].filter(e => e && !seen.has(e.t) && seen.add(e.t))));
+    } else if (k === 'beamcade-scores') { // old high scores, not shown now: kept safe
       const all = [...jp(a, []), ...jp(b, [])], seen = new Set(), wkNow = weekOf(Date.now());
       const u = all.filter(e => { const id = e.t + '_' + e.s; if (seen.has(id)) return false; seen.add(id); return true; }).sort((m, n) => n.s - m.s);
       M[k] = JSON.stringify(u.filter((e, i) => i < 20 || weekOf(e.t) === wkNow));
@@ -8368,7 +8870,7 @@ function syncApply(M, T, uid) {
   return changed;
 }
 function syncHydrate() {
-  try { hs = JSON.parse(localStorage.getItem('beamcade-scores') || '[]'); if (!Array.isArray(hs)) hs = []; } catch (e) { hs = []; }
+  mhLoad();
   try { rk = normRank(JSON.parse(localStorage.getItem('beamcade-rank') || 'null')); } catch (e) { rk = normRank(null); }
   try { bank = +(localStorage.getItem('beamcade-bank') || 0) || 0; } catch (e) {}
   try { const l = JSON.parse(localStorage.getItem('beamcade-look') || 'null'); if (l) Object.assign(lk, l); } catch (e) {}
@@ -8398,7 +8900,7 @@ function syncRedraw() {
   try { wkCheck(); } catch (e) {}
   try { if (!$('pShop').hidden) drawShop(); } catch (e) {}
   try { if (!$('pWeek').hidden) drawWeek(); } catch (e) {}
-  try { if (!$('pProfile').hidden) { drawProfile(); drawLooks(); } else drawScores(); } catch (e) {}
+  try { if (!$('pProfile').hidden) { drawProfile(); drawLooks(); } } catch (e) {}
 }
 async function syncRead(fs, ref) {
   const snap = await fs.getDoc(ref);
@@ -8411,22 +8913,17 @@ async function plSync() {
   const seq = syncLocalSeq;
   const {fs, D} = fb.mods, uid = fb.user.uid, ref = fs.doc(D, 'players', uid);
   let M, T, cloud = {}, pulled = false;
-  syncSetNote('Syncing scores…', false);
+  syncSetNote('Syncing…', false);
   try {
     // Pull first. A later write failure must never block applying cloud scores/profile.
     cloud = (await syncRead(fs, ref)) || {};
-    const boards = [];
-    try { const a = await syncRead(fs, fs.doc(D, 'alltime', uid)); if (a) boards.push(a); } catch (e) {}
-    try { const w = await syncRead(fs, fs.doc(D, 'weeks', String(weekOf(Date.now())), 'scores', uid)); if (w) boards.push(w); } catch (e) {}
     const meta = syncMeta(), base = meta.uid === uid ? meta.base || {} : {}, lt = meta.uid === uid ? meta.tt || {} : {}, ct = cloud.tt || {};
     M = syncMerge(syncSnap(), syncCloudMap(cloud), lt, ct, base);
-    syncBackfillScores(M, boards);
     T = {};
     for (const k in M) T[k] = Math.max(lt[k] || 0, ct[k] || 0);
     if (seq !== syncLocalSeq) {
       const meta2 = syncMeta(), base2 = meta2.uid === uid ? meta2.base || {} : {}, lt2 = meta2.uid === uid ? meta2.tt || {} : {};
       M = syncMerge(syncSnap(), syncCloudMap(cloud), lt2, ct, base2);
-      syncBackfillScores(M, boards);
       T = {};
       for (const k in M) T[k] = Math.max(lt2[k] || 0, ct[k] || 0);
     }
@@ -8435,7 +8932,7 @@ async function plSync() {
     syncRedraw();
     pulled = true;
   } catch (e) {
-    syncBusy = false; syncWant = true; syncSetNote('Could not load cloud scores.', true); return;
+    syncBusy = false; syncWant = true; syncSetNote('Could not load cloud profile.', true); return;
   }
   const cloudXp = cloud.xp != null ? cloud.xp : xpTot(jp((cloud.d || {})['beamcade-rank'], {}));
   const mergedXp = xpTot(jp(M['beamcade-rank'], {}));
@@ -8454,31 +8951,25 @@ async function plSync() {
     syncSetNote('', false);
   } catch (e) {
     syncWant = true;
-    syncSetNote(pulled ? 'Scores loaded. Cloud save failed.' : 'Could not sync scores.', true);
+    syncSetNote(pulled ? 'Profile loaded. Cloud save failed.' : 'Could not sync profile.', true);
   }
   syncBusy = false;
 }
-setInterval(() => { if (syncWant) plSync().catch(() => { syncBusy = false; syncWant = true; syncSetNote('Could not sync scores.', true); }); }, 2500);
+setInterval(() => { if (syncWant) plSync().catch(() => { syncBusy = false; syncWant = true; syncSetNote('Could not sync profile.', true); }); }, 2500);
 fbInit();
-function drawScores() {
-  const wk = weekOf(Date.now()), list = (hsTab === 'week' ? hs.filter(x => weekOf(x.t) === wk) : hs).slice().sort((a, b) => b.s - a.s).slice(0, 10);
-  for (const b of document.querySelectorAll('#hsScope button')) b.classList.toggle('on', b.dataset.v === hsScope);
-  for (const b of document.querySelectorAll('#hsTab button')) b.classList.toggle('on', b.dataset.v === hsTab);
-  $('hsCap').textContent = (hsScope === 'world' ? 'World' : 'Your best') + ' · ' + (hsTab === 'week' ? 'This week' : 'All time');
-  const top = '';
-  if (hsScope === 'world') { $('scores').innerHTML = top + acctHTML() + worldHTML(); worldLoad(); return; }
-  $('scores').innerHTML = top +
-    (list.length ? `<ol>${list.map((x, i) => `<li><span>${i + 1}</span><b>${x.s}</b><small>${(MODES[x.m] || ['?'])[0]} · ${ANAMES[x.a] || ''} · ${new Date(x.t).toLocaleDateString(undefined, {month: 'short', day: 'numeric'})}</small></li>`).join('')}</ol>` : '<p class="empty"><b>&#9734;</b>No scores yet. Finish a match to get on the board.</p>');
+const mhWhat = e => e.m === 5 ? (e.x ? 'Finished in ' + e.x + ' s' : e.r === 1 ? 'Finished' : 'Did not finish') : e.m === 6 ? (e.x || 0) + ' targets' : `${e.k || 0} frags · ${e.d || 0} deaths · ${(e.s || 0).toLocaleString()} style`;
+function drawMatches() {
+  $('hist').innerHTML = mh.length ? `<ol>${mh.map(e => `<li class="${['lost', 'won'][e.r] || ''}"><i title="${['Lost', 'Won', 'Draw'][e.r] || 'Training'}">${['L', 'W', 'D'][e.r] || 'T'}</i><b>${(MODES[e.m] || ['?'])[0]} · ${ANAMES[e.a] || ''}${e.o ? ' · Online' : ''}</b><small>${esc(mhWhat(e))}<br>${new Date(e.t).toLocaleString(undefined, {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'})}</small></li>`).join('')}</ol>`
+    : '<p class="empty">No matches yet. Finish a match and it shows here.</p>';
 }
 function drawProfile() {
-  drawScores();
-  const best = (() => { try { return +(localStorage.getItem('beamcade-best') || 0); } catch (e) { return 0; } })();
+  drawMatches();
   const st = bd.stats || {}, got = Object.keys(bd.got || {}).length;
   const tile = (v, l, c) => `<div class="${c || ''}"><b>${v}</b><small>${l}</small></div>`;
   rk = normRank(rk);
   const need = needXP(rk.lvl), left = Math.max(0, need - rk.xp);
   $('prof').innerHTML = `<div class="lv"><i>${rk.lvl}</i><div><b>${rankOf(rk.lvl)} rank</b><small>Level ${rk.lvl} · ${rk.xp} / ${need} XP</small></div></div><div class="xp"><i style="width:${xpPct()}%"></i></div>` +
-    `<div class="tiles">${tile(bank.toLocaleString(), 'Style to spend', 'bank')}${tile(best.toLocaleString(), 'Best match')}${tile(st.head || 0, 'Headshots')}${tile(st.midair || 0, 'Midair kills')}${tile(got + ' / ' + BADGES.length, 'Badges')}${tile(left.toLocaleString(), 'XP to level ' + (rk.lvl + 1))}</div>`;
+    `<div class="tiles">${tile(bank.toLocaleString(), 'Style to spend', 'bank')}${tile(st.head || 0, 'Headshots')}${tile(st.midair || 0, 'Midair kills')}${tile(got + ' / ' + BADGES.length, 'Badges')}${tile(left.toLocaleString(), 'XP to level ' + (rk.lvl + 1))}</div>`;
 }
 function applyLook() {
   player.base = beamColor(); if (!player.team) player.color = player.base; coilOn.set(player.base); tipGlow.material.color.set(player.base);
@@ -9195,11 +9686,6 @@ $('secAccount').addEventListener('click', e => {
   if (e.target.closest('#fbInProf')) { fbSignIn(); return; }
   if (e.target.closest('#fbOutProf')) { fbSignOut(); }
 });
-$('secScores').addEventListener('click', e => {
-  if (e.target.closest('#fbIn')) { fbSignIn(); return; } if (e.target.closest('#fbOut')) { fbSignOut(); return; }
-  const sc = e.target.closest('#hsScope button'); if (sc) { hsScope = sc.dataset.v; drawScores(); return; }
-  const b = e.target.closest('#hsTab button'); if (!b) return; hsTab = b.dataset.v; drawScores();
-});
 $('looks').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
   const k = b.dataset.ck; lk[k] = +b.dataset.ci; saveShop(); applyLook(); chipState($('looks'), k, lk[k], false);
@@ -9729,23 +10215,6 @@ function drawMulti() {
   if (typeof window.__mpRefreshLobbies === 'function') window.__mpRefreshLobbies();
 }
 function drawMpLobby() {
-  let hide = false;
-  try { hide = localStorage.getItem('beamcade-hide-room') === '1'; } catch (e) {}
-  try { if (typeof hideRoomKey === 'boolean') hide = hideRoomKey; } catch (e) {}
-  const rec = (typeof window.__mpRecentRooms === 'function' ? window.__mpRecentRooms() : null);
-  let rooms = rec;
-  if (!rooms) {
-    try { rooms = JSON.parse(localStorage.getItem('beamcade-recent-rooms') || '[]'); } catch (e) { rooms = []; }
-  }
-  rooms = (Array.isArray(rooms) ? rooms : []).filter(r => r && r.code && r.isPublic === true).slice(0, 3);
-  const pills = $('mpRecentPills'), empty = $('mpRecentEmpty');
-  if (pills) {
-    pills.innerHTML = rooms.map(r => {
-      const shown = hide ? 'HIDDEN' : r.code;
-      return `<button type="button" class="chip" data-rejoin="${esc(r.code)}">${esc(shown)}</button>`;
-    }).join('');
-  }
-  if (empty) empty.hidden = rooms.length > 0;
   if ($('mpPlayerName')) { $('mpPlayerName').textContent = (typeof fbName === 'function' ? fbName() : 'Player') || 'Player'; $('mpPlayerName').style.color = nameCss() || ''; }
   if ($('mpPlayerTitle')) { const t = titleOf(); $('mpPlayerTitle').hidden = !t; $('mpPlayerTitle').textContent = t; }
   const beam = BEAMS[lk.beam] || BEAMS[0];
@@ -9783,11 +10252,6 @@ $('mpLobbies') && $('mpLobbies').addEventListener('click', e => {
   const b = e.target.closest('[data-joinlobby]'); if (!b) return;
   initAudio();
   if (window.__mpJoinCode) window.__mpJoinCode(b.dataset.joinlobby);
-});
-$('mpRecentPills') && $('mpRecentPills').addEventListener('click', e => {
-  const b = e.target.closest('[data-rejoin]'); if (!b) return;
-  initAudio();
-  if (window.__mpJoinCode) window.__mpJoinCode(b.dataset.rejoin);
 });
 $('lobbyCode') && $('lobbyCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase(); });
 $('lobbyCode') && $('lobbyCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('mpJoin') && $('mpJoin').click(); } });

@@ -1,4 +1,5 @@
-// Pinball low-poly models: Rail race course is unchanged, and the moving target bank lies on its hitbox both ways.
+// Pinball low-poly models: Rail race course is unchanged, the moving target bank lies on its hitbox both ways,
+// floor arrows stay away from jump pads and models, and the map keeps to its triangle and draw call budget.
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -18,7 +19,7 @@ const env = {
   scene: {background: new THREE.Color(), fog: {color: new THREE.Color(), near: 0, far: 0}, add() {}}, ents: [], RAD: .4
 };
 const game = new Function(...Object.keys(env), `let mode = 0, gt = 0;\n${html.slice(from, to)}
-  return {world, boxes, towers, movers, updMovers, setTime(t) { gt = t; }, build(m) {
+  return {world, boxes, ramps, pads, towers, movers, updMovers, setTime(t) { gt = t; }, build(m) {
     world.clear(); [towers, boxes, ramps, floaters, spawns, movers, pads, portals].forEach(a => { a.length = 0; });
     mode = m; const real = Math.random; if (m === 5) Math.random = seededRnd(0x9e3779b9 ^ (6 * 7919 + 17));
     try { arenaPin(); } finally { Math.random = real; }
@@ -44,8 +45,36 @@ function testBank() {
   }
 }
 
+// G wants no arrows at jump pads. Cover moves every round, so look at many rounds. Arrows are the triangles of their frame colour in the floor mesh.
+function testArrows() {
+  for (let n = 0; n < 40; n++) {
+    game.build(0);
+    const g = game.world.children.find(o => o.renderOrder === -2).geometry, p = g.attributes.position, c = g.attributes.color, frame = new THREE.Color(0x0c0414);
+    let seen = 0;
+    for (let i = 0; i < p.count; i += 3) {
+      if (Math.abs(c.getX(i) - frame.r) + Math.abs(c.getY(i) - frame.g) + Math.abs(c.getZ(i) - frame.b) > 1e-4) continue;
+      const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3;
+      seen++;
+      assert(game.pads.every(q => Math.hypot(q.x - x, q.z - z) > 2.9), `arrow at ${x}, ${z} is at a jump pad`);
+      assert(!game.boxes.some(b => b.min[1] < 1 && b.max[1] > .1 && x > b.min[0] - .9 && x < b.max[0] + .9 && z > b.min[2] - .9 && z < b.max[2] + .9), `arrow at ${x}, ${z} is under a model`);
+    }
+    assert(seen > 10, 'only ' + seen + ' floor arrows');
+  }
+}
+
+// the arena alone, without items, players and effects
+function testBudget() {
+  for (let n = 0; n < 40; n++) {
+    game.build(0);
+    let tris = 0, calls = 0;
+    game.world.traverse(o => { if (!o.isMesh && !o.isLine && !o.isSprite) return; calls++; if (o.isMesh) tris += (o.geometry.index || o.geometry.attributes.position).count / 3; });
+    assert(tris < 20000, 'arena has ' + tris + ' triangles');
+    assert(calls < 60, 'arena has ' + calls + ' draw calls');
+  }
+}
+
 let failed = 0;
-for (const [name, fn] of [['race-course', testRaceCourse], ['target-bank', testBank]]) {
+for (const [name, fn] of [['race-course', testRaceCourse], ['target-bank', testBank], ['floor-arrows', testArrows], ['budget', testBudget]]) {
   try { fn(); console.log('ok', name); } catch (e) { failed++; console.error('FAIL', name, e.message); }
 }
 if (failed) { console.error(failed + ' failed'); process.exit(1); }

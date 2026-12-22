@@ -20,14 +20,20 @@ function cut(from, to) {
 // run the real arenaPark() and layout() with the browser parts stubbed out, on the same seed as sim.js
 // plain: draw the old boxes instead of leaving them out; seed 0: use Math.random like an offline match
 function build(seed, mode = 0, plain = false) {
-  let src = cut('function seededRnd(', '\nfunction buildModels') + '\n' + cut('function addBox(', '// item spots:') + cut('const solid = ', '\n') + '\n' + cut('function addRamp(', 'function rampY(') +
+  let src = cut('function seededRnd(', '\nfunction buildModels') + '\n' + cut('function addBox(', '// item spots:') + cut('const solid = ', '\n') + '\n' + cut('function addRamp(', 'function surfaceTop(') +
     cut('function addFloat(', '// portals:') + cut('const SPAWNS = ', '// Neon low-poly models') + cut('function arenaPark(', '// pinball:');
-  if (plain) { const n = src.length; src = src.replace('towerModel: true, ', '').replace('bareBox(x, z, 7,', 'addBox(x, z, 7,'); assert(src.length === n - 19, 'plain box switch not found'); }
+  if (plain) {
+    // the four bowl paint meshes used 3 ids each before layout()
+    const bits = [['towerModel: true, rampModel: true, mesaModel: true, ', ''], ['bareBox(x, z, 7,', 'addBox(x, z, 7,'], ['bareRamp(sx === sz', 'addRamp(sx === sz'], ['skipIds(12);', 'for (let i = 0; i < 4; i++) new THREE.Mesh(new THREE.RingGeometry(1, 2, 40), new THREE.MeshLambertMaterial({color: 0}));'],
+      ...['bareBox(0, -41,', 'bareBox(0, 41,', 'bareBox(-41, 0,', 'bareBox(41, 0,'].map(b => [b, b.replace('bare', 'add')])];
+    for (const [a, b] of bits) { assert(src.split(a).length === 2, 'plain box switch not found: ' + a); src = src.replace(a, b); }
+  }
   const env = {
     THREE, LowPoly: globalThis.LowPoly, V: THREE.Vector3, scene: {background: new THREE.Color(), fog: {color: new THREE.Color()}}, world: new THREE.Group(), window: globalThis,
     boxes: [], ramps: [], towers: [], floaters: [], spawns: [], mode, night: false, glowTex: new THREE.Texture(), canvasTex: () => new THREE.Texture(),
     floorPlane() {}, wallSign() {}, addMover() {}, addPortal() {}, arena: 5, pads: []
   };
+  env.addMover = (w, d, h, fn, col, fill, rig) => { env.drone = {w, d, h, rig}; };
   env.addPad = (x, z, dx, dz, vy, push) => env.pads.push({x, z, dx, dz, vy, push});
   new Function(...Object.keys(env), 'seed', 'let solidMat, hill, signFn;\n' + src.replace('let layoutRnd = null', 'let layoutRnd = seed ? seededRnd(seed) : null') + '\narenaPark();')(...Object.values(env), seed);
   return env;
@@ -59,6 +65,15 @@ function testNoEmptyAir() {
   }
 }
 
+// players stand on the drone deck, so it has to fill its hitbox (local y 0 to h) and not stick out of it
+function testDrone() {
+  const {w, d, h, rig} = build(1).drone, deck = new THREE.Box3().setFromBufferAttribute(rig.children[0].geometry.attributes.position);
+  const want = [-w / 2, 0, -d / 2, w / 2, h, d / 2], got = [...deck.min.toArray(), ...deck.max.toArray()];
+  assert(got.every((n, i) => Math.abs(n - want[i]) < .03), 'deck ' + got.map(n => n.toFixed(2)) + ' does not fill the hitbox ' + want);
+  const ray = new THREE.Raycaster();
+  for (const x of [-1.9, -1.4, 0, 1.4, 1.9]) for (const z of [-1.5, -.9, 0, .9, 1.5]) { ray.set(new THREE.Vector3(x, 2, z), new THREE.Vector3(0, -1, 0)); assert(ray.intersectObject(rig.children[0]).length, 'hole in the deck at ' + [x, z]); }
+}
+
 function testRaceSeed() {
   // three.js r128 takes object ids from Math.random, which Rail race seeds: each plain mesh left out must still use up its numbers
   // so the course must be the same as with plain boxes
@@ -73,12 +88,12 @@ function testBudget() {
       if (!o.isMesh) return;
       calls++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1);
     });
-    assert(tris < 9000 && calls < 45, 'seed ' + seed + ': ' + tris + ' triangles in ' + calls + ' meshes');
+    assert(tris < 9000 && calls < 20, 'seed ' + seed + ': ' + tris + ' triangles in ' + calls + ' meshes');
   }
 }
 
 let failed = 0;
-for (const [name, fn] of [['hitboxes', testHitboxes], ['no-empty-air', testNoEmptyAir], ['race-seed', testRaceSeed], ['budget', testBudget]]) {
+for (const [name, fn] of [['hitboxes', testHitboxes], ['no-empty-air', testNoEmptyAir], ['drone', testDrone], ['race-seed', testRaceSeed], ['budget', testBudget]]) {
   try { fn(); console.log('ok', name); } catch (e) { failed++; console.error('FAIL', name, e.message); }
 }
 if (failed) { console.error(failed + ' failed'); process.exit(1); }

@@ -5,7 +5,7 @@ import {BTN_JUMP, BTN_DASH, BTN_FIRE, BTN_TOUCH, FL_ALIVE, FL_PROT, FL_BOT, FL_O
 import {
   P2PHost, P2PGuest, defaultP2pUrl, makeRoomCode, normalizeRoomCode,
   PUBLIC_ROOM_CODE, rememberRecentRoom, loadRecentRooms, loadMpStats, saveMpStats,
-  applyMpKill, applyMpMatchEnd, mpWon, mpMatchXp, nextQuickPlayAction,
+  applyMpKill, applyMpMatchEnd, mpWon, mpDraw, mpMatchXp, nextQuickPlayAction,
   fetchLobbies, pickOpenLobby, mapNameOf
 } from './p2p.js';
 import {
@@ -143,7 +143,7 @@ function noteMpKill(ev) {
   persistMpStats(stats);
 }
 
-// The match is over: count the win, pay style and XP and send the high score, once per match. Leave early and you get nothing, like offline.
+// The match is over: count the win, pay style and XP and put it in the match history, once per match. Leave early and you get nothing, like offline.
 function noteMpEnd(ev) {
   if (mpRun.ended) return;
   mpRun.ended = true;
@@ -151,7 +151,7 @@ function noteMpEnd(ev) {
   const ents = hostSess && hostSess.game ? hostSess.game.match.ents : ((lastSnap && lastSnap.ents) || (bc.ents || []));
   const won = mpWon(ents, slot, bc.mode, ev), me = ents.find(e => e.id === slot);
   persistMpStats(applyMpMatchEnd(loadMpStats(), won));
-  if (me) bc.netFx.pay(mpMatchXp({mode: bc.mode, score: me.score, style: bc.player.style, won}), won, me.deaths);
+  if (me) bc.netFx.pay(mpMatchXp({mode: bc.mode, score: me.score, style: bc.player.style, won}), won, me.deaths, me.score, !won && mpDraw(ents, slot, bc.mode, ev));
 }
 
 async function idToken() {

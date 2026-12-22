@@ -18,14 +18,15 @@ assert(src.includes('function arenaWar('), 'Battlefield source not found');
 // run arenaWar() without a browser; layout() is random per match, so it only hands back its options
 const boxes = [], world = new THREE.Group(), scene = {background: new THREE.Color(), fog: {color: new THREE.Color()}};
 const solid = (x, z, w, d, y, h) => boxes.push([x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2]);
-let opts = null;
+let opts = null, lift = null;
 const env = {
   THREE, LowPoly: globalThis.LowPoly, scene, world, solid, V: THREE.Vector3, addBox: solid,
-  addFloat: (x, z, w, d, top) => solid(x, z, w, d, top - .5, .5), boxMesh: () => new THREE.Mesh(), floorPlane() {}, addAmbient() {}, addMover() {}, wallSign() {},
+  bareBox: solid, skipIds() {}, boxes: [], pads: [], portals: [],
+  addFloat: (x, z, w, d, top) => solid(x, z, w, d, top - .5, .5), boxMesh: () => new THREE.Mesh(), floorPlane() {}, addAmbient() {}, addMover: (w, d, h, fn, col, fill, visual) => { lift = {w, d, h, visual}; }, wallSign() {},
   canvasTex: () => new THREE.Texture(), layout: o => { opts = o; }, glowTex: new THREE.Texture(), ramps: [], towers: [], floaters: [], spawns: [],
   shuffled: () => buildMap({seed: 7, arena: 2, mode: 0}).cover
 };
-const api = new Function(...Object.keys(env), 'let solidMat, ambient = {}, hill, rareXZ, signFn;\n' + src + '\narenaWar(); return {warBagGeo, warLoft, warHex, warSide, warBox, warSquare, warBunker};')(...Object.values(env));
+const api = new Function(...Object.keys(env), 'let solidMat, ambient = {}, hill, rareXZ, signFn;\n' + src + '\narenaWar(); return {warCraterFree, warCraters, warRamp, warBagGeo, warLoft, warHex, warSide, warBox, warSquare, warBunker};')(...Object.values(env));
 
 function testHitboxes() {
   const sim = buildMap({seed: 7, arena: 2, mode: 0});
@@ -76,6 +77,36 @@ function testBunker() {
   }
 }
 
+// the lift deck fills its hitbox: y 0 up to h, never wider than w x d; only the low rails stand above it
+function testLift() {
+  assert(lift && lift.visual, 'the lift needs its own model');
+  const b = new THREE.Box3().setFromObject(lift.visual), near = (a, c) => Math.abs(a - c) < .011;
+  assert(near(b.min.x, -lift.w / 2) && near(b.max.x, lift.w / 2) && near(b.min.z, -lift.d / 2) && near(b.max.z, lift.d / 2) && near(b.min.y, 0), 'lift deck does not fill its hitbox');
+  const p = lift.visual.children[0].geometry.attributes.position; let deck = 0;
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < .6) deck = Math.max(deck, y); }
+  assert(near(deck, lift.h), 'lift floor is not level with its hitbox top: ' + deck);
+}
+
+// crater rims are low, face up and stay off jump pads and ramps
+function testCraters() {
+  const p = api.warCraters([[0, 0, 4], [12, 5, 1.5]]).geometry.attributes, up = p.normal;
+  for (let i = 0; i < p.position.count; i++) { assert(p.position.getY(i) >= 0 && p.position.getY(i) <= .18, 'crater rim too high'); assert(up.getY(i) > 0, 'crater faces down'); }
+  env.pads.push({x: 20, z: 20}); env.ramps.length = 0; env.ramps.push({axis: 'x', a0: -10, a1: -20, c0: -30, c1: -26, h: 5});
+  assert(!api.warCraterFree(22, 20, 2) && !api.warCraterFree(-9, -28, 2) && api.warCraterFree(12, -12, 2), 'crater may cover a pad or a ramp');
+}
+
+// the wedge follows rampY() for all four ways a ramp can point
+function testRamps() {
+  for (const axis of ['x', 'z']) for (const s of [1, -1]) {
+    const parts = [], r = {axis, a0: s * 10, a1: s * 18, c0: 3, c1: 7, h: 4}; api.warRamp(parts, [], r, 0);
+    const p = parts[0].geo.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const a = axis === 'x' ? p.getX(i) : p.getZ(i), c = axis === 'x' ? p.getZ(i) : p.getX(i), t = (a - r.a0) / (r.a1 - r.a0);
+      assert(t > -1e-5 && t < 1 + 1e-5 && c > 3 - 1e-5 && c < 7 + 1e-5 && p.getY(i) <= r.h * t + 1e-5, 'ramp model is off its hitbox');
+    }
+  }
+}
+
 function testBudget() {
   let tris = 0, inst = 0;
   world.traverse(o => {
@@ -83,9 +114,9 @@ function testBudget() {
     tris += o.geometry.attributes.position.count / 3 * (o.isInstancedMesh ? o.count : 1);
     if (o.isInstancedMesh) { inst++; assert(o.frustumCulled === false, 'spread-out copies must not be culled as one'); }
   });
-  assert(inst === 4, 'wheels, rubble, sandbags and crates are one instanced mesh each, got ' + inst);
-  assert(tris > 1000 && tris < 9000, 'fixed model triangles ' + tris);
+  assert(inst === 5, 'wheels, rubble, sandbags, crates and buttresses are one instanced mesh each, got ' + inst);
+  assert(tris > 1000 && tris < 12000, 'fixed model triangles ' + tris);
   console.log('  fixed model triangles', tris);
 }
 
-for (const [name, fn] of [['hitboxes', testHitboxes], ['corner wall', testCornerWall], ['facing', testFacing], ['bunker', testBunker], ['budget', testBudget]]) { fn(); console.log('ok', name); }
+for (const [name, fn] of [['hitboxes', testHitboxes], ['corner wall', testCornerWall], ['facing', testFacing], ['bunker', testBunker], ['lift', testLift], ['craters', testCraters], ['ramps', testRamps], ['budget', testBudget]]) { fn(); console.log('ok', name); }
