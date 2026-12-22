@@ -6120,7 +6120,8 @@ function countKill(tags, streak, style, portal, rail) {
   const did = tags.map(t => ids[t]).filter(Boolean);
   if (portal) did.push('portal');
   if (rail) did.push('rail');
-  did.forEach(id => chalAdd(id, 1));
+  did.forEach(id => { if (id !== 'air') chalAdd(id, 1); });
+  if (did.includes('air') || did.includes('midair')) chalAdd('air', 1); // you or the enemy in the air, once per kill, like the end screen counts it
   chalAdd('streak', streak, true); chalAdd('style', style, true);
   earn('first');
   did.forEach(id => stat(id));
@@ -9215,7 +9216,7 @@ for (const p of document.querySelectorAll('#menu .panel')) {
 
 // daily challenge: same one for everybody on a given day, progress kept in this browser
 const CH = [
-  {id: 'midair', n: 3, t: 'Get 3 midair kills'}, {id: 'air', n: 5, t: 'Get 5 air shot kills'},
+  {id: 'midair', n: 3, t: 'Get 3 midair kills'}, {id: 'air', n: 5, t: 'Get 5 air kills (you or the enemy in the air)'},
   {id: 'long', n: 3, t: 'Get 3 long shots'}, {id: 'speed', n: 3, t: 'Get 3 speed kills'},
   {id: 'portal', n: 2, t: 'Get 2 kills within 3 seconds of going through a portal'}, {id: 'streak', n: 5, t: 'Get a 5 kill streak'},
   {id: 'style', n: 2500, t: 'Score 2500 style in one match'}, {id: 'win', n: 1, t: 'Win a match on Normal or Hard'}

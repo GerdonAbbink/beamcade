@@ -68,7 +68,12 @@ function page(o = {}) {
 function testKillsCount() {
   const p = page();
   p.countKill(['Headshot', 'Midair', 'Revenge'], 3, 700, true, false);
-  assert(p.log.join() === 'chal:head:1,chal:midair:1,chal:portal:1,chal:streak:3:true,chal:style:700:true,earn:first,stat:head,stat:midair,stat:portal', p.log.join());
+  assert(p.log.join() === 'chal:head:1,chal:midair:1,chal:portal:1,chal:air:1,chal:streak:3:true,chal:style:700:true,earn:first,stat:head,stat:midair,stat:portal', p.log.join());
+  // the air challenge: you or the enemy in the air, and both at once is still one kill
+  for (const [tags, n] of [[['Air shot'], 1], [['Midair'], 1], [['Air shot', 'Midair'], 1], [['Headshot'], 0]]) {
+    p.log.length = 0; p.countKill(tags, 1, 0, false, false);
+    assert(p.log.filter(x => x === 'chal:air:1').length === n, 'air challenge: ' + tags);
+  }
   p.log.length = 0; p.countKill([], 25, 0, false, true);
   assert(p.log.includes('stat:rail') && p.log.includes('earn:streak'), 'rail and streak badge');
 }
