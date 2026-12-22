@@ -54,7 +54,7 @@ function testModelsMatchSim() {
     same(keys(d.ramps, 'axis', 'a0', 'a1', 'c0', 'c1', 'h'), keys(map.ramps, 'axis', 'a0', 'a1', 'c0', 'c1', 'h'), label + ' ramps');
     same(keys(d.towers, 'x', 'z', 'h', 'S', 'i', 'look'), keys(map.towers, 'x', 'z', 'h', 'S', 'i', 'look'), label + ' towers');
     same(keys(d.pads, 'x', 'z', 'dx', 'dz', 'vy', 'push'), keys(map.pads, 'x', 'z', 'dx', 'dz', 'vy', 'push'), label + ' pads');
-    same(keys(d.portals, 'x', 'z', 'nx', 'nz'), keys(map.portals, 'x', 'z', 'nx', 'nz'), label + ' portals');
+    same(keys(d.portals, 'x', 'y', 'z', 'nx', 'nz'), keys(map.portals, 'x', 'y', 'z', 'nx', 'nz'), label + ' portals');
   });
 }
 

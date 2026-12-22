@@ -58,7 +58,7 @@ function testNothingBlocked() {
         const h = Math.max(...map.boxes.filter(b => inside(r, b)).map(b => b.max[1]));
         for (let t = 0; t < p.vy / 12; t += .02) assert(p.vy * t - 12 * t * t > h || dist(r, p.x + p.dx * p.push * t, p.z + p.dz * p.push * t) > RAD, label + at + ': in the flight of a jump pad');
       }
-      for (const p of map.portals) for (const k of [0, 3, 6]) assert(dist(r, p.x + p.nx * k, p.z + p.nz * k) > 2.5, label + at + ': in front of a portal');
+      for (const p of map.portals) for (const k of p.y > 1 ? [0, 3] : [0, 3, 6]) assert(dist(r, p.x + p.nx * k, p.z + p.nz * k) > 2.5, label + at + ': in front of a portal');
       for (const i of map.items) assert(dist(r, i.x, i.z) > 2, label + at + ': on an item');
       for (const s of map.spawns) assert(dist(r, s[0], s[1]) >= 2 - 1e-9, label + at + ': on a spawn');
       for (const j of map.jets) for (let k = 0; k < 9; k++) assert(dist(r, j.x + j.nx * k, j.z) > 1.3, label + at + ': in the side wind');
@@ -97,7 +97,7 @@ function testWalkable() {
     const s = map.spawns.find(p => !p[2]), todo = [id(s[0]) * N + id(s[1])]; open[todo[0]] = 2;
     while (todo.length) { const c = todo.pop(), i = Math.floor(c / N), k = c % N; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = (i + a) * N + k + b; if (i + a >= 0 && i + a < N && k + b >= 0 && k + b < N && open[n] === 1) { open[n] = 2; todo.push(n); } } }
     const near = (x, z) => { for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (open[id(x + a * S) * N + id(z + b * S)] === 2) return true; return false; };
-    for (const [what, x, z] of [...map.pads.map(p => ['pad', p.x, p.z]), ...map.portals.map(p => ['portal', p.x + p.nx, p.z + p.nz]), ...map.items.filter(i => !i.y).map(i => ['item', i.x, i.z]), ...map.rampEnds.map(e => ['ramp', e.lo.x, e.lo.z])]) assert(near(x, z), `${label}: can't walk to the ${what} at ${x}, ${z}`);
+    for (const [what, x, z] of [...map.pads.map(p => ['pad', p.x, p.z]), ...map.portals.filter(p => p.y < 1).map(p => ['portal', p.x + p.nx, p.z + p.nz]), ...map.items.filter(i => !i.y).map(i => ['item', i.x, i.z]), ...map.rampEnds.map(e => ['ramp', e.lo.x, e.lo.z])]) assert(near(x, z), `${label}: can't walk to the ${what} at ${x}, ${z}`);
   });
 }
 
