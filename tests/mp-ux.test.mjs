@@ -33,7 +33,7 @@ function testDefaultP2p() {
   const multi = (html.match(/id="pMulti"[\s\S]*?id="pScore"/) || [''])[0];
   assert(multi && !/P2P|Cloudflare/.test(multi), 'multiplayer page has no P2P/Cloudflare copy');
   assert(!/id="mpModes"/.test(html), 'old mode cards stay gone');
-  assert(/id="mpQuick"/.test(html) && /id="mpRecent"/.test(html) && /id="mpLobbies"/.test(html), 'quick play + recent + public lobbies');
+  assert(/id="mpQuick"/.test(html) && /id="mpLobbies"/.test(html), 'quick play + public lobbies');
   assert(!/note\('P2P/.test(mp) && !/Cloudflare/.test(mp), 'mp notes have no P2P/Cloudflare');
 }
 

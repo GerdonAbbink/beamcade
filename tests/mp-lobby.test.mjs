@@ -139,8 +139,10 @@ function testLobbyUi() {
   assert(/id="mpHost"/.test(multi) && /Host Room/.test(multi), 'host');
   assert(/id="lobbyCode"/.test(multi) && /BEAM-XXXX/.test(multi), 'room key');
   assert(/id="mpJoin"/.test(multi) && /Join Room/.test(multi), 'join');
-  assert(/id="mpRecent"/.test(multi) && /No recent rooms yet/.test(multi), 'recent row');
+  assert(!/id="mpRecent/.test(html), 'no recent rooms row');
   assert(/id="mpPlayer"/.test(multi) && /id="mpLoadout"/.test(multi) && /Loadout/.test(multi), 'player/loadout');
+  const card = (multi.match(/id="mpPlayer"[\s\S]*?<\/div>\s*<\/div>/) || [''])[0];
+  assert(card && !/mpLoadout/.test(card), 'loadout button sits beside the player card, not inside');
   assert(/id="mpQuick"/.test(multi) && /Quick Play/.test(multi) && /id="mpRefresh"/.test(multi), 'quick play + refresh');
   assert(/id="mpLobbies"/.test(multi) && /No public lobbies open/.test(multi), 'public lobby list');
   assert(/id="roomVisRow"/.test(html) && /Room Visibility/.test(html) && /Private/.test(html) && /Public/.test(html), 'host visibility');
@@ -149,7 +151,7 @@ function testLobbyUi() {
   assert(/beamcade-recent-rooms/.test(mp) || /rememberRecentRoom/.test(mp), 'recent persist wired');
   assert(/fetchLobbies/.test(mp) && /pickOpenLobby/.test(mp) && /isPublic: true/.test(mp), 'quick play lobby flow');
   assert(/saveMpStats/.test(mp) && /loadMpStats/.test(mp), 'stats wired');
-  assert(/r\.isPublic === true/.test(html), 'lobby and recent UI hide private');
+  assert(/r\.isPublic === true/.test(html), 'lobby list hides private');
   assert(/isPublic: pub/.test(mp) && /isPublic === true/.test(mp), 'client sends public only when selected');
   assert(/beamcade-v39/.test(sw), 'sw bumped');
   assert(/class RoomDO/.test(worker) && /no host/.test(signal) && /\/lobbies/.test(worker), 'worker handshake + lobbies');

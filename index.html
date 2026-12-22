@@ -707,9 +707,8 @@ h1 span{color:var(--c)}
   flex:none;font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--c);text-transform:uppercase;min-width:92px
 }
 #pMulti .mprow .grow{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-#mpRecentPills{display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-width:0}
-#mpRecentPills .chip{min-height:36px;cursor:pointer}
-#mpRecentEmpty{margin:0;font-size:12px;opacity:.55}
+#mpPlayerRow{display:flex;align-items:stretch;gap:8px}
+#mpPlayerRow #mpPlayer{flex:1 1 auto;min-width:0}
 #mpPlayerName{font-weight:800;color:var(--namec,#fff)}
 #mpPlayerTitle{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--c);text-transform:uppercase}
 #mpLoadChip{
@@ -728,7 +727,7 @@ h1 span{color:var(--c)}
 #mpStats small{font-size:9px;color:var(--muted);letter-spacing:.08em}
 #pMulti #mpCodeShow{margin:0;font-weight:800;letter-spacing:.08em;color:var(--l);cursor:pointer}
 #pMulti.panel.framed:not([hidden]){display:flex;flex-direction:column;min-height:0}
-#pMulti #mpLoadout{flex:none;min-height:40px;padding:6px 12px}
+#pMulti #mpLoadout{flex:none;margin:0;min-height:40px;padding:6px 20px}
 #pMulti #mpQuick{flex:1 1 auto}
 #mpQuickActs{display:flex;gap:6px;flex:1 1 auto;min-width:0}
 #mpRefresh{flex:none;min-height:40px;padding:6px 12px}
@@ -1082,7 +1081,7 @@ h1 span{color:var(--c)}
   #pMulti .mpact .btn,#pMulti #lobbyCode{min-height:40px;font-size:12px;padding:4px 8px}
   #pMulti .mprow{min-height:36px;padding:4px 8px;gap:6px}
   #pMulti .mprow > small{min-width:64px;font-size:9px}
-  #mpRecentPills .chip{min-height:32px;padding:4px 8px}
+  #mpPlayerRow{gap:6px}
   #pMulti #mpLoadout,#pMulti #mpQuick,#pMulti #mpRefresh{min-height:32px;padding:4px 10px;font-size:12px}
   #mpPublicCard{padding:6px 8px;gap:4px}
   #mpPublicCard .mp-pub-hd{gap:6px}
@@ -2215,17 +2214,14 @@ h1 span{color:var(--c)}
               <button class="btn alt" id="mpJoin">Join Room</button>
             </div>
             <p id="mpCodeShow" hidden title="Copy room code"></p>
-            <div class="mprow" id="mpRecent">
-              <small>Recent</small>
-              <div class="grow" id="mpRecentPills"></div>
-              <p class="note" id="mpRecentEmpty">No recent rooms yet</p>
-            </div>
-            <div class="mprow" id="mpPlayer">
-              <small>Player</small>
-              <div class="grow">
-                <b id="mpPlayerName">Player</b>
-                <span id="mpPlayerTitle" hidden></span>
-                <span id="mpLoadChip"><i id="mpBeamDot"></i><span id="mpLoadText">Cyan · Standard</span></span>
+            <div id="mpPlayerRow">
+              <div class="mprow" id="mpPlayer">
+                <small>Player</small>
+                <div class="grow">
+                  <b id="mpPlayerName">Player</b>
+                  <span id="mpPlayerTitle" hidden></span>
+                  <span id="mpLoadChip"><i id="mpBeamDot"></i><span id="mpLoadText">Cyan · Standard</span></span>
+                </div>
               </div>
               <button type="button" class="btn alt" id="mpLoadout" data-p="pShop" data-from="pMulti">Loadout</button>
             </div>
@@ -10132,23 +10128,6 @@ function drawMulti() {
   if (typeof window.__mpRefreshLobbies === 'function') window.__mpRefreshLobbies();
 }
 function drawMpLobby() {
-  let hide = false;
-  try { hide = localStorage.getItem('beamcade-hide-room') === '1'; } catch (e) {}
-  try { if (typeof hideRoomKey === 'boolean') hide = hideRoomKey; } catch (e) {}
-  const rec = (typeof window.__mpRecentRooms === 'function' ? window.__mpRecentRooms() : null);
-  let rooms = rec;
-  if (!rooms) {
-    try { rooms = JSON.parse(localStorage.getItem('beamcade-recent-rooms') || '[]'); } catch (e) { rooms = []; }
-  }
-  rooms = (Array.isArray(rooms) ? rooms : []).filter(r => r && r.code && r.isPublic === true).slice(0, 3);
-  const pills = $('mpRecentPills'), empty = $('mpRecentEmpty');
-  if (pills) {
-    pills.innerHTML = rooms.map(r => {
-      const shown = hide ? 'HIDDEN' : r.code;
-      return `<button type="button" class="chip" data-rejoin="${esc(r.code)}">${esc(shown)}</button>`;
-    }).join('');
-  }
-  if (empty) empty.hidden = rooms.length > 0;
   if ($('mpPlayerName')) { $('mpPlayerName').textContent = (typeof fbName === 'function' ? fbName() : 'Player') || 'Player'; $('mpPlayerName').style.color = nameCss() || ''; }
   if ($('mpPlayerTitle')) { const t = titleOf(); $('mpPlayerTitle').hidden = !t; $('mpPlayerTitle').textContent = t; }
   const beam = BEAMS[lk.beam] || BEAMS[0];
@@ -10186,11 +10165,6 @@ $('mpLobbies') && $('mpLobbies').addEventListener('click', e => {
   const b = e.target.closest('[data-joinlobby]'); if (!b) return;
   initAudio();
   if (window.__mpJoinCode) window.__mpJoinCode(b.dataset.joinlobby);
-});
-$('mpRecentPills') && $('mpRecentPills').addEventListener('click', e => {
-  const b = e.target.closest('[data-rejoin]'); if (!b) return;
-  initAudio();
-  if (window.__mpJoinCode) window.__mpJoinCode(b.dataset.rejoin);
 });
 $('lobbyCode') && $('lobbyCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase(); });
 $('lobbyCode') && $('lobbyCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('mpJoin') && $('mpJoin').click(); } });
