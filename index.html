@@ -7998,7 +7998,9 @@ const fmt = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':
 const keys = {};
 let fireHeld = false, firePressed = false, jumpHeld = false, dashReq = false, locked = false, hadLock = false, dragMode = touch;
 const joy = {id: null, ox: 0, oy: 0, x: 0, y: 0};
-let lookId = null, lx = 0, ly = 0, fireId = null, jumpId = null, fireBuf = 0, tapT = 0, tapMove = 0, tapOk = false;
+let lookId = null, lx = 0, ly = 0, fireId = null, jumpId = null, fireBuf = 0, tapT = 0, tapX = 0, tapY = 0, tapOk = false;
+// touch: only a quick press that stays in place shoots, a drag only turns (G, 2026-12-22)
+const TAP_MS = 250, TAP_PX = 8;
 function look(dx, dy, k) {
   player.yaw -= dx * k * sens; player.pitch -= dy * k * sens;
   player.pitch = Math.max(-1.5, Math.min(1.5, player.pitch));
@@ -8093,19 +8095,25 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 const tl = $('touch'), stick = $('stick');
 if (touch) document.body.classList.add('touch');
+function lookStart(t, e) { lookId = t.identifier; lx = tapX = t.clientX; ly = tapY = t.clientY; tapT = e.timeStamp; tapOk = true; }
 function tStart(e) {
   e.preventDefault(); initAudio();
   if (player.out && state === 'play') { specNext(); return; }
   for (const t of e.changedTouches) {
     const id = t.target.id;
     if (id === 'bPause') { pause(); continue; }
-    if (id === 'bFire') { fireHeld = true; firePressed = true; fireId = t.identifier; $('bFire').classList.add('on'); if (lookId === null) { lookId = t.identifier; lx = t.clientX; ly = t.clientY; tapOk = false; } continue; }
+    if (id === 'bFire') {
+      fireHeld = true; fireId = t.identifier; $('bFire').classList.add('on');
+      // this thumb may start a turn, so wait for a quick release; when another finger already aims, shoot at once
+      if (lookId === null) lookStart(t, e); else firePressed = true;
+      continue;
+    }
     if (id === 'bJump') { jumpHeld = true; jumpId = t.identifier; $('bJump').classList.add('on'); continue; }
     if (id === 'bDash') { dashReq = true; $('bDash').classList.add('on'); setTimeout(() => $('bDash').classList.remove('on'), 150); continue; }
     if (t.clientX < innerWidth * .45 && joy.id === null) {
       joy.id = t.identifier; joy.ox = t.clientX; joy.oy = t.clientY; joy.x = joy.y = 0;
       stick.style.display = 'block'; stick.style.left = joy.ox + 'px'; stick.style.top = joy.oy + 'px'; stick.firstChild.style.transform = '';
-    } else if (lookId === null) { lookId = t.identifier; lx = t.clientX; ly = t.clientY; tapT = performance.now(); tapMove = 0; tapOk = true; }
+    } else if (lookId === null) lookStart(t, e);
   }
 }
 function tMove(e) {
@@ -8116,14 +8124,14 @@ function tMove(e) {
       if (l > m) { dx *= m / l; dy *= m / l; }
       joy.x = dx / m; joy.y = dy / m; stick.firstChild.style.transform = `translate(${dx}px,${dy}px)`;
     }
-    if (t.identifier === lookId) { tapMove += Math.abs(t.clientX - lx) + Math.abs(t.clientY - ly); look(t.clientX - lx, t.clientY - ly, .0048); lx = t.clientX; ly = t.clientY; }
+    if (t.identifier === lookId) { if (Math.hypot(t.clientX - tapX, t.clientY - tapY) > TAP_PX) tapOk = false; look(t.clientX - lx, t.clientY - ly, .0048); lx = t.clientX; ly = t.clientY; }
   }
 }
 function tEnd(e) {
   e.preventDefault();
   for (const t of e.changedTouches) {
     if (t.identifier === joy.id) { joy.id = null; joy.x = joy.y = 0; stick.style.display = 'none'; }
-    if (t.identifier === lookId) { if (tapOk && performance.now() - tapT < 250 && tapMove < 14 && state === 'play') firePressed = true; lookId = null; tapOk = false; }
+    if (t.identifier === lookId) { if (tapOk && e.type === 'touchend' && e.timeStamp - tapT < TAP_MS && state === 'play') firePressed = true; lookId = null; tapOk = false; }
     if (t.identifier === fireId) { fireId = null; fireHeld = false; $('bFire').classList.remove('on'); }
     if (t.identifier === jumpId) { jumpId = null; jumpHeld = false; $('bJump').classList.remove('on'); }
   }
