@@ -3086,9 +3086,59 @@ function neonMesa(pal, c) {
   for (let k = 0; k < 4; k++) glow.push([at(neonTurn(dockFace(1.3, .09, 0, 1.05, 1.025), k)), c]);
   return {hull, glow};
 }
-// draws everything of phase 2 in four draw calls: one lit and one glowing mesh, and the four cover walls instanced
-function neonModels(pal, cols, walls, floats, empty) {
-  const LP = window.LowPoly, lit = [], lamps = [], glowMat = () => LP.nightTrimMat(0xffffff, {vertexColors: true}), [C] = cols;
+// Phase 3: the shell around the arena. A wall is len wide and 10 high, its inner face on z 0 looking at +z, 2 thick like the hitbox.
+// The foot, light rail and top rail reach the hitbox face, the panel between them sits .25 back.
+function neonShell(pal, len) {
+  return {
+    hull: [[neonBar(len, .8, 2, 0, .4, -1), pal.plinth], [neonBar(len, 8.6, 1.75, 0, 5.1, -1.125), pal.hull], [neonBar(len, .6, .3, 0, 2.4, -.15), pal.rib], [neonBar(len, .6, 2, 0, 9.7, -1), pal.rib]],
+    glow: [[dockFace(len, .16, 0, 2.4, .02), pal.pylon], [dockFace(len, .1, 0, 9.7, .02), pal.grid]]
+  };
+}
+// plate on a wall, looking at +z: half width a at y0 and b at y1, z0 to z1. Only the front and the sides, the rest is hidden in the wall.
+function neonPlate(a, b, y0, y1, z0, z1) {
+  const g = new THREE.BufferGeometry(), quad = (p, q, r, s) => [...p, ...q, ...r, ...p, ...r, ...s];
+  const [A, B, C, D] = [[-a, y0], [a, y0], [b, y1], [-b, y1]], f = p => [...p, z1], k = p => [...p, z0];
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([...quad(f(A), f(B), f(C), f(D)), ...quad(f(B), k(B), k(C), f(C)), ...quad(k(A), f(A), f(D), k(D))]), 3));
+  g.userData.open = true;
+  return g;
+}
+// slanted rib between the foot and the top rail: wide at the bottom, narrow at the top
+function neonRib(pal) {
+  return {hull: [[neonPlate(.8, .3, .8, 9.4, -.26, -.02), pal.rib]], glow: []};
+}
+// post on a wall, beside a sign or in a corner of the arena: a plate with two light strips
+function neonPost(pal, c) {
+  const hull = [[neonPlate(.8, .8, .8, 9.4, -.26, -.01), pal.rib]], glow = [];
+  for (const x of [-.5, .5]) glow.push([dockFace(.12, 5.6, x, 6.1, .02), c]);
+  return {hull, glow};
+}
+// cap with a crystal on top of the wall, over each post (looks only, it stands above the hitbox)
+function neonCap(pal, c) {
+  return {hull: [[new THREE.CylinderGeometry(.6, 1.41, .9, 4).rotateY(Math.PI / 4).translate(0, .45, 0), pal.rib]], glow: [[new THREE.OctahedronGeometry(.7).scale(.75, 1.3, .75).translate(0, 1.9, 0), c]]};
+}
+// sliding sky shuttle 6x6x.5: moves along z and turns half round at each end, so front and back look the same
+function neonShuttle(pal, c) {
+  const hull = [[dockSlab(6, 6, 0, .5, .9), pal.rib], [neonDeck(2.55, .75, 2.55, .51), pal.hull]];
+  const glow = [[neonDeck(2.8, .84, .14, .52), c]];
+  const arrow = new THREE.Shape([[-1.1, 0], [0, .8], [1.1, 0], [1.1, .4], [0, 1.2], [-1.1, .4]].map(p => new THREE.Vector2(...p)));
+  for (const k of [0, 2]) {
+    for (const z of [.35, 1.15]) glow.push([neonTurn(new THREE.ShapeGeometry(arrow).rotateX(-Math.PI / 2).rotateY(Math.PI).translate(0, .53, z), k), c]);
+    glow.push([neonTurn(dockFace(3.4, .14, 0, .25, 3.025), k), c], [neonTurn(dockFace(3.4, .14, 0, .25, 3.025), k + 1), c]);
+    // fin under each end, sloping back to the pods
+    hull.push([neonTurn(dockSide([[2.8, 0], [1.4, 0], [1.4, -.55]], 1.5), k + 1), pal.rib]);
+    // thruster pod under each side, with a glowing nozzle at both ends
+    hull.push([neonTurn(new THREE.CylinderGeometry(.5, .5, 3.8, 6, 1, true).rotateX(Math.PI / 2).translate(1.7, -.42, 0), k), pal.hull]);
+    for (const z of [-1, 1]) {
+      hull.push([neonTurn(new THREE.CylinderGeometry(.6, .6, .5, 6).rotateX(Math.PI / 2).translate(1.7, -.42, z * 2), k), pal.rib]);
+      glow.push([neonTurn(new THREE.CircleGeometry(.4, 6).rotateY(z > 0 ? 0 : Math.PI).translate(1.7, -.42, z * 2.27), k), c]);
+    }
+  }
+  return {hull, glow};
+}
+// draws everything of phases 2 and 3 but the shuttle in five draw calls: one lit and one glowing mesh, the four cover walls and the wall ribs instanced.
+// Returns the shuttle for addMover().
+function neonModels(pal, T, walls, floats, empty) {
+  const LP = window.LowPoly, lit = [], lamps = [], glowMat = () => LP.nightTrimMat(0xffffff, {vertexColors: true}), cols = T.cols, [C, P, L, O, U] = cols;
   const list = (parts, matrix) => parts.map(([geo, color]) => ({geo, color, matrix}));
   const put = (m, x, y, z, ry = 0) => { const matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z); lit.push(...list(m.hull, matrix)); lamps.push(...list(m.glow, matrix)); };
   const mesh = parts => { const g = LP.mergeGeos(parts); parts.forEach(p => p.geo.dispose()); return g; };
@@ -3105,9 +3155,27 @@ function neonModels(pal, cols, walls, floats, empty) {
     const mid = (r.c0 + r.c1) / 2, up = Math.sign(r.a1 - r.a0), m = neonRamp(pal, i < towers.length ? cols[towers[i].i + 1] : C, Math.abs(r.a1 - r.a0), r.h, r.c1 - r.c0);
     if (r.axis === 'x') put(m, r.a0, 0, mid, up > 0 ? 0 : Math.PI); else put(m, mid, 0, r.a0, -up * Math.PI / 2);
   });
+  // walls at z -40 (BEAMCADE sign), z 40 (second sign), x -40 and x 40; corner posts take the colour of their corner
+  const ribs = [];
+  const corner = (x, z) => x > 0 ? (z > 0 ? P : O) : (z > 0 ? U : L);
+  for (const [x, z, ry, len, sign] of [[0, -40, 0, 84, T.s1], [0, 40, Math.PI, 84, T.s2], [-40, 0, Math.PI / 2, 80], [40, 0, -Math.PI / 2, 80]]) {
+    const at = (u, back = 0) => [x + u * Math.cos(ry) - back * Math.sin(ry), z - u * Math.sin(ry) - back * Math.cos(ry)]; // u along the wall, back into it
+    put(neonShell(pal, len), x, 0, z, ry);
+    for (const s of [-1, 1]) {
+      const [cx, cz] = at(39.2 * s);
+      put(neonPost(pal, corner(cx, cz)), cx, 0, cz, ry);
+      if (!sign) continue;
+      const [px, pz] = at(20 * s), [qx, qz] = at(20 * s, 1), [ex, ez] = at(41 * s, 1);
+      put(neonPost(pal, sign), px, 0, pz, ry); put(neonCap(pal, sign), qx, 10, qz); put(neonCap(pal, corner(ex, ez)), ex, 10, ez);
+    }
+    for (let u = -36; u <= 36; u += 8) if (!sign || Math.abs(u) !== 20) { const [rx, rz] = at(u); ribs.push({pos: [rx, 0, rz], rot: [0, ry, 0]}); }
+  }
   world.add(new THREE.Mesh(mesh(lit), LP.flatVertexMat()), new THREE.Mesh(mesh(lamps), glowMat()));
   const wall = neonBarrier(pal), at = walls.map(([x, z, w, d]) => ({pos: [x, 0, z], rot: [0, w > d ? 0 : Math.PI / 2, 0]}));
-  world.add(LP.makeInstanced(mesh(list(wall.hull)), LP.flatVertexMat(), at), LP.makeInstanced(mesh(list(wall.glow)), glowMat(), at));
+  world.add(LP.makeInstanced(mesh(list(wall.hull)), LP.flatVertexMat(), at), LP.makeInstanced(mesh(list(wall.glow)), glowMat(), at), LP.makeInstanced(mesh(list(neonRib(pal).hull)), LP.flatVertexMat(), ribs));
+  const sh = neonShuttle(pal, C), shuttle = new THREE.Group();
+  shuttle.add(new THREE.Mesh(mesh(list(sh.hull)), LP.flatVertexMat()), new THREE.Mesh(mesh(list(sh.glow)), glowMat()));
+  return shuttle;
 }
 function arenaNeon(T) {
   const [C, P, L, O, U] = T.cols;
@@ -3128,7 +3196,8 @@ function arenaNeon(T) {
     s.position.set(0, 20, -220); world.add(s);
   }
   if (T.amb) addAmbient(T.amb);
-  addBox(0, -41, 84, 2, 0, 10, U); addBox(0, 41, 84, 2, 0, 10, U); addBox(-41, 0, 2, 80, 0, 10, U); addBox(41, 0, 2, 80, 0, 10, U);
+  for (const s of [-1, 1]) bareBox(0, 41 * s, 84, 2, 0, 10, U);
+  for (const s of [-1, 1]) bareBox(41 * s, 0, 2, 80, 0, 10, U); // outer walls, drawn by neonModels()
   // centre: hitboxes here (same as sim.js), models after layout()
   const pal = neonPalette(T);
   solid(0, 0, 12, 12, 0, 2.5);
@@ -3144,10 +3213,10 @@ function arenaNeon(T) {
   const {walls, pillars: pylons} = shuffled();
   for (const [x, z] of pylons) solid(x, z, 2.5, 2.5, 0, 9);
   for (const [x, z, w, d] of walls) solid(x, z, w, d, 0, 1.6);
-  neonCore(pal); neonPylons(pal, pylons); neonModels(pal, T.cols, walls, floats, empty);
+  neonCore(pal); neonPylons(pal, pylons); const shuttle = neonModels(pal, T, walls, floats, empty);
   spawns.push([0, 0, 2.5]);
   hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: new V(11, 0, 0)};
-  addMover(6, 6, .5, (t, o) => o.set(-8, 6, Math.sin(t * .25) * 28), C);
+  addMover(6, 6, .5, (t, o) => o.set(-8, 6, Math.sin(t * .25) * 28), C, null, shuttle);
   signFn = () => [wallSign('BEAMCADE', -39.9, 0, T.s1, true), wallSign('ONE BEAM. ONE HIT.', 39.9, Math.PI, T.s2, true)];
 }
 
