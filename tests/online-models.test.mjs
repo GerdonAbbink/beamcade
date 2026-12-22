@@ -82,9 +82,11 @@ function testMoverModels() {
     const y = sm.last.y - (m.visual ? m.h : m.h / 2);
     assert(Math.abs(m.mesh.position.y - y) < 1e-6, NAMES[arena] + ' moving platform height ' + m.mesh.position.y + ' should be ' + y);
     if (!m.visual) continue;
-    const turn = m.mesh.rotation.y; at(118 / 60);
-    // the Battlefield lift only goes up and down, so it never turns
-    assert((turn !== 0 || arena === 2) && m.mesh.rotation.y === turn, NAMES[arena] + ' moving model must not flip on a small server correction');
+    // faces the way it went (0 is right for a platform that slides towards +z)
+    const turn = m.mesh.rotation.y, a = {...sm.fn(1.5)}, b = {...sm.fn(2)}, way = Math.atan2(b.x - a.x, b.z - a.z);
+    if (Math.hypot(b.x - a.x, b.z - a.z) > .5) assert(Math.cos(turn - way) > .9, NAMES[arena] + ' moving model faces ' + turn + ', should be ' + way);
+    at(118 / 60);
+    assert(m.mesh.rotation.y === turn, NAMES[arena] + ' moving model must not flip on a small server correction');
   }
 }
 
