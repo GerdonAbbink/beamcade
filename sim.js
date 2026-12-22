@@ -106,7 +106,7 @@ export function surfaceTop(boxes, ramps, x, z) {
 export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   const rng = mulberry32(seed >>> 0);
   const boxes = [{min: [-42, -2, -42], max: [42, 0, 42], x: 0, z: 0, w: 84, d: 84, y: -2, h: 2}];
-  const ramps = [], pads = [], portals = [], spawns = [], floaters = [], towers = [], movers = [], items = [], vents = [];
+  const ramps = [], pads = [], portals = [], spawns = [], floaters = [], towers = [], movers = [], items = [], vents = [], jets = [];
   const addBox = (x, z, w, d, y, h) => { const b = box(x, z, w, d, y, h); boxes.push(b); return b; };
   const solid = (x, z, w, d, y, h) => addBox(x, z, w, d, y, h);
   const addRamp = (axis, a0, a1, c0, c1, h) => { ramps.push({axis, a0, a1, c0, c1, h}); };
@@ -229,7 +229,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
       addFloat(x, z, 6, 6, 6);
       for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .3, .3, 0, 5.5);
     }
-    for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
+    for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); for (const z of [-3.9, 3.9]) jets.push({x: x - Math.sign(x) * 2.5, y: 1.65, z, nx: -Math.sign(x), nz: 0}); }
     addMover(5.4, 3.2, .7, t => ({x: Math.sin(t * .22) * 18, y: 5.4 + Math.sin(t * .7) * .35, z: Math.cos(t * .22) * 10}));
     spawns.push([0, 0, 2.5]);
     hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: {x: 11, y: 0, z: 0}};
@@ -332,7 +332,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     race = pts.map(([x, y, z]) => ({x, y: y + 1.6, z}));
   }
 
-  return {seed, arena, mode, boxes, ramps, vents, pads, portals, spawns, floaters, towers, movers, items, waypoints, rampEnds, towerTops, hills, hill, flags, race, rareSpot, rng};
+  return {seed, arena, mode, boxes, ramps, vents, jets, pads, portals, spawns, floaters, towers, movers, items, waypoints, rampEnds, towerTops, hills, hill, flags, race, rareSpot, rng};
 }
 
 function overlap(e, b) {
@@ -450,6 +450,19 @@ function ventAcc(vents, x, y, z, vy) {
   }
   return null;
 }
+// side wind: air blown flat out of a wall vent along (nx, nz). It pushes you towards JET_V and fades out at JET_LEN.
+// Feet on the floor need a harder push than a jump, because friction eats most of it. null = not in the wind.
+const JET_LEN = 9, JET_R = 1.3, JET_V = 14;
+function jetAcc(jets, x, y, z, vx, vz, ground) {
+  for (const j of jets) {
+    const rx = x - j.x, rz = z - j.z, along = rx * j.nx + rz * j.nz;
+    if (along < 0 || along > JET_LEN || Math.abs(y + .9 - j.y) > 1.4 || Math.abs(rx * j.nz - rz * j.nx) > JET_R + along * .1) continue;
+    const a = (ground ? 30 : 14) * Math.min(1, 2 - 2 * along / JET_LEN) * Math.max(0, 1 - (vx * j.nx + vz * j.nz) / JET_V);
+    if (ground && a < STOP * FRIC) return null; // too weak to beat friction: stand still instead of creeping
+    return [a * j.nx, a * j.nz];
+  }
+  return null;
+}
 export function physics(map, e, dt) {
   const inp = e.inp, sy = Math.sin(e.yaw), cy = Math.cos(e.yaw);
   let wx = -sy * inp.fwd + cy * inp.side, wz = -cy * inp.fwd - sy * inp.side;
@@ -478,6 +491,8 @@ export function physics(map, e, dt) {
   const lift = map.vents && map.vents.length ? ventAcc(map.vents, e.x, e.y, e.z, e.vy) : null;
   if (lift === null) e.vy -= G * dt;
   else { e.vy += lift * dt; if (!wl) { const k = Math.exp(-2.5 * dt); e.vx *= k; e.vz *= k; } }
+  const push = map.jets && map.jets.length ? jetAcc(map.jets, e.x, e.y, e.z, e.vx, e.vz, e.ground) : null;
+  if (push) { e.vx += push[0] * dt; e.vz += push[1] * dt; }
   collide(map, e, dt);
   if (e.ground && e.y < .1) for (const p of map.pads) {
     if ((e.x - p.x) ** 2 + (e.z - p.z) ** 2 < 1.6 ** 2) {
