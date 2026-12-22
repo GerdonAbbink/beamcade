@@ -3651,15 +3651,11 @@ function arenaPark() {
   });
   graf.wrapS = graf.wrapT = THREE.RepeatWrapping;
   addBox(0, -41, 84, 2, 0, 2.4, ED, 0xb0aca4); addBox(0, 41, 84, 2, 0, 2.4, ED, 0xb0aca4); addBox(-41, 0, 2, 80, 0, 2.4, ED, 0xb0aca4); addBox(41, 0, 2, 80, 0, 2.4, ED, 0xb0aca4);
-  layout({cols: [0xff2bd6, 0x22f0ff, 0xc6ff3d, 0xff9a2e, 0x9b6bff], tow: [0xb8b4ac, 0xb8b4ac, 0xb8b4ac, 0xb8b4ac], edge: ED, ramp: 0xd8d2c6, mesa: 10, mesaFill: 0xc8c4bc, p1: 0xff2bd6, p2: 0x22f0ff, extra: (x, z, c, sx, sz) => {
-    addBox(x, z, 7, 3.2, 0, 1.4, ED, 0xc8c4bc);
+  const ledges = [];
+  layout({cols: [0xff2bd6, 0x22f0ff, 0xc6ff3d, 0xff9a2e, 0x9b6bff], tow: [0xb8b4ac, 0xb8b4ac, 0xb8b4ac, 0xb8b4ac], edge: ED, ramp: 0xd8d2c6, towerModel: true, mesa: 10, mesaFill: 0xc8c4bc, p1: 0xff2bd6, p2: 0x22f0ff, extra: (x, z, c, sx, sz) => {
+    bareBox(x, z, 7, 3.2, 0, 1.4, ED, 0xc8c4bc); ledges.push([x, z, sx, sz]);
     addRamp(sx === sz ? 'x' : 'z', (sx === sz ? x : z) - sx * 5, (sx === sz ? x : z) - sx * 1.6, (sx === sz ? z : x) - 1.6, (sx === sz ? z : x) + 1.6, 1.4, ED, 0xd8d2c6);
   }});
-  for (const t of towers) {
-    const {x, z, S, h} = t;
-    for (let i = 0; i < 3; i++) boxMesh(x, z + (i - 1) * .7, S * .92, .55, h + .05 + i * .28, .28, ED, 0xa8a49c);
-    const tag = new THREE.Mesh(new THREE.PlaneGeometry(S * .7, 1.4), new THREE.MeshLambertMaterial({map: graf})); tag.position.set(x, h * .55, z + S / 2 + .02); world.add(tag);
-  }
   // low-poly models: solid() keeps the hitboxes of sim.js arena 5, the parts below only draw inside them
   // every part goes in one of three lists, and each list becomes a single mesh (one draw call)
   const LP = window.LowPoly, matte = [], steel = [], glow = [];
@@ -3730,12 +3726,109 @@ function arenaPark() {
     put(matte, x, z, ry, [[LP.barricadeGeo(8, .92, 1.1).translate(0, .46, 0), CONC], [box(7.98, .07, .52, 0, .885, 0), c]]);
     put(steel, x, z, ry, [[pipe([-4, 1.07, 0], [4, 1.07, 0], .08), CHROME], ...[-3.4, -1.1, 1.1, 3.4].map(px => [pipe([px, .9, 0], [px, 1.05, 0], .05), DARK])]);
   }
-  world.add(new THREE.Mesh(LP.mergeGeos(matte), LP.flatVertexMat({side: THREE.DoubleSide})), new THREE.Mesh(LP.mergeGeos(steel), LP.flatMetal(0xffffff, {vertexColors: true, side: THREE.DoubleSide})), new THREE.Mesh(LP.mergeGeos(glow), LP.nightTrimMat(0xffffff, {vertexColors: true, side: THREE.DoubleSide})));
-  for (const [x, z] of [[-16, 16], [16, -16]]) {
-    addFloat(x, z, 6, 6, 6, ED, 0xc8c4bc);
-    for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .3, .3, 0, 5.5, ED, 0x8a8680);
+  const PLY = 0xc99a5e, PLY2 = 0xa97b45, SEAT = [PINK, 0xd8dce0, TEAL, 0xd8dce0, ORANGE], TOP = 0x7c7870, murals = [], banners = [];
+  const flat = (w, d, x, y, z) => new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, y, z); // painted stripe
+  const tube = (a, b, rad) => { // four-sided pipe without end caps, for thin rails and braces
+    const A = new V(...a), dir = new V(...b).sub(A), len = dir.length();
+    return new THREE.CylinderGeometry(rad, rad, len, 4, 1, true).translate(0, len / 2, 0).applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), dir.normalize()))).translate(A.x, A.y, A.z);
+  };
+  // guard rail along the local x axis at depth z, standing on height y (look only, like the hubba rails)
+  const guard = (x, z, ry, from, to, off, y) => {
+    const a = Math.min(from, to), b = Math.max(from, to), n = Math.max(1, Math.round((b - a) / 2.2));
+    put(steel, x, z, ry, [[pipe([a, y + .95, off], [b, y + .95, off], .06), CHROME], [tube([a, y + .5, off], [b, y + .5, off], .04), DARK],
+      ...Array.from({length: n + 1}, (_, i) => [tube([a + (b - a) * i / n, y, off], [a + (b - a) * i / n, y + .95, off], .055), DARK])]);
+  };
+  // bleacher towers: folded seat rows round the top, a framed mural on the open inner side, struts at the back, rails on the two outer edges
+  // the concrete block fills the hitbox; seats, frame and struts stick out at most .1
+  for (const {x, z, S, h, i, sx, sz, look} of towers) {
+    const q = S / 2, rampX = i < 2, inX = -sx * Math.PI / 2, inZ = sz > 0 ? Math.PI : 0, outX = -inX, outZ = Math.PI - inZ;
+    for (const ry of [inX, inZ, outX, outZ]) {
+      const parts = [[box(S + .1, .22, .06, 0, .11, q + .03), CONC2]];
+      for (let r = 0; r < 3; r++) parts.push([box(S - .1, .26, .09, 0, h - .2 - r * .4, q + .045), SEAT[(i + r * 2) % 5]]);
+      const open = h - 1.4; // wall left between the seats and the foot
+      if (ry === (rampX ? inZ : inX)) {
+        const mh = Math.min(open - .3, S * .4), mw = mh * 2, my = .22 + open / 2;
+        murals.push({pos: [x + Math.sin(ry) * (q + .03), my, z + Math.cos(ry) * (q + .03)], rot: [0, ry, 0], scale: [mw, mh, 1]});
+        for (const k of [-1, 1]) parts.push([box(mw + .24, .12, .1, 0, my + k * (mh / 2 + .06), q + .05), DARK], [box(.12, mh, .1, k * (mw / 2 + .06), my, q + .05), DARK]);
+        // spray cans left at the foot of the wall
+        for (const [k, c] of [[0, PINK], [1, TEAL], [2, LIME]]) parts.push([new THREE.CylinderGeometry(.09, .09, .3, 6).translate(mw / 2 - .3 - k * .28, .15, q + .2), c], [new THREE.CylinderGeometry(.04, .07, .09, 6).translate(mw / 2 - .3 - k * .28, .345, q + .2), 0xf0f0f0]);
+      } else if (ry === outX || ry === outZ) {
+        for (const k of [-1, 1]) put(steel, x, z, ry, [[tube([k * (q - .4), .22, q + .03], [k * .3, h - 1.2, q + .03], .06), DARK]]);
+      }
+      put(matte, x, z, ry, parts);
+    }
+    put(matte, x, z, 0, [[box(S, h - .1, S, 0, (h - .1) / 2, 0), 0xb8b4ac], [box(S, .1, S, 0, h - .05, 0), TOP]]);
+    if (look) put(matte, x + sx * (q - 1.5), z + sz * (q - 1.5), 0, [[box(3, 1.02, 3, 0, h + .51, 0), 0xb8b4ac], [box(3, .18, 3, 0, h + 1.11, 0), SEAT[i % 5]]]);
+    // seat planks painted flat on the top, so nobody spawns inside a bench
+    const planks = [], n = 5;
+    for (let r = 0; r < n; r++) planks.push([flat(S - 1, .5, 0, h + .012, (r - 2) * (S - 1.6) / n), SEAT[(i + r) % 5]]);
+    put(matte, x, z, rampX ? Math.PI / 2 : 0, planks);
+    for (const [ry, e] of [[outZ, sx * sz], [outX, -sx * sz]]) { // e: which end of the edge is the outer corner, where the lookout stands
+      guard(x, z, ry, -e * (q - .1), e * (q - (look ? 3.1 : .1)), q - .1, h);
+      if (look) guard(x, z, ry, e * (q - 2.9), e * (q - .1), q - .1, h + 1.2);
+    }
   }
-  for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5, ED, 0xb8b4ac); floaters.push({x, z: 0, top: 3.5}); }
+  // corners without a tower: manual pad with a bank profile, steel coping and two traffic cones on the wall side
+  const cones = [], bank = new THREE.Shape(); bank.moveTo(-1.6, 0); bank.lineTo(1.6, 0); bank.lineTo(1.48, 1.24); bank.lineTo(-1.48, 1.24);
+  for (const [x, z, sx, sz] of ledges) {
+    const c = sx > 0 ? ORANGE : TEAL;
+    put(matte, x, z, 0, [
+      [new THREE.ExtrudeGeometry(bank, {depth: 6.98, bevelEnabled: false}).translate(0, 0, -3.49).rotateY(Math.PI / 2), CONC],
+      [box(6.98, .16, 3.18, 0, 1.31, 0), TOP], [flat(5.8, .2, 0, 1.402, -.9), c], [flat(5.8, .2, 0, 1.402, .9), c]
+    ]);
+    put(steel, x, z, 0, [-1, 1].flatMap(k => [[pipe([-3.5, 1.32, k * 1.52], [3.5, 1.32, k * 1.52], .08), CHROME], [pipe([k * 3.42, 1.32, -1.6], [k * 3.42, 1.32, 1.6], .08), CHROME]]));
+    for (const k of [-1, 1]) cones.push({pos: [x + sx * 4.1, 0, z + k * .9], rot: [0, k * .4, 0]});
+  }
+  if (cones.length) world.add(LP.makeInstanced(LP.mergeGeos([
+    {geo: box(.62, .07, .62, 0, .035, 0), color: 0x3c3e46}, {geo: new THREE.CylinderGeometry(.05, .26, .72, 6).translate(0, .43, 0), color: 0xff6a1e},
+    {geo: new THREE.CylinderGeometry(.135, .19, .16, 6).translate(0, .46, 0), color: 0xffffff}
+  ]), LP.flatVertexMat(), cones));
+  // high decks: steel frame on four pipe legs, cross braces above head height, rails on the two outer edges
+  for (const [x, z] of [[-16, 16], [16, -16]]) {
+    solid(x, z, 6, 6, 5.5, .5); floaters.push({x, z, top: 6});
+    const legs = [], s = Math.sign(x), out = [s * Math.PI / 2, s > 0 ? Math.PI : 0];
+    for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) {
+      solid(x + dx, z + dz, .3, .3, 0, 5.5);
+      legs.push([pipe([dx, 0, dz], [dx, 5.5, dz], .17), 0x8d939c], [box(.5, .1, .5, dx, .05, dz), DARK]);
+    }
+    put(steel, x, z, 0, legs);
+    put(matte, x, z, 0, [[box(6, .38, 6, 0, 5.69, 0), 0x4a4e58], [box(5.96, .12, 5.96, 0, 5.94, 0), PLY],
+      ...[-2, 0, 2].map(k => [flat(5.4, .3, 0, 6.012, k), s > 0 ? ORANGE : TEAL])]);
+    for (let f = 0; f < 4; f++) {
+      const ry = f * Math.PI / 2;
+      put(steel, x, z, ry, [-1, 1].map(k => [tube([k * -2.6, 3.2, 2.6], [k * 2.6, 5.4, 2.6], .06), s > 0 ? ORANGE : TEAL]));
+      banners.push({pos: [x + Math.sin(ry) * 3.012, 5.69, z + Math.cos(ry) * 3.012], rot: [0, ry, 0]});
+    }
+    for (const ry of out) guard(x, z, ry, -2.9, 2.9, 2.9, 6);
+  }
+  // side decks: plywood mini ramps. The ends show the ramp curve, the inner side has ribs and coping, boards hang on the outer side
+  const curve = new THREE.Shape(); curve.moveTo(-2.4, .1); curve.lineTo(2.3, .1); curve.lineTo(2.3, .35);
+  for (let i = 1; i <= 7; i++) { const a = i / 7 * Math.PI / 2; curve.lineTo(2.3 - Math.sin(a) * 3.1, 3.2 - Math.cos(a) * 2.85); }
+  curve.lineTo(-2.4, 3.2);
+  for (const x of [-30, 30]) {
+    solid(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5});
+    const left = x < 0, parts = [ // local +x looks at the arena
+      [box(4.88, 3.26, 11.88, 0, 1.63, 0), 0x5c5248], [box(4.98, .24, 11.98, 0, 3.38, 0), PLY],
+      [flat(.1, 11, 1.9, 3.512, 0), PINK], [flat(.4, 11, 1.4, 3.512, 0), TEAL], [flat(.4, 11, -1.4, 3.512, 0), ORANGE]
+    ];
+    for (const k of [-1, 1]) parts.push([new THREE.ExtrudeGeometry(curve, {depth: .06, bevelEnabled: false}).translate(0, 0, k > 0 ? 5.94 : -6), PLY]);
+    for (let i = 0; i <= 6; i++) for (const k of [-1, 1]) parts.push([box(.08, 3.26, .22, k * 2.46, 1.63, -5.88 + i * 1.96), PLY2]);
+    for (let i = 0; i < 6; i++) parts.push([box(.05, 2.6, 1.6, 2.46, 1.6, -4.9 + i * 1.96), i % 2 ? PLY : [TEAL, PINK, ORANGE][i / 2]]);
+    parts.push([box(.1, .12, 5.6, -2.52, 2.35, 0), DARK]);
+    [PINK, LIME, VIOLET, ORANGE].forEach((c, i) => { // skateboards hung on the rack
+      const bz = -2.1 + i * 1.4;
+      parts.push([box(.06, 1.5, .44, -2.62, 1.75, bz), c], [box(.06, .3, .42, 0, .13, 0).rotateZ(.5).translate(-2.62, 2.49, bz), c], [box(.06, .3, .42, 0, -.13, 0).rotateZ(-.5).translate(-2.62, 1.01, bz), c]);
+      for (const y of [1.3, 2.2]) parts.push([box(.12, .12, .5, -2.71, y, bz), 0xf0f0f0]);
+    });
+    put(matte, x, 0, left ? 0 : Math.PI, parts);
+    put(steel, x, 0, left ? 0 : Math.PI, [[pipe([2.42, 3.42, -6], [2.42, 3.42, 6], .08), CHROME]]);
+  }
+  const ad = canvasTex(512, 32, (g, w, h) => {
+    g.fillStyle = '#2a2440'; g.fillRect(0, 0, w, h); g.font = '700 25px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    ['#ff2bd6', '#22f0ff', '#c6ff3d'].forEach((c, i) => { g.fillStyle = c; g.fillText('BEAMCADE', w * (i * 2 + 1) / 6, h / 2 + 1); });
+  });
+  world.add(LP.makeInstanced(new THREE.PlaneGeometry(1, 1), new THREE.MeshLambertMaterial({map: graf}), murals), LP.makeInstanced(new THREE.PlaneGeometry(5.9, .36), new THREE.MeshLambertMaterial({map: ad}), banners));
+  world.add(new THREE.Mesh(LP.mergeGeos(matte), LP.flatVertexMat({side: THREE.DoubleSide})), new THREE.Mesh(LP.mergeGeos(steel), LP.flatMetal(0xffffff, {vertexColors: true, side: THREE.DoubleSide})), new THREE.Mesh(LP.mergeGeos(glow), LP.nightTrimMat(0xffffff, {vertexColors: true, side: THREE.DoubleSide})));
   {
     const rig = new THREE.Group(), m = c => new THREE.MeshLambertMaterial({color: c});
     const deck = new THREE.Mesh(new THREE.BoxGeometry(4.2, .35, 3.2), m(0x3a3a42)); deck.position.y = .1;
