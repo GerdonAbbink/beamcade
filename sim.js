@@ -913,7 +913,7 @@ export function createMatch(opts = {}) {
           else if (e.flag) {
             const g = e.flag; e.flag = null; g.carrier = null; g.pos = {...g.home};
             caps[t]++; addStyle(e, STYLE_FLAG_CAP, 2);
-            if (caps[t] >= CAPS && !ended) { ended = true; winner = e.id; emit(5, e.id, 255, {mode, caps: caps[t]}); }
+            if (caps[t] >= CAPS && !ended) { ended = true; winner = e.id; emit(5, e.id, 255, {mode, caps: caps[t], w: t}); }
           }
         } else if (!e.flag) { f.carrier = e.id; e.flag = f; }
       }
@@ -1092,7 +1092,7 @@ export function createMatch(opts = {}) {
     const dt = TICK_DT;
     consumeInputs();
     gt += dt; tick++;
-    if (mode !== 5) { timeLeft -= dt; if (timeLeft <= 0 && !ended) { ended = true; emit(5, 255, 255, {mode, time: true}); } }
+    if (mode !== 5) { timeLeft -= dt; if (timeLeft <= 0 && !ended) { ended = true; emit(5, 255, 255, {mode, time: true, ...(mode === 2 ? {w: caps[1] === caps[2] ? 0 : caps[1] > caps[2] ? 1 : 2} : {})}); } }
     // 0 bots is valid: skip AI, keep timer / respawn / end flow on remaining humans
     for (const b of ents) if (b.bot && b.alive) botThink(b, dt);
     updMovers();

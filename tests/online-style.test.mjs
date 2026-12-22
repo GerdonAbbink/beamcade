@@ -1,6 +1,7 @@
 // Headshots and style online: the server names the tricks and counts the points, with the same numbers as offline.
 import fs from 'node:fs';
 import {createMatch, TRICKS, trickNames, killPoints, isHead, EYE, HEAD_Y, HEAD_RAD, HEAD_RAD_TOUCH, STYLE_FLAG_BACK, STYLE_FLAG_CAP, STYLE_HILL} from '../sim.js';
+import {mpWon, mpMatchXp} from '../p2p.js';
 import {aimLagMs} from '../mp-sync.js';
 import {encodeSnapshotShared, decode, BTN_FIRE, BTN_TOUCH, FL_STYLE, EV_KILL, EV_STYLE} from '../protocol.js';
 
@@ -105,4 +106,15 @@ function testAimLag() {
   }
 }
 
-for (const t of [testAimLag, testSameAsOffline, testTricks, testTouchHead, testTotals, testDoubleStyleShows, testFlagAndHill]) { t(); console.log('ok', t.name); }
+function testPay() {
+  assert(html.includes('addXP(25 + player.score * 10 + Math.floor(player.style / 20) + (won ? 50 : 0) + effDiff() * 10)'), 'offline XP sum did not change');
+  assert(mpMatchXp({mode: 0, score: 15, style: 4000, won: true}) === 25 + 150 + 200 + 50 + 10, 'XP');
+  const E = (id, score, deaths, team = 0) => ({id, score, deaths, team}), time = {a: 255, extra: {}};
+  assert(mpWon([E(0, 5, 2), E(1, 5, 3)], 0, 0, time) && !mpWon([E(0, 5, 2), E(1, 5, 3)], 1, 0, time), 'same score: fewer deaths wins');
+  assert(mpWon([E(0, 1, 0), E(1, 9, 3)], 0, 3, {a: 0}) && mpWon([E(0, 1, 1), E(1, 9, 2)], 0, 3, time), 'last standing: lives first');
+  const t = [E(0, 1, 0, 1), E(1, 9, 0, 2), E(2, 9, 0, 1)];
+  assert(mpWon(t, 0, 1, time) && !mpWon(t, 1, 1, time), 'team battle: the team wins, not the best player');
+  assert(mpWon(t, 0, 2, {a: 2, extra: {w: 1}}) && mpWon(t, 0, 2, {a: 2}) && !mpWon(t, 0, 2, {a: 255, extra: {w: 0}}), 'flags');
+}
+
+for (const t of [testPay, testAimLag, testSameAsOffline, testTricks, testTouchHead, testTotals, testDoubleStyleShows, testFlagAndHill]) { t(); console.log('ok', t.name); }

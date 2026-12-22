@@ -6156,6 +6156,11 @@ const netFx = {
     player.style = Math.max(player.style, x.st); $('styv').textContent = player.style; // a late message never takes style away
     if (tags) killCalls(x.m, x.s, tags, x.p);
   },
+  // match over: your style goes to the shop, XP counts for your rank and the weekly track
+  pay(xp) {
+    addBank(player.style); addXP(xp); weekAdd(lastXP);
+    announce('+' + player.style + ' style for the shop', 'g'); announce('+' + xp + ' XP', 's');
+  },
   // your own moves: jump, dash, pad, portal
   move(kind, dx, dz) {
     if (kind === 'jump') sfx.jump();
