@@ -2514,18 +2514,20 @@ function addItemSpot(x, z, y) {
   const it = {x, z, y, cone, icon, glow, kind: null, t: 0};
   items.push(it); rollItem(it); return it;
 }
-function rollItem(it, silent) {
-  it.kind = ITEMKEYS[Math.floor(Math.random() * ITEMKEYS.length)]; it.t = 0;
+function rollItem(it, silent, kind) {
+  it.kind = kind || ITEMKEYS[Math.floor(Math.random() * ITEMKEYS.length)]; it.t = 0;
   const c = ITEMS[it.kind].col; it.glow.material.color.set(c); it.cone.material.color.set(c); it.icon.visible = true;
   if (it.shape) it.icon.remove(it.shape); it.shape = iconObj(it.kind); it.icon.add(it.shape);
   if (!silent) noteItemSpawn(it.kind, false);
 }
+// the game clock stands still online, so power-ups use real time there
+const pwClock = () => window.__mpOn ? performance.now() / 1000 : gt;
 function noteItemSpawn(kind, rare) {
   if (state !== 'play' || SOLO()) return;
   if (itemAnn.boot > 0) { if (rare) itemAnn.rare = true; else if (kind) itemAnn.kinds.push(kind); return; }
-  if (gt - itemAnn.last < 1.6) return;
+  if (pwClock() - itemAnn.last < 1.6) return;
   const text = itemSpawnLabel(kind, rare); if (!text) return;
-  itemAnn.last = gt; announce(text, 's'); tone(720, 1280, .18, 'triangle', .08);
+  itemAnn.last = pwClock(); announce(text, 's'); tone(720, 1280, .18, 'triangle', .08);
 }
 function flushItemAnn(dt) {
   if (itemAnn.boot <= 0) return;
@@ -2534,7 +2536,7 @@ function flushItemAnn(dt) {
   const text = coalesceItemSpawns(itemAnn.kinds, itemAnn.rare);
   itemAnn.kinds = []; itemAnn.rare = false;
   if (!text || state !== 'play' || SOLO()) return;
-  itemAnn.last = gt; announce(text, 's'); tone(720, 1280, .18, 'triangle', .08);
+  itemAnn.last = pwClock(); announce(text, 's'); tone(720, 1280, .18, 'triangle', .08);
 }
 // moving platforms: a box that follows a path and carries whoever stands on it
 function addMover(w, d, h, fn, col, fill, visual) {
@@ -6611,8 +6613,8 @@ function fire(sh, dir) {
   if (hit) hitOne(sh, hit, o, dir, hs, end);
 }
 // how a shot looks and sounds: beam from the gun, sparks at the end, sound and gun kick. Online shots use it too.
-function shotFx(sh, o, dir, end, hs, hit) {
-  const rk = sh.rare && sh.rare.k;
+// rk = the rare power-up it was shot with; online the server tells, because the last golden shot has already used it up
+function shotFx(sh, o, dir, end, hs, hit, rk = sh.rare && sh.rare.k) {
   if (sh === player) { vmTip.getWorldPosition(muzzle); }
   else {
     scFireR.set(Math.cos(sh.yaw), 0, -Math.sin(sh.yaw));
@@ -6744,10 +6746,11 @@ function dieFx(text) {
 // The game server decides what happens. mp-client.js calls these to show it the same way as offline.
 const scNetO = new V(), scNetD = new V(), scNetE = new V();
 const netFx = {
-  shot(sh, x, y, z, hit) {
+  shot(sh, x, y, z, hit, rk) {
     if (sh === player) updateCamera(0); // the gun tip follows this frame's aim
     const o = eyeOf(sh, scNetO), end = scNetE.set(x, y, z), d = scNetD.copy(end).sub(o), len = Math.max(.01, d.length());
-    shotFx(sh, o, d.divideScalar(len), end, len, hit);
+    d.divideScalar(len);
+    if (rk === 'rail') railFx(sh, o, d, len); else shotFx(sh, o, d, end, len, hit, rk);
   },
   blocked(x, y, z) { burst(scNetE.set(x, y, z), 0xffffff, 20, 4); },
   shieldBreak(e) {
@@ -6828,6 +6831,31 @@ const netFx = {
     if (e.shieldMesh) e.shieldMesh.visible = !!(e.pw && e.pw.shield);
   },
   drawPw,
+  // power-ups as the server sees them: what lies on each spot, null = taken
+  items(kinds, silent) {
+    kinds.forEach((k, i) => {
+      const it = items[i]; if (!it) return;
+      if (!k) { it.t = 1; it.icon.visible = false; }
+      else if (it.t > 0 || it.kind !== k || silent) rollItem(it, silent, k);
+    });
+    if (silent && itemAnn.boot > 0) itemAnn.kinds = kinds.filter(Boolean);
+  },
+  itemTaken(i, k, e) { if (items[i]) itemTaken(items[i], k, e); },
+  // the rare one: r = {state: 0 none, 1 coming, 2 there, kind, holder, left}, news = what to tell
+  rare(r, news) {
+    const held = r.holder && r.kind;
+    for (const e of ents) if (e.rare && !(held && e === r.holder)) e.rare = null;
+    if (held) r.holder.rare = {k: r.kind, [RARE[r.kind].dur ? 't' : 'n']: r.left};
+    rare.holder = held ? r.holder : null;
+    if (r.state) rare.kind = r.kind;
+    if (r.state && !rare.warned) rareWarn(!news);
+    if (r.state === 2 && !rare.on) rareShow(!news);
+    if (!r.state) rareHide();
+    if (news === 'gone') announce('Rare power-up gone', 's');
+  },
+  rareTaken(e, k) { if (RARE[k]) rareTaken(e, k); },
+  nuke(e) { nukeFx(e); },
+  drawPower(dt) { flushItemAnn(dt); drawRare(dt); updNuke(dt); },
   // give the bots their own names and colors back
   reset() {
     for (const e of ents) {
@@ -6835,7 +6863,7 @@ const netFx = {
       if (e === player) continue;
       e.bot = true; e.name = e.ownName; netFx.paint(e); if (e.shieldMesh) e.shieldMesh.visible = false;
     }
-    resetFlags(false);
+    resetFlags(false); rareClear(); nukeRing.visible = false;
     $('dead').hidden = true; $('spec').hidden = true; $('specskip').hidden = false; $('pw').innerHTML = '';
   }
 };
@@ -6960,38 +6988,57 @@ function rareSpot() {
   return rareSpotV || new V(0, 0, 0);
 }
 function rareKind() { if (!rare.bag.length) rare.bag = RAREKEYS.slice().sort(() => Math.random() - .5); return rare.bag.pop(); }
+// quiet = you join while it is already there
+function rareWarn(quiet) {
+  const p = rareSpot(); rare.warned = true; rare.x = p.x; rare.y = p.y; rare.z = p.z;
+  rareGrp.position.set(rare.x, rare.y, rare.z); rareGrp.visible = true; rarePillar.material.opacity = .12; rareGlow.visible = rareRing.visible = false;
+  if (rareIcon) rareGrp.remove(rareIcon);
+  if (quiet) return;
+  announce('Rare power-up incoming', 'r'); say('Rare power-up incoming', true, true); tone(300, 1200, .9, 'sawtooth', .08);
+}
+function rareShow(quiet) {
+  rare.on = true; rarePillar.material.opacity = .3; rareGlow.visible = rareRing.visible = true;
+  rareIcon = iconObj('rare'); rareIcon.position.y = 1.3; if (!touch) rareIcon.scale.setScalar(1.3); else rareIcon.scale.set(1.5, 1.5, 1); rareGrp.add(rareIcon);
+  if (quiet) return;
+  announce(itemSpawnLabel(null, true), 'r'); tone(300, 1200, .45, 'sawtooth', .08); burst(scBurst.set(rare.x, rare.y + 1.3, rare.z), 0xffc23d, 60, 8);
+}
+function rareHide() { rare.on = rare.warned = false; rareGrp.visible = false; }
+// e = who took it. Online it can be unknown for a moment
+function rareTaken(e, kind) {
+  const p = rareSpot(), R = RARE[kind];
+  burst(scBurst.set(p.x, p.y + 1.3, p.z), 0xffc23d, 90, 10); tone(400, 1600, .5, 'triangle', .16);
+  announce(e === player ? R.name + '! ' + R.info : (e ? e.name : 'Someone') + ' has the ' + R.name, 'r');
+}
 function updRare(dt) {
   if (state !== 'play' || SOLO()) { if (state === 'menu') { rareGrp.visible = false; rareHalo.visible = false; $('rareMark').hidden = true; } return; }
   const el = roundLen - timeLeft, s = skill();
   if (!rare.warned && !rare.on && rare.next.length && el >= rare.next[0] - 5 && !rare.holder) {
-    rare.warned = true; rare.kind = rareKind(); const p = rareSpot(); rare.x = p.x; rare.y = p.y; rare.z = p.z;
-    rareGrp.position.set(rare.x, rare.y, rare.z); rareGrp.visible = true; rarePillar.material.opacity = .12; rareGlow.visible = rareRing.visible = false;
-    if (rareIcon) rareGrp.remove(rareIcon);
-    announce('Rare power-up incoming', 'r'); say('Rare power-up incoming', true, true); tone(300, 1200, .9, 'sawtooth', .08);
+    rare.kind = rareKind(); rareWarn();
     for (const b of bots) b.ai.wantRare = Math.random() < [.35, .6, .85, .85][diff] + (diff === 3 ? adapt * .05 : 0);
   }
   if (rare.warned && !rare.on && el >= rare.next[0]) {
-    rare.on = true; rare.life = RARELIFE; rarePillar.material.opacity = .3; rareGlow.visible = rareRing.visible = true;
-    rareIcon = iconObj('rare'); rareIcon.position.y = 1.3; if (!touch) rareIcon.scale.setScalar(1.3); else rareIcon.scale.set(1.5, 1.5, 1); rareGrp.add(rareIcon);
-    announce(itemSpawnLabel(null, true), 'r'); tone(300, 1200, .45, 'sawtooth', .08); burst(scBurst.set(rare.x, rare.y + 1.3, rare.z), 0xffc23d, 60, 8);
+    rare.life = RARELIFE; rareShow();
   }
   if (rare.on) {
-    rare.life -= dt; rareRing.rotation.z += dt; if (rareIcon) { rareIcon.position.y = 1.3 + Math.sin(gt * 2.5) * .15; if (!touch) rareIcon.lookAt(camera.position.x, rareGrp.position.y + rareIcon.position.y, camera.position.z); }
+    rare.life -= dt;
     for (const e of ents) {
       if (!e.alive || !e.inMatch) continue;
       if (!touchItem(e.pos, rare, RARE_R)) continue;
       const R = RARE[rare.kind]; e.rare = {k: rare.kind}; if (R.dur) e.rare.t = R.dur; else e.rare.n = R.n;
-      rare.holder = e; rare.on = rare.warned = false; rare.next.shift(); rareGrp.visible = false;
-      burst(scBurst.set(rare.x, rare.y + 1.3, rare.z), 0xffc23d, 90, 10); tone(400, 1600, .5, 'triangle', .16);
-      announce(e === player ? R.name + '! ' + R.info : e.name + ' has the ' + R.name, 'r');
+      rare.holder = e; rareHide(); rare.next.shift(); rareTaken(e, rare.kind);
       break;
     }
-    if (rare.on && rare.life <= 0) { rare.on = rare.warned = false; rare.next.shift(); rareGrp.visible = false; announce('Rare power-up gone', 's'); }
+    if (rare.on && rare.life <= 0) { rareHide(); rare.next.shift(); announce('Rare power-up gone', 's'); }
   }
+  drawRare(dt);
+}
+// the pillar, the glow on the holder, the outlines of Hunter sight and the marker on screen. Online uses it too
+function drawRare(dt) {
+  if (rare.on) { rareRing.rotation.z += dt; if (rareIcon) { rareIcon.position.y = 1.3 + Math.sin(pwClock() * 2.5) * .15; if (!touch) rareIcon.lookAt(camera.position.x, rareGrp.position.y + rareIcon.position.y, camera.position.z); } }
   // the holder glows gold; bots holding hunter sight track you through walls
   const h = rare.holder && rare.holder.alive && rare.holder.rare ? rare.holder : null;
   if (rare.holder && !h) rare.holder = null;
-  rareHalo.visible = !!h && h !== player; if (rareHalo.visible) { rareHalo.position.set(h.pos.x, h.pos.y + 1, h.pos.z); rareHalo.material.opacity = .6 + Math.sin(gt * 6) * .3; }
+  rareHalo.visible = !!h && h !== player; if (rareHalo.visible) { rareHalo.position.set(h.pos.x, h.pos.y + 1, h.pos.z); rareHalo.material.opacity = .6 + Math.sin(pwClock() * 6) * .3; }
   $('rareVig').classList.toggle('on', h === player);
   // hunter sight outlines
   const hunting = player.rare && player.rare.k === 'hunt' && player.alive;
@@ -7019,12 +7066,16 @@ function updRare(dt) {
 function railShot(sh, o, dir) {
   const rad = (sh === player ? (touch ? .75 : .62) : .55) * HITMUL * 1.2, hits = [];
   for (const e of ents) { if (e === sh || !e.alive || !foe(sh, e)) continue; const t = rayEnt(o, dir, e, 250, rad); if (t < 250) hits.push([t, e]); }
-  const far = Math.max(120, ...hits.map(h => h[0] + 5)), end = scRailEnd.copy(o).addScaledVector(dir, far);
+  railFx(sh, o, dir, Math.max(120, ...hits.map(h => h[0] + 5)));
+  hits.sort((a, b) => a[0] - b[0]).forEach(([t, e]) => hitOne(sh, e, o, dir, t, scRailHit.copy(o).addScaledVector(dir, t)));
+}
+// how a Railstorm shot looks and sounds. Online uses it too
+function railFx(sh, o, dir, far) {
+  const end = scRailEnd.copy(o).addScaledVector(dir, far);
   if (sh === player) vmTip.getWorldPosition(muzzle); else { scRailR.set(Math.cos(sh.yaw), 0, -Math.sin(sh.yaw)); muzzle.copy(o).addScaledVector(scRailR, .4).addScaledVector(dir, .7); muzzle.y -= .55; }
   addBeam(muzzle, end, 0xffc23d); addBeam(muzzle, end, 0xffffff);
   const wt = rayWorld(o, dir, 250); if (wt < far) burst(scRailBurst.copy(o).addScaledVector(dir, wt), 0xffc23d, 20, 6);
   if (sh === player) { sfx.fire(); tone(120, 60, .35, 'sawtooth', .12); kick = 1.4; shake = Math.max(shake, .3); } else sfx.far(player.alive ? player.pos.distanceTo(sh.pos) : 50);
-  hits.sort((a, b) => a[0] - b[0]).forEach(([t, e]) => hitOne(sh, e, o, dir, t, scRailHit.copy(o).addScaledVector(dir, t)));
 }
 // hunter sight: shots bend a little toward a head that is close to your aim
 function huntSnap(o, dir) {
@@ -7042,12 +7093,7 @@ const nukeRing = new THREE.Mesh(new THREE.TorusGeometry(1, .12, 8, 48), new THRE
 let nukeT = 0;
 function nukePulse(sh) {
   sh.rare = null; if (rare.holder === sh) rare.holder = null;
-  const c = scNukeC.set(sh.pos.x, sh.pos.y + 1, sh.pos.z);
-  nukeRing.position.copy(c); nukeRing.visible = true; nukeT = 0;
-  burst(c, 0xffc23d, 140, 14); burst(c, 0xffffff, 60, 10);
-  tone(80, 30, 1.2, 'sawtooth', .25); tone(200, 60, .8, 'square', .12);
-  if (player.alive) shake = Math.max(shake, Math.max(.2, 1 - player.pos.distanceTo(sh.pos) / 40));
-  if (sh === player) announce('Nuke pulse', 'r');
+  const c = nukeFx(sh);
   for (const e of ents) {
     if (e === sh || !e.alive || !foe(sh, e)) continue;
     scNukeEc.set(e.pos.x, e.pos.y + 1, e.pos.z);
@@ -7057,12 +7103,27 @@ function nukePulse(sh) {
     hitOne(sh, e, c, scNukeD, L, scNukeEc);
   }
 }
+// how the blast looks and sounds. Online uses it too
+function nukeFx(sh) {
+  const c = scNukeC.set(sh.pos.x, sh.pos.y + 1, sh.pos.z);
+  nukeRing.position.copy(c); nukeRing.visible = true; nukeT = 0;
+  burst(c, 0xffc23d, 140, 14); burst(c, 0xffffff, 60, 10);
+  tone(80, 30, 1.2, 'sawtooth', .25); tone(200, 60, .8, 'square', .12);
+  if (player.alive) shake = Math.max(shake, Math.max(.2, 1 - player.pos.distanceTo(sh.pos) / 40));
+  if (sh === player) announce('Nuke pulse', 'r');
+  return c;
+}
 function updNuke(dt) { if (!nukeRing.visible) return; nukeT += dt; const k = nukeT / .55; nukeRing.scale.setScalar(.5 + k * NUKER); nukeRing.material.opacity = Math.max(0, 1 - k); if (k >= 1) nukeRing.visible = false; }
 
 // ---------- items ----------
 function drawPw() {
   const pw = player.pw || {};
   $('pw').innerHTML = ITEMKEYS.filter(k => k === 'shield' ? pw.shield : pw[k] > 0).map(k => `<span style="color:${hex(ITEMS[k].col)}">${ITEMS[k].name}${k === 'shield' || pw[k] === true ? '' : ' ' + Math.ceil(pw[k]) + 's'}</span>`).join('') + (player.rare ? `<span style="color:#ffc23d;border-color:#ffc23d">${RARE[player.rare.k].name} ${player.rare.t != null ? Math.ceil(player.rare.t) + 's' : player.rare.n + (player.rare.n > 1 ? ' kills' : player.rare.k === 'nuke' ? ' use' : ' kill')}</span>` : '');
+}
+function itemTaken(it, kind, e) {
+  it.icon.visible = false;
+  burst(scBurst.set(it.x, it.y + 1.2, it.z), ITEMS[kind].col, 30, 5);
+  if (e === player) { announce(ITEMS[kind].name, ''); tone(600, 1400, .25, 'triangle', .14); }
 }
 function updItems(dt) {
   for (const it of items) {
@@ -7072,9 +7133,7 @@ function updItems(dt) {
       if (!touchItem(e.pos, it, ITEM_R)) continue;
       const d = ITEMS[it.kind]; e.pw = e.pw || {};
       if (it.kind === 'shield') e.pw.shield = true; else e.pw[it.kind] = d.dur;
-      it.t = 20; it.icon.visible = false;
-      burst(scBurst.set(it.x, it.y + 1.2, it.z), d.col, 30, 5);
-      if (e === player) { announce(d.name, ''); tone(600, 1400, .25, 'triangle', .14); }
+      it.t = 20; itemTaken(it, it.kind, e);
       break;
     }
   }
@@ -9916,7 +9975,8 @@ function frame(now) {
   updVentFx();
   for (const p of pads) { const k = .5 + .5 * Math.sin(gt * 4 + p.x); p.cone.material.opacity = .1 + .12 * k; p.cone.position.copy(p.ld).multiplyScalar(.9 + Math.sin(gt * 2.5 + p.x) * .7); p.disc.material.opacity = .25 + .2 * k; }
   const camP = camera.getWorldPosition(scCamP);
-  for (const it of items) { if (it.shape && !touch) it.shape.rotation.y = Math.atan2(camP.x - it.icon.position.x, camP.z - it.icon.position.z) + Math.sin(gt * 2 + it.x) * .25; it.icon.position.y = it.y + 1.2 + Math.sin(gt * 3 + it.x) * .15; it.cone.material.opacity = it.t > 0 ? .04 : .1 + .06 * Math.sin(gt * 4); }
+  const gt2 = pwClock();
+  for (const it of items) { if (it.shape && !touch) it.shape.rotation.y = Math.atan2(camP.x - it.icon.position.x, camP.z - it.icon.position.z) + Math.sin(gt2 * 2 + it.x) * .25; it.icon.position.y = it.y + 1.2 + Math.sin(gt2 * 3 + it.x) * .15; it.cone.material.opacity = it.t > 0 ? .04 : .1 + .06 * Math.sin(gt2 * 4); }
   for (const f of flashes) f.intensity = Math.max(0, f.intensity - rdt * 10);
   shake = Math.max(0, shake - rdt);
   kick = Math.max(0, kick - rdt * 5);
