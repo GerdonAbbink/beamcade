@@ -1,6 +1,6 @@
 import {createMatch, MAX_PLAYERS, TICK_HZ, SNAP_HZ, BOT_NAMES} from '../sim.js';
 import {encodeSnapshotShared, patchSnapshotClient} from '../protocol.js';
-import {writeWorldScores} from './firebase.js';
+import {writeRankedResult} from './firebase.js';
 
 const EMPTY_CLOSE_MS = 30000;
 const CODE_ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -16,12 +16,8 @@ function roomCode() {
   return 'BEAM-' + s;
 }
 
-// Same modes as offline: not Rail race (5) or Training range (6)
-export const countsForWorld = room => !room.private && room.mode >= 0 && room.mode <= 4;
-
 export class RoomManager {
-  constructor({saveScores = writeWorldScores} = {}) {
-    this.saveScores = saveScores;
+  constructor() {
     this.rooms = new Map();
     this.byCode = new Map();
     this.snapEvery = Math.max(1, Math.round(TICK_HZ / SNAP_HZ));
@@ -74,7 +70,7 @@ export class RoomManager {
 
   findOpen(mode) {
     for (const room of this.rooms.values()) {
-      if (room.private || room.match.ended) continue;
+      if (room.private || room.ended) continue;
       if (mode != null && room.mode !== mode) continue;
       if (this.humanCount(room) < MAX_PLAYERS) return room;
     }
@@ -97,7 +93,7 @@ export class RoomManager {
       private: !!privateRoom, seed, bots: bots !== false,
       match: null,
       seats: Array(MAX_PLAYERS).fill(null),
-      emptyAt: 0, snapI: 0, scored: false
+      emptyAt: 0, ended: false, snapI: 0, rankedWritten: false
     };
     room.match = createMatch({seed, arena: room.arena, mode: room.mode});
     this.rooms.set(id, room);
@@ -158,7 +154,7 @@ export class RoomManager {
     client.room = room;
     const name = client.name || 'Player';
     room.match.addPlayer({id: slot, name, bot: false, uid: client.uid || null});
-    const seat = {id: slot, human: true, name, bot: false, ws: client.ws, playerId, uid: client.uid || null, boardName: client.boardName || 'Player', lastSeq: 0};
+    const seat = {id: slot, human: true, name, bot: false, ws: client.ws, playerId, uid: client.uid || null, lastSeq: 0};
     room.seats[slot] = seat;
     room.emptyAt = 0;
     this.backfill(room);
@@ -197,17 +193,15 @@ export class RoomManager {
     if (room.code) this.byCode.delete(room.code);
   }
 
-  // The match is over: send the style this server counted to the world board, once.
-  // Private rooms do not count, or friends could farm there.
-  finish(room) {
-    if (room.scored) return;
-    room.scored = true;
-    if (!countsForWorld(room)) return;
-    const players = room.seats.filter(s => s && s.human && s.uid).map(s => {
+  async maybeRanked(room) {
+    if (room.rankedWritten || !room.match.ended) return;
+    room.rankedWritten = true;
+    const winner = room.match.winner;
+    const players = room.seats.filter(s => s && s.human).map(s => {
       const e = room.match.ents.find(x => x.id === s.id) || {};
-      return {uid: s.uid, name: s.boardName, style: e.style || 0};
+      return {uid: s.uid, name: s.name, score: e.score || 0, deaths: e.deaths || 0, win: winner === s.id};
     });
-    if (players.length) Promise.resolve(this.saveScores({mode: room.mode, arena: room.arena, players})).catch(e => console.warn('[scores]', e.message));
+    await writeRankedResult({room: room.id, mode: room.mode, arena: room.arena, seed: room.seed, players});
   }
 
   tickAll() {
@@ -228,7 +222,7 @@ export class RoomManager {
 
       room.match.step();
       room.snapI++;
-      if (room.match.ended) this.finish(room);
+      if (room.match.ended) this.maybeRanked(room);
       if (room.snapI % this.snapEvery !== 0) continue;
       const shared = room.match.snapshotFor(-1);
       const body = encodeSnapshotShared(shared);

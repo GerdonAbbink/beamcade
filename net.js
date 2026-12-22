@@ -133,8 +133,7 @@ export async function httpJson(base, path, opt = {}) {
   const res = await fetch(url, {
     method: opt.method || 'GET',
     headers: {'Content-Type': 'application/json', ...(opt.headers || {})},
-    body: opt.body ? JSON.stringify(opt.body) : undefined,
-    signal: opt.signal
+    body: opt.body ? JSON.stringify(opt.body) : undefined
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));

@@ -6,7 +6,6 @@ import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-import {worldWeek} from '../server/firebase.js';
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
 function extractScripts(src) {
@@ -147,11 +146,10 @@ function loadHarness({storage, firestore, user} = {}) {
   vm.createContext(ctx);
 
   const rankSrc = sliceFn(html, 'const RANKS = ', 'function drawRank()');
-  const worldWeekSrc = html.match(/const AMS = [\s\S]*?\nfunction worldWeek[\s\S]*?\n}\n/)[0];
   const weekOfSrc = 'const weekOf = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); };\n';
   const weekSrc = sliceFn(html, 'const WK_TIERS = 15', 'function wkRewards');
   const syncSrc = sliceFn(html, 'const SYNC_FIX = ', 'fbInit();');
-  vm.runInContext(rankSrc + '\n' + worldWeekSrc + weekOfSrc + weekSrc + '\n' + syncSrc.replace(/setInterval\([\s\S]*$/, ''), ctx);
+  vm.runInContext(rankSrc + '\n' + weekOfSrc + weekSrc + '\n' + syncSrc.replace(/setInterval\([\s\S]*$/, ''), ctx);
   ctx.fbSignedIn = () => !!(ctx.fb.user && !ctx.fb.user.isAnonymous);
   return {ctx, localStorage, scoresEl, profEl, acctEl, firestore};
 }
@@ -215,7 +213,7 @@ async function testBoardBackfill() {
   const store = makeDocStore({
     'players/u1': {d: {'beamcade-bank': '10'}, tt: {}, bank: 10, xp: 0, t: {seconds: 1}},
     'alltime/u1': {s: 5100, name: 'Desk', m: 0, a: 1, t: now - 5000},
-    ['weeks/' + worldWeek(now) + '/scores/u1']: {s: 4800, name: 'Desk', m: 2, a: 0, t: now - 2000}
+    ['weeks/' + (() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); })() + '/scores/u1']: {s: 4800, name: 'Desk', m: 2, a: 0, t: now - 2000}
   });
   const {ctx, localStorage} = loadHarness({storage: makeStorage(), firestore: store});
   await ctx.plSync();

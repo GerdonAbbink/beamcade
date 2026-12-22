@@ -732,7 +732,7 @@ async function connectWith(hello) {
   note('Connecting to ' + base + '…');
   const token = await idToken();
   net.playerId = net.playerId || '';
-  net.connect(base, {name: playerName(), token, playerId: net.playerId, mode: bc.mode, ...hello});
+  net.connect(base, {...hello, name: playerName(), token, playerId: net.playerId, mode: bc.mode});
 }
 
 async function joinP2p(code) {
@@ -836,22 +836,6 @@ window.__mpQuick = async function () {
     const mm = await httpJson(base, '/matchmake', {method: 'POST', body: {mode: bc.mode}});
     await connectWith({room: '', mode: bc.mode, roomId: mm.room});
   } catch (e) { note('Quick Play failed: ' + e.message); }
-};
-
-// Ranked: a public Free-for-all on the game server. The server counts the style itself, so the score can go on the world board
-window.__mpRanked = async function () {
-  try {
-    note('Looking for a ranked match…');
-    const base = serverUrl(), mode = 0;
-    const mm = await httpJson(base, '/matchmake', {method: 'POST', body: {mode}, signal: AbortSignal.timeout(8000)});
-    const wait = armHello(8000);
-    await connectWith({room: '', mode});
-    await wait;
-    const user = bc.fb && bc.fb.user;
-    if (!mm.scores) bc.netFx.tell('World scores are off right now');
-    else if (!user || user.isAnonymous) bc.netFx.tell('Sign in to get on the world board');
-    else bc.netFx.tell('This match counts for the world board');
-  } catch (e) { net.leave(); note('Ranked is not open right now. Try Quick Play.'); }
 };
 
 window.__mpPrivate = async function (opt = {}) {

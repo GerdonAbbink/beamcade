@@ -114,30 +114,19 @@ ALLOWED_ORIGINS=https://gerdonabbink.github.io,http://localhost:8080,http://127.
 
 `HOST=127.0.0.1` keeps the game port off the public internet; Caddy or Nginx terminates TLS and proxies to it.
 
-### World high scores: the Firebase key
+Optional Firebase Admin (ranked results). Leave unset for guest / unranked:
 
-The server writes the world high scores. For that it needs a key. Without a key everything still works, but nobody gets a world score.
+```
+FIREBASE_PROJECT_ID=beamcade-valtrix
+FIREBASE_CLIENT_EMAIL=firebase-adminsdk-...@beamcade-valtrix.iam.gserviceaccount.com
+FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
+```
 
-1. Open the [service accounts of beamcade-valtrix](https://console.cloud.google.com/iam-admin/serviceaccounts?project=beamcade-valtrix) and click **Create service account**. Name: `beamcade-scores`.
-2. Role: **Cloud Datastore User**. This role can read and write the database and nothing else. Click **Done**.
-3. Open the new account > **Keys** > **Add key** > **Create new key** > **JSON**. A file downloads.
-4. Copy the file to the server as `/opt/beamcade/server/firebase-key.json`. From your PC:
+Or:
 
-   ```bash
-   scp Downloads/beamcade-valtrix-*.json USER@SERVER:/opt/beamcade/server/firebase-key.json
-   ```
-
-5. On the server:
-
-   ```bash
-   chmod 600 /opt/beamcade/server/firebase-key.json
-   pm2 restart beamcade-mp
-   curl -sS http://127.0.0.1:8787/health   # must say "scores":true
-   ```
-
-Delete the file from your Downloads after that. Never put the key in git, in a chat or in a note. Git ignores this file name. If the key leaks, delete it on the same **Keys** page and make a new one.
-
-`GOOGLE_APPLICATION_CREDENTIALS` (path to the file) or `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` work too, when they are in the environment of the process.
+```
+GOOGLE_APPLICATION_CREDENTIALS=/etc/beamcade/firebase-adminsdk.json
+```
 
 The first WebSocket frame may include a Firebase ID token. Tokens never go in the URL.
 
@@ -271,7 +260,7 @@ On the VPS:
 
 ```bash
 curl -sS http://127.0.0.1:8787/health
-# {"ok":true,"rooms":0,"tickHz":60,"snapHz":30,"scores":true}   scores: world high scores are on
+# {"ok":true,"rooms":0,"tickHz":60,"snapHz":30}
 ```
 
 Through TLS:

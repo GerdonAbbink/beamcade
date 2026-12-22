@@ -88,9 +88,7 @@ function cat(parts) {
 export function encodeHello({name, playerId, token, room, mode, bots, privateRoom} = {}) {
   const a = encStr(name || 'Player');
   const b = encStr(playerId || '');
-  // A sign-in token is about 1000 bytes and does not fit in a 255 byte text, so a long one goes at the end. Old servers stop reading before it
-  const long = new TextEncoder().encode(token || '');
-  const c = encStr(long.length > 255 ? '' : token || '');
+  const c = encStr(token || '');
   const d = encStr(room || '');
   const buf = new ArrayBuffer(4);
   const v = new DataView(buf);
@@ -99,7 +97,7 @@ export function encodeHello({name, playerId, token, room, mode, bots, privateRoo
   v.setUint8(2, mode == null ? 255 : mode & 255);
   // bit0: no bots, bit1: create private room. 0 keeps legacy Quick Play / bots-on.
   v.setUint8(3, (bots === false ? 1 : 0) | (privateRoom ? 2 : 0));
-  return cat([new Uint8Array(buf), a, b, c, d, ...(long.length > 255 ? [long] : [])]);
+  return cat([new Uint8Array(buf), a, b, c, d]);
 }
 
 export function encodeInput({seq, tick, fwd, side, buttons, yaw, pitch, ping} = {}) {
@@ -312,14 +310,12 @@ export function decode(buf) {
   if (type === C_HELLO) {
     const ver = view.getUint8(1), mode = view.getUint8(2), flags = view.getUint8(3);
     o.i = 4;
-    const hello = {
+    return {
       type, ver, mode,
       bots: (flags & 1) === 0,
       privateRoom: !!(flags & 2),
       name: decStr(view, o), playerId: decStr(view, o), token: decStr(view, o), room: decStr(view, o)
     };
-    if (o.i < u8.byteLength) hello.token = new TextDecoder().decode(u8.subarray(o.i));
-    return hello;
   }
   if (type === C_INPUT) {
     return {
