@@ -1,16 +1,16 @@
 // BeamCade multiplayer client: prediction, interpolation, UI wiring.
 import {NetTransport, httpJson, defaultServerUrl} from './net.js';
-import {createMatch, buildMap, TICK_DT, dirOf, EYE, MATCH, RECHARGE, SPAWNLOCK, HIT_RAD, LIVES, BOT_NAMES, rayWorld, rayEnt, clampRoundLen, botTauntOk, pickBotTaunt} from './sim.js';
-import {BTN_JUMP, BTN_DASH, BTN_FIRE, FL_ALIVE, FL_PROT, FL_BOT, FL_OUT, FL_GHOST, FL_SHIELD, EV_SHOT, EV_KILL, EV_END, EV_JOIN, EV_LEAVE} from './protocol.js';
+import {createMatch, buildMap, TICK_DT, dirOf, EYE, MATCH, RECHARGE, SPAWNLOCK, HIT_RAD, LIVES, BOT_NAMES, trickNames, rayWorld, rayEnt, clampRoundLen, botTauntOk, pickBotTaunt} from './sim.js';
+import {BTN_JUMP, BTN_DASH, BTN_FIRE, BTN_TOUCH, FL_ALIVE, FL_PROT, FL_BOT, FL_OUT, FL_GHOST, FL_SHIELD, FL_STYLE, EV_SHOT, EV_KILL, EV_END, EV_JOIN, EV_LEAVE, EV_STYLE} from './protocol.js';
 import {
   P2PHost, P2PGuest, defaultP2pUrl, makeRoomCode, normalizeRoomCode,
   PUBLIC_ROOM_CODE, rememberRecentRoom, loadRecentRooms, loadMpStats, saveMpStats,
-  applyMpKill, applyMpMatchEnd, mpWonFromScores, nextQuickPlayAction,
+  applyMpKill, applyMpMatchEnd, mpWon, mpMatchXp, nextQuickPlayAction,
   fetchLobbies, pickOpenLobby, mapNameOf
 } from './p2p.js';
 import {
   RECON_EASE_MS, lerpYaw, lerpPitch, reconDist, shouldHardSnap, easeRecon,
-  interpTick, findSnapPair, restoreLocalPhysics, boardSignature,
+  interpTick, aimLagMs, findSnapPair, restoreLocalPhysics, boardSignature,
   predictGun, moveState, moveEvents, firstSeen
 } from './mp-sync.js';
 
@@ -87,6 +87,7 @@ let status = 'idle';
 let tickHz = 60;
 let snapHz = 30;
 let predAcc = 0;
+let viewTick = null;    // server tick the other players are drawn at
 let edgeButtons = 0;
 let reconErr = {x: 0, y: 0, z: 0};
 let reconAt = 0;
@@ -98,7 +99,7 @@ let seenEv = new Set();
 let predShots = [];     // times of shots already shown before the server confirmed them
 let lockTick = 0;       // server tick from which you may shoot after a spawn
 let lifeAlive = null;   // null = not known yet
-let lastKiller = null;  // {ent, name, at}
+let lastKiller = null;  // {ent, name, by, at}
 let gunReady = true;
 let hostMove = null;
 function resetFeel() {
@@ -140,13 +141,15 @@ function noteMpKill(ev) {
   persistMpStats(stats);
 }
 
-function noteMpEnd() {
+// The match is over: count the win and pay style and XP, once per match. Leave early and you get nothing, like offline.
+function noteMpEnd(ev) {
   if (mpRun.ended) return;
   mpRun.ended = true;
   const slot = window.__mpSlot | 0;
   const ents = hostSess && hostSess.game ? hostSess.game.match.ents : ((lastSnap && lastSnap.ents) || (bc.ents || []));
-  const won = mpWonFromScores(ents, slot);
+  const won = mpWon(ents, slot, bc.mode, ev), me = ents.find(e => e.id === slot);
   persistMpStats(applyMpMatchEnd(loadMpStats(), won));
+  if (me) bc.netFx.pay(mpMatchXp({mode: bc.mode, score: me.score, style: bc.player.style, won}));
 }
 
 async function idToken() {
@@ -194,6 +197,7 @@ function bindTransport(t) {
     pending = [];
     snaps = [];
     predAcc = 0;
+    viewTick = null;
     edgeButtons = 0;
     reconErr = {x: 0, y: 0, z: 0};
     boardKey = '';
@@ -272,6 +276,7 @@ function localInput() {
   if (bc.dashReq()) { edgeButtons |= BTN_DASH; bc.setDashReq(false); }
   if (bc.firePressed()) { edgeButtons |= BTN_FIRE; bc.setFirePressed(false); }
   buttons |= edgeButtons;
+  if (bc.touch) buttons |= BTN_TOUCH;
   return {fwd, side, buttons, yaw: bc.player.yaw, pitch: bc.player.pitch, tick: mpMatch ? mpMatch.tick : 0};
 }
 
@@ -337,8 +342,8 @@ function noteKiller(events) {
   for (const ev of events) {
     if (ev.kind !== EV_KILL || ev.b !== slot || seenEv.has('k' + ev.tick)) continue;
     seenEv.add('k' + ev.tick);
-    lastKiller = {ent: entOf(ev.a), name: nameOf(ev.a, !names[ev.a] || names[ev.a].bot), at: performance.now()};
-    if (lifeAlive === false) bc.netFx.dieText(lastKiller.ent, 'Beamed by ' + lastKiller.name + bc.netFx.livesLeft(bc.player));
+    lastKiller = {ent: entOf(ev.a), name: nameOf(ev.a, !names[ev.a] || names[ev.a].bot), by: ev.extra && ev.extra.t & 1 ? 'Headshot by ' : 'Beamed by ', at: performance.now()};
+    if (lifeAlive === false) bc.netFx.dieText(lastKiller.ent, lastKiller.by + lastKiller.name + bc.netFx.livesLeft(bc.player));
   }
 }
 
@@ -355,7 +360,7 @@ function localLife(alive, out, x, z, tick) {
     bc.netFx.respawn(x, z);
   } else if (!first) {
     const k = lastKiller && performance.now() - lastKiller.at < 1000 ? lastKiller : null;
-    bc.netFx.die(k && k.ent, k ? 'Beamed by ' + k.name + bc.netFx.livesLeft(p) : bc.mode === 3 ? 'Zapped by the zone' : 'You died');
+    bc.netFx.die(k && k.ent, k ? k.by + k.name + bc.netFx.livesLeft(p) : bc.mode === 3 ? 'Zapped by the zone' : 'You died');
     if (out) bc.netFx.out();
   }
 }
@@ -439,7 +444,7 @@ function reconcile(snap) {
     e.alive = !!(me.flags & FL_ALIVE);
     e.charge = me.charge; e.score = me.score; e.deaths = me.deaths;
     const loc = snap.local || {};
-    e.pw = {speed: loc.speed || 0, over: !!loc.over, ghost: !!(me.flags & FL_GHOST), shield: !!(me.flags & FL_SHIELD)};
+    e.pw = {speed: loc.speed || 0, over: !!loc.over, ghost: !!(me.flags & FL_GHOST), shield: !!(me.flags & FL_SHIELD), style: !!(me.flags & FL_STYLE)};
     bc.player.deaths = e.deaths;
     localLife(e.alive, !!(me.flags & FL_OUT), me.x, me.z, snap.tick);
     mpMatch.syncToTick(snap.tick);
@@ -483,6 +488,7 @@ function interpRemotes() {
   const renderTick = interpTick(latest.snap.tick, tickHz, snapHz);
   const pair = findSnapPair(snaps, renderTick);
   if (!pair) return;
+  viewTick = Math.max(pair.a.snap.tick, Math.min(pair.b.snap.tick, renderTick));
   const slot = window.__mpSlot | 0;
   const {a, b, k} = pair;
   for (const se of b.snap.ents || []) {
@@ -522,16 +528,19 @@ function applyEvents(events) {
           lastMpTauntAt = performance.now() / 1000;
           taunt = pickBotTaunt((ev.tick | 0) + (ev.a | 0) * 13);
         }
+        const x = ev.extra || {}, tags = k.bot ? [] : trickNames(x.t | 0);
         bc.netFx.kill(v, k);
-        bc.addFeed(k, v, [], taunt);
+        if (k === bc.player && x.st != null) bc.netFx.style(x, tags); // an old server sends no style
+        bc.addFeed(k, v, tags, taunt);
       }
       boardKey = '';
       maybeDrawBoard(lastSnap);
       noteMpKill(ev);
     }
+    if (ev.kind === EV_STYLE && ev.a === slot && ev.extra) bc.netFx.style(ev.extra);
     if (ev.kind === EV_END) {
       hud('MATCH OVER', true);
-      noteMpEnd();
+      noteMpEnd(ev);
     }
   }
 }
@@ -607,6 +616,7 @@ window.__mpSim = function (dt) {
   while (predAcc >= TICK_DT) {
     predAcc -= TICK_DT;
     const inp = localInput();
+    if (viewTick != null && mpMatch) inp.lag = aimLagMs(mpMatch.tick, viewTick, tickHz);
     bc.player.inp.fwd = inp.fwd; bc.player.inp.side = inp.side;
     const seq = transport.sendInput(inp);
     if (seq) pending.push({...inp, seq});

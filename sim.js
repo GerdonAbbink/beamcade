@@ -9,9 +9,10 @@ export const INPUT_Q_MAX = 6;
 export const BTN_JUMP = 1;
 export const BTN_DASH = 2;
 export const BTN_FIRE = 4;
+export const BTN_TOUCH = 8;
 export const BTN_EDGE = BTN_DASH | BTN_FIRE;
-export const LAG_TICKS = 15;
-export const MAX_REWIND_MS = 200;
+export const LAG_TICKS = 18;
+export const MAX_REWIND_MS = 267; // 0.2 s of lag, plus the 4 ticks (67 ms) that other players are drawn late to look smooth
 
 export const G = 24, MAXS = 9.5, GACC = 11, RECHARGE = 1.1;
 export const JUMP = 8.2, FRIC = 6.5, STOP = 2.5, AACC = 12, AIRCAP = 1.0;
@@ -22,6 +23,20 @@ export const CAPS = 3, LIVES = 3, HILLWIN = 60, HILLCAP = 3, HILLH = HGT * 2, HI
 export const TRAIN = 60;
 export const MAX_SPEED = 30;
 export const HIT_RAD = 0.55;
+export const HEAD_Y = 1.52, HEAD_RAD = .38, HEAD_RAD_TOUCH = .45;
+// Style points, same numbers as kill() in index.html. A kill event carries the tricks as bits, in this order.
+export const TRICKS = [['Headshot', 200], ['Air shot', 150], ['Midair', 250], ['Long shot', 100], ['Speed kill', 100], ['Revenge', 50]];
+export const STYLE_FLAG_BACK = 100, STYLE_FLAG_CAP = 500, STYLE_HILL = 10;
+export function trickNames(bits) { return TRICKS.filter((t, i) => bits & (1 << i)).map(t => t[0]); }
+export function killPoints(bits, multi, streak, double) {
+  const pts = 100 + TRICKS.reduce((n, t, i) => n + (bits & (1 << i) ? t[1] : 0), 0) + (multi - 1) * 100 + (streak >= 3 ? streak * 25 : 0);
+  return double ? pts * 2 : pts;
+}
+// the beam passes through the head sphere
+export function isHead(o, d, e, rad) {
+  const x = e.x - o.x, y = e.y + HEAD_Y - o.y, z = e.z - o.z, t = Math.max(0, x * d.x + y * d.y + z * d.z);
+  return Math.hypot(o.x + d.x * t - e.x, o.y + d.y * t - e.y - HEAD_Y, o.z + d.z * t - e.z) < rad;
+}
 
 export const BOT_NAMES = ['Hex', 'Volt', 'Nova', 'Rook', 'Zap', 'Ion', 'Flux'];
 export const BOT_COLORS = [0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff, 0x3dffb0, 0xff5e78, 0xffd166];
@@ -599,7 +614,7 @@ function mkEnt(id, name, bot) {
     id, name, bot: !!bot, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0,
     ground: false, alive: false, respT: 0, charge: 1, dashCd: 0, score: 0, deaths: 0,
     prot: 0, lock: 0, inMatch: true, team: 0, lives: LIVES, out: false, flag: null,
-    zoneT: 0, hillT: 0, raceIdx: 0, pw: {}, rare: null, streak: 0, lastKill: -9, multi: 0,
+    zoneT: 0, hillT: 0, raceIdx: 0, pw: {}, rare: null, streak: 0, lastKill: -9, multi: 0, style: 0, killer: null, touch: false,
     inp: {fwd: 0, side: 0, jump: false, dash: false, fire: false},
     ai: {think: 0, seen: 0, st: 0, sd: 1, fw: 0, hop: false, errT: 0, ex: 0, ey: 0, cx: 0, cy: 0, wp: null, wpT: 0, stuck: 0, tgt: null},
     lastSeq: 0, lastRecvSeq: 0, inputQ: [], human: !bot, uid: null, color: bot ? BOT_COLORS[id % BOT_COLORS.length] : 0x22f0ff
@@ -631,6 +646,7 @@ function applyQueuedInput(e, input) {
   e.inp.jump = !!(input.buttons & BTN_JUMP);
   if (input.buttons & BTN_DASH) e.inp.dash = true;
   e.inp.fire = !!(input.buttons & BTN_FIRE);
+  e.touch = !!(input.buttons & BTN_TOUCH);
   e._ping = input.ping || 0;
 }
 
@@ -698,11 +714,29 @@ export function createMatch(opts = {}) {
     }
   }
 
-  function kill(v, k) {
+  // style for flags and the hill. why: 1 flag brought back, 2 flag captured, 3 a second on the hill
+  function addStyle(e, pts, why) {
+    e.style += pts;
+    if (e.human) emit(8, e.id, why, {p: pts, st: e.style});
+  }
+
+  // which tricks a kill was. at = where the victim was on the shooter's screen
+  function tricksOf(v, k, dist, head, at) {
+    const up = rayWorld(map, {x: at.x, y: at.y + .05, z: at.z}, {x: 0, y: -1, z: 0}, 60) - .05;
+    const is = [head, !k.ground, !at.ground && up > 1.2, dist > 40, Math.hypot(k.vx, k.vz) > 14, v.killer !== k.id && k.killer === v.id];
+    return is.reduce((n, on, i) => n | (on ? 1 << i : 0), 0);
+  }
+
+  function kill(v, k, dist, head, at) {
+    const bits = tricksOf(v, k, dist, head, at);
     down(v);
+    v.killer = k.id;
     k.score++; k.streak++;
     k.multi = gt - k.lastKill < 3 ? k.multi + 1 : 1; k.lastKill = gt;
-    emit(2, k.id, v.id, {score: k.score});
+    const pts = killPoints(bits, k.multi, k.streak, k.pw && k.pw.style > 0);
+    k.style += pts;
+    // t tricks, p points, st style total, m multi kill, s streak
+    emit(2, k.id, v.id, {score: k.score, t: bits, p: pts, st: k.style, m: k.multi, s: k.streak});
     if ((mode === 1 ? teamTotal(k.team) >= TEAMFRAGS : mode === 0 && k.score >= FRAGS) && !ended) {
       ended = true; winner = k.id; emit(5, k.id, 255, {mode, score: k.score});
     }
@@ -749,7 +783,7 @@ export function createMatch(opts = {}) {
       if (victim && victim.alive) {
         if (victim.prot > 0) { /* shield spawn */ }
         else if (victim.pw && victim.pw.shield) victim.pw.shield = false;
-        else if (mode !== 5) kill(victim, sh);
+        else if (mode !== 5) kill(victim, sh, hs, isHead(o, dir, hit, sh.touch ? HEAD_RAD_TOUCH : HEAD_RAD), hit);
       }
     }
     return {hit: hit ? hit.id : null, end};
@@ -875,11 +909,11 @@ export function createMatch(opts = {}) {
         if (!e.alive || !e.inMatch || f.carrier) continue;
         if (Math.hypot(e.x - f.pos.x, e.z - f.pos.z) > 1.5 || Math.abs(e.y - f.pos.y) > 1.6) continue;
         if (e.team === t) {
-          if (!atHome(f)) f.pos = {...f.home};
+          if (!atHome(f)) { f.pos = {...f.home}; addStyle(e, STYLE_FLAG_BACK, 1); }
           else if (e.flag) {
             const g = e.flag; e.flag = null; g.carrier = null; g.pos = {...g.home};
-            caps[t]++;
-            if (caps[t] >= CAPS && !ended) { ended = true; winner = e.id; emit(5, e.id, 255, {mode, caps: caps[t]}); }
+            caps[t]++; addStyle(e, STYLE_FLAG_CAP, 2);
+            if (caps[t] >= CAPS && !ended) { ended = true; winner = e.id; emit(5, e.id, 255, {mode, caps: caps[t], w: t}); }
           }
         } else if (!e.flag) { f.carrier = e.id; e.flag = f; }
       }
@@ -942,7 +976,7 @@ export function createMatch(opts = {}) {
       const owner = ents.find(e => e.id === hillOwner);
       if (owner) {
         owner.hillT = (owner.hillT || 0) + dt;
-        if (owner.hillT >= 1) { owner.hillT -= 1; owner.score++; }
+        if (owner.hillT >= 1) { owner.hillT -= 1; owner.score++; addStyle(owner, STYLE_HILL, 3); }
         if (owner.score >= HILLWIN && !ended) { ended = true; winner = owner.id; emit(5, owner.id, 255, {mode}); }
       }
     }
@@ -963,7 +997,7 @@ export function createMatch(opts = {}) {
   function recordHistory() {
     history.push({
       tick,
-      ents: ents.map(e => ({id: e.id, x: e.x, y: e.y, z: e.z, yaw: e.yaw, pitch: e.pitch, alive: e.alive, team: e.team}))
+      ents: ents.map(e => ({id: e.id, x: e.x, y: e.y, z: e.z, yaw: e.yaw, pitch: e.pitch, alive: e.alive, ground: e.ground, team: e.team}))
     });
     while (history.length > LAG_TICKS) history.shift();
   }
@@ -993,6 +1027,7 @@ export function createMatch(opts = {}) {
     if (i < 0) return;
     const e = ents[i];
     if (e.flag) dropFlag(e);
+    for (const o of ents) if (o.killer === id) o.killer = null; // the seat goes to someone else
     ents.splice(i, 1);
     emit(7, id, 255, {});
   }
@@ -1057,7 +1092,7 @@ export function createMatch(opts = {}) {
     const dt = TICK_DT;
     consumeInputs();
     gt += dt; tick++;
-    if (mode !== 5) { timeLeft -= dt; if (timeLeft <= 0 && !ended) { ended = true; emit(5, 255, 255, {mode, time: true}); } }
+    if (mode !== 5) { timeLeft -= dt; if (timeLeft <= 0 && !ended) { ended = true; emit(5, 255, 255, {mode, time: true, ...(mode === 2 ? {w: caps[1] === caps[2] ? 0 : caps[1] > caps[2] ? 1 : 2} : {})}); } }
     // 0 bots is valid: skip AI, keep timer / respawn / end flow on remaining humans
     for (const b of ents) if (b.bot && b.alive) botThink(b, dt);
     updMovers();
@@ -1099,7 +1134,7 @@ export function createMatch(opts = {}) {
       local,
       ents: ents.map(e => ({
         id: e.id, x: e.x, y: e.y, z: e.z, yaw: e.yaw, pitch: e.pitch,
-        flags: (e.alive ? 1 : 0) | (e.ground ? 2 : 0) | (e.bot ? 4 : 0) | (e.prot > 0 ? 8 : 0) | (e.out ? 32 : 0) | (e.pw && e.pw.ghost > 0 ? 64 : 0) | (e.pw && e.pw.shield ? 128 : 0),
+        flags: (e.alive ? 1 : 0) | (e.ground ? 2 : 0) | (e.bot ? 4 : 0) | (e.prot > 0 ? 8 : 0) | (e.pw && e.pw.style > 0 ? 16 : 0) | (e.out ? 32 : 0) | (e.pw && e.pw.ghost > 0 ? 64 : 0) | (e.pw && e.pw.shield ? 128 : 0),
         charge: e.charge, score: e.score, team: e.team, deaths: e.deaths, name: e.name
       })),
       events: events.splice(0, events.length)

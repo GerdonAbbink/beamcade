@@ -10,7 +10,7 @@
   },
   "scripts": {
     "start": "node index.js",
-    "test": "node ../tests/protocol.test.mjs && node ../tests/sim-parity.test.mjs && node ../tests/netcode.test.mjs && node ../tests/online-feel.test.mjs && node ../tests/mp-e2e.test.mjs"
+    "test": "node ../tests/protocol.test.mjs && node ../tests/sim-parity.test.mjs && node ../tests/netcode.test.mjs && node ../tests/online-feel.test.mjs && node ../tests/online-style.test.mjs && node ../tests/mp-e2e.test.mjs"
   },
   "dependencies": {
     "ws": "^8.18.0"

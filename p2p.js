@@ -189,6 +189,33 @@ export function mpWonFromScores(ents, slot) {
   return list.every(e => (e.score | 0) <= my);
 }
 
+// Did you win? ev = the match end event (a = winner, 255 = time ran out). Same rules as offline.
+export function mpWon(ents, slot, mode, ev = {}) {
+  const list = (Array.isArray(ents) ? ents : []).filter(Boolean), me = list.find(e => e.id === slot), x = ev.extra || {};
+  if (!me) return false;
+  if (mode === 2) {
+    if (x.w != null) return x.w === me.team;
+    const by = list.find(e => e.id === ev.a);
+    return !!by && by.team === me.team;
+  }
+  if (mode === 1) {
+    const tot = {};
+    for (const e of list) tot[e.team] = (tot[e.team] | 0) + (e.score | 0);
+    return Object.keys(tot).every(t => +t === me.team || tot[t] < tot[me.team]);
+  }
+  if (ev.a != null && ev.a !== 255) return ev.a === slot;
+  if (mode === 5 || mode === 6) return false;
+  const best = mode === 3 ? (a, b) => a.deaths - b.deaths || b.score - a.score : (a, b) => b.score - a.score || a.deaths - b.deaths;
+  return list.every(e => e === me || best(me, e) <= 0);
+}
+
+// XP for an online match, same sums as endMatch() in index.html. Bots online play on Normal, so that is always +10.
+export function mpMatchXp({mode, score, style, won}) {
+  if (mode === 5) return won ? 40 : 0;
+  if (mode === 6) return 10 + score * 3;
+  return 25 + score * 10 + Math.floor(style / 20) + (won ? 50 : 0) + 10;
+}
+
 export function shouldDropSnapshot(bufferedAmount) {
   return (bufferedAmount || 0) > SNAP_DROP_BYTES;
 }
@@ -861,7 +888,7 @@ export class P2PGuest extends Emitter {
 
   sendInput(inp) {
     const seq = this.seq++;
-    const buf = encodeInput({...inp, seq, ping: this.pingMs | 0});
+    const buf = encodeInput({...inp, seq, ping: inp.lag == null ? this.pingMs | 0 : inp.lag});
     if (this.state && this.state.readyState === 'open') {
       try { this.state.send(buf); return seq; } catch (e) {}
     }
