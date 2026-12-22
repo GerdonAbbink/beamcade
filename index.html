@@ -3587,6 +3587,8 @@ function warLoft(rings, capBottom, openTop) {
 }
 // six-sided ring that fills a w by d footprint; y is a number or one height per corner
 const warHex = (w, d, y, x = 0, z = 0) => [0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3; return [x + Math.cos(a) * w / 2, y[i] ?? y, z - Math.sin(a) * d / 2 / .866]; });
+// eight-sided ring: a w by d block with its corners cut by c, so it nearly fills a square hitbox and beams do not stop on empty air next to it
+const warOct = (w, d, c, y, x = 0, z = 0) => [[w / 2, c - d / 2], [w / 2 - c, -d / 2], [c - w / 2, -d / 2], [-w / 2, c - d / 2], [-w / 2, d / 2 - c], [c - w / 2, d / 2], [w / 2 - c, d / 2], [w / 2, d / 2 - c]].map(([a, b], i) => [x + a, y[i] ?? y, z + b]);
 // side outline (x, y) pushed out along z, from z0 to z1
 function warSide(pts, z0, z1) {
   const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), {depth: z1 - z0, bevelEnabled: false, steps: 1});
@@ -3626,7 +3628,7 @@ function warBagWall(bags, cores, rnd, x, z, w, d, h) {
   for (let r = 0; r < 3; r++) warBagRow(bags, rnd, x, z, len, th * (1 - r * .07), r * rh, rh, ax, r % 2 === 1);
   cores.push([x, z, w, d, h]);
 }
-// the wrecked tank: sloped hull, six-sided turret, round barrel, one wheel blown off, embers in the engine deck
+// the wrecked tank: sloped hull, turret with cut corners, round barrel, one wheel blown off, embers in the engine deck
 function warTank() {
   solid(0, 0, 10, 6, 0, 2.5); solid(0, 3.4, 10.4, .8, 0, 1.2); solid(0, -3.4, 10.4, .8, 0, 1.2);
   solid(-1.2, 0, 4, 3.6, 2.5, 1.4); solid(3.3, .6, 5, .5, 3.1, .5);
@@ -3637,7 +3639,7 @@ function warTank() {
     {geo: warSide([[-4.2, .3], [4, .3], [4.9, 1.2], [-4.9, 1.2]], -2.98, 2.98), color: GD},
     {geo: warSide([[-4.9, 1.2], [4.9, 1.2], [5, 1.75], [4.7, 2.5], [-4.75, 2.5], [-5, 1.8]], -3, 3), color: G},
     // turret and its flat lid
-    {geo: warLoft([warHex(3.7, 3.3, 2.5, -1.2), warHex(4, 3.6, 2.85, -1.2), warHex(3.3, 2.9, 3.9, -1.2)]), color: GL},
+    {geo: warLoft([warOct(3.8, 3.4, .5, 2.5, -1.2), warOct(4, 3.6, .5, 2.85, -1.2), warOct(3.5, 3.1, .55, 3.9, -1.2)]), color: GL},
     // gun mount and barrel with muzzle brake, all inside the 0.5 wide gun box
     box(.7, .72, .95, .5, 3.32, .6, GD),
     {geo: new THREE.CylinderGeometry(.19, .23, 4.6, 8), pos: [2.95, 3.35, .6], rot: [0, 0, -Math.PI / 2], color: G},
@@ -3672,18 +3674,18 @@ function warTank() {
   world.add(new THREE.Mesh(LowPoly.mergeGeos(ember), LowPoly.nightTrimMat(0xffffff, {vertexColors: true})));
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: 0xff6a20, transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false})); glow.scale.set(3, 2, 1); glow.position.set(-4.02, 2.8, 0); world.add(glow);
 }
-// broken concrete pillars: cracked six-sided columns, bent rebar on top, rubble at the foot
+// broken concrete pillars: cracked columns with cut corners, bent rebar on top, rubble at the foot
 function warPillars(rnd, spots) {
   const parts = [], rubble = [], C1 = 0x8a857c, C2 = 0x9c968b, C3 = 0x6f6a62;
   for (const [x, z] of spots) {
     solid(x, z, 2.5, 2.5, 0, 7);
-    const lean = () => (rnd() - .5) * .12, cut = [0, 1, 2, 3, 4, 5].map(() => 6.35 + rnd() * .4), hi = Math.floor(rnd() * 6);
-    cut[hi] = 7; cut[(hi + 1) % 6] = 6.8;
+    const lean = () => (rnd() - .5) * .08, cut = [0, 1, 2, 3, 4, 5, 6, 7].map(() => 6.5 + rnd() * .35), hi = Math.floor(rnd() * 8);
+    cut[hi] = 7; cut[(hi + 1) % 8] = 6.9;
     const waist = 4.1 + rnd() * .5, x1 = x + lean(), z1 = z + lean();
-    parts.push({geo: warLoft([warHex(2.5, 2.5, 0, x, z), warHex(2.5, 2.5, .5, x, z), warHex(2.2, 2.2, .72, x, z)]), color: C3},
-      {geo: warLoft([warHex(2.2, 2.2, .7, x, z), warHex(2.05, 2.05, waist, x1, z1), warHex(2.25, 2.25, waist + .25, x1, z1), warHex(2.15, 2.15, cut, x, z)]), color: C1});
+    parts.push({geo: warLoft([warOct(2.5, 2.5, .3, 0, x, z), warOct(2.5, 2.5, .3, .5, x, z), warOct(2.36, 2.36, .32, .72, x, z)]), color: C3},
+      {geo: warLoft([warOct(2.36, 2.36, .32, .7, x, z), warOct(2.22, 2.22, .36, waist, x1, z1), warOct(2.42, 2.42, .3, waist + .25, x1, z1), warOct(2.34, 2.34, .36, cut, x, z)]), color: C1});
     // a lighter band where the outer concrete has come off
-    parts.push({geo: warLoft([warHex(2.28, 2.28, 1.9, x, z), warHex(2.26, 2.26, 2.25, x, z)]), color: C2});
+    parts.push({geo: warLoft([warOct(2.44, 2.44, .3, 1.9, x, z), warOct(2.42, 2.42, .3, 2.25, x, z)]), color: C2});
     for (let i = 0; i < 5; i++) {
       const a = i * 1.257 + rnd() * .4, r = .55 + rnd() * .2, rx = x + Math.cos(a) * r, rz = z + Math.sin(a) * r, h = .5 + rnd() * .45, y = 6.4, b = .5 + rnd() * .6;
       // straight stub, then a bent tip that starts where the stub ends
@@ -3691,7 +3693,7 @@ function warPillars(rnd, spots) {
       parts.push({geo: new THREE.CylinderGeometry(.04, .045, .5, 4, 1, true).translate(0, .25, 0).rotateZ(-b).rotateY(-a), pos: [rx, y + h + .38, rz], color: 0x5a3424});
     }
     for (let i = 0; i < 6; i++) {
-      const a = i * 1.047 + rnd() * .7, s = .16 + rnd() * .22, r = 1.3 + rnd() * .35;
+      const a = i * 1.047 + rnd() * .7, s = .16 + rnd() * .22, r = (1.28 + rnd() * .25) / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)), .85); // stones lie along the square foot
       rubble.push({pos: [x + Math.cos(a) * r, s * .45, z + Math.sin(a) * r], rot: [rnd() * 3, rnd() * 3, rnd() * 3], scale: [s * 1.2, s * .9, s], color: [C1, C2, C3][i % 3]});
     }
   }
