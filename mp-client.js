@@ -1,7 +1,7 @@
 // BeamCade multiplayer client: prediction, interpolation, UI wiring.
 import {NetTransport, httpJson, defaultServerUrl} from './net.js';
 import {createMatch, buildMap, TICK_DT, dirOf, EYE, MATCH, clampRoundLen, botTauntOk, pickBotTaunt} from './sim.js';
-import {BTN_JUMP, BTN_DASH, BTN_FIRE, FL_ALIVE, FL_BOT, EV_SHOT, EV_KILL, EV_END} from './protocol.js';
+import {BTN_JUMP, BTN_DASH, BTN_FIRE, FL_ALIVE, FL_PROT, FL_BOT, EV_SHOT, EV_KILL, EV_END} from './protocol.js';
 import {
   P2PHost, P2PGuest, defaultP2pUrl, makeRoomCode, normalizeRoomCode,
   PUBLIC_ROOM_CODE, rememberRecentRoom, loadRecentRooms, loadMpStats, saveMpStats,
@@ -350,6 +350,7 @@ function reconcile(snap) {
     }
     reconAt = performance.now();
     presentLocal(e);
+    bc.player.prot = me.flags & FL_PROT ? 1 : 0; // only for the spawn look; the server decides who is protected
     bc.player.score = e.score;
     bc.player.deaths = e.deaths;
   }
@@ -361,6 +362,7 @@ function reconcile(snap) {
     if (!meshEnt) continue;
     meshEnt.inMatch = true;
     meshEnt.alive = !!(se.flags & FL_ALIVE);
+    meshEnt.prot = se.flags & FL_PROT ? 1 : 0;
     meshEnt.score = se.score;
     meshEnt.deaths = se.deaths;
     meshEnt.team = se.team;
@@ -435,6 +437,7 @@ function presentHost() {
   if (me) {
     localSimEnt = me;
     presentLocal(me);
+    bc.player.prot = me.prot;
     bc.player.score = me.score;
     bc.player.deaths = me.deaths;
   }
@@ -446,6 +449,7 @@ function presentHost() {
     if (!meshEnt) continue;
     meshEnt.inMatch = true;
     meshEnt.alive = !!se.alive;
+    meshEnt.prot = se.prot;
     meshEnt.score = se.score;
     meshEnt.deaths = se.deaths;
     meshEnt.team = se.team;
