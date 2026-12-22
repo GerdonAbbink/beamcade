@@ -2590,6 +2590,11 @@ function addRamp(axis, a0, a1, c0, c1, h, col, fill) {
     world.add(o);
   }
 }
+// hitbox only, for maps that draw their own model: same arguments as addBox() and addRamp().
+// Rail race seeds Math.random and three.js draws 4 numbers from it per object id, so these skip what the plain mesh used and the course still fits saved ghosts.
+function skipIds(n) { if (mode === 5) for (let i = 0; i < n * 4; i++) Math.random(); }
+function bareBox(x, z, w, d, y, h, col, fill) { solid(x, z, w, d, y, h); skipIds(2 + (typeof fill === 'number') + (col != null) * 3); }
+function bareRamp(axis, a0, a1, c0, c1, h, col, fill) { ramps.push({axis, a0, a1, c0, c1, h}); skipIds(6 + (fill != null)); }
 function rampY(r, x, z) {
   const a = r.axis === 'x' ? x : z, c = r.axis === 'x' ? z : x;
   if (c < r.c0 || c > r.c1) return null;
@@ -2794,6 +2799,8 @@ const SPAWNS = [[-34, -6], [34, 6], [-14, 34], [14, -34], [-16, 16, 6], [16, -16
 let layoutRnd = null; // online matches: the match seed, drawn in the same order as layout() in sim.js, so the towers land where the server has them
 function layout(o) {
   const [C, P, L, O, U] = o.cols, rnd = layoutRnd || Math.random;
+  // a map with its own models only needs the hitboxes: towerModel = towers and lookouts, rampModel = all ramps, mesaModel = mid blocks and crate steps
+  const box = o.towerModel ? bareBox : addBox, ramp = o.rampModel ? bareRamp : addRamp, block = o.mesaModel ? bareBox : addBox;
   // towers are random every round: 2 to 4 of the corners, each with its own size and height.
   // One diagonal pair is always there, so capture the flag has two bases.
   const corners = [[1, 1, 'x', P], [-1, -1, 'x', L], [1, -1, 'z', O], [-1, 1, 'z', U]];
@@ -2808,16 +2815,16 @@ function layout(o) {
     // the tower sits somewhere near its corner: from just past the jump pad out to the wall
     const lo = 22.6 + q, hi = 37.5 - q, at = () => rnd() < .25 ? 40 - q : lo + rnd() * (hi - lo);
     const tx = sx * at(), tz = sz * at();
-    addBox(tx, tz, S, S, 0, h, o.edge ?? c, o.tow[i]);
+    box(tx, tz, S, S, 0, h, o.edge ?? c, o.tow[i]);
     // the ramp climbs to the tower's inner face, at a random place along that face
     const fa = ax === 'x' ? Math.abs(tx) - q : Math.abs(tz) - q, fc = ax === 'x' ? Math.abs(tz) - q : Math.abs(tx) - q;
     const off = .5 + rnd() * (S - 5), sc = ax === 'x' ? sz : sx, sg = ax === 'x' ? sx : sz;
     const k0 = Math.min((fc + off) * sc, (fc + off + 4) * sc), k1 = Math.max((fc + off) * sc, (fc + off + 4) * sc);
-    addRamp(ax, sg * (fa - Lr), sg * fa, k0, k1, h, o.edge ?? c, o.ramp);
+    ramp(ax, sg * (fa - Lr), sg * fa, k0, k1, h, o.edge ?? c, o.ramp);
     addPad(20 * sx, 20 * sz, sx * .7071, sz * .7071, 18, 9, c, o.tramp);
     // about half the towers get a lookout on top, at the outer corner: one more jump up
     const look = mode === 5 ? i < 2 : rnd() < .5;
-    if (look) addBox(tx + sx * (q - 1.5), tz + sz * (q - 1.5), 3, 3, h, 1.2, o.edge ?? c, o.tow[i]);
+    if (look) box(tx + sx * (q - 1.5), tz + sz * (q - 1.5), 3, 3, h, 1.2, o.edge ?? c, o.tow[i]);
     towers.push({x: tx, z: tz, h, S, i, sx, sz, look});
     spawns.push([tx, tz, h]);
   });
@@ -2826,9 +2833,8 @@ function layout(o) {
   const mc = o.mesa ?? 10, mq = 3, mh = 2;
   for (const s of [1, -1]) {
     const x = s * mc, z = s * mc;
-    const block = o.mesaModel ? solid : addBox; // a map with its own mesa models only needs the hitboxes
     block(x, z, mq * 2, mq * 2, 0, mh, o.edge ?? C, o.mesaFill);
-    addRamp('x', s * (mc - mq - 2 * mh), s * (mc - mq), mc * s - 1.5, mc * s + 1.5, mh, o.edge ?? C, o.ramp);
+    ramp('x', s * (mc - mq - 2 * mh), s * (mc - mq), mc * s - 1.5, mc * s + 1.5, mh, o.edge ?? C, o.ramp);
     block(x, s * (mc - mq - 1), 2, 2, 0, 1.2, o.edge ?? C, o.mesaFill);
     spawns.push([x, z, mh]);
   }
