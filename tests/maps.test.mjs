@@ -231,7 +231,7 @@ async function testBuild() {
     }
 
     const ui = await evalJs(`({
-      custom: [...document.querySelectorAll('#arena button')].map(b => b.textContent),
+      custom: [...document.querySelectorAll('#arena button:not(.phonly)')].map(b => b.textContent),
       pause: [...document.querySelectorAll('#parena button')].map(b => b.textContent)
     })`);
     assert(ui.custom.join('|') === NAMES.join('|'), 'Customize arena buttons');

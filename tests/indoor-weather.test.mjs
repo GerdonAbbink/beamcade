@@ -116,7 +116,7 @@ function loadHarness() {
   vm.createContext(ctx);
 
   const mapsSrc = sliceFn(html, 'const MAPS = ', 'function updWeather');
-  const drawSrc = sliceFn(html, 'function drawArena()', "$('theme').addEventListener");
+  const drawSrc = 'function mapTiles() {}\n' + sliceFn(html, 'function drawArena()', "$('theme').addEventListener");
   vm.runInContext(mapsSrc + '\n' + drawSrc, ctx);
   vm.runInContext("nightPick = 'day'; wxPick = 'rain';", ctx);
   return ctx;
