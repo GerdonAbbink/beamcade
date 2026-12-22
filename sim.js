@@ -106,6 +106,9 @@ function box(x, z, w, d, y, h) {
 }
 
 export const RARE_EXCL = 4;
+export const ITEM_R = 1.25; // floor ring of a power-up (outer edge); same number in index.html
+// pick-up area: a cylinder as wide as the floor ring and as tall as a player; touching it with any part of the body counts
+export const touchItem = (px, py, pz, it, r) => Math.hypot(px - it.x, pz - it.z) < r + RAD && Math.abs(py - it.y) < HGT;
 
 export function surfaceTop(boxes, ramps, x, z) {
   let top = 0;
@@ -956,7 +959,7 @@ export function createMatch(opts = {}) {
       if (it.t > 0) { it.t -= TICK_DT; if (it.t <= 0) { it.kind = ITEMKEYS[Math.floor(rng() * ITEMKEYS.length)]; it.t = 0; } continue; }
       for (const e of ents) {
         if (!e.alive || !e.inMatch || SOLO) continue;
-        if (Math.hypot(e.x - it.x, e.z - it.z) > 1.4 || Math.abs(e.y - it.y) > 1.8) continue;
+        if (!touchItem(e.x, e.y, e.z, it, ITEM_R)) continue;
         const d = ITEMS[it.kind]; e.pw = e.pw || {};
         if (it.kind === 'shield') e.pw.shield = true; else e.pw[it.kind] = d.dur;
         it.t = 20;

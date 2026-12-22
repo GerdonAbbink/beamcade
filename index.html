@@ -2422,6 +2422,9 @@ const hex = n => '#' + n.toString(16).padStart(6, '0');
 const world = new THREE.Group(); scene.add(world);
 const items = [], movers = [], towers = [], boxes = [], ramps = [], floaters = [], portals = [], pads = [], spawns = [], waypoints = [], rampEnds = [], towerTops = [], vents = [], jets = [];
 const RARE_EXCL = 4;
+const ITEM_R = 1.25, RARE_R = 1.45; // floor rings of the power-ups (outer edge); ITEM_R is also in sim.js
+// pick-up area: a cylinder as wide as the floor ring and as tall as a player; touching it with any part of the body counts (same rule in sim.js)
+const touchItem = (p, it, r) => Math.hypot(p.x - it.x, p.z - it.z) < r + RAD && Math.abs(p.y - it.y) < HGT;
 let rareSpotV = new V(0, 0, 0), rareXZ = [0, 0], rareLift = 0;
 const THEMES = {
   neon: {bg: 0x07040f, floor: 0x0e0822, solid: 0x150c2c, g1: 0xff2bd6, g2: 0x2c1b5e, sky: 0x6a4cff, gnd: 0x120a24, stars: 0xb9a8ff, cols: [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff], s1: '#ff2bd6', s2: '#22f0ff'},
@@ -2509,7 +2512,7 @@ function addItemSpot(x, z, y) {
   const g = new THREE.Group(); g.position.set(x, y + .03, z);
   const cone = new THREE.Mesh(new THREE.CylinderGeometry(.9, 1.3, 3.2, 24, 1, true), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .12, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide}));
   cone.position.y = 1.6;
-  const ring = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.25, 32), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .5, side: THREE.DoubleSide})); ring.rotation.x = -Math.PI / 2;
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.0, ITEM_R, 32), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .5, side: THREE.DoubleSide})); ring.rotation.x = -Math.PI / 2;
   cone.visible = false; // no cone over items, just the ring and the item
   g.add(cone, ring); world.add(g);
   const icon = new THREE.Group();
@@ -6356,7 +6359,7 @@ const rareGrp = new THREE.Group(); rareGrp.visible = false; scene.add(rareGrp);
 const rarePillar = new THREE.Mesh(new THREE.CylinderGeometry(.35, .6, 60, 16, 1, true), new THREE.MeshBasicMaterial({color: 0xffc23d, transparent: true, opacity: .28, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false}));
 rarePillar.position.y = 30; rareGrp.add(rarePillar);
 const rareGlow = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: 0xffc23d, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false})); rareGlow.scale.set(3.6, 3.6, 1); rareGlow.position.y = 1.3; rareGrp.add(rareGlow);
-const rareRing = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.45, 40), new THREE.MeshBasicMaterial({color: 0xffc23d, transparent: true, opacity: .8, side: THREE.DoubleSide})); rareRing.rotation.x = -Math.PI / 2; rareRing.position.y = .05; rareGrp.add(rareRing);
+const rareRing = new THREE.Mesh(new THREE.RingGeometry(1.1, RARE_R, 40), new THREE.MeshBasicMaterial({color: 0xffc23d, transparent: true, opacity: .8, side: THREE.DoubleSide})); rareRing.rotation.x = -Math.PI / 2; rareRing.position.y = .05; rareGrp.add(rareRing);
 let rareIcon = null;
 const rareHalo = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: 0xffc23d, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: .9})); rareHalo.scale.set(4, 4, 1); rareHalo.visible = false; scene.add(rareHalo);
 // hunter sight: an outline of each enemy that shows through walls
@@ -6392,7 +6395,7 @@ function updRare(dt) {
     rare.life -= dt; rareRing.rotation.z += dt; if (rareIcon) { rareIcon.position.y = 1.3 + Math.sin(gt * 2.5) * .15; if (!touch) rareIcon.lookAt(camera.position.x, rareGrp.position.y + rareIcon.position.y, camera.position.z); }
     for (const e of ents) {
       if (!e.alive || !e.inMatch) continue;
-      if (Math.hypot(e.pos.x - rare.x, e.pos.z - rare.z) > 1.6 || Math.abs(e.pos.y - rare.y) > 2) continue;
+      if (!touchItem(e.pos, rare, RARE_R)) continue;
       const R = RARE[rare.kind]; e.rare = {k: rare.kind}; if (R.dur) e.rare.t = R.dur; else e.rare.n = R.n;
       rare.holder = e; rare.on = rare.warned = false; rare.next.shift(); rareGrp.visible = false;
       burst(scBurst.set(rare.x, rare.y + 1.3, rare.z), 0xffc23d, 90, 10); tone(400, 1600, .5, 'triangle', .16);
@@ -6482,7 +6485,7 @@ function updItems(dt) {
     if (it.t > 0) { it.t -= dt; if (it.t <= 0) rollItem(it); continue; }
     for (const e of ents) {
       if (!e.alive || !e.inMatch || SOLO()) continue;
-      if (Math.hypot(e.pos.x - it.x, e.pos.z - it.z) > 1.4 || Math.abs(e.pos.y - it.y) > 1.8) continue;
+      if (!touchItem(e.pos, it, ITEM_R)) continue;
       const d = ITEMS[it.kind]; e.pw = e.pw || {};
       if (it.kind === 'shield') e.pw.shield = true; else e.pw[it.kind] = d.dur;
       it.t = 20; it.icon.visible = false;
