@@ -191,6 +191,7 @@ export class RoomDO {
       code: meta.code || '',
       hostName: meta.name || 'Player',
       map: meta.map || '',
+      mode: meta.mode == null ? 0 : meta.mode | 0,
       players: this.hub.humanCount(),
       maxPlayers: meta.maxPlayers || 8,
       bots: meta.bots !== false,
