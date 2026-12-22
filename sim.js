@@ -23,6 +23,7 @@ export const CAPS = 3, LIVES = 3, HILLWIN = 60, HILLCAP = 3, HILLH = HGT * 2, HI
 export const TRAIN = 60;
 export const MAX_SPEED = 30;
 export const HIT_RAD = 0.55;
+export const FIRE_HOLD = 0.18; // a press this many seconds too early still counts
 export const HEAD_Y = 1.52, HEAD_RAD = .38, HEAD_RAD_TOUCH = .45;
 // Style points, same numbers as kill() in index.html. A kill event carries the tricks as bits, in this order.
 export const TRICKS = [['Headshot', 200], ['Air shot', 150], ['Midair', 250], ['Long shot', 100], ['Speed kill', 100], ['Revenge', 50]];
@@ -624,7 +625,7 @@ function mkEnt(id, name, bot) {
     zoneT: 0, hillT: 0, raceIdx: 0, pw: {}, rare: null, streak: 0, lastKill: -9, lastPortal: -9, lastRail: -9, multi: 0, style: 0, killer: null, touch: false,
     inp: {fwd: 0, side: 0, jump: false, dash: false, fire: false},
     ai: {think: 0, seen: 0, st: 0, sd: 1, fw: 0, hop: false, errT: 0, ex: 0, ey: 0, cx: 0, cy: 0, wp: null, wpT: 0, stuck: 0, tgt: null},
-    lastSeq: 0, lastRecvSeq: 0, inputQ: [], human: !bot, uid: null, color: bot ? BOT_COLORS[id % BOT_COLORS.length] : 0x22f0ff
+    lastSeq: 0, lastRecvSeq: 0, inputQ: [], human: !bot, uid: null, fireBuf: 0, color: bot ? BOT_COLORS[id % BOT_COLORS.length] : 0x22f0ff
   };
 }
 
@@ -697,7 +698,7 @@ export function createMatch(opts = {}) {
     const s = scored[Math.floor(rng() * Math.min(2, scored.length))][1];
     e.x = s[0]; e.y = s[2] || 0; e.z = s[1]; e.vx = e.vy = e.vz = 0;
     e.yaw = Math.atan2(s[0], s[1]); e.pitch = 0;
-    e.pw = {}; e.alive = true; e.charge = 1; e.prot = SPAWNPROT; e.lock = SPAWNLOCK; e.dashCd = 0; e.ground = false;
+    e.pw = {}; e.alive = true; e.charge = 1; e.prot = SPAWNPROT; e.lock = SPAWNLOCK; e.fireBuf = 0; e.dashCd = 0; e.ground = false;
     e.ai.tgt = null; e.raceIdx = e.raceIdx || 0;
     emit(3, e.id, 255, {x: e.x, y: e.y, z: e.z});
   }
@@ -1131,7 +1132,13 @@ export function createMatch(opts = {}) {
         e.charge = Math.min(1, e.charge + dt / recharge * (e.pw && e.pw.over > 0 ? 2 : 1));
         if (e.pw) for (const k of ['ghost', 'over', 'speed', 'style']) if (e.pw[k] > 0) e.pw[k] -= dt;
         e.dashCd = Math.max(0, e.dashCd - dt); e.prot = Math.max(0, e.prot - dt); e.lock = Math.max(0, e.lock - dt);
-        if (e.inp.fire) fire(e, dirOf(e.yaw, e.pitch), e.human ? rewindEnts(e._ping) : null);
+        // a player's press just before the gun is ready is kept for a moment, like offline
+        if (e.inp.fire) e.fireBuf = e.human ? FIRE_HOLD : dt;
+        if (e.fireBuf > 0 && e.charge >= 1 && e.lock <= 0) {
+          e.fireBuf = 0;
+          fire(e, dirOf(e.yaw, e.pitch), e.human ? rewindEnts(e._ping) : null);
+        }
+        e.fireBuf = Math.max(0, e.fireBuf - dt);
         e.inp.fire = false;
       } else if (e.inMatch && !e.out) { e.respT -= dt; if (e.respT <= 0) spawn(e); }
     }

@@ -90,6 +90,10 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #xh{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:conic-gradient(var(--xc,var(--beam)) calc(var(--k,1)*360deg),#ffffff2a 0);-webkit-mask:radial-gradient(circle,transparent 57%,#000 61%);mask:radial-gradient(circle,transparent 57%,#000 61%);opacity:.9}
 #xh.full{background:var(--xc-fill,var(--xc,var(--beam)));opacity:1}
 #dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff;box-shadow:0 0 6px var(--beam)}
+/* no shooting yet after a spawn: dim crosshair, and it shakes when you try */
+#xh.wait,#xh.wait+#dot{opacity:.3}
+#xh.no,#xh.no+#dot{animation:xhno .2s linear}
+@keyframes xhno{0%,100%{translate:0}25%,75%{translate:-5px}50%{translate:5px}}
 #hit{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;opacity:0}
 #hit::before,#hit::after{content:'';position:absolute;left:50%;top:0;width:3px;height:100%;margin-left:-1.5px;background:#fff;box-shadow:0 0 8px var(--p);transform:rotate(45deg)}
 #hit::after{transform:rotate(-45deg)}
@@ -5580,6 +5584,7 @@ const sfx = {
   ready() { playCharge(); },
   win() { playWin(); },
   empty() { tone(160, 120, .07, 'square', .06); },
+  locked() { tone(230, 230, .05, 'square', .06); tone(170, 170, .07, 'square', .06, .07); },
   ann() { tone(523, 1046, .22, 'square', .1); tone(784, 1568, .22, 'square', .07, .08); },
   cd() { tone(880, 880, .08, 'square', .08); tone(440, 440, .08, 'triangle', .05); },
   cdGo() { tone(523, 1046, .16, 'square', .11); tone(784, 1568, .18, 'square', .08, .05); tone(1046, 2092, .14, 'triangle', .06, .1); },
@@ -6202,7 +6207,7 @@ const netFx = {
     }
   },
   ready() { sfx.ready(); },
-  empty() { sfx.empty(); },
+  noShot,
   die(killer, text) { player.killer = killer || null; dieFx(text); },
   dieText(killer, text) { player.killer = killer || null; $('deadby').textContent = text; },
   livesLeft,
@@ -7228,6 +7233,12 @@ tl.addEventListener('touchmove', tMove, {passive: false});
 tl.addEventListener('touchend', tEnd, {passive: false});
 tl.addEventListener('touchcancel', tEnd, {passive: false});
 
+// a press that does not shoot: 'locked' = just spawned, 'empty' = gun still charging
+function noShot(why) {
+  if (why !== 'locked') { sfx.empty(); return; }
+  sfx.locked();
+  const xh = $('xh'); xh.classList.remove('no'); void xh.offsetWidth; xh.classList.add('no');
+}
 function aimAssist(dir) {
   const o = eyeOf(player, scAimO); o.y -= camStep.y; let best = null, ba = .045;
   for (const e of ents) {
@@ -9312,12 +9323,13 @@ function sim(dt) {
     if (!hold) {
       // one press = one shot; a press just before the gun is ready is kept for a moment
       if (firePressed) fireBuf = .18;
-      if (fireBuf > 0 && player.charge >= 1) {
+      if (fireBuf > 0 && player.charge >= 1 && player.lock <= 0) {
         fireBuf = 0;
         let d = dirOf(player.yaw, player.pitch, scDir);
         if (touch) d = aimAssist(d);
         fire(player, stepAim(d));
-      } else if (firePressed && player.charge < .85) sfx.empty();
+      } else if (firePressed && player.lock > .18) noShot('locked');
+      else if (firePressed && player.charge < .85) noShot('empty');
     }
   }
   if (hold) { fireBuf = 0; firePressed = false; }
@@ -9402,7 +9414,7 @@ function frame(now) {
     else if (gk === 'circuit') gunMat.emissiveIntensity = .3 + .9 * ch + (ch >= 1 ? .15 * Math.sin(gt * 10) : 0); // traces light up as the gun charges
     else if (GUNS[lk.gun][3] === 'beam') gunMat.emissiveIntensity = .6 + .4 * Math.sin(gt * 6);
     else if (GUNS[lk.gun][3] === 'rainbow') { gunMat.emissive.setHSL((gt * .25) % 1, 1, .5); gunMat.color.setHSL((gt * .25 + .5) % 1, .8, .6); }
-    const xh = $('xh'); xh.style.setProperty('--k', ch.toFixed(3)); xh.classList.toggle('full', ch >= 1);
+    const xh = $('xh'); xh.style.setProperty('--k', ch.toFixed(3)); xh.classList.toggle('full', ch >= 1); xh.classList.toggle('wait', player.lock > 0);
     const dk = 1 - player.dashCd / DASHCD; $('dashb').style.width = (dk * 100).toFixed(0) + '%'; $('dring').style.setProperty('--d', dk.toFixed(3)); $('dring').classList.toggle('full', dk >= 1);
     if (mode !== 5) $('timer').textContent = fmt(timeLeft);
     else if (cdOn) $('timer').textContent = '0.0';
