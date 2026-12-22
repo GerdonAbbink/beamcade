@@ -3098,6 +3098,131 @@ function arenaPlay() {
   }
   signFn = () => [wallSign('PLAY TIME', -39.8, 0, '#fff', false, 19, 26), wallSign('BEAMCADE', 39.8, Math.PI, '#fff', false, 19, 26)];
 }
+// Battlefield low-poly models (vault: Maps/Battlefield, Phase 1). Looks only: every model sits on the same solid() boxes as sim.js.
+// Own seeded random, so rail race courses (seeded Math.random) stay the same.
+const warRnd = seed => () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
+// skin between rings of points, listed bottom to top; each ring runs +x, -z, -x, +z so faces point outwards
+function warLoft(rings, capBottom) {
+  const pos = [], tri = (a, b, c) => pos.push(...a, ...b, ...c), n = rings[0].length;
+  const mid = r => r.reduce((m, p) => [m[0] + p[0] / n, m[1] + p[1] / n, m[2] + p[2] / n], [0, 0, 0]);
+  for (let k = 0; k + 1 < rings.length; k++) for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, a = rings[k], b = rings[k + 1];
+    tri(a[i], a[j], b[j]); tri(a[i], b[j], b[i]);
+  }
+  const top = rings[rings.length - 1], bot = rings[0], ct = mid(top), cb = mid(bot);
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; tri(ct, top[i], top[j]); if (capBottom) tri(cb, bot[j], bot[i]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  return g;
+}
+// six-sided ring that fills a w by d footprint; y is a number or one height per corner
+const warHex = (w, d, y, x = 0, z = 0) => [0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3; return [x + Math.cos(a) * w / 2, y[i] ?? y, z - Math.sin(a) * d / 2 / .866]; });
+// side outline (x, y) pushed out along z, from z0 to z1
+function warSide(pts, z0, z1) {
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), {depth: z1 - z0, bevelEnabled: false, steps: 1});
+  return g.translate(0, 0, z0);
+}
+// a touch of own light, so shapes still show at night without outlines
+const warMat = () => LowPoly.flatVertexMat({emissive: 0x14110c});
+const warMesh = parts => { const m = new THREE.Mesh(LowPoly.mergeGeos(parts), warMat()); world.add(m); return m; };
+// many copies of one shape in one draw call; white is baked in so the per-copy colors show
+function warMany(geo, list) {
+  const m = LowPoly.makeInstanced(LowPoly.toFlatFaceted(geo, 0xffffff), warMat(), list);
+  m.frustumCulled = false; world.add(m); return m; // copies are spread over the map
+}
+// a plump sandbag, 1 x 1 x 1, standing on y = 0
+function warBagGeo() {
+  const ring = (w, d, c, y) => [[w, d - c], [w, c - d], [w - c, -d], [c - w, -d], [-w, c - d], [-w, d - c], [c - w, d], [w - c, d]].map(([x, z]) => [x, y, z]);
+  return warLoft([ring(.42, .4, .12, 0), ring(.5, .5, .15, .45), ring(.38, .34, .12, 1)]);
+}
+// a row of bags from the middle (x, z) along an axis; keep(x, z) can leave gaps
+function warBagRow(bags, rnd, x, z, len, thick, y, h, alongX, shift, keep) {
+  const n = Math.max(1, Math.round(len / (keep ? 1.4 : 1.15))), L = len / n, cols = [0xb8a47a, 0xad986c, 0xc4b189, 0xa8946b];
+  const put = (o, w) => {
+    const bx = alongX ? x + o : x, bz = alongX ? z : z + o; if (keep && !keep(bx, bz)) return;
+    bags.push({pos: [bx, y, bz], rot: [0, (alongX ? 0 : Math.PI / 2) + (rnd() - .5) * .07, 0], scale: [w * .99, h * (1 + rnd() * .06), thick * (.94 + rnd() * .06)], color: cols[Math.floor(rnd() * cols.length)]});
+  };
+  if (!shift) { for (let i = 0; i < n; i++) put(-len / 2 + (i + .5) * L, L); return; }
+  put(-len / 2 + L / 4, L / 2); for (let i = 1; i < n; i++) put(-len / 2 + i * L, L); put(len / 2 - L / 4, L / 2);
+}
+// sandbag wall on a w x d x h box: three rows, joints staggered, with a dark core so no light shows through
+function warBagWall(bags, cores, rnd, x, z, w, d, h) {
+  solid(x, z, w, d, 0, h);
+  const ax = w > d, len = Math.max(w, d), th = Math.min(w, d), rh = h / 3;
+  for (let r = 0; r < 3; r++) warBagRow(bags, rnd, x, z, len, th * (1 - r * .07), r * rh, rh, ax, r % 2 === 1);
+  cores.push([x, z, w, d, h]);
+}
+// the wrecked tank: sloped hull, six-sided turret, round barrel, one wheel blown off, embers in the engine deck
+function warTank() {
+  solid(0, 0, 10, 6, 0, 2.5); solid(0, 3.4, 10.4, .8, 0, 1.2); solid(0, -3.4, 10.4, .8, 0, 1.2);
+  solid(-1.2, 0, 4, 3.6, 2.5, 1.4); solid(3.3, .6, 5, .5, 3.1, .5);
+  const box = (w, h, d, x, y, z, color, rot) => ({geo: new THREE.BoxGeometry(w, h, d), pos: [x, y, z], color, rot});
+  const G = 0x4f5a3a, GL = 0x65724a, GD = 0x39422b, DK = 0x26241f, ST = 0x4a4a44, RU = 0x7a4a2c;
+  const parts = [
+    // belly between the tracks, then the wide upper hull with sloped nose and tail (flat deck at 2.5, where players stand)
+    {geo: warSide([[-4.2, .3], [4, .3], [4.9, 1.2], [-4.9, 1.2]], -2.98, 2.98), color: GD},
+    {geo: warSide([[-4.9, 1.2], [4.9, 1.2], [5, 1.75], [4.7, 2.5], [-4.75, 2.5], [-5, 1.8]], -3, 3), color: G},
+    // turret and its flat lid
+    {geo: warLoft([warHex(3.7, 3.3, 2.5, -1.2), warHex(4, 3.6, 2.85, -1.2), warHex(3.3, 2.9, 3.9, -1.2)]), color: GL},
+    // gun mount and barrel with muzzle brake, all inside the 0.5 wide gun box
+    box(.7, .72, .95, .5, 3.32, .6, GD),
+    {geo: new THREE.CylinderGeometry(.19, .23, 4.6, 8), pos: [2.95, 3.35, .6], rot: [0, 0, -Math.PI / 2], color: G},
+    {geo: new THREE.CylinderGeometry(.25, .25, .22, 8), pos: [5.12, 3.35, .6], rot: [0, 0, -Math.PI / 2], color: DK},
+    {geo: new THREE.CylinderGeometry(.17, .17, .3, 8), pos: [5.36, 3.35, .6], rot: [0, 0, -Math.PI / 2], color: DK},
+    {geo: new THREE.CylinderGeometry(.25, .25, .3, 8), pos: [5.65, 3.35, .6], rot: [0, 0, -Math.PI / 2], color: DK},
+    // open hatch: dark hole, rim and the lid thrown back
+    {geo: new THREE.CylinderGeometry(.58, .62, .12, 6), pos: [-1.7, 3.94, -.35], color: GD},
+    {geo: new THREE.CylinderGeometry(.44, .44, .02, 6), pos: [-1.7, 4.01, -.35], color: 0x0c0b09},
+    {geo: new THREE.CylinderGeometry(.52, .52, .09, 6), pos: [-2.33, 4.32, -.35], rot: [0, 0, 1.25], color: GL},
+    // engine deck: dark tray for the embers, scorched plates
+    box(1.15, .05, 2.5, -4.02, 2.52, 0, 0x14110e), box(1.35, .03, 3.4, -4.02, 2.51, 0, DK),
+    box(1.3, .03, 1.5, 3.4, 2.51, 1.9, GD), box(1.1, .03, 1.1, 1.8, 2.51, -2.2, GL, [0, .1, 0]),
+    // tow hooks and front plate on the nose
+    box(.12, .3, .35, 4.98, 1.55, 1.9, ST), box(.12, .3, .35, 4.98, 1.55, -.0, ST), box(.12, .45, .9, -4.99, 1.6, -1.2, RU)
+  ];
+  for (const s of [1, -1]) {
+    const side = (w, h, x, y, color) => box(w, h, .1, x, y, s * 2.99, color);
+    // track belt with cleats, then boxes and a rusty patch on the hull side above it
+    parts.push({geo: warSide([[-4.3, 0], [4.3, 0], [5.2, .55], [5.2, .85], [4.75, 1.16], [-4.75, 1.16], [-5.2, .85], [-5.2, .55]], s > 0 ? 3 : -3.74, s > 0 ? 3.74 : -3), color: DK});
+    for (let i = 0; i < 10; i++) parts.push(box(.42, .07, .8, -4.3 + i * .955, 1.165, s * 3.4, ST));
+    parts.push(side(2.1, .62, -2.9 * s, 1.95, GD), side(1.5, .62, 1.1 * s, 1.95, GL), side(1.2, .5, 3.4 * s, 1.8, RU));
+  }
+  warMesh(parts);
+  // 12 road wheels; the last one lies in the mud next to the tank
+  const wheel = LowPoly.mergeGeos([{geo: new THREE.CylinderGeometry(.44, .44, .14, 8), color: 0x5b5f52}, {geo: new THREE.CylinderGeometry(.17, .2, .2, 6), color: 0x8c8f80}]);
+  const wheels = [];
+  for (const s of [1, -1]) for (let i = 0; i < 6; i++) wheels.push(s < 0 && i === 5 ? {pos: [4.3, .16, -4.9], rot: [.16, .4, .1]} : {pos: [-3.75 + i * 1.5, .55, s * 3.74], rot: [s * Math.PI / 2, 0, 0]});
+  const wm = LowPoly.makeInstanced(wheel, warMat(), wheels); wm.frustumCulled = false; world.add(wm);
+  // embers: unlit, so the tank still reads at night
+  const ember = [0, 1, 2, 3, 4].map(i => box(.8 - (i % 2) * .2, .02, .16, -4.02, 2.56, -.9 + i * .45, i % 2 ? 0xff5a1c : 0xff9a3c));
+  world.add(new THREE.Mesh(LowPoly.mergeGeos(ember), LowPoly.nightTrimMat(0xffffff, {vertexColors: true})));
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: 0xff6a20, transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false})); glow.scale.set(3, 2, 1); glow.position.set(-4.02, 2.8, 0); world.add(glow);
+}
+// broken concrete pillars: cracked six-sided columns, bent rebar on top, rubble at the foot
+function warPillars(rnd) {
+  const parts = [], rubble = [], C1 = 0x8a857c, C2 = 0x9c968b, C3 = 0x6f6a62;
+  for (const [x, z] of [[16, 0], [-16, 0], [0, 16], [0, -16]]) {
+    solid(x, z, 2.5, 2.5, 0, 7);
+    const lean = () => (rnd() - .5) * .12, cut = [0, 1, 2, 3, 4, 5].map(() => 6.35 + rnd() * .4), hi = Math.floor(rnd() * 6);
+    cut[hi] = 7; cut[(hi + 1) % 6] = 6.8;
+    const waist = 4.1 + rnd() * .5, x1 = x + lean(), z1 = z + lean();
+    parts.push({geo: warLoft([warHex(2.5, 2.5, 0, x, z), warHex(2.5, 2.5, .5, x, z), warHex(2.2, 2.2, .72, x, z)]), color: C3},
+      {geo: warLoft([warHex(2.2, 2.2, .7, x, z), warHex(2.05, 2.05, waist, x1, z1), warHex(2.25, 2.25, waist + .25, x1, z1), warHex(2.15, 2.15, cut, x, z)]), color: C1});
+    // a lighter band where the outer concrete has come off
+    parts.push({geo: warLoft([warHex(2.28, 2.28, 1.9, x, z), warHex(2.26, 2.26, 2.25, x, z)]), color: C2});
+    for (let i = 0; i < 5; i++) {
+      const a = i * 1.257 + rnd() * .4, r = .55 + rnd() * .2, rx = x + Math.cos(a) * r, rz = z + Math.sin(a) * r, h = .5 + rnd() * .45, y = 6.4, b = .5 + rnd() * .6;
+      // straight stub, then a bent tip that starts where the stub ends
+      parts.push({geo: new THREE.CylinderGeometry(.045, .045, h + .4, 4, 1, true), pos: [rx, y + (h + .4) / 2, rz], color: 0x5a3424});
+      parts.push({geo: new THREE.CylinderGeometry(.04, .045, .5, 4, 1, true).translate(0, .25, 0).rotateZ(-b).rotateY(-a), pos: [rx, y + h + .38, rz], color: 0x5a3424});
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.047 + rnd() * .7, s = .16 + rnd() * .22, r = 1.3 + rnd() * .35;
+      rubble.push({pos: [x + Math.cos(a) * r, s * .45, z + Math.sin(a) * r], rot: [rnd() * 3, rnd() * 3, rnd() * 3], scale: [s * 1.2, s * .9, s], color: [C1, C2, C3][i % 3]});
+    }
+  }
+  warMesh(parts);
+  warMany(new THREE.DodecahedronGeometry(1, 0), rubble);
+}
 // a battlefield: bunkers, a wrecked tank, sandbags, craters, smoke and distant shelling
 function arenaWar() {
   const BG = 0x77716a, ED = 0x24201a;
@@ -3122,26 +3247,26 @@ function arenaWar() {
   const wire = new THREE.MeshLambertMaterial({color: 0x2a2a2a});
   for (let k = -40; k <= 40; k += 5) for (const [x, z] of [[k, -40.5], [k, 40.5], [-40.5, k], [40.5, k]]) boxMesh(x, z, .15, .15, 8, 1.2, null, wire);
   for (const [x, z, w, d] of [[0, -40.5, 82, .06], [0, 40.5, 82, .06], [-40.5, 0, .06, 82], [40.5, 0, .06, 82]]) { boxMesh(x, z, w, d, 8.6, .06, null, wire); boxMesh(x, z, w, d, 9.1, .06, null, wire); }
+  // all sandbags (cover walls and bunker rims) go in one list and become one draw call
+  const rnd = warRnd(4711), bags = [], cores = [];
+  // the 24 burned numbers stand in for the ids Three.js drew for the old box: rail race seeds Math.random, so without them its towers (and saved ghosts) would shift
   // bunkers are the towers, wooden planks are the ramps
-  layout({cols: [0xffb000, 0x9fb35a, 0xd2752a, 0xb0b0b0, 0x7fa34a], tow: [0x8f8a80, 0x8f8a80, 0x8f8a80, 0x8f8a80], edge: ED, ramp: 0x8a6a42, mesa: 13.5, mesaFill: 0x8f8a80, p1: 0xffa040, p2: 0x60c0ff, extra: (x, z, c, sx, sz) => { addBox(x - sx * 2, z, 1.2, 7, 0, 1.6, ED, 0xb8a47a); addBox(x + sx, z + sz * 2, 2, 2, 0, 2, ED, 0x6b5a32); addBox(x + sx * 1.5, z - sz * 1.5, 2, 2, 0, 2, ED, 0x6b5a32); }});
+  layout({cols: [0xffb000, 0x9fb35a, 0xd2752a, 0xb0b0b0, 0x7fa34a], tow: [0x8f8a80, 0x8f8a80, 0x8f8a80, 0x8f8a80], edge: ED, ramp: 0x8a6a42, mesa: 13.5, mesaFill: 0x8f8a80, p1: 0xffa040, p2: 0x60c0ff, extra: (x, z, c, sx, sz) => { warBagWall(bags, cores, rnd, x - sx * 2, z, 1.2, 7, 1.6); for (let i = 0; i < 24; i++) Math.random(); addBox(x + sx, z + sz * 2, 2, 2, 0, 2, ED, 0x6b5a32); addBox(x + sx * 1.5, z - sz * 1.5, 2, 2, 0, 2, ED, 0x6b5a32); }});
   for (const t of towers) {
     const {x, z, sx, sz, S, h} = t, q = S / 2;
     boxMesh(x - sx * (q + .05), z, .1, S * .6, h * .5, .7, null, 0x151310); boxMesh(x, z - sz * (q + .05), S * .6, .1, h * .5, .7, null, 0x151310); // firing slits
-    for (const [dx, dz, w, d] of [[0, q - .4, S, .8], [0, -(q - .4), S, .8], [q - .4, 0, .8, S - 1.6], [-(q - .4), 0, .8, S - 1.6]]) boxMesh(x + dx, z + dz, w, d, h, .55, ED, 0xb8a47a); // sandbag rim
+    // sandbag rim, open where the ramp comes up and where the lookout stands
+    const keep = (bx, bz) => !(t.look && Math.abs(bx - x - sx * (q - 1.5)) < 1.9 && Math.abs(bz - z - sz * (q - 1.5)) < 1.9)
+      && !ramps.some(r => { const px = r.axis === 'x', e = px ? bx : bz, c = px ? bz : bx; return r.h === h && Math.abs(e - r.a1) < 1 && c > r.c0 - .3 && c < r.c1 + .3; });
+    for (const [dx, dz, len, ax] of [[0, q - .4, S, true], [0, -(q - .4), S, true], [q - .4, 0, S - 1.6, false], [-(q - .4), 0, S - 1.6, false]]) warBagRow(bags, rnd, x + dx, z + dz, len, .8, h, .5, ax, false, keep);
   }
   // the wrecked tank in the middle, with crate steps up both sides
-  addBox(0, 0, 10, 6, 0, 2.5, ED, 0x4f5a3a);
-  addBox(0, 3.4, 10.4, .8, 0, 1.2, ED, 0x2b2b2b); addBox(0, -3.4, 10.4, .8, 0, 1.2, ED, 0x2b2b2b);
-  addBox(-1.2, 0, 4, 3.6, 2.5, 1.4, ED, 0x56623f);
-  addBox(3.3, .6, 5, .5, 3.1, .5, ED, 0x3f4a30);
+  warTank();
   for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 5 + .8 * i - .4; addBox(x, -1.5, .8, 3, 0, h, ED, 0x9a7a4a); addBox(-x, 1.5, .8, 3, 0, h, ED, 0x9a7a4a); }
-  // broken concrete pillars
-  for (const [x, z] of [[16, 0], [-16, 0], [0, 16], [0, -16]]) {
-    addBox(x, z, 2.5, 2.5, 0, 7, ED);
-    const chunk = boxMesh(x + .4, z, 1.6, 1.4, 7, 1.4, ED); chunk.rotation.z = .35; chunk.rotation.y = .5;
-  }
+  warPillars(rnd);
   // sandbag walls are the cover, plus ammo crates
-  for (const [x, z, w, d] of [[-14, 24, 8, 1.2], [14, -24, 8, 1.2], [24, 14, 1.2, 8], [-24, -14, 1.2, 8]]) addBox(x, z, w, d, 0, 1.6, ED, 0xb8a47a);
+  for (const [x, z, w, d] of [[-14, 24, 8, 1.2], [14, -24, 8, 1.2], [24, 14, 1.2, 8], [-24, -14, 1.2, 8]]) warBagWall(bags, cores, rnd, x, z, w, d, 1.6);
+  warMesh(cores.map(([x, z, w, d, h]) => ({geo: new THREE.BoxGeometry(w - .5, h * .84, d - .5), pos: [x, h * .42, z], color: 0x5f5238}))); warMany(warBagGeo(), bags);
   for (const [x, z] of [[8, 22], [-8, -22], [22, -8], [-22, 8]]) { addBox(x, z, 2, 2, 0, 2, ED, 0x6b5a32); boxMesh(x, z, 2.05, .3, .85, .3, null, 0xd2b04a); }
   // watchtowers are the high platforms, shipping containers the low ones
   for (const [x, z] of [[-16, 16], [16, -16]]) {
