@@ -17,6 +17,7 @@ export function lobbyEntry(raw = {}, now = Date.now()) {
     players: Math.max(1, Math.min(LOBBY_MAX_PLAYERS, raw.players == null ? 1 : raw.players | 0)),
     maxPlayers: Math.max(1, Math.min(LOBBY_MAX_PLAYERS, raw.maxPlayers == null ? LOBBY_MAX_PLAYERS : raw.maxPlayers | 0)),
     bots: raw.bots !== false,
+    mode: Math.max(0, Math.min(6, raw.mode == null ? 0 : raw.mode | 0)),
     isPublic: raw.isPublic === true,
     updatedAt: raw.updatedAt == null ? now : +raw.updatedAt
   };

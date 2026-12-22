@@ -573,11 +573,17 @@ async function hostP2p(opt = {}) {
 }
 
 async function refreshLobbies() {
-  const base = p2pUrl();
-  const lobbies = netMode() === 'p2p' ? await fetchLobbies(base) : [];
-  window.__mpLobbies = lobbies;
+  window.__mpLobbyBusy = true;
   if (typeof window.__mpDrawLobby === 'function') window.__mpDrawLobby();
-  return lobbies;
+  const base = p2pUrl();
+  try {
+    const lobbies = netMode() === 'p2p' ? await fetchLobbies(base) : [];
+    window.__mpLobbies = lobbies;
+    return lobbies;
+  } finally {
+    window.__mpLobbyBusy = false;
+    if (typeof window.__mpDrawLobby === 'function') window.__mpDrawLobby();
+  }
 }
 window.__mpRefreshLobbies = refreshLobbies;
 window.__mpRecentRooms = function () { return loadRecentRooms(); };

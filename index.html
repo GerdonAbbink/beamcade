@@ -85,7 +85,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #ann .a.g{text-shadow:0 0 16px var(--l),0 0 3px var(--l)}
 @keyframes pop{0%{transform:scale(2.2);opacity:0}10%{transform:scale(1);opacity:1}80%{opacity:1}100%{opacity:0;transform:translateY(-18px)}}
 #xh{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:conic-gradient(var(--xc,var(--beam)) calc(var(--k,1)*360deg),#ffffff2a 0);-webkit-mask:radial-gradient(circle,transparent 57%,#000 61%);mask:radial-gradient(circle,transparent 57%,#000 61%);opacity:.9}
-#xh.full{background:var(--xc,var(--beam));opacity:1}
+#xh.full{background:var(--xc-fill,var(--xc,var(--beam)));opacity:1}
 #dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff;box-shadow:0 0 6px var(--beam)}
 #hit{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;opacity:0}
 #hit::before,#hit::after{content:'';position:absolute;left:50%;top:0;width:3px;height:100%;margin-left:-1.5px;background:#fff;box-shadow:0 0 8px var(--p);transform:rotate(45deg)}
@@ -211,7 +211,7 @@ input[type=range]{width:55%;accent-color:var(--c);height:44px}
 #prof dl{display:grid;grid-template-columns:1fr auto;gap:2px 12px;margin:8px 0 0}#prof dd{margin:0;font-variant-numeric:tabular-nums}
 body.xh1 #xh{width:22px;height:22px;margin:-11px 0 0 -11px}body.xh1 #dot{width:7px;height:7px;margin:-3.5px}
 body.xh2 #dot::before,body.xh2 #dot::after{content:'';position:absolute;background:#fff;box-shadow:0 0 4px var(--xc,var(--beam))}body.xh2 #dot::before{left:-7px;top:1px;width:18px;height:2px}body.xh2 #dot::after{top:-7px;left:1px;height:18px;width:2px}
-body.xh3 #xh{box-sizing:border-box;padding:3px;border-radius:3px;transform:rotate(45deg) scale(.8);background:conic-gradient(from -45deg,var(--xc,var(--beam)) calc(var(--k,1)*360deg),#ffffff2a 0);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}body.xh3 #xh.full{background:var(--xc,var(--beam))}
+body.xh3 #xh{box-sizing:border-box;padding:3px;border-radius:3px;transform:rotate(45deg) scale(.8);background:conic-gradient(from -45deg,var(--xc,var(--beam)) calc(var(--k,1)*360deg),#ffffff2a 0);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}body.xh3 #xh.full{background:var(--xc-fill,var(--xc,var(--beam)))}
 .stick h2,.stick .bank,.stick .note{display:table;margin-left:auto;margin-right:auto;background:#0b0618ee;border:1px solid #ffffff1a;border-radius:10px;padding:2px 14px}
 .stick h2{margin-bottom:6px}.stick .bank{margin-bottom:6px}
 .card.sub>h1,.card.sub>.tag,.card.sub>#result,.card.sub>#end{display:none}.card.nohead>h1,.card.nohead>.tag{display:none}
@@ -703,7 +703,8 @@ h1 span{color:var(--c)}
 #mpRecentPills{display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-width:0}
 #mpRecentPills .chip{min-height:36px;cursor:pointer}
 #mpRecentEmpty{margin:0;font-size:12px;opacity:.55}
-#mpPlayerName{font-weight:800;color:#fff}
+#mpPlayerName{font-weight:800;color:var(--namec,#fff)}
+#mpPlayerTitle{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--c);text-transform:uppercase}
 #mpLoadChip{
   display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:999px;
   border:1px solid #ffffff22;background:#0b0618;font-size:12px
@@ -724,17 +725,40 @@ h1 span{color:var(--c)}
 #pMulti #mpQuick{flex:1 1 auto}
 #mpQuickActs{display:flex;gap:6px;flex:1 1 auto;min-width:0}
 #mpRefresh{flex:none;min-height:40px;padding:6px 12px}
+#pMulti #mpPublicCard{
+  display:flex;flex-direction:column;align-items:stretch;gap:8px;
+  padding:10px 12px;background:var(--surface-88);border:1px solid var(--border);border-radius:10px
+}
+#mpPublicCard .mp-pub-hd{
+  display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:8px;align-items:center
+}
+#mpPublicCard .mp-pub-hd > small{
+  font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--c);text-transform:uppercase
+}
+#mpLobbyCount{
+  font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--l);
+  padding:2px 8px;border-radius:999px;border:1px solid #d9ff0044;background:#d9ff0014
+}
+#mpLobbyState{font-size:11px;color:var(--muted);justify-self:start}
+#mpLobbyState.busy{color:var(--c)}
 #mpLobbies{
   display:flex;flex-direction:column;gap:4px;width:100%;
-  max-height:132px;overflow:auto
+  max-height:148px;overflow:auto
 }
+#mpLobbies:empty{display:none}
 #mpLobbies .lobby{
-  margin:0;padding:6px 8px;min-height:36px
+  display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 52px auto;
+  gap:8px;align-items:center;margin:0;padding:6px 8px;min-height:36px;
+  background:#0b0618aa;border:1px solid #ffffff14;border-radius:8px
 }
-#mpLobbies .lobby b{font-size:13px}
-#mpLobbies .lobby small{opacity:.7;font-size:11px}
-#mpLobbies .lobby .btn{flex:none;min-height:32px;padding:4px 10px;font-size:12px}
-#mpLobbyEmpty{margin:0;font-size:12px;opacity:.55}
+#mpLobbies .lobby b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mpLobbies .lobby .lmode{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mpLobbies .lobby .ln{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--l);text-align:right}
+#mpLobbies .lobby .btn{flex:none;min-height:32px;min-width:64px;padding:4px 10px;font-size:12px;justify-self:end}
+#mpLobbyEmpty{
+  margin:0;padding:10px 8px;font-size:12px;opacity:.7;text-align:center;
+  border:1px dashed #ffffff22;border-radius:8px;background:#0b061866
+}
 #roomVisRow[hidden]{display:none!important}
 .setlayout{grid-template-columns:minmax(180px,220px) minmax(0,1fr)}
 .setpane{min-width:0}
@@ -1053,9 +1077,14 @@ h1 span{color:var(--c)}
   #pMulti .mprow > small{min-width:64px;font-size:9px}
   #mpRecentPills .chip{min-height:32px;padding:4px 8px}
   #pMulti #mpLoadout,#pMulti #mpQuick,#pMulti #mpRefresh{min-height:32px;padding:4px 10px;font-size:12px}
-  #mpLobbies{max-height:52px}
-  #mpLobbies .lobby{padding:3px 6px;min-height:28px}
-  #mpLobbyEmpty{font-size:11px}
+  #mpPublicCard{padding:6px 8px;gap:4px}
+  #mpPublicCard .mp-pub-hd{gap:6px}
+  #mpLobbyCount,#mpLobbyState{font-size:10px}
+  #mpLobbies{max-height:84px}
+  #mpLobbies:empty{display:none}
+  #mpLobbies .lobby{padding:3px 6px;min-height:28px;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr) 44px auto;gap:6px}
+  #mpLobbies .lobby .btn{min-height:26px;min-width:52px;padding:2px 8px;font-size:11px}
+  #mpLobbyEmpty{font-size:11px;padding:6px}
   #mpStats b{font-size:13px}
   #pMulti #mpNote{flex:none;margin:0;padding:4px 8px}
   #pMulti > .back{margin-top:4px;min-height:36px}
@@ -2129,6 +2158,9 @@ h1 span{color:var(--c)}
             <h3>AUDIO</h3>
             <label class="row">Sound <span class="val" id="volv"></span><input id="vol" type="range" min="0" max="100" step="5" value="80"></label>
             <p class="note" style="margin-top:0">0 is off. This slider controls music, announcer and effects together.</p>
+            <div class="row"><span>Charge sound</span><div class="seg" id="chgPack"></div></div>
+            <div class="row"><span>Kill sound</span><div class="seg" id="killPack"></div></div>
+            <div class="row"><span>Victory jingle</span><div class="seg"><button type="button" class="btn alt" id="winPrev">Preview</button></div></div>
             <button class="btn alt" id="sndTest">Test sound</button>
             <p class="note" id="sndNote" hidden></p>
           </div>
@@ -2187,18 +2219,21 @@ h1 span{color:var(--c)}
               <small>Player</small>
               <div class="grow">
                 <b id="mpPlayerName">Player</b>
+                <span id="mpPlayerTitle" hidden></span>
                 <span id="mpLoadChip"><i id="mpBeamDot"></i><span id="mpLoadText">Cyan · Standard</span></span>
               </div>
               <button type="button" class="btn alt" id="mpLoadout" data-p="pShop" data-from="pMulti">Loadout</button>
             </div>
-            <div class="mprow" id="mpQuickRow">
-              <small>Public</small>
-              <div id="mpQuickActs">
-                <button type="button" class="btn volt" id="mpQuick">Quick Play</button>
-                <button type="button" class="btn alt" id="mpRefresh">Refresh</button>
+            <div class="mprow" id="mpPublicCard">
+              <div class="mp-pub-hd">
+                <small>Public Lobbies</small>
+                <span id="mpLobbyCount">0 live</span>
+                <span id="mpLobbyState">Ready</span>
+                <div id="mpQuickActs">
+                  <button type="button" class="btn volt" id="mpQuick">Quick Play</button>
+                  <button type="button" class="btn alt" id="mpRefresh">Refresh</button>
+                </div>
               </div>
-            </div>
-            <div class="mprow" id="mpLobbyWrap" style="align-items:stretch;flex-direction:column">
               <div id="mpLobbies"></div>
               <p class="note" id="mpLobbyEmpty">No public lobbies open — host one as Public or hit Quick Play</p>
             </div>
@@ -3978,15 +4013,32 @@ function noise(dur, vol, freq, delay) {
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
   s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + .02);
 }
+const CHARGE_PACKS = [
+  {id: 'classic', name: 'Classic Synth', play() { tone(1900, 1900, .05, 'sine', .05); }},
+  {id: 'plasma', name: 'Plasma Hum', play() { tone(180, 520, .2, 'sawtooth', .08); tone(880, 1400, .12, 'sine', .06, .05); }},
+  {id: 'chip', name: 'Arcade Chiptune', play() { tone(880, 880, .06, 'square', .08); tone(1320, 1320, .07, 'square', .07, .06); }}
+];
+const KILL_PACKS = [
+  {id: 'zap', name: 'Classic Zap', play() { [660, 880, 1320].forEach((f, i) => tone(f, f, .14, 'triangle', .2, i * .06)); }},
+  {id: 'coin', name: 'Retro Coin', play() { tone(988, 1319, .08, 'square', .12); tone(1319, 1760, .14, 'square', .1, .08); }},
+  {id: 'bass', name: 'Heavy Bass Drop', play() { tone(180, 42, .38, 'sawtooth', .22); noise(.22, .22, 180); }}
+];
+let sfxPick = {charge: 0, kill: 0};
+try { const p = JSON.parse(localStorage.getItem('beamcade-sfx') || 'null'); if (p) { sfxPick.charge = Math.max(0, Math.min(CHARGE_PACKS.length - 1, p.charge | 0)); sfxPick.kill = Math.max(0, Math.min(KILL_PACKS.length - 1, p.kill | 0)); } } catch (e) {}
+const saveSfx = () => { try { localStorage.setItem('beamcade-sfx', JSON.stringify(sfxPick)); } catch (e) {} };
+function playCharge(i) { (CHARGE_PACKS[i == null ? sfxPick.charge : i] || CHARGE_PACKS[0]).play(); }
+function playKill(i) { (KILL_PACKS[i == null ? sfxPick.kill : i] || KILL_PACKS[0]).play(); }
+function playWin() { [523, 659, 784, 1046].forEach((f, i) => tone(f, f, .16, 'triangle', .14, i * .09)); tone(1318, 1318, .28, 'sine', .1, .38); }
 const sfx = {
   fire() { tone(1600, 90, .38, 'sawtooth', .22); tone(240, 40, .45, 'square', .14); noise(.25, .3, 3200); },
   far(d) { const v = Math.max(.02, .16 * (1 - d / 90)); tone(1200, 120, .3, 'sawtooth', v); noise(.18, v * 1.2, 2400); },
-  kill() { [660, 880, 1320].forEach((f, i) => tone(f, f, .14, 'triangle', .2, i * .06)); },
+  kill() { playKill(); },
   die() { tone(420, 40, .7, 'sawtooth', .25); noise(.5, .3, 600); },
   jump() { tone(280, 520, .08, 'sine', .07); },
   pad() { tone(180, 1100, .4, 'triangle', .18); },
   dash() { noise(.28, .3, 1400); tone(600, 200, .2, 'sine', .1); },
-  ready() { tone(1900, 1900, .05, 'sine', .05); },
+  ready() { playCharge(); },
+  win() { playWin(); },
   empty() { tone(160, 120, .07, 'square', .06); },
   ann() { tone(523, 1046, .22, 'square', .1); tone(784, 1568, .22, 'square', .07, .08); },
   cd() { tone(880, 880, .08, 'square', .08); tone(440, 440, .08, 'triangle', .05); },
@@ -5182,7 +5234,7 @@ const coilDim = new THREE.Color(0x1a2a40), coilOn = new THREE.Color(0x22f0ff);
 // ---------- HUD ----------
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 function drawBoard() {
-  const row = e => `<li class="${e === player ? 'me' : ''}${e.out ? ' out' : ''}"><i style="background:${hex(e.color)};box-shadow:0 0 6px ${hex(e.color)}"></i>${esc(e.name)}<b>${LS() ? e.lives + (e.lives === 1 ? ' life' : ' lives') : e.score}</b></li>`;
+  const row = e => `<li class="${e === player ? 'me' : ''}${e.out ? ' out' : ''}"><i style="background:${hex(e.color)};box-shadow:0 0 6px ${hex(e.color)}"></i>${e === player ? selfNameHTML(e.name) : esc(e.name)}<b>${LS() ? e.lives + (e.lives === 1 ? ' life' : ' lives') : e.score}</b></li>`;
   const list = ents.filter(e => e.inMatch).sort((a, b) => b.score - a.score);
   $('board').innerHTML = TM()
     ? [1, 2, 3, 4].slice(0, NT()).map(t => `<li class="tm" style="color:${hex(TEAMC[t])}">${TEAMN[t]} team<b>${mode === 2 ? caps[t] + (caps[t] === 1 ? ' cap' : ' caps') : teamTotal(t)}</b></li>` + list.filter(e => e.team === t).map(row).join('')).join('')
@@ -5622,8 +5674,9 @@ function endMatch() {
     if (mutLive) stat('mut');
   }
   say(won ? 'Victory' : title.replace(/!/g, ''));
+  if (won) sfx.win();
   musicStop(); applyMut(false);
-  $('result').innerHTML = `<h2>${title}</h2><ol>${rank.map((e, i) => `<li class="${e === player ? 'me' : ''}"><span>${i + 1}</span><span style="color:${hex(e.color)}">${esc(e.name)}</span><b>${e.score}</b></li>`).join('')}</ol><p>${player.score} frags, ${player.deaths} deaths, ${player.style} style${newBest ? ' (new best)' : best ? ' (best ' + best + ')' : ''} · +${player.style} style for the shop</p>${hsNote}`;
+  $('result').innerHTML = `<h2>${title}</h2><ol>${rank.map((e, i) => `<li class="${e === player ? 'me' : ''}"><span>${i + 1}</span><span style="color:${e === player && nameCss() ? nameCss() : hex(e.color)}">${e === player ? selfNameHTML(e.name) : esc(e.name)}</span><b>${e.score}</b></li>`).join('')}</ol><p>${player.score} frags, ${player.deaths} deaths, ${player.style} style${newBest ? ' (new best)' : best ? ' (best ' + best + ')' : ''} · +${player.style} style for the shop</p>${hsNote}`;
   showMenu('over');
   setTeams(false); resetFlags(false); zoneR = 999; $('zw').hidden = true; $('spec').hidden = true; $('board').hidden = false; race.group.clear(); race.cps = []; ghostMesh.visible = false; trainClear();
   restoreCust(); menuBots();
@@ -5845,6 +5898,14 @@ function sayDeep(text) {
     speechSynthesis.speak(u);
   } catch (e) {}
 }
+function drawSfxPacks() {
+  const fill = (id, packs, key) => { const el = $(id); if (!el) return; el.innerHTML = packs.map((p, i) => `<button type="button" data-pk="${key}" data-i="${i}" class="${sfxPick[key] === i ? 'on' : ''}">${p.name}</button>`).join(''); };
+  fill('chgPack', CHARGE_PACKS, 'charge'); fill('killPack', KILL_PACKS, 'kill');
+}
+drawSfxPacks();
+$('chgPack') && $('chgPack').addEventListener('click', e => { const b = e.target.closest('[data-pk]'); if (!b) return; initAudio(); sfxPick.charge = +b.dataset.i; saveSfx(); drawSfxPacks(); playCharge(); });
+$('killPack') && $('killPack').addEventListener('click', e => { const b = e.target.closest('[data-pk]'); if (!b) return; initAudio(); sfxPick.kill = +b.dataset.i; saveSfx(); drawSfxPacks(); playKill(); });
+$('winPrev') && $('winPrev').addEventListener('click', () => { initAudio(); playWin(); });
 $('sndTest').addEventListener('click', () => {
   initAudio(); tone(440, 880, .25, 'triangle', .25); tone(660, 1320, .25, 'triangle', .2, .25);
   sayDeep('Headshot');
@@ -5936,11 +5997,11 @@ addEventListener('resize', placeHomeRank);
 drawRank();
 
 // ---------- unlockable looks, paid for with banked style points ----------
-const BEAMS = [['Cyan', 0x22f0ff, 0], ['Lime', 0xc6ff3d, 10000], ['Orange', 0xff9a2e, 25000], ['Pink', 0xff2bd6, 50000], ['White', 0xffffff, 100000], ['Rainbow', 0x22f0ff, 400000], ['Red', 0xff3355, 35000], ['Violet', 0x9b6bff, 60000], ['Gold', 0xffc23d, 75000], ['Ice', 0x9fe8ff, -20000], ['Toxic', 0x5dff8a, -45000], ['Crimson', 0xc8102e, -100000], ['Plasma', 0xb44dff, -200000], ['Sunset', 0xff6a3d, -450000]];
+const BEAMS = [['Cyan', 0x22f0ff, 0], ['Lime', 0xc6ff3d, 10000], ['Orange', 0xff9a2e, 25000], ['Pink', 0xff2bd6, 50000], ['White', 0xffffff, 100000], ['Rainbow', 0x22f0ff, 400000], ['Red', 0xff3355, 35000], ['Violet', 0x9b6bff, 60000], ['Gold', 0xffc23d, 75000], ['Ice', 0x9fe8ff, -20000], ['Toxic', 0x5dff8a, -45000], ['Crimson', 0xc8102e, -100000], ['Plasma', 0xb44dff, -200000], ['Sunset', 0xff6a3d, -450000], ['Sunset gradient', 0xff6a3d, 80000, ['#ff6a3d', '#ff2bd6', '#ffc23d']], ['Ice gradient', 0x9fe8ff, 80000, ['#9fe8ff', '#22f0ff', '#ffffff']]];
 // a negative price = weekly track only: never sold in the shop, its size only sets which tier can give it
 const RB_I = 5; // the rainbow beam's place in the list (new colors go after it so bought items keep their place)
 const TRAILS = [['Sparks', 0], ['Tron', 80000], ['Ribbon', 90000], ['Comet tail', 120000], ['Pixel blocks', 60000], ['Footprint glow', 40000], ['Afterimage ghosts', 200000], ['Music notes', 150000]]; // new trails go at the end (owned stores indices)
-const XHAIRS = [['Ring', 0], ['Dot', 8000], ['Cross', 20000], ['Diamond', 40000], ['Rainbow star', 300000], ['Triangle', 50000], ['Pentagon', 60000], ['Hexagon', 70000]];
+const XHAIRS = [['Ring', 0], ['Dot', 8000], ['Cross', 20000], ['Diamond', 40000], ['Rainbow star', 300000], ['Triangle', 50000], ['Pentagon', 60000], ['Hexagon', 70000], ['Brackets', 45000], ['X cross', 55000], ['Chevron', 65000], ['Scope', 85000], ['Smiley', 110000], ['Skull', 140000]];
 const RBX = XHAIRS.findIndex(x => x[0] === 'Rainbow star'); // found by name: new crosshairs go at the end, so its index may change between branches
 // shape crosshairs (name -> [sides, corner radius px]; found by name, so their index can move): outline made by an SVG mask, charge fills clockwise from the top point; dash ring is the same shape, 3px outside
 const XPOLY = {}; for (const [nm, n, r] of [['Triangle', 3, 17], ['Pentagon', 5, 15.5], ['Hexagon', 6, 15]]) XPOLY[XHAIRS.findIndex(x => x[0] === nm)] = [n, r];
@@ -5956,6 +6017,24 @@ const polyPts = (n, r, c = 0) => Array.from({length: n}, (_, i) => { const a = -
   }
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 }
+const XMASK = {
+  Brackets: "<path d='M14 8 H8 V32 H14 M26 8 H32 V32 H26' fill='none' stroke='#000' stroke-width='3.2' stroke-linecap='square'/>",
+  'X cross': "<path d='M11 11 L29 29 M29 11 L11 29' fill='none' stroke='#000' stroke-width='3.2' stroke-linecap='round'/>",
+  Chevron: "<path d='M8 26 L20 10 L32 26' fill='none' stroke='#000' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/>",
+  Scope: "<circle cx='20' cy='20' r='11' fill='none' stroke='#000' stroke-width='2.6'/><path d='M20 5 V11 M20 29 V35 M5 20 H11 M29 20 H35' fill='none' stroke='#000' stroke-width='2.6' stroke-linecap='round'/>",
+  Smiley: "<circle cx='20' cy='20' r='13' fill='none' stroke='#000' stroke-width='2.6'/><circle cx='15' cy='17' r='1.6' fill='#000'/><circle cx='25' cy='17' r='1.6' fill='#000'/><path d='M14 24 Q20 29 26 24' fill='none' stroke='#000' stroke-width='2.4' stroke-linecap='round'/>",
+  Skull: "<path d='M20 7 C12 7 8 13 8 19 C8 24 11 27 13 28 V33 H27 V28 C29 27 32 24 32 19 C32 13 28 7 20 7Z' fill='none' stroke='#000' stroke-width='2.4'/><circle cx='15.5' cy='19' r='2.1' fill='#000'/><circle cx='24.5' cy='19' r='2.1' fill='#000'/><path d='M18 24 H22 M16 33 V30 M20 33 V29 M24 33 V30' fill='none' stroke='#000' stroke-width='2'/>"
+};
+{
+  let css = '';
+  for (const [nm, svg] of Object.entries(XMASK)) {
+    const i = XHAIRS.findIndex(x => x[0] === nm); if (i < 0) continue;
+    const m = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'>${svg}</svg>`)}") center/100% 100% no-repeat`;
+    css += `body.xh${i} #xh{width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:0;-webkit-mask:${m};mask:${m};background:var(--xc-fill,var(--xc,var(--beam)))}`;
+    css += `body.xh${i} #dring{width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:0;-webkit-mask:${m};mask:${m}}`;
+  }
+  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+}
 const TCOLS = [['Match beam', 0, null], ['White', 15000, 0xffffff], ['Gold', 30000, 0xffc23d], ['Lime', 30000, 0xc6ff3d], ['Pink', 30000, 0xff2bd6], ['Rainbow', 250000, 'rainbow'], ['Ice', -15000, 0x9fe8ff], ['Toxic', -40000, 0x5dff8a], ['Crimson', -80000, 0xc8102e]];
 const GUNS = [['Standard', 0, 0x241a40, 0x3a1d7a], ['Carbon', 20000, 0x151518, 0x26262e, 'carbon'], ['Chrome', 60000, 0xd8deea, 0x3a4458], ['Neon pulse', 90000, 0x1a1030, 'beam'], ['Gold', 150000, 0xffc23d, 0x6a4400], ['Void', 300000, 0x050208, 0x5a00ff], ['Rainbow', 500000, 0xffffff, 'rainbow'], ['Ice', -60000, 0xbfe9ff, 0x2a8ab0], ['Toxic', -110000, 0x1a2a18, 0x39ff6a], ['Crimson', -180000, 0x2a0508, 0xff1a3a], ['Plasma', -400000, 0x120822, 0xb44dff], ['Glass', 180000, 0xd8f4ff, 0x9fe8ff, 'glass'], ['Lava', 250000, 0x2a0c04, 0xff5a00, 'lava'], ['Circuit', 220000, 0x06140e, 'beam', 'circuit'], ['Galaxy', 450000, 0x1a0840, 0xb44dff, 'galaxy']]; // 5th field: textured skin kind (new skins append at the end)
 const CHARMS = [['None', 0], ['Dice', 40000], ['Heart', 60000], ['Star', 75000], ['Duck', 90000], ['Skull', 120000], ['Mini bot', 180000], ['Crystal', 250000]]; // gun charms hang off the gun on a string
@@ -5965,21 +6044,24 @@ const LT_I = BFX.findIndex(x => x[0] === 'Lightning'); // found by name: other e
 const HFX = [['Sparks', 0], ['Smoke puff', 60000], ['Ink splash', 90000], ['Glass shatter', 140000], ['Starburst', 200000]]; // hit effect: where your beam hits a wall or the floor
 const DFX = [['Sparks', 0], ['Shockwave', 25000], ['Afterimage', 60000], ['Rainbow burst', 150000], ['Feather burst', 120000], ['Sonic boom', 180000], ['Lightning streak', 220000], ['Warp blink', 300000]];
 const RFX = [['Flash', 0], ['Beam-in', 120000], ['Portal', 200000], ['Pixel build', 300000]]; // respawn effects (append only: owned stores indices)
-const XCOLS = [['Match beam', 0, null], ['White', 5000, 0xffffff], ['Lime', 10000, 0xc6ff3d], ['Pink', 10000, 0xff2bd6], ['Orange', 10000, 0xff9a2e], ['Red', 15000, 0xff3355], ['Ice', -8000, 0x9fe8ff], ['Toxic', -12000, 0x5dff8a], ['Gold', -25000, 0xffc23d]];
+const XCOLS = [['Match beam', 0, null], ['White', 5000, 0xffffff], ['Lime', 10000, 0xc6ff3d], ['Pink', 10000, 0xff2bd6], ['Orange', 10000, 0xff9a2e], ['Red', 15000, 0xff3355], ['Ice', -8000, 0x9fe8ff], ['Toxic', -12000, 0x5dff8a], ['Gold', -25000, 0xffc23d], ['Sunset gradient', 22000, ['#ff6a3d', '#ff2bd6', '#ffc23d']], ['Ice gradient', 22000, ['#9fe8ff', '#22f0ff', '#ffffff']]];
+const TITLES = [['None', 0], ['Rail King', 25000], ['Sky Walker', 35000], ['Neon Ghost', 45000]];
+const NCOLS = [['Default', 0, null], ['Cyan', 8000, 0x22f0ff], ['Lime', 8000, 0xc6ff3d], ['Pink', 8000, 0xff2bd6], ['Gold', 15000, 0xffc23d], ['White', 5000, 0xffffff], ['Sunset', 18000, 0xff6a3d]];
 // shop: each thing is bought once with banked style, then you pick it in your profile
-const CATS = [['beam', 'Beam colors', BEAMS.map(b => [b[0] + ' beam', b[2], b[1]])], ['bfx', 'Beam effects', BFX.map(x => [x[0] + ' beam', x[1]])], ['hfx', 'Hit effects', HFX.map(x => [x[0] + ' hit', x[1]])], ['trail', 'Speed trails', TRAILS.map(t => [t[0] + ' trail', t[1]])], ['tcol', 'Trail colors', TCOLS.map(t => [t[0] + (t[2] ? ' trail' : ''), t[1], t[2]])], ['xhair', 'Crosshairs', XHAIRS.map(x => [x[0] + ' crosshair', x[1]])], ['xcol', 'Crosshair colors', XCOLS.map(x => [x[0] + (x[2] ? ' crosshair' : ''), x[1], x[2]])], ['gun', 'Gun skins', GUNS.map(x => [x[0] + ' gun', x[1], x[2]])], ['charm', 'Gun charms', CHARMS.map(x => [x[0] + (x[1] ? ' charm' : ''), x[1]])], ['kfx', 'Kill effects', KFX.map(x => [x[0] + (x[1] ? ' kill' : ''), x[1]])], ['dfx', 'Dash effects', DFX.map(x => [x[0] + ' dash', x[1]])], ['rfx', 'Respawn effects', RFX.map(x => [x[0] + (x[1] ? ' spawn' : ''), x[1]])]];
-let bank = 0, lk = {beam: 0, bfx: 0, hfx: 0, trail: 0, xhair: 0, tcol: 0, xcol: 0, gun: 0, charm: 0, kfx: 0, dfx: 0, rfx: 0}, owned = null;
+const CATS = [['beam', 'Beam colors', BEAMS.map(b => [b[0] + ' beam', b[2], b[1]])], ['bfx', 'Beam effects', BFX.map(x => [x[0] + ' beam', x[1]])], ['hfx', 'Hit effects', HFX.map(x => [x[0] + ' hit', x[1]])], ['trail', 'Speed trails', TRAILS.map(t => [t[0] + ' trail', t[1]])], ['tcol', 'Trail colors', TCOLS.map(t => [t[0] + (t[2] ? ' trail' : ''), t[1], t[2]])], ['xhair', 'Crosshairs', XHAIRS.map(x => [x[0] + ' crosshair', x[1]])], ['xcol', 'Crosshair colors', XCOLS.map(x => [x[0] + (x[2] ? ' crosshair' : ''), x[1], x[2]])], ['gun', 'Gun skins', GUNS.map(x => [x[0] + ' gun', x[1], x[2]])], ['charm', 'Gun charms', CHARMS.map(x => [x[0] + (x[1] ? ' charm' : ''), x[1]])], ['kfx', 'Kill effects', KFX.map(x => [x[0] + (x[1] ? ' kill' : ''), x[1]])], ['dfx', 'Dash effects', DFX.map(x => [x[0] + ' dash', x[1]])], ['rfx', 'Respawn effects', RFX.map(x => [x[0] + (x[1] ? ' spawn' : ''), x[1]])], ['title', 'Profile titles', TITLES.map(x => [x[0] + (x[1] ? ' title' : ''), x[1]])], ['ncol', 'Name colors', NCOLS.map(x => [x[0] + (x[2] ? ' name' : ''), x[1], x[2]])]];
+let bank = 0, lk = {beam: 0, bfx: 0, hfx: 0, trail: 0, xhair: 0, tcol: 0, xcol: 0, gun: 0, charm: 0, kfx: 0, dfx: 0, rfx: 0, title: 0, ncol: 0}, owned = null;
 try { bank = +(localStorage.getItem('beamcade-bank') || 0); const l = JSON.parse(localStorage.getItem('beamcade-look') || 'null'); if (l) Object.assign(lk, l); owned = JSON.parse(localStorage.getItem('beamcade-owned') || 'null'); } catch (e) {}
 // trails changed: Double was removed and Comet became Tron
 try { if (localStorage.getItem('beamcade-tv') !== '2') { if (owned && owned.trail) owned.trail = [...new Set(owned.trail.map(i => i === 2 ? 1 : i === 1 ? -1 : i).filter(i => i >= 0))]; lk.trail = lk.trail === 2 ? 1 : 0; if (owned) localStorage.setItem('beamcade-owned', JSON.stringify(owned)); localStorage.setItem('beamcade-look', JSON.stringify(lk)); localStorage.setItem('beamcade-tv', '2'); } } catch (e) {}
 // before the shop, things unlocked by themselves: keep everything that was already unlocked
-if (!owned) { owned = {}; for (const [k, , list] of CATS.filter(c => !['gun', 'charm', 'kfx', 'dfx', 'bfx', 'hfx', 'rfx'].includes(c[0]))) owned[k] = list.map((x, i) => i).filter(i => list[i][1] >= 0 && list[i][1] <= bank); }
+if (!owned) { owned = {}; for (const [k, , list] of CATS.filter(c => !['gun', 'charm', 'kfx', 'dfx', 'bfx', 'hfx', 'rfx', 'title', 'ncol'].includes(c[0]))) owned[k] = list.map((x, i) => i).filter(i => list[i][1] >= 0 && list[i][1] <= bank); }
 for (const [k] of CATS) { if (!owned[k] || !owned[k].includes(0)) owned[k] = [0, ...(owned[k] || [])]; if (!owned[k].includes(lk[k])) lk[k] = 0; }
 const saveShop = () => { try { localStorage.setItem('beamcade-owned', JSON.stringify(owned)); localStorage.setItem('beamcade-bank', bank); localStorage.setItem('beamcade-look', JSON.stringify(lk)); } catch (e) {} };
 const RBG = 'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)';
 const GSW = {carbon: 'repeating-linear-gradient(45deg,#3a3a42 0 3px,#121216 3px 6px)', glass: 'linear-gradient(135deg,#ffffffaa,#9fe8ff33)', lava: 'radial-gradient(circle at 40% 40%,#ffe070,#ff5a00 40%,#2a0c04 80%)', galaxy: 'radial-gradient(circle at 35% 35%,#fff 0 1px,#b44dff 2px,#2a0a6a 55%,#05021a)'};
-const swatch = (k, i, c) => k === 'gun' ? `<i style="background:${GUNS[i][4] === 'circuit' ? 'linear-gradient(90deg,#06140e 40%,' + hex(beamColor()) + ' 40% 60%,#06140e 60%)' : GSW[GUNS[i][4]] || (GUNS[i][3] === 'rainbow' ? RBG : hex(c))}"></i>` : k === 'beam' ? `<i style="background:${i === RB_I ? RBG : hex(c)}"></i>` : (k === 'tcol' || k === 'xcol') ? `<i style="background:${c === 'rainbow' ? RBG : c == null ? 'linear-gradient(135deg,' + hex(beamColor()) + ' 50%,#ffffff33 50%)' : hex(c)}"></i>` : '';
-const shortN = n => n.replace(/ (beam|trail|crosshair|gun|charm|kill|dash|spawn|hit)$/, '');
+const gradCss = g => Array.isArray(g) ? 'linear-gradient(135deg,' + g.join(',') + ')' : '';
+const swatch = (k, i, c) => k === 'gun' ? `<i style="background:${GUNS[i][4] === 'circuit' ? 'linear-gradient(90deg,#06140e 40%,' + hex(beamColor()) + ' 40% 60%,#06140e 60%)' : GSW[GUNS[i][4]] || (GUNS[i][3] === 'rainbow' ? RBG : hex(c))}"></i>` : k === 'beam' ? `<i style="background:${i === RB_I ? RBG : BEAMS[i] && BEAMS[i][3] ? gradCss(BEAMS[i][3]) : hex(c)}"></i>` : (k === 'tcol' || k === 'xcol' || k === 'ncol') ? `<i style="background:${c === 'rainbow' ? RBG : Array.isArray(c) ? gradCss(c) : c == null ? 'linear-gradient(135deg,' + hex(beamColor()) + ' 50%,#ffffff33 50%)' : hex(c)}"></i>` : '';
+const shortN = n => n.replace(/ (beam|trail|crosshair|gun|charm|kill|dash|spawn|hit|title|name)$/, '');
 let shopSel = {};
 // one category: title, preview, what you picked (buy or use), and the buttons
 const selOf = (k, shop) => shop && shopSel[k] != null ? shopSel[k] : lk[k];
@@ -5988,7 +6070,7 @@ function chipsHTML(k, list, ids, shop) {
   return `<div class="chips">${ids.map(i => `<button class="chip${i === sel ? ' on' : ''}${shop && owned[k].includes(i) ? ' own' : ''}" data-ck="${k}" data-ci="${i}">${swatch(k, i, list[i][2])}${shortN(list[i][0])}${shop ? `<small>${owned[k].includes(i) ? (lk[k] === i ? 'In use' : 'Owned') : list[i][1]}</small>` : ''}</button>`).join('')}</div>`;
 }
 // crosshair and trail: style and color share one section (one preview, two rows of buttons)
-const MERGE = {charm: 'gun', xcol: 'xhair', tcol: 'trail', bfx: 'beam', hfx: 'beam'}, SUB3 = {beam: ['hfx', 'Hit']}, SUB = {gun: ['charm', 'Gun', 'Skin', 'Charm'], xhair: ['xcol', 'Crosshair'], trail: ['tcol', 'Speed trail'], beam: ['bfx', 'Beam', 'Color', 'Effect']};
+const MERGE = {charm: 'gun', xcol: 'xhair', tcol: 'trail', bfx: 'beam', hfx: 'beam', ncol: 'title'}, SUB3 = {beam: ['hfx', 'Hit']}, SUB = {gun: ['charm', 'Gun', 'Skin', 'Charm'], xhair: ['xcol', 'Crosshair'], trail: ['tcol', 'Speed trail'], beam: ['bfx', 'Beam', 'Color', 'Effect'], title: ['ncol', 'Profile', 'Title', 'Name color']};
 function catHTML(k, title, list, ids, shop, idsOf) {
   if (MERGE[k]) return '';
   let body = chipsHTML(k, list, ids, shop);
@@ -6268,7 +6350,7 @@ async function fbSubmit(st) {
 // Shop items, style bank, XP/rank, badges, looks, settings, weekly track, scores and records follow your Google account.
 // Sync only runs on the main menu. Counters (style bank, XP, weekly points) add what each device earned since its last sync,
 // lists are joined, records keep the best, settings/looks keep the newest. Cloud data is pulled and shown first; a failed write never blocks the pull.
-const SYNC_FIX = ['beamcade', 'beamcade-adapt', 'beamcade-badges', 'beamcade-bank', 'beamcade-best', 'beamcade-look', 'beamcade-owned', 'beamcade-rank', 'beamcade-scores', 'beamcade-train', 'beamcade-week', 'beamcade-xs'];
+const SYNC_FIX = ['beamcade', 'beamcade-adapt', 'beamcade-badges', 'beamcade-bank', 'beamcade-best', 'beamcade-look', 'beamcade-owned', 'beamcade-rank', 'beamcade-scores', 'beamcade-sfx', 'beamcade-train', 'beamcade-week', 'beamcade-xs'];
 const syncKey = k => SYNC_FIX.includes(k) || /^beamcade-(race2|ghost)-\d+$/.test(k);
 let syncWant = false, syncBusy = false, syncLocalSeq = 0, syncLastWrite = 0, syncNote = '', syncErr = false;
 const SYNC_MIN_MS = 2100; // Firestore rules allow one players/<uid> write per 2s
@@ -6375,6 +6457,7 @@ function syncHydrate() {
   try { bank = +(localStorage.getItem('beamcade-bank') || 0) || 0; } catch (e) {}
   try { const l = JSON.parse(localStorage.getItem('beamcade-look') || 'null'); if (l) Object.assign(lk, l); } catch (e) {}
   try { const o = JSON.parse(localStorage.getItem('beamcade-owned') || 'null'); if (o) owned = o; } catch (e) {}
+  try { const p = JSON.parse(localStorage.getItem('beamcade-sfx') || 'null'); if (p) { sfxPick.charge = Math.max(0, Math.min(CHARGE_PACKS.length - 1, p.charge | 0)); sfxPick.kill = Math.max(0, Math.min(KILL_PACKS.length - 1, p.kill | 0)); } } catch (e) {}
   if (!owned) owned = {};
   for (const [k] of CATS) { if (!owned[k] || !owned[k].includes(0)) owned[k] = [0, ...(owned[k] || [])]; if (!owned[k].includes(lk[k])) lk[k] = 0; }
   bd = loadBd();
@@ -6485,14 +6568,28 @@ function applyLook() {
   player.base = beamColor(); if (!player.team) player.color = player.base; coilOn.set(player.base); tipGlow.material.color.set(player.base);
   syncBeam();
   for (const c of [...document.body.classList]) if (/^xh(\d+|rb)$/.test(c)) document.body.classList.remove(c); if (lk.xhair === RBX) document.body.classList.add('xhrb'); else if (lk.xhair) document.body.classList.add('xh' + lk.xhair);
-  const xc = XCOLS[lk.xcol][2]; if (xc != null) document.documentElement.style.setProperty('--xc', hex(xc)); else document.documentElement.style.removeProperty('--xc');
+  const xc = (XCOLS[lk.xcol] || XCOLS[0])[2];
+  document.documentElement.style.removeProperty('--xc-fill');
+  if (Array.isArray(xc)) { document.documentElement.style.setProperty('--xc', xc[0]); document.documentElement.style.setProperty('--xc-fill', gradCss(xc)); }
+  else if (xc != null) document.documentElement.style.setProperty('--xc', hex(xc));
+  else document.documentElement.style.removeProperty('--xc');
+  const bg = (BEAMS[lk.beam] || BEAMS[0])[3];
+  if (bg) document.documentElement.style.setProperty('--beam', bg[0]);
+  const nc = (NCOLS[lk.ncol] || NCOLS[0])[2];
+  if (nc != null) document.documentElement.style.setProperty('--namec', hex(nc)); else document.documentElement.style.removeProperty('--namec');
   const gs = GUNS[lk.gun] || GUNS[0], gk = gs[4], T = gk && gk !== 'glass' ? gunTex(gk) : null, glass = gk === 'glass';
   if (gunMat.userData.k !== gk) { gunMat.userData.k = gk; gunMat.map = T ? T.tMap : null; gunMat.emissiveMap = T ? T.tGlow : null; gunMat.transparent = glass; gunMat.opacity = glass ? .38 : 1; gunMat.depthWrite = !glass; gunMat.needsUpdate = true; }
   gunMat.color.set(T ? (gk === 'carbon' ? 0xc8c8d4 : 0xffffff) : gs[2]); gunMat.emissive.set(gk === 'lava' || gk === 'galaxy' ? 0xffffff : gs[3] === 'beam' ? player.base : gs[3] === 'rainbow' ? 0xff0000 : gs[3]);
   gunMat.emissiveIntensity = ({carbon: .3, glass: .45, lava: 1, galaxy: .75, circuit: .6})[gk] || (gs[3] === 'beam' ? .9 : gs[3] === 'rainbow' ? .8 : .5);
   const ck = (lk.charm || 0) + ':' + player.base; if (chm.key !== ck) { chm.key = ck; makeCharm(lk.charm || 0); }
 }
-function beamColor() { return BEAMS[lk.beam][1]; }
+function beamColor() { return (BEAMS[lk.beam] || BEAMS[0])[1]; }
+function titleOf() { const t = TITLES[lk.title] || TITLES[0]; return t && t[0] !== 'None' ? t[0] : ''; }
+function nameCss() { const c = (NCOLS[lk.ncol] || NCOLS[0])[2]; return c == null ? '' : hex(c); }
+function selfNameHTML(plain) {
+  const t = titleOf(), col = nameCss(), label = (plain || 'You') + (t ? ' · ' + t : '');
+  return col ? `<span style="color:${col}">${esc(label)}</span>` : esc(label);
+}
 function addBank(n) { bank += n; saveShop(); }
 // weekly unlock track: 15 tiers, points = XP from finished matches, resets Monday. Rewards are the same for everyone in a given week.
 // item tiers give weekly-only items (negative price), never shop items, so the track stays the only way to get them
@@ -6884,9 +6981,9 @@ function drawPrev(cv, L, only, t, clear) {
   const g = cv.getContext('2d'), w = cv.width, h = cv.height, css = c => '#' + c.toString(16).padStart(6, '0');
   g.clearRect(0, 0, w, h); if (!clear) { g.fillStyle = '#0b0618'; g.fillRect(0, 0, w, h); } // clear = no dark box (weekly track cards)
   if (!only) { g.strokeStyle = '#2c1b5e'; g.lineWidth = 1; for (let x = -((t * 60) % 30); x < w + 300; x += 30) { g.beginPath(); g.moveTo(x, h * .55); g.lineTo(x - (x - w / 2) * .6, h); g.stroke(); } for (let y = h * .55; y < h; y += 14) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } }
-  const bcol = BEAMS[L.beam][1], rb = L.beam === RB_I;
+  const bcol = (BEAMS[L.beam] || BEAMS[0])[1], rb = L.beam === RB_I, bgd = (BEAMS[L.beam] || BEAMS[0])[3];
   const cyc = 1.6, ph = (t % cyc) / cyc, shot = Math.max(0, 1 - ph / .4); // the beam fires at the start of every cycle and fades
-  const paint = (x0, x1, a) => { if (!rb) return css(bcol); const gr = g.createLinearGradient(x0, 0, x1, 0); for (let i = 0; i <= 6; i++) gr.addColorStop(i / 6, `hsla(${i / 6 * 288},100%,60%,${a})`); return gr; };
+  const paint = (x0, x1, a) => { if (rb) { const gr = g.createLinearGradient(x0, 0, x1, 0); for (let i = 0; i <= 6; i++) gr.addColorStop(i / 6, `hsla(${i / 6 * 288},100%,60%,${a})`); return gr; } if (bgd) { const gr = g.createLinearGradient(x0, 0, x1, 0); bgd.forEach((c, i) => gr.addColorStop(bgd.length === 1 ? 0 : i / (bgd.length - 1), c)); return gr; } return css(bcol); };
   if (!only || only === 'beam') {
     const y = only ? h / 2 : h * .3, x0 = only ? w * .08 : w * .06, x1 = only ? w * .86 : w * .8, fd = Math.max(0, 1 - ph / .75), k = fd * fd; // pulse grows and fades fully out before the next shot
     const bt = (BFX[L.bfx] || BFX[0])[0];
@@ -7081,7 +7178,7 @@ function drawPrev(cv, L, only, t, clear) {
     g.globalAlpha = 1;
   }
   if (!only || only === 'xhair') {
-    const xc = XCOLS[L.xcol][2], col = css(xc == null ? bcol : xc), cx = only ? w / 2 : w * .9, cy = only ? h / 2 : h * .3, k = only ? h / 70 * (L.xs || 1) : (L.xs || 1);
+    const xc = (XCOLS[L.xcol] || XCOLS[0])[2], col = Array.isArray(xc) ? xc[0] : css(xc == null ? bcol : xc), cx = only ? w / 2 : w * .9, cy = only ? h / 2 : h * .3, k = only ? h / 70 * (L.xs || 1) : (L.xs || 1);
     g.lineWidth = 3.5 * k; g.fillStyle = '#fff';
     const R = (L.xhair === 1 ? 11 : 16) * k, chg = Math.min(1, ph / .85);
     g.save(); g.translate(cx, cy);
@@ -7092,10 +7189,26 @@ function drawPrev(cv, L, only, t, clear) {
       g.strokeStyle = grad; g.beginPath(); g.moveTo(P[0][0], P[0][1]); let left = chg * 10; for (let i = 0; i < 10 && left > 0; i++) { const f = Math.min(1, left), a = P[i], b = P[i + 1]; g.lineTo(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f); left -= 1; } g.stroke(); g.lineJoin = 'miter';
     } else if (L.xhair === 3) { const d = R * 1.13, P4 = [[0, -d], [d, 0], [0, d], [-d, 0], [0, -d]]; g.strokeStyle = 'rgba(255,255,255,.16)'; g.beginPath(); P4.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.stroke(); g.strokeStyle = col; g.beginPath(); g.moveTo(0, -d); let left = chg * 4; for (let i = 0; i < 4 && left > 0; i++) { const f = Math.min(1, left), a = P4[i], b = P4[i + 1]; g.lineTo(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f); left -= 1; } g.stroke(); }
     else if (XPOLY[L.xhair]) { const P = polyPts(XPOLY[L.xhair][0], XPOLY[L.xhair][1] * k), n = P.length; P.push(P[0]); g.lineJoin = 'round'; g.strokeStyle = '#ffffff33'; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.strokeStyle = col; g.beginPath(); g.moveTo(P[0][0], P[0][1]); let left = chg * n; for (let i = 0; i < n && left > 0; i++) { const f = Math.min(1, left), a = P[i], b = P[i + 1]; g.lineTo(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f); left -= 1; } g.stroke(); g.lineJoin = 'miter'; }
+    else if ((XHAIRS[L.xhair] || [])[0] === 'Brackets') { g.strokeStyle = col; g.lineWidth = 3 * k; g.beginPath(); g.moveTo(-8 * k, -12 * k); g.lineTo(-14 * k, -12 * k); g.lineTo(-14 * k, 12 * k); g.lineTo(-8 * k, 12 * k); g.moveTo(8 * k, -12 * k); g.lineTo(14 * k, -12 * k); g.lineTo(14 * k, 12 * k); g.lineTo(8 * k, 12 * k); g.stroke(); }
+    else if ((XHAIRS[L.xhair] || [])[0] === 'X cross') { g.strokeStyle = col; g.lineWidth = 3 * k; g.beginPath(); g.moveTo(-10 * k, -10 * k); g.lineTo(10 * k, 10 * k); g.moveTo(10 * k, -10 * k); g.lineTo(-10 * k, 10 * k); g.stroke(); }
+    else if ((XHAIRS[L.xhair] || [])[0] === 'Chevron') { g.strokeStyle = col; g.lineWidth = 3 * k; g.beginPath(); g.moveTo(-12 * k, 8 * k); g.lineTo(0, -10 * k); g.lineTo(12 * k, 8 * k); g.stroke(); }
+    else if ((XHAIRS[L.xhair] || [])[0] === 'Scope') { g.strokeStyle = col; g.lineWidth = 2.4 * k; g.beginPath(); g.arc(0, 0, 11 * k, 0, 7); g.stroke(); g.beginPath(); g.moveTo(0, -16 * k); g.lineTo(0, -8 * k); g.moveTo(0, 8 * k); g.lineTo(0, 16 * k); g.moveTo(-16 * k, 0); g.lineTo(-8 * k, 0); g.moveTo(8 * k, 0); g.lineTo(16 * k, 0); g.stroke(); }
+    else if ((XHAIRS[L.xhair] || [])[0] === 'Smiley') { g.strokeStyle = col; g.lineWidth = 2.4 * k; g.beginPath(); g.arc(0, 0, 13 * k, 0, 7); g.stroke(); g.fillStyle = col; g.beginPath(); g.arc(-5 * k, -3 * k, 1.6 * k, 0, 7); g.arc(5 * k, -3 * k, 1.6 * k, 0, 7); g.fill(); g.beginPath(); g.arc(0, 1 * k, 7 * k, .15 * Math.PI, .85 * Math.PI); g.stroke(); }
+    else if ((XHAIRS[L.xhair] || [])[0] === 'Skull') { g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 2.2 * k; g.beginPath(); g.arc(0, -2 * k, 11 * k, Math.PI, 0); g.lineTo(8 * k, 8 * k); g.lineTo(-8 * k, 8 * k); g.closePath(); g.stroke(); g.beginPath(); g.arc(-4 * k, -2 * k, 2.2 * k, 0, 7); g.arc(4 * k, -2 * k, 2.2 * k, 0, 7); g.fill(); g.fillRect(-5 * k, 8 * k, 10 * k, 4 * k); }
     else { g.strokeStyle = '#ffffff33'; g.beginPath(); g.arc(0, 0, R, 0, 7); g.stroke(); g.strokeStyle = col; g.beginPath(); g.arc(0, 0, R, -Math.PI / 2, -Math.PI / 2 + chg * 6.283); g.stroke(); }
-    const d = (L.xhair === 1 ? 3.5 : 2) * k; g.beginPath(); g.arc(0, 0, d, 0, 7); g.fill();
+    const named = ['Brackets', 'X cross', 'Chevron', 'Scope', 'Smiley', 'Skull'].includes((XHAIRS[L.xhair] || [])[0]);
+    if (!named) { const d = (L.xhair === 1 ? 3.5 : 2) * k; g.beginPath(); g.arc(0, 0, d, 0, 7); g.fill(); }
     if (L.xhair === 2) { g.fillRect(-9 * k, -1 * k, 18 * k, 2 * k); g.fillRect(-1 * k, -9 * k, 2 * k, 18 * k); }
     g.restore();
+  }
+  if (!only || only === 'title') {
+    const tname = ((TITLES[L.title] || TITLES[0])[0]);
+    const ncol = (NCOLS[L.ncol] || NCOLS[0])[2];
+    g.fillStyle = ncol == null ? '#fff' : css(ncol);
+    g.font = '700 22px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('PLAYER', w / 2, h * .42);
+    g.font = '700 13px "Chakra Petch", sans-serif'; g.fillStyle = '#22f0ff';
+    g.fillText(tname === 'None' ? 'NO TITLE' : tname.toUpperCase(), w / 2, h * .68);
   }
 }
 // keep the previews moving while the shop or profile is open
@@ -7108,14 +7221,14 @@ function prevLoop() {
   if (!$('pProfile').hidden) for (const cv of $('looks').querySelectorAll('canvas.prev')) { const k = cv.dataset.k; fitCv(cv); drawPrev(cv, catL(k, false), ONLY[k], t); }
 }
 requestAnimationFrame(prevLoop);
-const ONLY = {beam: 'beam', bfx: 'beam', hfx: 'beam', trail: 'trail', tcol: 'trail', xhair: 'xhair', xcol: 'xhair', gun: 'gun', charm: 'gun', kfx: 'kfx', dfx: 'dfx', rfx: 'rfx'};
+const ONLY = {beam: 'beam', bfx: 'beam', hfx: 'beam', trail: 'trail', tcol: 'trail', xhair: 'xhair', xcol: 'xhair', gun: 'gun', charm: 'gun', kfx: 'kfx', dfx: 'dfx', rfx: 'rfx', title: 'title', ncol: 'title'};
 function applyXs() { document.documentElement.style.setProperty('--xs', xs); $('xs').value = xs; $('xsv').textContent = Math.round(xs * 100) + '%'; }
 $('xs').addEventListener('input', e => { xs = +e.target.value; try { localStorage.setItem('beamcade-xs', xs); } catch (er) {} applyXs(); });
 applyXs();
 // profile: pick from what you own
 const xsRowEl = $('xsRow'); // kept by reference: drawLooks rebuilds the looks list
 const PROF_LAND = '(max-height:519px) and (min-width:680px)';
-const LOOK_TABS = [['beam', 'Beam'], ['trail', 'Trails'], ['xhair', 'Crosshair'], ['gun', 'Gun'], ['kfx', 'Kill FX'], ['dfx', 'Dash FX'], ['rfx', 'Respawn']];
+const LOOK_TABS = [['beam', 'Beam'], ['trail', 'Trails'], ['xhair', 'Crosshair'], ['gun', 'Gun'], ['kfx', 'Kill FX'], ['dfx', 'Dash FX'], ['rfx', 'Respawn'], ['title', 'Profile']];
 let lookCat = 'beam', profTab = 'overview';
 const isProfLand = () => matchMedia(PROF_LAND).matches;
 const isProfDesk = () => matchMedia('(min-width:900px) and (min-height:520px)').matches; // desktop: Looks card has category tabs
@@ -7418,7 +7531,7 @@ function frame(now) {
 const SCREEN_LABEL = {pMain:'MAIN MENU',pMode:'QUICK PLAY',pShop:'SHOP',pWeek:'WEEKLY TRIALS',pProfile:'PROFILE',pSettings:'SETTINGS',pCustom:'CUSTOMIZE',pPause:'PAUSE',pMulti:'MULTIPLAYER',pScore:'SCOREBOARD'};
 let shopCat = 'all', lastRound = null, medalSel = 'first', pwaDismissed = false;
 try { pwaDismissed = localStorage.getItem('beamcade-pwa-hide') === '1'; } catch (e) {}
-const SHOP_TABS = [['all','All'],['beam','Beams'],['trail','Trails'],['xhair','Crosshairs'],['gun','Gun'],['kfx','Kill FX'],['dfx','Dash FX'],['rfx','Respawn']];
+const SHOP_TABS = [['all','All'],['beam','Beams'],['trail','Trails'],['xhair','Crosshairs'],['gun','Gun'],['kfx','Kill FX'],['dfx','Dash FX'],['rfx','Respawn'],['title','Profile']];
 const SHOP_LAND = matchMedia('(max-height: 519px) and (min-width: 680px)');
 function shopLandscape() { return SHOP_LAND.matches; }
 function shopTabsForView() {
@@ -7500,7 +7613,7 @@ function drawShopFeat() {
 $('shopFeat') && $('shopFeat').addEventListener('click', e => {
   const b = e.target.closest('[data-feat]'); if (!b) return;
   const [k, i] = b.dataset.feat.split(':'); shopSel[k] = +i; if (SUB[k]) {}
-  shopCat = MERGE[k] || k; if (shopCat === 'bfx' || shopCat === 'hfx') shopCat = 'beam'; if (shopCat === 'tcol') shopCat = 'trail'; if (shopCat === 'xcol') shopCat = 'xhair'; if (shopCat === 'charm') shopCat = 'gun';
+  shopCat = MERGE[k] || k; if (shopCat === 'bfx' || shopCat === 'hfx') shopCat = 'beam'; if (shopCat === 'tcol') shopCat = 'trail'; if (shopCat === 'xcol') shopCat = 'xhair'; if (shopCat === 'charm') shopCat = 'gun'; if (shopCat === 'ncol') shopCat = 'title';
   drawShop();
 });
 
@@ -7599,7 +7712,8 @@ drawWeek = function (scroll) { _drawWeek(scroll); drawMile(); drawTrials(); draw
 function drawBanner() {
   const el = $('profBanner'); if (!el) return;
   const nm = (fb.user && fbName()) || 'YOU';
-  el.innerHTML = `<div style="display:flex;align-items:center;gap:12px"><div class="av">${esc(nm.slice(0, 2).toUpperCase())}</div><div><div style="font-size:18px;font-weight:900">${esc(nm)}</div><div style="font-size:11px;color:var(--c)">${esc(rankOf(rk.lvl))} · LEVEL ${rk.lvl}</div></div></div><div style="color:var(--l);font-weight:800">STYLE BANK ${bank.toLocaleString()}</div>`;
+  const t = titleOf(), col = nameCss();
+  el.innerHTML = `<div style="display:flex;align-items:center;gap:12px"><div class="av">${esc(nm.slice(0, 2).toUpperCase())}</div><div><div style="font-size:18px;font-weight:900${col ? ';color:' + col : ''}">${esc(nm)}</div><div style="font-size:11px;color:var(--c)">${t ? esc(t) + ' · ' : ''}${esc(rankOf(rk.lvl))} · LEVEL ${rk.lvl}</div></div></div><div style="color:var(--l);font-weight:800">STYLE BANK ${bank.toLocaleString()}</div>`;
 }
 function drawMedals() {
   const grid = $('medalGrid'), note = $('medalNote'); if (!grid) return;
@@ -7702,7 +7816,8 @@ function drawMpLobby() {
     }).join('');
   }
   if (empty) empty.hidden = rooms.length > 0;
-  if ($('mpPlayerName')) $('mpPlayerName').textContent = (typeof fbName === 'function' ? fbName() : 'Player') || 'Player';
+  if ($('mpPlayerName')) { $('mpPlayerName').textContent = (typeof fbName === 'function' ? fbName() : 'Player') || 'Player'; $('mpPlayerName').style.color = nameCss() || ''; }
+  if ($('mpPlayerTitle')) { const t = titleOf(); $('mpPlayerTitle').hidden = !t; $('mpPlayerTitle').textContent = t; }
   const beam = BEAMS[lk.beam] || BEAMS[0];
   const gun = GUNS[lk.gun] || GUNS[0];
   const bfx = BFX[lk.bfx] || BFX[0];
@@ -7717,11 +7832,14 @@ function drawMpLobby() {
   if ($('mpStreak')) $('mpStreak').textContent = String(stats.bestStreak | 0);
   const lobbies = (Array.isArray(window.__mpLobbies) ? window.__mpLobbies : []).filter(r => r && r.isPublic === true);
   const box = $('mpLobbies'), emptyL = $('mpLobbyEmpty');
+  const MODE_SHORT = ['Free-for-all', 'Team battle', 'Capture flag', 'Last standing', 'King of the hill', 'Rail race', 'Training'];
+  if ($('mpLobbyCount')) $('mpLobbyCount').textContent = lobbies.length + ' live';
+  if ($('mpLobbyState')) { const busy = !!window.__mpLobbyBusy; $('mpLobbyState').textContent = busy ? 'Refreshing…' : 'Ready'; $('mpLobbyState').classList.toggle('busy', busy); }
   if (box) {
     box.innerHTML = lobbies.map(r => {
       const n = (r.players | 0) + '/' + (r.maxPlayers == null ? 8 : r.maxPlayers | 0);
-      const bots = r.bots === false ? 'No bots' : 'Bots';
-      return `<div class="lobby"><div><b>${esc(r.hostName || 'Player')}</b><small> · ${esc(r.map || 'Neon')} · ${n} · ${bots}</small></div><button type="button" class="btn alt" data-joinlobby="${esc(r.code || '')}">Join</button></div>`;
+      const md = MODE_SHORT[r.mode | 0] || 'Free-for-all';
+      return `<div class="lobby"><b>${esc(r.map || 'Neon')}</b><span class="lmode">${esc(md)}</span><span class="ln">${n}</span><button type="button" class="btn alt" data-joinlobby="${esc(r.code || '')}">Join</button></div>`;
     }).join('');
   }
   if (emptyL) emptyL.hidden = lobbies.length > 0;
@@ -7753,7 +7871,7 @@ function isSelf(e) { return e === player || e.isSelf || e.name === 'You' || e.na
 function scoreCmp(a, b) { return b.score - a.score || a.deaths - b.deaths; }
 function scoreHead() { return '<thead><tr><th>#</th><th>PLAYER</th><th>FRAGS</th><th>DEATHS</th><th>ACC</th><th>STYLE</th><th>STREAK</th></tr></thead>'; }
 function scoreRows(list) {
-  return list.map((e, i) => `<tr class="${isSelf(e) ? 'me' : ''}"><td>${i + 1}</td><td>${esc(e.name)}</td><td>${e.score}</td><td>${e.deaths}</td><td>${accOf(e)}</td><td>${e.style}</td><td>${e.streak ? 'x' + e.streak : '—'}</td></tr>`).join('');
+  return list.map((e, i) => `<tr class="${isSelf(e) ? 'me' : ''}"><td>${i + 1}</td><td>${isSelf(e) ? selfNameHTML(e.name) : esc(e.name)}</td><td>${e.score}</td><td>${e.deaths}</td><td>${accOf(e)}</td><td>${e.style}</td><td>${e.streak ? 'x' + e.streak : '—'}</td></tr>`).join('');
 }
 function liveTeamSnap() {
   if (!TM()) return null;

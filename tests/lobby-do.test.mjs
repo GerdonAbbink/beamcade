@@ -30,6 +30,7 @@ function testDirectory() {
     code: 'beam-aa11', hostName: 'Ada', map: 'Neon', players: 1, maxPlayers: 8, bots: true, isPublic: true
   }, 1000);
   assert(pub && pub.code === 'BEAM-AA11', 'register public');
+  assert(pub.mode === 0, 'missing mode defaults to 0');
   const priv = dir.register({
     code: 'BEAM-PRIV', hostName: 'Bea', map: 'Playroom', players: 1, isPublic: false
   }, 1000);
@@ -52,6 +53,11 @@ function testDirectory() {
   ]);
   const seededList = seeded.list(1000);
   assert(seededList.length === 1 && seededList[0].code === 'BEAM-PUB9' && seededList[0].isPublic === true, 'storage load keeps explicit public only');
+  const modeDir = new LobbyDirectory();
+  const withMode = modeDir.register({
+    code: 'BEAM-MD01', hostName: 'Ada', map: 'Neon', mode: 2, players: 3, maxPlayers: 8, bots: true, isPublic: true
+  }, 1100);
+  assert(withMode && withMode.mode === 2, 'lobby stores mode');
 }
 
 function testPrune() {
