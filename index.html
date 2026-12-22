@@ -5600,13 +5600,19 @@ function botMesh(name, color) {
   const body = new THREE.Mesh(new THREE.CylinderGeometry(.45, .32, 1.0, 12), mat); body.position.y = .8;
   const head = new THREE.Mesh(new THREE.SphereGeometry(.32, 14, 10), mat); head.position.y = 1.52;
   const bright = new THREE.MeshBasicMaterial({color});
-  const visor = new THREE.Mesh(new THREE.BoxGeometry(.46, .1, .14), bright); visor.position.set(0, 1.56, -.26);
-  const gun = new THREE.Mesh(new THREE.BoxGeometry(.12, .12, .75), bright); gun.position.set(.4, 1.05, -.35);
+  // visor and gun turn around the middle of the head and the back of the gun, so tiltEnt() can point them up and down
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(.46, .1, .14).translate(0, .04, -.26), bright); visor.position.y = 1.52;
+  const gun = new THREE.Mesh(new THREE.BoxGeometry(.12, .12, .75).translate(0, 0, -.35), bright); gun.position.set(.4, 1.05, 0);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: .5}));
   glow.scale.set(3.4, 3.4, 1); glow.position.y = 1;
   const tag = textSprite(name, hex(color)); tag.position.y = 2.35;
   g.add(body, head, visor, gun, glow, tag); scene.add(g);
   return g;
+}
+// point visor, gun, flashlight and spawn outline where someone aims. Looks only: hits never read this
+function tiltEnt(e, pitch) {
+  const k = e.mesh.children;
+  k[2].rotation.x = k[3].rotation.x = e.cone.rotation.x = e.sp.tilt.value = pitch;
 }
 function ent(name, color, bot) {
   return {name, color, base: color, bot, pos: new V(), vel: new V(), prevPos: new V(), yaw: 0, pitch: 0, prevYaw: 0, prevPitch: 0, ground: false, alive: false, respT: 0, charge: 1, dashCd: 0,
@@ -5622,7 +5628,7 @@ const NT = () => mode === 2 ? 2 : tcount, tseats = () => Math.min(8, NT() * tsiz
 const activeBot = b => (mode === 1 || mode === 2) ? b.slot < tseats() - 1 : b.slot < botCount;
 const bots = ents.filter(e => e.bot);
 // bots carry a flashlight at night too: a soft see-through cone from the head, so you can spot them in the dark
-bots.forEach(b => { const c = new THREE.Mesh(new THREE.ConeGeometry(1.6, 10, 16, 1, true), new THREE.MeshBasicMaterial({color: 0xfff2d8, transparent: true, opacity: .07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide})); c.rotation.x = Math.PI / 2; c.position.set(0, 1.55, -5.2); c.visible = false; b.mesh.add(c); b.cone = c; });
+bots.forEach(b => { const c = new THREE.Mesh(new THREE.ConeGeometry(1.6, 10, 16, 1, true).rotateX(Math.PI / 2).translate(0, 0, -5.2), new THREE.MeshBasicMaterial({color: 0xfff2d8, transparent: true, opacity: .07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide})); c.position.y = 1.55; c.visible = false; b.mesh.add(c); b.cone = c; });
 bots.forEach(b => { b.shieldMesh = new THREE.Mesh(new THREE.SphereGeometry(1.15, 16, 12), new THREE.MeshBasicMaterial({color: 0xffd166, transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false})); b.shieldMesh.position.y = 1; b.shieldMesh.visible = false; b.mesh.add(b.shieldMesh); });
 let mode = 0;
 const TM = () => mode === 1 || mode === 2, LS = () => mode === 3, SOLO = () => mode === 5 || mode === 6;
@@ -5692,31 +5698,32 @@ function spawn(e) {
 // The outline stays as long as the spawn shield does, then pops. Purely visual: spawn stays instant, hitbox, grace and shield are untouched.
 const SPFILL = .55, SPPOP = .22, SPTOP = 2.1, spClock = {value: 0};
 renderer.localClippingEnabled = true; // the body fills in behind a clip plane
-// body, head and gun as one shape; aOut = the way each corner moves when the outline grows (shared by corners on the same spot, so the hull has no gaps)
+// body, head and gun as one shape; aGun = 1 on the gun, which tilts with the aim; aOut = the way each corner moves when the outline grows (shared by corners on the same spot, so the hull has no gaps)
 function spawnHull(big) {
-  const pos = [], out = [], idx = [];
+  const pos = [], out = [], gun = [], idx = [];
   for (const [g, x, y, z, k] of [[new THREE.CylinderGeometry(.45, .32, 1, 12), 0, .8, 0, 1], [new THREE.SphereGeometry(.32, 14, 10), 0, big ? 1.75 : 1.52, 0, big ? 1.8 : 1], [new THREE.BoxGeometry(.12, .12, .75), .4, 1.05, -.35, 1]]) {
     const P = g.attributes.position, N = g.attributes.normal, base = pos.length / 3, sum = {}, key = i => [P.getX(i), P.getY(i), P.getZ(i)].map(v => Math.round(v * 1e3)).join();
     for (let i = 0; i < P.count; i++) { const n = sum[key(i)] || (sum[key(i)] = new V()); n.x += N.getX(i); n.y += N.getY(i); n.z += N.getZ(i); }
-    for (let i = 0; i < P.count; i++) { const n = sum[key(i)].clone().normalize(); pos.push(P.getX(i) * k + x, P.getY(i) * k + y, P.getZ(i) * k + z); out.push(n.x, n.y, n.z); }
+    for (let i = 0; i < P.count; i++) { const n = sum[key(i)].clone().normalize(); pos.push(P.getX(i) * k + x, P.getY(i) * k + y, P.getZ(i) * k + z); out.push(n.x, n.y, n.z); gun.push(x ? 1 : 0); }
     for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i) + base);
     g.dispose();
   }
   const h = new THREE.BufferGeometry();
-  h.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); h.setAttribute('aOut', new THREE.Float32BufferAttribute(out, 3)); h.setIndex(idx);
+  h.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); h.setAttribute('aOut', new THREE.Float32BufferAttribute(out, 3)); h.setAttribute('aGun', new THREE.Float32BufferAttribute(gun, 1)); h.setIndex(idx);
   return h;
 }
 const spHulls = [spawnHull(false), spawnHull(true)];
 // line: 0 = faint see-through body that also hides the far side of the outline, 1 = the outline, 2 = soft glow around it
-function spawnMat(line, col) {
+function spawnMat(line, col, tilt) {
   return new THREE.ShaderMaterial({
-    uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), {col: {value: col}, a: {value: 0}, grow: {value: 0}, t: spClock}), fog: true,
+    uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), {col: {value: col}, a: {value: 0}, grow: {value: 0}, t: spClock, tilt}), fog: true,
     side: line ? THREE.BackSide : THREE.FrontSide, transparent: true, depthWrite: !line, polygonOffset: !line, polygonOffsetFactor: -1, polygonOffsetUnits: -2, blending: line === 1 ? THREE.NormalBlending : THREE.AdditiveBlending,
     // the line gets wider with distance, so it stays readable across the map
-    vertexShader: `attribute vec3 aOut; uniform float grow; varying float vY;
+    vertexShader: `attribute vec3 aOut; attribute float aGun; uniform float grow, tilt; varying float vY;
 #include <fog_pars_vertex>
 void main() { vY = position.y; float d = length((modelViewMatrix * vec4(position, 1.)).xyz);
 vec3 p = position${line ? ` + aOut * (clamp(d * .0032, .035, .16) * ${line === 2 ? '2.6' : '1.'} + grow)` : ''};
+if (aGun > .5) { float c = cos(tilt), s = sin(tilt); p.yz = vec2(1.05 + (p.y - 1.05) * c - p.z * s, (p.y - 1.05) * s + p.z * c); }
 vec4 mvPosition = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mvPosition;
 #include <fog_vertex>
 }`,
@@ -5730,12 +5737,12 @@ gl_FragColor = vec4(${line === 1 ? 'mix(col, vec3(1.), .25)' : 'col'}, k); }`
   });
 }
 bots.forEach(b => {
-  const k = b.mesh.children, clip = new THREE.Plane(new V(0, -1, 0), 1e5), col = new THREE.Color(b.color), g = new THREE.Group();
+  const k = b.mesh.children, clip = new THREE.Plane(new V(0, -1, 0), 1e5), col = new THREE.Color(b.color), tilt = {value: 0}, g = new THREE.Group();
   for (const i of [0, 1, 2, 3]) k[i].material.clippingPlanes = [clip];
-  const parts = (touch ? [0, 1] : [0, 2, 1]).map((line, i) => { const m = new THREE.Mesh(spHulls[0], spawnMat(line, col)); m.renderOrder = 2 + i; g.add(m); return m; }); // phones skip the soft glow
+  const parts = (touch ? [0, 1] : [0, 2, 1]).map((line, i) => { const m = new THREE.Mesh(spHulls[0], spawnMat(line, col, tilt)); m.renderOrder = 2 + i; g.add(m); return m; }); // phones skip the soft glow
   const scan = new THREE.Mesh(new THREE.RingGeometry(.4, .56, 24), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending}));
   scan.rotation.x = -Math.PI / 2; g.add(scan); g.visible = false; b.mesh.add(g);
-  b.sp = {t: 9, pop: 9, clip, col, g, parts, scan, glow: k[4]};
+  b.sp = {t: 9, pop: 9, clip, tilt, col, g, parts, scan, glow: k[4]};
 });
 player.sp = {t: 9, vig: 0};
 // a flat ring that opens on the floor where someone lands
@@ -9178,16 +9185,17 @@ function resetSimClock() {
   last = performance.now();
   accum = 0;
   savePrev();
-  for (const e of ents) if (e.mesh) { e.mesh.position.copy(e.pos); e.mesh.rotation.y = e.yaw; }
+  for (const e of ents) if (e.mesh) { e.mesh.position.copy(e.pos); e.mesh.rotation.y = e.yaw; tiltEnt(e, e.pitch); }
 }
 function renderInterp(alpha) {
   for (const e of ents) {
     if (!e.mesh) continue;
     const snap = e.prevPos.distanceToSquared(e.pos) > 16;
-    if (snap) { e.mesh.position.copy(e.pos); e.mesh.rotation.y = e.yaw; }
+    if (snap) { e.mesh.position.copy(e.pos); e.mesh.rotation.y = e.yaw; tiltEnt(e, e.pitch); }
     else {
       e.mesh.position.lerpVectors(e.prevPos, e.pos, alpha);
       e.mesh.rotation.y = e.prevYaw + angDiff(e.yaw, e.prevYaw) * alpha;
+      tiltEnt(e, e.prevPitch + (e.pitch - e.prevPitch) * alpha);
     }
   }
 }

@@ -859,6 +859,7 @@ export function createMatch(opts = {}) {
       }
       const wy = Math.atan2(-(ai.wp.x - b.x), -(ai.wp.z - b.z));
       b.yaw += Math.max(-5 * dt, Math.min(5 * dt, angDiff(wy, b.yaw)));
+      b.pitch -= Math.max(-5 * dt, Math.min(5 * dt, b.pitch)); // nobody to aim at: gun level again, like offline
       inp.fwd = 1; inp.jump = ai.hop && skill.move > .6;
     }
     if (Math.hypot(b.x, b.z) > zoneR - 4) {
