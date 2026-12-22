@@ -4135,22 +4135,136 @@ function dockLift() {
   hull.push([at(dockBox(1.4, .3, .06, 0, .35, -1)), DOCK.dark]); glow.push([at(dockBox(.4, .16, .05, 0, .85, -1.01)), DOCK.am]);
   return {hull, glow};
 }
+// dish on a mast, standing at (x, y, z) and turned to the middle of the map; tip = where the beacon blinks
+function dockRadar(m, x, y, z, sx, sz) {
+  const at = g => g.rotateY(Math.atan2(-sx, -sz)).translate(x, y, z);
+  m.hull.push([at(new THREE.CylinderGeometry(.42, .52, .35, 8).translate(0, .17, 0)), DOCK.steel], [at(new THREE.CylinderGeometry(.05, .09, 2, 5).translate(0, 1.3, 0)), DOCK.light]);
+  const dish = g => at(g.rotateX(1).translate(0, 1.35, .2));
+  m.hull.push([dish(new THREE.CylinderGeometry(.62, .14, .26, 6)), DOCK.light], [dish(new THREE.CircleGeometry(.5, 6).rotateX(-Math.PI / 2).translate(0, .145, 0)), DOCK.dark], [dish(new THREE.CylinderGeometry(.03, .06, .45, 4).translate(0, .35, 0)), DOCK.steel]);
+  m.tip = [x, y + 2.4, z];
+}
+// corner control tower S x S x h, c = colour of its corner: buttresses, a window band under the roof, a flat deck.
+// The middle of the deck is a spawn and flag spot, so the radar stands at the outer corner. It has no hitbox, the lookout (3x3x1.2) has.
+function dockTower(t, c) {
+  const {S, h, sx, sz} = t, q = S / 2, gap = S - 2.8, win = Math.min(1.3, (h - 1.15) / 2), top = h - .85, mid = top - win / 2, sill = top - win - .2, low = sill - .5;
+  const hull = [[dockSlab(S, S, 0, .5, .5, 0, 0, 0), DOCK.dark], [dockSlab(S - .3, S - .3, .45, h - .45, .5, 0, 0, 0), DOCK.hull], [dockSlab(S - .04, S - .04, sill, sill + .2, .5, 0, 0, 0), DOCK.steel], [dockSlab(S - .04, S - .04, top, h - .5, .5, 0, 0, 0), DOCK.steel], [dockSlab(S, S, h - .5, h, .5), DOCK.plate], [dockRing(q - .8, .8, q - .8, h + .01), DOCK.hull]];
+  const glow = [[dockRing(q - .4, .62, .16, h + .025), c]], m = {hull, glow};
+  for (let k = 0; k < 4; k++) {
+    const add = (geo, color) => hull.push([dockTurn(geo, k), color]), lamp = (geo, color) => glow.push([dockTurn(geo, k), color]);
+    add(dockSlab(1.4, 1.4, .45, h - .45, .4, q - .7, q - .7, 0), DOCK.plate);
+    lamp(dockFace(.2, h - 1.4, 0, h / 2, q * Math.SQRT2 - .265).rotateY(Math.PI / 4), c); // stripe down the cut corner
+    add(dockFace(gap, win, 0, mid, q - .13), 0x08131f); // dark glass, lit from inside along its lower edge
+    lamp(dockFace(gap, .12, 0, mid - win / 2 + .1, q - .11), k % 2 ? DOCK.am : DOCK.cy);
+    for (const x of [-gap / 4, 0, gap / 4]) add(dockFace(.14, win, x, mid, q - .09), DOCK.steel);
+    lamp(dockFace(gap, .1, 0, h - .25, q + .02), c);
+    if (low > .5) for (const x of [-1, 0, 1]) add(dockFace(gap / 3 - .3, low - .2, x * gap / 3, .5 + low / 2, q - .13), DOCK.dark); // armour panels
+  }
+  if (t.look) {
+    const a = sx * (q - 1.5), b = sz * (q - 1.5), at = g => g.translate(a, h, b);
+    hull.push([at(dockSlab(3, 3, 0, 1.2, .5)), DOCK.steel], [at(dockRing(1.15, .4, 1.15, 1.21)), DOCK.hull]);
+    for (let k = 0; k < 4; k++) { hull.push([at(dockTurn(dockFace(1.8, .42, 0, .72, 1.51), k)), 0x08131f]); glow.push([at(dockTurn(dockFace(1.8, .08, 0, .56, 1.525), k)), c]); }
+    dockRadar(m, sx * (q - .65), h + 1.2, sz * (q - .65), sx, sz);
+  } else dockRadar(m, sx * (q - .8), h, sz * (q - .8), sx, sz);
+  return m;
+}
+// empty corner, 5.2x5.2x2.2: an eight-sided fuel tank in a cradle, c = colour of its core band. Tank and bumpers are flat on top, to stand on.
+function dockTank(c) {
+  const oct = (r0, r1, y0, y1, open) => new THREE.CylinderGeometry(r1 / Math.cos(Math.PI / 8), r0 / Math.cos(Math.PI / 8), y1 - y0, 8, 1, !!open).rotateY(Math.PI / 8).translate(0, (y0 + y1) / 2, 0);
+  const hull = [[dockSlab(5.2, 5.2, 0, .35, .5), DOCK.dark], [oct(2.4, 2.4, .3, 1.9, true), DOCK.light], [oct(2.4, 2.1, 1.9, 2.2), DOCK.steel], [oct(.75, .6, 2.2, 2.26), DOCK.dark]];
+  const glow = [[oct(2.42, 2.42, .98, 1.24, true), c], [dockRing(1.5, .62, .12, 2.215), c]];
+  for (const y of [.5, 1.5]) hull.push([oct(2.5, 2.5, y, y + .22), DOCK.plate]); // clamping bands
+  for (let k = 0; k < 4; k++) {
+    hull.push([dockTurn(dockSlab(1.1, 1.1, .3, 2.2, .3, 2.05, 2.05, 0), k), DOCK.plate], [dockTurn(dockBox(.22, .9, .5, 2.42, 1.1, 0), k), DOCK.steel]);
+    glow.push([dockTurn(dockTop(.6, .6, 2.05, 2.215, 2.05), k), DOCK.am]);
+  }
+  return {hull, glow};
+}
+// shuttle on the 5.4x3.2x.7 platform: nose to +z (movers turn that way), flat deck at y .7, keel hanging under it
+function dockShuttle() {
+  // hull = six-sided rings along z: [z, half width of deck, waist and keel, height of deck, waist and keel]
+  const rings = [[-2.55, .95, 1.2, .7, .7, .3, -.1], [-1.6, 1.1, 1.35, .8, .7, .28, -.4], [1, 1.1, 1.35, .75, .7, .28, -.4], [1.7, .95, 1.15, .6, .66, .25, -.3], [2.7, .5, .6, .4, .3, .16, 0]];
+  const pts = rings.map(([z, a, b, c, ya, yb, yc]) => [[a, ya, z], [b, yb, z], [c, yc, z], [-c, yc, z], [-b, yb, z], [-a, ya, z]]), pos = [];
+  const quad = (a, b, c, d) => pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+  for (let i = 0; i + 1 < pts.length; i++) for (let j = 0; j < 6; j++) quad(pts[i][j], pts[i + 1][j], pts[i + 1][(j + 1) % 6], pts[i][(j + 1) % 6]);
+  for (const [r, back] of [[pts[0], true], [pts[pts.length - 1], false]]) for (let j = 1; j < 5; j++) pos.push(...r[0], ...(back ? r[j] : r[j + 1]), ...(back ? r[j + 1] : r[j]));
+  const body = new THREE.BufferGeometry(); body.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  const hull = [[body, DOCK.light], [dockBox(.5, .1, 3, 0, .7, -.7), DOCK.steel]], glow = [];
+  // canopy: a low wedge on the sloping nose
+  const can = [[-.8, .69, .5], [.8, .69, .5], [.5, .86, 1.05], [-.5, .86, 1.05], [-.46, .36, 2.5], [.46, .36, 2.5]], tri = [[0, 2, 1], [0, 3, 2], [3, 5, 2], [3, 4, 5], [0, 4, 3], [1, 2, 5], [0, 1, 5], [0, 5, 4]];
+  const cab = new THREE.BufferGeometry(); cab.setAttribute('position', new THREE.BufferAttribute(new Float32Array(tri.flatMap(t => t.flatMap(i => can[i]))), 3));
+  hull.push([cab, 0x0c2238]);
+  for (const s of [-1, 1]) {
+    // swept wing, its top level with the deck
+    const w = [[1, 1.4], [1.6, -.3], [1.6, -2.3], [1, -2.3]].map(([x, z]) => new THREE.Vector2(s * x, -z));
+    hull.push([new THREE.ExtrudeGeometry(new THREE.Shape(w), {depth: .2, bevelEnabled: false}).rotateX(-Math.PI / 2).translate(0, .495, 0), DOCK.steel]);
+    hull.push([dockBox(.1, .26, 1.1, s * 1.6, .57, -1.5), DOCK.dark]); glow.push([dockBox(.06, .12, .5, s * 1.65, .6, -1.2), DOCK.am]);
+    hull.push([new THREE.CylinderGeometry(.24, .4, .5, 6).rotateX(Math.PI / 2).translate(s * .55, .28, -2.75), DOCK.plate]); // thruster bell
+    glow.push([new THREE.CircleGeometry(.3, 6).rotateY(Math.PI).translate(s * .55, .28, -3.02), DOCK.cy]);
+    for (const [r, l, c] of [[.28, 1.5, 0x0a4a66], [.15, .9, 0x3ab8d8]]) glow.push([new THREE.ConeGeometry(r, l, 6, 1, true).rotateX(-Math.PI / 2).translate(s * .55, .28, -3.02 - l / 2), c]); // exhaust
+    glow.push([new THREE.PlaneGeometry(.1, 2.4).rotateX(Math.PI / 2).translate(s * .5, -.42, -.3), DOCK.cy]); // light strips under the belly
+    glow.push([dockTop(.07, 2.8, s * .85, .715, -.8), DOCK.cy]);
+  }
+  return {hull, glow};
+}
+// leaves out the triangles nobody can see: those lying on the floor (or on nothing, with floor = false) and those buried in another block of the model.
+// A triangle is buried when its corners, moved a hair outwards, are all inside one block without dents. Gives [geometry, colour] pairs again.
+function dockTrim(parts, floor = true) {
+  const A = new V(), B = new V(), C = new V(), blocks = [];
+  const list = parts.map(([geo, color]) => {
+    const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position.array, tris = [];
+    for (let i = 0; i < p.length; i += 9) {
+      A.fromArray(p, i); B.fromArray(p, i + 3).sub(A); C.fromArray(p, i + 6).sub(A);
+      const n = B.cross(C).normalize(); tris.push([i, n.x, n.y, n.z, n.dot(A)]);
+    }
+    g.computeBoundingBox();
+    // flat shapes hold nothing; dented ones are left alone
+    const {min, max} = g.boundingBox, inside = (x, y, z, e) => tris.every(t => t[1] * x + t[2] * y + t[3] * z <= t[4] + e);
+    let solid = Math.min(max.x - min.x, max.y - min.y, max.z - min.z) > .02 && !/Shape|Plane|Circle|Ring/.test(geo.type) && !(geo.parameters && geo.parameters.openEnded);
+    for (let i = 0; solid && i < p.length; i += 3) solid = inside(p[i], p[i + 1], p[i + 2], .001);
+    if (solid) blocks.push({min, max, inside, geo});
+    return {geo, color, p, tris};
+  });
+  return list.map(({geo, color, p, tris}) => {
+    const keep = [];
+    for (const [i, nx, ny, nz] of tris) {
+      const at = [0, 3, 6].map(k => [p[i + k] + nx * .01, p[i + k + 1] + ny * .01, p[i + k + 2] + nz * .01]);
+      if (floor && at.every(v => v[1] < .01)) continue;
+      if (blocks.some(b => b.geo !== geo && at.every(([x, y, z]) => x > b.min.x && x < b.max.x && y > b.min.y && y < b.max.y && z > b.min.z && z < b.max.z && b.inside(x, y, z, 0)))) continue;
+      for (let k = 0; k < 9; k++) keep.push(p[i + k]);
+    }
+    const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(new Float32Array(keep), 3));
+    return [out, color];
+  });
+}
+// models that look the same every round are made and trimmed once
+const dockMade = {};
+const dockOnce = make => dockMade[make.name] || (dockMade[make.name] = dockTrimmed(make()));
+const dockTrimmed = (m, floor) => ({hull: dockTrim(m.hull, floor), glow: dockTrim(m.glow, floor)});
 // one-off models share two meshes (lit and glowing); pillars and barricades are instanced
-function dockModels(pylons, walls) {
+function dockModels(pylons, walls, tanks, cols) {
   const LP = window.LowPoly, lit = [], lamps = [], glowMat = () => LP.nightTrimMat(0xffffff, {vertexColors: true});
   const geo = list => LP.mergeGeos(list.map(([geo, color]) => ({geo, color})));
   const put = (m, x, z, ry) => { const matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z); for (const [from, to] of [[m.hull, lit], [m.glow, lamps]]) for (const [geo, color] of from) to.push({geo, color, matrix}); };
   const repeat = (m, spots) => world.add(LP.makeInstanced(geo(m.hull), LP.flatVertexMat(), spots), LP.makeInstanced(geo(m.glow), glowMat(), spots));
-  put(dockPad(), 0, 0, 0);
+  put(dockOnce(dockPad), 0, 0, 0);
   for (const s of [1, -1]) {
-    put(dockFreight(), s * 30, 0, s > 0 ? Math.PI : 0); // vents face the middle
-    put(dockCatwalk(), s * 16, s * -16, 0);
-    put(dockLift(), s * 11, s * 11, s > 0 ? 0 : Math.PI); // crate faces the middle
+    put(dockOnce(dockFreight), s * 30, 0, s > 0 ? Math.PI : 0); // vents face the middle
+    put(dockOnce(dockCatwalk), s * 16, s * -16, 0);
+    put(dockOnce(dockLift), s * 11, s * 11, s > 0 ? 0 : Math.PI); // crate faces the middle
   }
+  const tips = [], tint = new THREE.Color();
+  for (const t of towers) { const m = dockTower(t, cols[t.i + 1]); put(dockTrimmed(m), t.x, t.z, 0); tips.push([t.x + m.tip[0], m.tip[1], t.z + m.tip[2], t.look ? DOCK.cy : 0xff3355]); }
+  for (const [x, z, c] of tanks) put(dockTrimmed(dockTank(c)), x, z, 0);
+  // blinking beacons on the masts, all in one draw call
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(tips.flatMap(t => t.slice(0, 3)), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(tips.flatMap(t => tint.set(t[3]).toArray()), 3));
+  const beacons = new THREE.Points(g, new THREE.PointsMaterial({size: 1.7, map: glowTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false}));
+  beacons.onBeforeRender = () => { beacons.material.opacity = gt % 1.4 < .7 ? 1 : .25; };
+  world.add(beacons);
   world.add(new THREE.Mesh(LP.mergeGeos(lit), LP.flatVertexMat()), new THREE.Mesh(LP.mergeGeos(lamps), glowMat()));
   jetFan = LP.makeInstanced(LP.mergeGeos(dockFan()), LP.flatVertexMat({side: THREE.DoubleSide}), jets.map(() => ({}))); world.add(jetFan); makeJetFx();
-  repeat(dockPylon(), pylons.map(([x, z]) => ({pos: [x, 0, z], rot: [0, Math.abs(x) >= Math.abs(z) ? 0 : Math.PI / 2, 0]})));
-  repeat(dockBarricade(), walls.map(([x, z, w, d]) => ({pos: [x, 0, z], rot: [0, w > d ? 0 : Math.PI / 2, 0]})));
+  repeat(dockOnce(dockPylon), pylons.map(([x, z]) => ({pos: [x, 0, z], rot: [0, Math.abs(x) >= Math.abs(z) ? 0 : Math.PI / 2, 0]})));
+  repeat(dockOnce(dockBarricade), walls.map(([x, z, w, d]) => ({pos: [x, 0, z], rot: [0, w > d ? 0 : Math.PI / 2, 0]})));
 }
 // orbital dock: a space-station hangar under a giant starfield skylight (indoor)
 function arenaDock() {
@@ -4172,14 +4286,11 @@ function arenaDock() {
   const rim = new THREE.Mesh(new THREE.TorusGeometry(20, .18, 8, 48), new THREE.MeshBasicMaterial({color: CY})); rim.rotation.x = Math.PI / 2; rim.position.y = 17.55; world.add(rim);
   // airlock frames on the long walls
   for (const z of [-39.85, 39.85]) { boxMesh(-16, z, 8, .18, 0, 8, ED, 0x1a2838); boxMesh(16, z, 8, .18, 0, 8, ED, 0x1a2838); boxMesh(-16, z, 6.4, .08, 1.2, 5.6, null, 0x0a2030); boxMesh(16, z, 6.4, .08, 1.2, 5.6, null, 0x0a2030); }
-  layout({cols: [CY, 0xff2bd6, 0xc6ff3d, AM, 0x7ae0ff], tow: [0x3a4a62, 0x3a4a62, 0x3a4a62, 0x3a4a62], edge: ED, ramp: 0x4a5a72, mesa: 11, mesaModel: true, p1: CY, p2: AM, extra: (x, z, c) => {
-    addBox(x, z, 5.2, 5.2, 0, 2.2, ED, 0x3a4a62);
-    const pod = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 2.2, 10), new THREE.MeshLambertMaterial({color: c})); pod.position.set(x, 1.1, z); world.add(pod);
+  const cols = [CY, 0xff2bd6, 0xc6ff3d, AM, 0x7ae0ff], tanks = [];
+  layout({cols, tow: [0x3a4a62, 0x3a4a62, 0x3a4a62, 0x3a4a62], edge: ED, ramp: 0x4a5a72, mesa: 11, towerModel: true, mesaModel: true, p1: CY, p2: AM, extra: (x, z, c) => {
+    bareBox(x, z, 5.2, 5.2, 0, 2.2, ED, 0x3a4a62); skipIds(3); // 3 = the old pod
+    tanks.push([x, z, c]);
   }});
-  for (const t of towers) {
-    const pod = new THREE.Mesh(new THREE.CylinderGeometry(t.S * .28, t.S * .32, 1.4, 10), new THREE.MeshLambertMaterial({color: 0x4a5c78})); pod.position.set(t.x, t.h + (t.look ? 1.9 : .7), t.z); world.add(pod);
-    boxMesh(t.x, t.z, t.S + .3, .18, t.h * .45, .22, null, CY);
-  }
   // hitboxes of the middle structures (same as sim.js arena 4); dockModels() draws them.
   // Keep the models after layout(): rail race seeds Math.random, and every three.js object takes numbers from it
   const {walls, pillars: pylons} = shuffled();
@@ -4193,16 +4304,13 @@ function arenaDock() {
   }
   // freight modules; their vents blow a side wind towards the middle (jets, same as sim.js)
   for (const x of [-30, 30]) { solid(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); for (const z of [-3.9, 3.9]) jets.push({x: x - Math.sign(x) * 2.5, y: 1.65, z, nx: -Math.sign(x), nz: 0}); }
-  dockModels(pylons, walls);
+  dockModels(pylons, walls, tanks, cols);
   for (const [x, z] of pylons) { const lamp = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: CY, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false})); lamp.scale.set(2.2, 2.2, 1); lamp.position.set(x, 9.3, z); world.add(lamp); }
   {
-    const sh = new THREE.Group(), m = c => new THREE.MeshLambertMaterial({color: c});
-    const hull = new THREE.Mesh(new THREE.BoxGeometry(5.4, 1.1, 3.2), m(0x8aa0b8)); hull.position.y = .15;
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(.9, 1.6, 8), m(0xc8d8ea)); nose.rotation.z = -Math.PI / 2; nose.position.set(3.2, .15, 0);
-    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.6, .8, 2.2), m(0x1a3048)); cab.position.set(.6, .9, 0);
-    const glow = new THREE.Mesh(new THREE.BoxGeometry(4.6, .08, .18), new THREE.MeshBasicMaterial({color: CY})); glow.position.set(0, -.35, 1.4);
-    const glow2 = glow.clone(); glow2.position.z = -1.4;
-    sh.add(hull, nose, cab, glow, glow2);
+    const LP = window.LowPoly, sh = new THREE.Group(), m = dockTrimmed(dockShuttle(), false), geo = list => LP.mergeGeos(list.map(([geo, color]) => ({geo, color})));
+    sh.add(new THREE.Mesh(geo(m.hull), new THREE.MeshPhongMaterial({vertexColors: true, flatShading: true, shininess: 40})));
+    sh.add(new THREE.Mesh(geo(m.glow), new THREE.MeshBasicMaterial({vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false})));
+    sh.rotation.y = Math.PI / 2; // the lap starts along x
     addMover(5.4, 3.2, .7, (t, o) => o.set(Math.sin(t * .22) * 18, 5.4 + Math.sin(t * .7) * .35, Math.cos(t * .22) * 10), ED, null, sh);
   }
   spawns.push([0, 0, 2.5]);
