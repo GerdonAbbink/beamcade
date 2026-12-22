@@ -4890,7 +4890,10 @@ function arenaPark() {
       matte.push({geo, color: i % 2 ? DARK : bx ? ORANGE : TEAL});
     }
   }
-  world.add(new THREE.Mesh(LP.mergeGeos(paint), LP.flatVertexMat({polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2})));
+  // drawn right after the solid parts and without writing depth, so it can never cover the jump pads that lie on it
+  const paintMesh = new THREE.Mesh(LP.mergeGeos(paint), LP.flatVertexMat({transparent: true, depthWrite: false})); paintMesh.renderOrder = -2; world.add(paintMesh);
+  // the pads glow by adding light, which turns white on this bright floor: paint them in their own color here
+  for (const p of pads) if (p.cone) p.cone.parent.traverse(o => { if (o.isMesh) o.material.blending = THREE.NormalBlending; });
   // park wall with a chain-link fence on top (looks only): posts and rails join the steel mesh, the wire is one see-through mesh
   const wire = [], FY = 2.4, FH = 2.5, BAYS = 12;
   for (let f = 0; f < 4; f++) {
