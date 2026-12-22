@@ -2,5 +2,8 @@
   "name": "beamcade",
   "private": true,
   "type": "module",
-  "description": "BeamCade neon rail-gun arena FPS PWA plus shared multiplayer sim"
+  "description": "BeamCade neon rail-gun arena FPS PWA plus shared multiplayer sim",
+  "devDependencies": {
+    "three": "0.128.0"
+  }
 }
