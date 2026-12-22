@@ -4218,12 +4218,16 @@ function arenaRoof() {
   // Everything that stands still collects in `still` and unlit lamps in `lamps`, one draw call each; only the turning fans are instanced.
   const LP = window.LowPoly, still = [], lamps = [];
   const bx = (list, x, z, w, d, y, h, color, rot) => list.push({geo: new THREE.BoxGeometry(w, h, d), pos: [x, y + h / 2, z], color, rot});
-  const sq = (list, half0, half1, y, h, color) => list.push({geo: new THREE.CylinderGeometry(half1 * Math.SQRT2, half0 * Math.SQRT2, h, 4).rotateY(Math.PI / 4), pos: [0, y + h / 2, 0], color}); // square, tapered
+  const sq = (list, half0, half1, y, h, color, open = false) => list.push({geo: new THREE.CylinderGeometry(half1 * Math.SQRT2, half0 * Math.SQRT2, h, 4, 1, open).rotateY(Math.PI / 4), pos: [0, y + h / 2, 0], color}); // square, tapered
   const lampMat = () => LP.nightTrimMat(0xffffff, {vertexColors: true});
   const place = (m, x, z, ry = 0) => { const matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z); for (const [from, to] of [[m.hull, still], [m.glow, lamps]]) for (const [geo, color] of from) to.push({geo, color, matrix}); };
   const copies = (list, to, spots) => { const skin = roofSkin(list); for (const [x, z, ry = 0] of spots) { const matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z); for (const {geo, color} of skin) to.push({geo, color, matrix}); } };
   // tar patches lie flat on the roof
-  world.add(new THREE.Mesh(LP.mergeGeos(tar.map(([w, d, r, x, z]) => ({geo: new THREE.PlaneGeometry(w, d).rotateZ(r).rotateX(-Math.PI / 2), pos: [x, .025, z], color: 0x2c2b35}))), LP.flatVertexMat({polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2})));
+  world.add(new THREE.Mesh(LP.mergeGeos(tar.map(([w, d, r, x, z]) => ({geo: new THREE.PlaneGeometry(w, d).rotateZ(r).rotateX(-Math.PI / 2), pos: [x, .025, z], color: 0x2c2b35}))), LP.flatVertexMat({transparent: true, depthWrite: false})));
+  world.children[world.children.length - 1].renderOrder = -2; // right after the floor and before anything see-through, so jump pads and the hill always show on top
+  // jump pad rings with fewer sides: looks the same, 320 triangles instead of 640 each
+  const halo = new THREE.TorusGeometry(1.15, .06, 5, 32);
+  for (const p of pads) p.cone.geometry = halo;
   // plain blocks and ramps of layout(), with their dark outlines in one mesh
   const lines = [], plain = (geo, color) => { still.push({geo, color}); lines.push(...new THREE.EdgesGeometry(geo).attributes.position.array); };
   for (const {min: a, max: b} of mids) plain(new THREE.BoxGeometry(b[0] - a[0], b[1], b[2] - a[2]).translate((a[0] + b[0]) / 2, b[1] / 2, (a[2] + b[2]) / 2), 0x5c5468);
@@ -4231,7 +4235,10 @@ function arenaRoof() {
     const L = Math.abs(a1 - a0), up = a1 > a0, g = new THREE.ExtrudeGeometry(new THREE.Shape([[0, 0], [L, 0], [L, h]].map(p => new THREE.Vector2(...p))), {depth: c1 - c0, bevelEnabled: false});
     plain(axis === 'x' ? up ? g.translate(a0, 0, c0) : g.rotateY(Math.PI).translate(a0, 0, c1) : up ? g.rotateY(-Math.PI / 2).translate(c1, 0, a0) : g.rotateY(Math.PI / 2).translate(c0, 0, a0), 0x8a7a6a);
   }
-  world.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(lines), 3)), new THREE.LineBasicMaterial({color: ED})));
+  world.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(lines), 3)), new THREE.LineBasicMaterial({color: night ? 0x4f8fa6 : ED}))); // at night the outlines glow a little, so blocks and ramps can be seen
+  // night only: a thin light band around cover that would be black in the dark. Half sizes hx and hz, y is the middle of the band.
+  const band = (x, z, hx, hz, y, color) => { if (night) for (let k = 0; k < 4; k++) lamps.push({geo: dockFace(2 * (k % 2 ? hz : hx), .08, 0, 0, (k % 2 ? hx : hz) + .012).rotateY(k * Math.PI / 2).translate(x, y, z), color}); };
+  for (const {min: a, max: b} of mids) band((a[0] + b[0]) / 2, (a[2] + b[2]) / 2, (b[0] - a[0]) / 2, (b[2] - a[2]) / 2, b[1] - .15, ROOF.cy);
   // low wall with stone caps around the roof
   for (let k = 0; k < 4; k++) place(roofParapet(), 0, 0, k * Math.PI / 2);
   // the city skyline: one mesh for all lit windows, which also glow at night. Tops, spires and water towers go in `still`.
@@ -4260,6 +4267,7 @@ function arenaRoof() {
   solid(0, 0, 10, 6, 0, 2.5);
   bx(still, 0, 0, 9.6, 5.6, 0, 2.2, 0x5a4c62);
   bx(still, 0, 0, 10.3, 6.3, 2.2, .3, 0x9a8894); bx(still, 0, 0, 10.1, 6.1, 2.05, .15, 0x4a3e54);
+  band(0, 0, 5.15, 3.15, 2.35, ROOF.warm);
   for (const s of [1, -1]) {
     // front and back: wall skin around a recessed double door, with a warm lamp over it
     for (const e of [1, -1]) bx(still, e * 3.1, s * 2.9, 3.8, .2, 0, 2.05, 0x74647c);
@@ -4287,12 +4295,12 @@ function arenaRoof() {
   }
   // brick chimneys: tapered courses, a stepped crown that ends flat at the hitbox top, and two clay pots
   const stack = [], embers = [];
-  for (const [x, z] of pillars) solid(x, z, 2.5, 2.5, 0, 7);
+  for (const [x, z] of pillars) { solid(x, z, 2.5, 2.5, 0, 7); band(x, z, 1.4, 1.4, 6.82, 0xff8a30); band(x, z, 1.3, 1.3, .28, 0xff8a30); }
   sq(stack, 1.3, 1.3, 0, .35, 0x4c2a24);
-  for (let i = 0; i < 6; i++) sq(stack, 1.25 - i * .035, 1.25 - (i + 1) * .035, .35 + i, 1, i % 2 ? 0x8a4a3a : 0x9c5844);
+  for (let i = 0; i < 6; i++) sq(stack, 1.25 - i * .035, 1.25 - (i + 1) * .035, .35 + i, 1, i % 2 ? 0x8a4a3a : 0x9c5844, true); // open: the ends are hidden inside the stack
   sq(stack, 1.15, 1.15, 6.2, .2, 0x6e382c); sq(stack, 1.27, 1.27, 6.4, .25, 0x8a4a3a); sq(stack, 1.4, 1.4, 6.65, .35, 0x5a3028);
   for (const o of [-.55, .55]) {
-    stack.push({geo: new THREE.CylinderGeometry(.32, .38, .9, 8), pos: [o, 7.45, 0], color: 0xc8703c}, {geo: new THREE.CylinderGeometry(.4, .4, .14, 8), pos: [o, 7.83, 0], color: 0xe08a50});
+    stack.push({geo: new THREE.CylinderGeometry(.32, .38, .9, 8, 1, true), pos: [o, 7.45, 0], color: 0xc8703c}, {geo: new THREE.CylinderGeometry(.4, .4, .14, 8), pos: [o, 7.83, 0], color: 0xe08a50});
     embers.push({geo: new THREE.CylinderGeometry(.24, .24, .02, 8), pos: [o, 7.91, 0], color: 0xff8a30});
   }
   copies(stack, still, pillars); copies(embers, lamps, pillars);
