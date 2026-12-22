@@ -119,6 +119,11 @@ export const ITEM_R = 1.25, RARE_R = 1.45; // floor rings of the power-ups (oute
 // pick-up area: a cylinder as wide as the floor ring and as tall as a player; touching it with any part of the body counts
 export const touchItem = (px, py, pz, it, r) => Math.hypot(px - it.x, pz - it.z) < r + RAD && Math.abs(py - it.y) < HGT;
 
+// does a w2 x d2 (half sizes) floor area around x, z touch any part of this ramp? Same in index.html and sim.js
+export function onRamp(r, x, z, w2, d2) {
+  const a = r.axis === 'x' ? x : z, c = r.axis === 'x' ? z : x, ha = r.axis === 'x' ? w2 : d2, hc = r.axis === 'x' ? d2 : w2;
+  return a + ha > Math.min(r.a0, r.a1) && a - ha < Math.max(r.a0, r.a1) && c + hc > r.c0 && c - hc < r.c1;
+}
 export function surfaceTop(boxes, ramps, x, z) {
   let top = 0;
   for (const b of boxes) {
@@ -420,7 +425,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   });
   const hills = [hill];
   for (const [x, z] of [[0, 26], [0, -26], [26, 0], [-26, 0], [22, 22], [-22, -22]]) {
-    if (boxes.some(b => b.max[1] > .3 && b.min[1] < 3 && x + 4 > b.min[0] && x - 4 < b.max[0] && z + 3 > b.min[2] && z - 3 < b.max[2]) || ramps.some(rr => rampY(rr, x, z) !== null)) continue;
+    if (boxes.some(b => b.max[1] > .3 && b.min[1] < 3 && x + 4 > b.min[0] && x - 4 < b.max[0] && z + 3 > b.min[2] && z - 3 < b.max[2]) || ramps.some(r => onRamp(r, x, z, 4, 3))) continue;
     hills.push({x, z, w: 8, d: 6, top: 0, ap: {x, y: 0, z}});
   }
   const [ta, tb] = (towers.diag || [0, 1]).map(i => towers.find(t => t.i === i) || towers[0]);
