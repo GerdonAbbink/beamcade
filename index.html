@@ -2732,11 +2732,17 @@ function mapIndoor(a) { a = a == null ? arena : a; const m = MAPS[a]; return !m 
 // ---------- weather (outdoor arenas only) ----------
 let weather = 'clear', wx = null;
 let nightPick = 'random', wxPick = 'random'; // set in Customize
-function setWeather(preview) {
+function rollWeather(r) { return r < .3 ? 'clear' : r < .46 ? 'rain' : r < .6 ? 'fog' : r < .72 ? 'storm' : r < .86 ? 'snow' : 'wind'; }
+// online: the weather comes from the match seed, so everyone in the room has the same. The seed is mixed first, so the map layout does not decide the weather.
+function seedWeatherRnd(seed) { return seededRnd((seed ^ 0x57ea7e12) >>> 0); }
+// the host's own Customize pick: look for a match seed that gives that weather, so guests need nothing extra
+function seedForWeather(pick) { let seed; do seed = Math.random() * 0xffffffff >>> 0; while (rollWeather(seedWeatherRnd(seed)()) !== pick); return seed; }
+// seed: only for online matches. Then the player's own Customize pick does not count
+function setWeather(preview, seed) {
   weather = 'clear'; wx = null;
   if (mapIndoor()) return;
-  const r = Math.random();
-  weather = wxPick !== 'random' ? wxPick : preview ? 'clear' : r < .3 ? 'clear' : r < .46 ? 'rain' : r < .6 ? 'fog' : r < .72 ? 'storm' : r < .86 ? 'snow' : 'wind';
+  const rnd = seed == null ? Math.random : seedWeatherRnd(seed), r = rnd();
+  weather = seed != null ? rollWeather(r) : wxPick !== 'random' ? wxPick : preview ? 'clear' : rollWeather(r);
   if (weather === 'clear') return;
   wx = {bolt: 0, t: 3 + Math.random() * 4};
   if (weather === 'fog') { scene.fog.near = 4; scene.fog.far = Math.min(scene.fog.far, 48); }
@@ -2758,7 +2764,7 @@ function setWeather(preview) {
   }
   if (weather === 'wind') {
     // wind: fast streaks across the arena, and a push on anyone in the air
-    const a = Math.random() * Math.PI * 2; wx.dir = new V(Math.cos(a), 0, Math.sin(a)); wx.gust = 0;
+    const a = rnd() * Math.PI * 2; wx.dir = new V(Math.cos(a), 0, Math.sin(a)); wx.gust = 0;
     const n = 260, p = new Float32Array(n * 6);
     for (let i = 0; i < n; i++) { const x = (Math.random() * 2 - 1) * 42, y = .5 + Math.random() * 16, z = (Math.random() * 2 - 1) * 42; p.set([x, y, z, x + wx.dir.x * 2.5, y, z + wx.dir.z * 2.5], i * 6); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
@@ -8265,7 +8271,7 @@ $('qdiff').addEventListener('click', e => { const b = e.target.closest('button')
 bindTrainDiff('mainTrainDiff'); bindTrainDiff('qtrainDiff'); bindTrainDiff('trainDiff'); bindTrainDiff('ptrainDiff');
 let hostCust = false;
 let hostPublic = false;
-function hostCustOpts() { return {arena, mode, botCount, bots: botCount > 0, isPublic: !!hostPublic, matchLen: clampRoundLen(roundLen)}; }
+function hostCustOpts() { return {arena, mode, botCount, bots: botCount > 0, isPublic: !!hostPublic, matchLen: clampRoundLen(roundLen), seed: wxPick === 'random' || mapIndoor() ? null : seedForWeather(wxPick)}; }
 function drawHostCustUI() {
   if ($('custPlay')) $('custPlay').textContent = hostCust ? 'Host Match' : 'Play';
   if ($('custHostNote')) $('custHostNote').hidden = !hostCust;
@@ -10731,7 +10737,7 @@ if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
 // online matches: always day. The arena is lit for everyone, so a night roll per player would only add a flashlight that washes out bright maps
-function applyMatchLook() { night = false; setWeather(); }
+function applyMatchLook(seed) { night = false; setWeather(false, seed); }
 window.__bc = {ents, player, stepCam, stepLag, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, addFeed, netFx, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
 }
 </script>

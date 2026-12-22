@@ -196,7 +196,7 @@ function bindTransport(t) {
     const map = buildMap({seed: w.seed, arena: w.arena, mode: w.mode});
     bc.buildArenaFromSim(map);
     if (bc.syncViewport) bc.syncViewport({resetFov: true});
-    if (bc.applyMatchLook) bc.applyMatchLook();
+    if (bc.applyMatchLook) bc.applyMatchLook(w.seed);
     mpMatch = createMatch({seed: w.seed, arena: w.arena, mode: w.mode, matchLen: clampRoundLen(w.matchLen == null ? MATCH : w.matchLen)});
     pending = [];
     snaps = [];
@@ -792,7 +792,7 @@ async function hostP2p(opt = {}) {
   const arena = opt.arena != null ? opt.arena | 0 : hostArena();
   const mode = opt.mode != null ? opt.mode | 0 : (bc.mode | 0);
   hostSess = new P2PHost({
-    workerUrl: base, code, name: playerName(), mode, arena, bots, maxBots: botCount,
+    workerUrl: base, code, name: playerName(), mode, arena, bots, maxBots: botCount, seed: opt.seed,
     deferWelcome: !!opt.deferWelcome, isPublic: opt.isPublic === true, map: opt.map || mapNameOf(arena),
     matchLen: clampRoundLen(opt.matchLen == null ? MATCH : opt.matchLen)
   });
