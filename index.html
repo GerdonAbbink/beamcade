@@ -3179,7 +3179,8 @@ function arenaPark() {
     const g = new THREE.PlaneGeometry(9.4, 1.8), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 3);
     const art = new THREE.Mesh(g.rotateX(-Math.atan(.35 / 2.1)).translate(0, 1.05, 2.84), new THREE.MeshLambertMaterial({map: graf})); art.rotation.y = k < 0 ? Math.PI : 0; world.add(art);
   }
-  // light poles: concrete bollard, tapered steel pole, and two floodlights aimed at the middle
+  // light poles: concrete bollard, tapered steel pole, and two floodlights aimed down on the middle side
+  const TILT = Math.PI / 2 + 1, beams = [], pools = [];
   for (const [x, z, ry, c] of [[16, 0, -Math.PI / 2, PINK], [-16, 0, Math.PI / 2, TEAL], [0, 16, Math.PI, LIME], [0, -16, 0, ORANGE]]) {
     solid(x, z, 1.2, 1.2, 0, 8);
     put(matte, x, z, ry, [
@@ -3188,12 +3189,25 @@ function arenaPark() {
     ]);
     const heads = [];
     for (const k of [-1, 1]) {
-      const aim = g => g.rotateX(Math.PI / 2 + .6).translate(k * 1.05, 7.75, .22); // +y of the part points at the arena, tilted down
+      const aim = g => g.rotateX(TILT).translate(k * 1.05, 7.75, .22); // +y of the part points at the arena, tilted down
       heads.push([pipe([0, 7.2, 0], [k * 1.05, 7.7, 0], .08), DARK], [aim(new THREE.CylinderGeometry(.56, .34, .4, 4).rotateY(Math.PI / 4).scale(1.2, 1, .8)), 0x3c3e46]);
       put(glow, x, z, ry, [[aim(box(.8, .04, .5, 0, .21, 0)), 0xfff2c0]]);
+      const lamp = new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z).multiply(new THREE.Matrix4().makeRotationX(TILT).setPosition(k * 1.05, 7.75, .22));
+      const from = new V(0, .24, 0).applyMatrix4(lamp), dir = new V(0, 1, 0).transformDirection(lamp), len = from.y / -dir.y;
+      for (const wide of [1, .55]) beams.push(lamp.clone().multiply(new THREE.Matrix4().makeScale(wide, len, wide).setPosition(0, .24, 0)));
+      pools.push(new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(from.x + dir.x * len, .04, from.z + dir.z * len));
     }
     put(steel, x, z, ry, [[pipe([0, 1.4, 0], [0, 8, 0], .5, .34), 0x8d939c], ...heads]);
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: 0xffe9a8, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: night ? .8 : .25})); halo.scale.set(4.6, 2.6, 1); halo.position.set(x - Math.sign(x) * .5, 7.65, z - Math.sign(z) * .5); world.add(halo);
+  }
+  if (night) { // light cones: bright at the lamp, gone at the floor, with a soft pool of light where they land
+    const cone = new THREE.CylinderGeometry(2.6, .42, 1, 14, 1, true).translate(0, .5, 0), y = cone.attributes.position, fade = [];
+    for (let i = 0; i < y.count; i++) { const f = y.getY(i) > .5 ? 0 : 1; fade.push(f, f, f); }
+    cone.setAttribute('color', new THREE.Float32BufferAttribute(fade, 3));
+    const lit = o => new THREE.MeshBasicMaterial({color: 0xffe9a8, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, ...o});
+    for (const [g, m, at] of [[cone, lit({vertexColors: true, opacity: .12}), beams], [new THREE.PlaneGeometry(8, 8), lit({map: glowTex, opacity: .3}), pools]]) {
+      const im = new THREE.InstancedMesh(g, m, at.length); at.forEach((mt, i) => im.setMatrixAt(i, mt)); im.frustumCulled = false; world.add(im);
+    }
   }
   // jersey barriers with a round grind rail on short posts; the rail top is the hitbox top
   for (const [x, z, w, d, c] of [[-14, 24, 8, 1.1, PINK], [14, -24, 8, 1.1, TEAL], [24, 14, 1.1, 8, ORANGE], [-24, -14, 1.1, 8, LIME]]) {
