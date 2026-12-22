@@ -16,7 +16,7 @@ export const MAX_REWIND_MS = 200;
 export const G = 24, MAXS = 9.5, GACC = 11, RECHARGE = 1.1;
 export const JUMP = 8.2, FRIC = 6.5, STOP = 2.5, AACC = 12, AIRCAP = 1.0;
 export const DASH = 12, DASHCD = 2.2, TEAMFRAGS = 20, FRAGS = 15;
-export const SPAWNPROT = 3, SPAWNLOCK = 0.8, MATCH = 180;
+export const SPAWNPROT = 3, SPAWNLOCK = 0.8, MATCH = 180, MATCH_SHORT = 90;
 export const RAD = 0.55, HGT = 1.8, EYE = 1.6;
 export const CAPS = 3, LIVES = 3, HILLWIN = 60, HILLCAP = 3, HILLH = HGT * 2, HILLMOVE = 20;
 export const TRAIN = 60;
@@ -31,10 +31,38 @@ export const ITEMS = {
   speed: {name: 'Speed boost', dur: 8}, style: {name: 'Double style', dur: 15}
 };
 export const SK = [
-  {react: .6, err: .035, turn: 2.8, cone: .09, move: .55},
-  {react: .38, err: .022, turn: 4.2, cone: .06, move: .8},
-  {react: .22, err: .012, turn: 6.0, cone: .04, move: 1}
+  {react: 1.28, err: .105, turn: 1.65, cone: .13, move: .30, think: .50, hold: .55, strafe: .95},
+  {react: .38, err: .022, turn: 4.2, cone: .06, move: .8, think: .18, hold: 0, strafe: .45},
+  {react: .22, err: .012, turn: 6.0, cone: .04, move: 1, think: .18, hold: 0, strafe: .45}
 ];
+export const BOT_TAUNTS = ['Too slow!', 'Beam cleaned!', 'Sit down.', 'Next!', 'Outplayed.', 'Stay down.', 'Gotcha!', 'Nice try.', 'Arcade rules.', 'Keep up!'];
+export const TAUNT_GAP = 8;
+export const ITEM_SPAWN_LABEL = {
+  ghost: 'GHOST SPAWNED', over: 'OVERCHARGE SPAWNED', shield: 'SHIELD SPAWNED',
+  speed: 'SPEED BOOST SPAWNED', style: 'DOUBLE STYLE SPAWNED'
+};
+export function clampRoundLen(n) {
+  return (n | 0) === MATCH_SHORT ? MATCH_SHORT : MATCH;
+}
+export function botTauntOk(killerBot, vsPlayer, streak, now, lastAt) {
+  if (!killerBot) return false;
+  if (!vsPlayer && !((streak | 0) >= 3)) return false;
+  return (now || 0) - (lastAt == null ? -99 : lastAt) >= TAUNT_GAP;
+}
+export function pickBotTaunt(n) {
+  return BOT_TAUNTS[Math.abs(n | 0) % BOT_TAUNTS.length];
+}
+export function itemSpawnLabel(kind, rare) {
+  if (rare) return 'RARE POWER-UP IN CENTER';
+  return ITEM_SPAWN_LABEL[kind] || 'POWER-UP SPAWNED';
+}
+export function coalesceItemSpawns(kinds, rare) {
+  if (rare) return itemSpawnLabel(null, true);
+  const list = (kinds || []).filter(Boolean);
+  if (list.length > 1) return 'POWER-UPS ON THE MAP';
+  if (list.length === 1) return itemSpawnLabel(list[0]);
+  return '';
+}
 const SPAWNS = [[-34, -6], [34, 6], [-14, 34], [14, -34], [-16, 16, 6], [16, -16, 6], [-20, 0, 0], [20, 0], [0, -24], [0, 24], [-34, 14], [34, -14]];
 
 export function mulberry32(seed) {
@@ -485,7 +513,8 @@ export function createMatch(opts = {}) {
   const ents = [];
   const events = [];
   const history = [];
-  let tick = 0, gt = 0, timeLeft = mode === 6 ? TRAIN : MATCH, ended = false, winner = null;
+  const matchLen = mode === 6 ? TRAIN : clampRoundLen(opts.matchLen == null ? MATCH : opts.matchLen);
+  let tick = 0, gt = 0, timeLeft = matchLen, ended = false, winner = null;
   let zoneR = 999, hill = map.hill, hillOwner = null, hillCap = 0, hillCapper = null, hillMoveT = HILLMOVE;
   const caps = [0, 0, 0];
   const flags = map.flags;
@@ -613,7 +642,7 @@ export function createMatch(opts = {}) {
     inp.fwd = 0; inp.side = 0; inp.jump = false; inp.fire = false;
     ai.think -= dt;
     if (ai.think <= 0) {
-      ai.think = .15 + rng() * .1;
+      ai.think = (skill.think || .15) + rng() * .1;
       let best = null, bd = 1e9;
       for (const e of ents) {
         if (e === b || !e.alive || !foe(b, e) || e.out) continue;
@@ -621,7 +650,7 @@ export function createMatch(opts = {}) {
         if (e === ai.tgt) d *= .7;
         if (d < bd && d < 90 && visible(b, e)) { bd = d; best = e; }
       }
-      if (best !== ai.tgt) { ai.tgt = best; ai.seen = 0; }
+      if (best !== ai.tgt) { ai.tgt = best; ai.seen = 0; ai.holdT = 0; }
     }
     const tg = ai.tgt;
     if (tg && tg.alive) {
@@ -643,7 +672,7 @@ export function createMatch(opts = {}) {
       b.pitch += Math.max(-max, Math.min(max, wp - b.pitch));
       ai.st -= dt;
       if (ai.st <= 0) {
-        ai.st = .45 + rng() * 1.0; ai.sd = rng() < .5 ? -1 : 1;
+        ai.st = (skill.strafe || .45) + rng() * 1.0; ai.sd = rng() < .5 ? -1 : 1;
         ai.fw = dist > 28 ? 1 : dist < 9 ? -1 : (rng() * 2 - 1) * .5;
         ai.hop = rng() < .4 * skill.move;
       }
@@ -652,8 +681,9 @@ export function createMatch(opts = {}) {
       const face = dirOf(b.yaw, b.pitch);
       const aimDot = (face.x * dx + face.y * dy + face.z * dz) / (dist || 1);
       if (b.charge >= 1 && ai.seen > skill.react && aimDot >= Math.cos(skill.cone) && visible(b, tg)) {
-        inp.fire = true; ai.seen = skill.react * .5;
-      }
+        ai.holdT = (ai.holdT || 0) + dt;
+        if (ai.holdT >= (skill.hold || 0)) { inp.fire = true; ai.seen = skill.react * .5; ai.holdT = 0; }
+      } else ai.holdT = 0;
     } else {
       ai.tgt = null;
       ai.wpT -= dt;
@@ -726,7 +756,7 @@ export function createMatch(opts = {}) {
 
   function updZone(dt) {
     if (mode === 2 || SOLO) zoneR = 999;
-    else if (LS) zoneR = Math.max(9, 60 - (MATCH - timeLeft) * 51 / 150);
+    else if (LS) zoneR = Math.max(9, 60 - (matchLen - timeLeft) * 51 / Math.max(1, matchLen - 30));
     else zoneR = timeLeft < 30 ? 15 + 45 * timeLeft / 30 : 999;
     for (const e of ents) {
       if (!e.alive || !e.inMatch) continue;

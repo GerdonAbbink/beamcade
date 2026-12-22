@@ -1,6 +1,6 @@
 // BeamCade multiplayer client: prediction, interpolation, UI wiring.
 import {NetTransport, httpJson, defaultServerUrl} from './net.js';
-import {createMatch, buildMap, TICK_DT, dirOf, EYE} from './sim.js';
+import {createMatch, buildMap, TICK_DT, dirOf, EYE, MATCH, clampRoundLen, botTauntOk, pickBotTaunt} from './sim.js';
 import {BTN_JUMP, BTN_DASH, BTN_FIRE, FL_ALIVE, FL_BOT, EV_SHOT, EV_KILL, EV_END} from './protocol.js';
 import {
   P2PHost, P2PGuest, defaultP2pUrl, makeRoomCode, normalizeRoomCode,
@@ -110,8 +110,10 @@ function persistMpStats(stats) {
   return clean;
 }
 
+let lastMpTauntAt = -99;
 function resetMpRun() {
   mpRun = {streak: 0, ended: false, seen: new Set()};
+  lastMpTauntAt = -99;
 }
 
 function noteMpKill(ev) {
@@ -176,7 +178,7 @@ function bindTransport(t) {
     const map = buildMap({seed: w.seed, arena: w.arena, mode: w.mode});
     bc.buildArenaFromSim(map);
     if (bc.applyMatchLook) bc.applyMatchLook();
-    mpMatch = createMatch({seed: w.seed, arena: w.arena, mode: w.mode});
+    mpMatch = createMatch({seed: w.seed, arena: w.arena, mode: w.mode, matchLen: clampRoundLen(w.matchLen == null ? MATCH : w.matchLen)});
     pending = [];
     snaps = [];
     predAcc = 0;
@@ -401,7 +403,14 @@ function applyEvents(events) {
       const feed = document.getElementById('feed');
       if (feed) {
         const li = document.createElement('li');
-        li.textContent = (names[ev.a] && names[ev.a].name || ('#' + ev.a)) + ' beamed ' + (names[ev.b] && names[ev.b].name || ('#' + ev.b));
+        const kn = names[ev.a] || {}, vn = names[ev.b] || {};
+        let line = (kn.name || ('#' + ev.a)) + ' beamed ' + (vn.name || ('#' + ev.b));
+        const killerBot = !!kn.bot, vsPlayer = !vn.bot;
+        if (botTauntOk(killerBot, vsPlayer, (mpRun.streak | 0) + 1, performance.now() / 1000, lastMpTauntAt)) {
+          lastMpTauntAt = performance.now() / 1000;
+          line += ' · “' + pickBotTaunt((ev.tick | 0) + (ev.a | 0) * 13) + '”';
+        }
+        li.textContent = line;
         feed.prepend(li); setTimeout(() => li.remove(), 4000);
       }
       boardKey = '';
@@ -552,7 +561,8 @@ async function hostP2p(opt = {}) {
   const mode = opt.mode != null ? opt.mode | 0 : (bc.mode | 0);
   hostSess = new P2PHost({
     workerUrl: base, code, name: playerName(), mode, arena, bots, maxBots: botCount,
-    deferWelcome: !!opt.deferWelcome, isPublic: opt.isPublic === true, map: opt.map || mapNameOf(arena)
+    deferWelcome: !!opt.deferWelcome, isPublic: opt.isPublic === true, map: opt.map || mapNameOf(arena),
+    matchLen: clampRoundLen(opt.matchLen == null ? MATCH : opt.matchLen)
   });
   bindTransport(hostSess);
   hostSess.on('snapshot-host', snap => {
