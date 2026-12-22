@@ -106,6 +106,8 @@ function testInstanced() {
   ]);
   assert(mesh.isInstancedMesh, 'InstancedMesh');
   assert(mesh.count === 2, 'instance count');
+  assert(mat.vertexColors === false, 'tint must not turn on vertexColors (no color attribute draws black)');
+  assert(mesh.frustumCulled === false, 'spread-out instances must not be culled by the base geometry');
   assert(mesh.instanceMatrix.version > 0, 'instanceMatrix.needsUpdate bumped version');
   assert(mesh.instanceColor && mesh.instanceColor.version > 0, 'instanceColor.needsUpdate bumped version');
   const m = new THREE.Matrix4();
@@ -114,6 +116,34 @@ function testInstanced() {
   assert(Math.abs(p.x - 2) < 1e-5 && Math.abs(p.z - 1) < 1e-5, 'instance transform');
   mesh.geometry = null;
   geo.dispose(); mat.dispose();
+}
+
+// Signed volume is positive only when a closed shape has its faces pointing out.
+function signedVolume(geo) {
+  const p = geo.attributes.position, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  let v = 0;
+  for (let i = 0; i < p.count; i += 3) {
+    a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2);
+    v += a.dot(b.cross(c)) / 6;
+  }
+  return v;
+}
+
+function testWinding() {
+  const shapes = {
+    chamferBoxGeo: LP.chamferBoxGeo(2, 2, 2),
+    bevelPlinthGeo: LP.bevelPlinthGeo(4, 1, 3, 0.2),
+    taperedPillarGeo8: LP.taperedPillarGeo(2, 4, 2, 0.7, 8),
+    taperedPillarGeo6: LP.taperedPillarGeo(2, 4, 2, 0.7, 6),
+    barricadeGeo: LP.barricadeGeo(4, 1, 1),
+    groundPlinth: LP.groundPlinth(4, 4).geometry
+  };
+  for (const [k, g] of Object.entries(shapes)) {
+    const b = bbox(g), full = (b.max.x - b.min.x) * (b.max.y - b.min.y) * (b.max.z - b.min.z);
+    const v = signedVolume(g);
+    assert(v > full * 0.3 && v <= full + 1e-6, k + ' faces must point out, volume ' + v + ' of ' + full);
+    g.dispose();
+  }
 }
 
 function testPrimitives() {
@@ -216,6 +246,7 @@ const tests = [
   ['mergeGeos', testMerge],
   ['makeInstanced', testInstanced],
   ['dispose', testDispose],
+  ['winding', testWinding],
   ['primitives', testPrimitives],
   ['materials', testMaterials]
 ];
