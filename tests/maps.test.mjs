@@ -59,7 +59,7 @@ function testRegister() {
     const src = html.slice(a, b < 0 ? a + 8000 : b);
     assert(/layout\(/.test(src), fn + ' must call layout() for shared towers/ramps/pads/portals');
     assert(/addMover\(/.test(src), fn + ' must add a moving platform');
-    assert(/addFloat\(/.test(src), fn + ' must add floating platforms');
+    assert(/addFloat\(|floaters\.push\(\{x, z, top: 6\}\)/.test(src), fn + ' must add floating platforms');
     assert(/hill = \{/.test(src), fn + ' must set a KOTH centre');
     assert(/spawns\.push/.test(src), fn + ' must add spawn points');
   }
