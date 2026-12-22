@@ -40,6 +40,12 @@ export function interpTick(latestTick, tickHz, snapHz, snaps = INTERP_SNAPS) {
   return (latestTick || 0) - snaps * every;
 }
 
+// How far back the server has to look to see what you aimed at, in ms. simTick = the server tick your input will reach,
+// viewTick = the tick the other players are drawn at. Ping alone is too short: it leaves out the drawing delay and the wait at the server.
+export function aimLagMs(simTick, viewTick, tickHz) {
+  return Math.max(0, Math.min(1000, Math.round((simTick - viewTick) * 1000 / (tickHz || 60))));
+}
+
 export function findSnapPair(snaps, renderTick) {
   if (!snaps || !snaps.length) return null;
   if (snaps.length === 1) return {a: snaps[0], b: snaps[0], k: 1};

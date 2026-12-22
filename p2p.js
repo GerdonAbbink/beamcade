@@ -861,7 +861,7 @@ export class P2PGuest extends Emitter {
 
   sendInput(inp) {
     const seq = this.seq++;
-    const buf = encodeInput({...inp, seq, ping: this.pingMs | 0});
+    const buf = encodeInput({...inp, seq, ping: inp.lag == null ? this.pingMs | 0 : inp.lag});
     if (this.state && this.state.readyState === 'open') {
       try { this.state.send(buf); return seq; } catch (e) {}
     }

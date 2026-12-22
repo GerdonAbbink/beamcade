@@ -6097,17 +6097,7 @@ function kill(v, k, dist, head) {
     if ((bd.stats.streak || 0) < k.streak) { bd.stats.streak = k.streak; try { localStorage.setItem('beamcade-badges', JSON.stringify(bd)); } catch (e) {} }
     if (k.streak >= NEED.streak) earn('streak');
     sfx.kill(); $('hit').classList.remove('on'); void $('hit').offsetWidth; $('hit').classList.add('on');
-    // multi kills (each within 3 seconds of the last): the voice calls them up to 6, then stays quiet
-    const MK = ['', '', 'Double kill', 'Triple kill', 'Quadra kill', 'Penta kill', 'Unstoppable'];
-    const big = MK[k.multi] || (k.multi > 6 ? 'Beam frenzy x' + k.multi : '');
-    const st = {3: 'Killing streak', 5: 'On fire', 8: 'Rampage', 12: 'Beam god'}[k.streak];
-    if (big) announce(big, '');
-    if (st) announce(st, 'g');
-    tags.forEach(t => announce(t, 's'));
-    if (head) sayDeep('Headshot');
-    if (MK[k.multi]) say(MK[k.multi], true, head);
-    announce('+' + pts + ' style', 's');
-    if (big || st || tags.length) sfx.ann();
+    killCalls(k.multi, k.streak, tags, pts);
   } else if (player.alive && player.pos.distanceTo(v.pos) < 25) tone(500, 900, .12, 'triangle', .06);
   if (v === player) {
     dieFx((head ? 'Headshot by ' : 'Beamed by ') + k.name + livesLeft(v));
@@ -6115,6 +6105,21 @@ function kill(v, k, dist, head) {
   addFeed(k, v, tags);
   drawBoard();
   if ((mode === 1 ? teamTotal(k.team) >= TEAMFRAGS : mode === 0 && k.score >= FRAGS) && endT <= 0) endT = 1.4;
+}
+// what the game shouts about your kill: multi kill, streak, tricks and points. Online kills use it too
+function killCalls(multi, streak, tags, pts) {
+  const head = tags.includes('Headshot');
+  // multi kills (each within 3 seconds of the last): the voice calls them up to 6, then stays quiet
+  const MK = ['', '', 'Double kill', 'Triple kill', 'Quadra kill', 'Penta kill', 'Unstoppable'];
+  const big = MK[multi] || (multi > 6 ? 'Beam frenzy x' + multi : '');
+  const st = {3: 'Killing streak', 5: 'On fire', 8: 'Rampage', 12: 'Beam god'}[streak];
+  if (big) announce(big, '');
+  if (st) announce(st, 'g');
+  tags.forEach(t => announce(t, 's'));
+  if (head) sayDeep('Headshot');
+  if (MK[multi]) say(MK[multi], true, head);
+  announce('+' + pts + ' style', 's');
+  if (big || st || tags.length) sfx.ann();
 }
 const livesLeft = v => LS() && v.lives > 0 ? ' (' + v.lives + (v.lives === 1 ? ' life' : ' lives') + ' left)' : '';
 // your own death: sound, flash, who did it, and the camera floats up from here
@@ -6145,6 +6150,11 @@ const netFx = {
       if (lk.kfx) killFx(c, player.base);
       sfx.kill(); $('hit').classList.remove('on'); void $('hit').offsetWidth; $('hit').classList.add('on');
     } else if (player.alive && v !== player && player.pos.distanceTo(v.pos) < 25) tone(500, 900, .12, 'triangle', .06);
+  },
+  // your style as the server counts it: x = {st: total, p: points, m: multi kill, s: streak}. No tags = flag or hill points
+  style(x, tags) {
+    player.style = Math.max(player.style, x.st); $('styv').textContent = player.style; // a late message never takes style away
+    if (tags) killCalls(x.m, x.s, tags, x.p);
   },
   // your own moves: jump, dash, pad, portal
   move(kind, dx, dz) {

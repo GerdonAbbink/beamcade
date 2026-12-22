@@ -110,7 +110,7 @@ export class NetTransport {
   sendInput(inp) {
     if (!this.ws || this.ws.readyState !== 1) return 0;
     const seq = this.seq++;
-    this.ws.send(encodeInput({...inp, seq, ping: this.pingMs | 0}));
+    this.ws.send(encodeInput({...inp, seq, ping: inp.lag == null ? this.pingMs | 0 : inp.lag}));
     return seq;
   }
 

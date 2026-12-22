@@ -20,12 +20,13 @@ export const S_MATCH = 22;
 export const BTN_JUMP = 1;
 export const BTN_DASH = 2;
 export const BTN_FIRE = 4;
+export const BTN_TOUCH = 8; // playing on a touch screen: a slightly bigger head to hit, same as offline. Old servers skip it
 
 export const FL_ALIVE = 1;
 export const FL_GROUND = 2;
 export const FL_BOT = 4;
 export const FL_PROT = 8;
-export const FL_FIRE = 16;
+export const FL_STYLE = 16; // has Double style
 export const FL_OUT = 32;
 export const FL_GHOST = 64;
 export const FL_SHIELD = 128;
@@ -37,6 +38,7 @@ export const EV_HIT = 4;
 export const EV_END = 5;
 export const EV_JOIN = 6;
 export const EV_LEAVE = 7;
+export const EV_STYLE = 8; // style that is not from a kill: flags and the hill. Old clients skip it
 
 const POS_SCALE = 100; // 1 cm
 const ANG_SCALE = 10000;
