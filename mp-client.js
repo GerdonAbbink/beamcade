@@ -1,7 +1,7 @@
 // BeamCade multiplayer client: prediction, interpolation, UI wiring.
 import {NetTransport, httpJson, defaultServerUrl} from './net.js';
-import {createMatch, buildMap, physics, TICK_DT, dirOf, EYE, MATCH, RECHARGE, SPAWNLOCK, HIT_RAD, LIVES, BOT_NAMES, trickNames, KILL_PORTAL, KILL_RAIL, rayWorld, rayEnt, clampRoundLen, botTauntOk, pickBotTaunt} from './sim.js';
-import {BTN_JUMP, BTN_DASH, BTN_FIRE, BTN_TOUCH, FL_ALIVE, FL_PROT, FL_BOT, FL_OUT, FL_GHOST, FL_SHIELD, FL_STYLE, EV_SHOT, EV_KILL, EV_END, EV_JOIN, EV_LEAVE, EV_STYLE} from './protocol.js';
+import {createMatch, buildMap, physics, TICK_DT, dirOf, EYE, MATCH, RECHARGE, SPAWNLOCK, HIT_RAD, LIVES, BOT_NAMES, trickNames, KILL_PORTAL, KILL_RAIL, rayWorld, rayEnt, clampRoundLen, botTauntOk, pickBotTaunt, ITEMS, RAIL_LEN} from './sim.js';
+import {BTN_JUMP, BTN_DASH, BTN_FIRE, BTN_TOUCH, FL_ALIVE, FL_PROT, FL_BOT, FL_OUT, FL_GHOST, FL_SHIELD, FL_STYLE, EV_SHOT, EV_KILL, EV_END, EV_JOIN, EV_LEAVE, EV_STYLE, EV_ITEM, EV_RARE} from './protocol.js';
 import {
   P2PHost, P2PGuest, defaultP2pUrl, makeRoomCode, normalizeRoomCode,
   PUBLIC_ROOM_CODE, rememberRecentRoom, loadRecentRooms, loadMpStats, saveMpStats,
@@ -11,7 +11,7 @@ import {
 import {
   RECON_EASE_MS, lerpYaw, lerpPitch, reconDist, shouldHardSnap, easeRecon,
   interpTick, aimLagMs, findSnapPair, restoreLocalPhysics, boardSignature,
-  holdShot, aimHelp, predictGun, stepPitch, moveState, moveEvents, firstSeen, flagNews
+  holdShot, aimHelp, huntAim, rareNews, predictGun, stepPitch, moveState, moveEvents, firstSeen, flagNews
 } from './mp-sync.js';
 
 function waitBc() {
@@ -103,9 +103,11 @@ let lastKiller = null;  // {ent, name, by, at}
 let gunReady = true;
 let hostMove = null;
 let lastCtf = null;     // the flags as last heard from the server
+let lastPower = null;   // the power-ups as last heard from the server
+let pwEnd = {};         // server tick at which each of your power-ups runs out
 const held = {t: 0};    // a shot pressed a bit too early
 function resetFeel() {
-  seenEv = new Set(); predShots = []; lockTick = 0; lifeAlive = null; lastKiller = null; gunReady = true; hostMove = null; held.t = 0; lastCtf = null;
+  seenEv = new Set(); predShots = []; lockTick = 0; lifeAlive = null; lastKiller = null; gunReady = true; hostMove = null; held.t = 0; lastCtf = null; lastPower = null; pwEnd = {};
 }
 
 function armHello(ms) {
@@ -229,6 +231,7 @@ function bindTransport(t) {
     reconcile(snap);
     applyEvents(evs);
     applyFlags(snap.ctf);
+    applyPower(snap.power);
     if (snap.timeLeft != null) bc.timeLeft = snap.timeLeft;
   });
   t.on('event', ev => { noteKiller([ev]); applyEvents([ev]); });
@@ -241,6 +244,7 @@ function startMpPlay() {
   bc.cdClear && bc.cdClear();
   bc.netFx.reset();
   bc.resetMatch();
+  bc.netFx.items(mpMatch.map.items.map(i => i.kind), true); // what really lies there, not this page's own roll
   bc.ents.forEach((e) => {
     e.inMatch = false;
     e.alive = false;
@@ -316,6 +320,8 @@ function aimShot(inp) {
   if (lag >= .001) inp.pitch = stepPitch(inp.pitch, lag, castShot({x: e.x, y: e.y + EYE - lag, z: e.z}, dirOf(e.yaw, inp.pitch)).hs);
   const help = bc.touch && aimHelp(mpMatch.map, {x: e.x, y: e.y + EYE, z: e.z}, inp.yaw, inp.pitch, foesSeen());
   if (help) Object.assign(inp, help);
+  const hunt = bc.player.rare && bc.player.rare.k === 'hunt' && huntAim(mpMatch.map, {x: e.x, y: e.y + EYE, z: e.z}, inp.yaw, inp.pitch, foesSeen());
+  if (hunt) Object.assign(inp, hunt);
 }
 
 // Living enemies, where you see them
@@ -346,7 +352,13 @@ function applyPredictInput(e, inp) {
 
 // Show your own shot at once. The server still decides who is hit.
 function showOwnShot(e) {
-  const o = {x: e.x, y: e.y + EYE, z: e.z}, d = dirOf(e.yaw, e.pitch);
+  const o = {x: e.x, y: e.y + EYE, z: e.z}, d = dirOf(e.yaw, e.pitch), rk = bc.player.rare && bc.player.rare.k;
+  if (rk === 'nuke' || rk === 'rail') {
+    if (rk === 'nuke') bc.netFx.nuke(bc.player);
+    else bc.netFx.shot(bc.player, o.x + d.x * RAIL_LEN, o.y + d.y * RAIL_LEN, o.z + d.z * RAIL_LEN, null, rk);
+    predShots.push(performance.now());
+    return;
+  }
   const {hs, hit} = castShot(o, d);
   bc.netFx.shot(bc.player, o.x + d.x * hs, o.y + d.y * hs, o.z + d.z * hs, hit);
   predShots.push(performance.now());
@@ -487,6 +499,7 @@ function reconcile(snap) {
     e.charge = me.charge; e.score = me.score; e.deaths = me.deaths;
     const loc = snap.local || {};
     e.pw = {speed: loc.speed || 0, over: !!loc.over, ghost: !!(me.flags & FL_GHOST), shield: !!(me.flags & FL_SHIELD), style: !!(me.flags & FL_STYLE)};
+    for (const k of ['ghost', 'over', 'style']) if (e.pw[k] && pwEnd[k] > snap.tick) e.pw[k] = (pwEnd[k] - snap.tick) / tickHz; // seconds left, for the list on screen
     bc.player.deaths = e.deaths;
     localLife(e.alive, !!(me.flags & FL_OUT), me.x, me.z, snap.tick);
     mpMatch.syncToTick(snap.tick);
@@ -554,6 +567,22 @@ function applyFlags(ctf) {
   for (const n of news) bc.netFx.flagNews(n.what, n.flag, n.id == null ? null : entOf(n.id));
 }
 
+// Power-ups: what lies on each spot, the rare one, and who holds it. An old server does not send it
+function applyPower(pow) {
+  if (!pow) return;
+  bc.netFx.items(pow.items, !lastPower);
+  bc.netFx.rare({...pow, holder: pow.holder == null ? null : entOf(pow.holder)}, rareNews(lastPower, pow));
+  lastPower = pow;
+}
+
+// true when this shot of yours is already on the screen, because it was shown before the server confirmed it
+function shotShown(id) {
+  if (id !== (window.__mpSlot | 0)) return false;
+  const now = performance.now();
+  while (predShots.length && now - predShots[0] > 1500) predShots.shift();
+  return predShots.shift() != null;
+}
+
 function applyEvents(events) {
   const slot = window.__mpSlot | 0;
   for (const ev of events) {
@@ -562,14 +591,8 @@ function applyEvents(events) {
     if (ev.kind === EV_LEAVE) delete names[ev.a];
     if (ev.kind === EV_SHOT && ev.extra) {
       const {ex, ey, ez} = ev.extra, from = entOf(ev.a);
-      let shown = false;
-      if (ev.a === slot) {
-        const now = performance.now();
-        while (predShots.length && now - predShots[0] > 1500) predShots.shift();
-        shown = predShots.length > 0;
-        predShots.shift();
-      }
-      if (from && !shown) bc.netFx.shot(from, ex, ey, ez, entOf(ev.b));
+      const shown = shotShown(ev.a);
+      if (from && !shown) bc.netFx.shot(from, ex, ey, ez, entOf(ev.b), ev.extra.r || '');
       if (ev.b !== 255 && events.length > 1 && !events.some(k => k.kind === EV_KILL && k.a === ev.a && k.b === ev.b)) bc.netFx.blocked(ex, ey, ez);
     }
     if (ev.kind === EV_KILL) {
@@ -592,6 +615,15 @@ function applyEvents(events) {
     if (ev.kind === EV_STYLE && ev.a === slot && ev.extra) {
       bc.netFx.style(ev.extra);
       if (ev.b === 2) bc.netFx.flagCap();
+    }
+    if (ev.kind === EV_ITEM && ev.extra && ITEMS[ev.extra.k]) {
+      if (ev.a === slot) pwEnd[ev.extra.k] = ev.tick + ITEMS[ev.extra.k].dur * tickHz;
+      bc.netFx.itemTaken(ev.b, ev.extra.k, entOf(ev.a));
+    }
+    if (ev.kind === EV_RARE) {
+      const who = entOf(ev.a);
+      if (ev.b === 1) bc.netFx.rareTaken(who, ev.extra && ev.extra.k);
+      else if (ev.b === 2 && !shotShown(ev.a) && who) bc.netFx.nuke(who);
     }
     if (ev.kind === EV_END) {
       hud('MATCH OVER', true);
@@ -659,6 +691,7 @@ window.__mpSim = function (dt) {
     presentHost();
     bc.netFx.drawFlags();
     bc.netFx.drawPw();
+    bc.netFx.drawPower(dt);
     const ch = bc.player.charge;
     const xh = document.getElementById('xh');
     if (xh) { xh.style.setProperty('--k', ch.toFixed(3)); xh.classList.toggle('full', ch >= 1); }
@@ -680,6 +713,7 @@ window.__mpSim = function (dt) {
   }
   bc.netFx.drawFlags();
   bc.netFx.drawPw();
+  bc.netFx.drawPower(dt);
   const ch = bc.player.charge;
   const xh = document.getElementById('xh');
   if (xh) { xh.style.setProperty('--k', ch.toFixed(3)); xh.classList.toggle('full', ch >= 1); }
@@ -769,6 +803,7 @@ async function hostP2p(opt = {}) {
     noteKiller(evs);
     applyEvents(evs);
     applyFlags(snap.ctf);
+    applyPower(snap.power);
     if (snap.timeLeft != null) bc.timeLeft = snap.timeLeft;
   });
   showRoomCode(code);
