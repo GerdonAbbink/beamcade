@@ -89,7 +89,7 @@ function loadHarness() {
       fog: {near: 35, far: 125, color: {copy() {}, set() {}}},
       background: {lerp() {}, multiplyScalar() {}, copy() {}, set() {}}
     },
-    world: {add(o) { added.push(o); }},
+    world: {add(o) { added.push(o); }, traverse() {}},
     glowTex: {},
     V: class { constructor(x, y, z) { this.x = x; this.y = y; this.z = z; } },
     THREE: {
@@ -259,7 +259,7 @@ function testOutdoorReenable() {
 
 function testStartMatchUsesSetWeather() {
   assert(/function startMatch\(\)[\s\S]{0,500}setWeather\(\)/.test(html), 'startMatch must call setWeather');
-  assert(/function setWeather\(preview\) \{\s*weather = 'clear'; wx = null;\s*if \(mapIndoor\(\)\) return;/.test(html), 'setWeather must bail out on indoor maps');
+  assert(/function setWeather\(preview, seed\) \{\s*weather = 'clear'; wx = null;\s*if \(mapIndoor\(\)\) return;/.test(html), 'setWeather must bail out on indoor maps');
 }
 
 const tests = [
