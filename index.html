@@ -3779,16 +3779,25 @@ function arenaPin() {
   const lane = (x, z, w, d, c) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({color: c, transparent: true, opacity: .55, depthWrite: false})); m.renderOrder = -2; m.rotation.x = -Math.PI / 2; m.position.set(x, .03, z); world.add(m); };
   lane(0, 0, 4, 70, 0x3a1850); lane(0, 0, 70, 4, 0x3a1850);
   for (const [x, z] of [[-12, 12], [12, -12], [-12, -12], [12, 12]]) { const d = new THREE.Mesh(new THREE.CircleGeometry(1.6, 20), new THREE.MeshBasicMaterial({color: 0xffd166, transparent: true, opacity: .35, depthWrite: false})); d.renderOrder = -1; d.rotation.x = -Math.PI / 2; d.position.set(x, .032, z); world.add(d); }
-  // scoreboard walls
-  const board = canvasTex(256, 128, (g, w, h) => {
-    g.fillStyle = '#120818'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#c6ff3d'; g.font = '700 28px monospace'; g.fillText('SCORE  1UP', 16, 36);
-    g.fillStyle = '#ff2bd6'; g.font = '700 48px monospace'; g.fillText('045120', 16, 92);
-    g.fillStyle = '#22f0ff'; g.fillRect(16, 104, 180, 8);
+  // scoreboard walls: one big backglass per wall, drawn once over the full 84 x 14 so nothing repeats. The middle stays free for the wall sign
+  const board = (left, right, low) => canvasTex(2048, 512, (g, w, h) => {
+    const H = 2048 / 6, box = (x, y, bw, bh, c) => { g.fillStyle = '#07030c'; g.fillRect(x, y, bw, bh); g.strokeStyle = c; g.lineWidth = 5; g.strokeRect(x, y, bw, bh); };
+    const text = (t, x, y, size, c) => { g.fillStyle = c; g.font = `700 ${size}px monospace`; g.fillText(t, x, y); };
+    // seven-segment digits: a b c d e f g per number, dark segments stay faintly visible
+    const SEG = [[.15, 0, .7, .1], [.85, .06, .15, .4], [.85, .54, .15, .4], [.15, .9, .7, .1], [0, .54, .15, .4], [0, .06, .15, .4], [.15, .45, .7, .1]];
+    const NUM = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abcdfg'];
+    const digits = (t, x, y, dw, dh, c) => [...t].forEach((n, i) => SEG.forEach(([sx, sy, sw, sh], q) => { g.globalAlpha = NUM[n].includes('abcdefg'[q]) ? 1 : .1; g.fillStyle = c; g.fillRect(x + i * dw * 1.35 + sx * dw, y + sy * dh, sw * dw, sh * dh); g.globalAlpha = 1; }));
+    g.scale(1, h / H); g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#120818'; g.fillRect(0, 0, w, H);
+    // sunburst behind the sign
+    for (let i = 0; i < 28; i++) { const a = i * Math.PI / 14, b = a + Math.PI / 28; g.fillStyle = i % 2 ? '#2c1040' : '#1d1236'; g.beginPath(); g.moveTo(1024, 142); g.lineTo(1024 + Math.cos(a) * 1200, 142 + Math.sin(a) * 1200); g.lineTo(1024 + Math.cos(b) * 1200, 142 + Math.sin(b) * 1200); g.fill(); }
+    box(716, 62, 616, 160, '#ff9a2e');
+    [[left, 120, '#ff2bd6'], [right, 1408, '#22f0ff']].forEach(([[name, num], x, c]) => { box(x, 40, 520, 204, c); text(name, x + 260, 74, 40, '#c6ff3d'); digits(num, x + 46, 108, 56, 112, c); });
+    low.forEach(([t, x, c]) => text(t, x, 288, 38, c));
+    g.fillStyle = '#ff2bd6'; g.fillRect(0, 0, w, 8); g.fillStyle = '#22f0ff'; g.fillRect(0, H - 14, w, 6);
   });
-  board.wrapS = board.wrapT = THREE.RepeatWrapping; board.repeat.set(8, 2);
-  const wallMat = new THREE.MeshLambertMaterial({map: board});
-  addBox(0, -41, 84, 2, 0, 14, ED, wallMat); addBox(0, 41, 84, 2, 0, 14, ED, wallMat); addBox(-41, 0, 2, 80, 0, 14, ED, 0x3a1848); addBox(41, 0, 2, 80, 0, 14, ED, 0x3a1848);
+  const wallMat = new THREE.MeshLambertMaterial({map: board(['PLAYER 1', '045120'], ['HIGH SCORE', '987650'], [['BALL 3', 380, '#ffd166'], ['2X', 860, '#ff2bd6'], ['3X', 970, '#ffd166'], ['4X', 1080, '#c6ff3d'], ['5X', 1190, '#22f0ff'], ['CREDIT 07', 1668, '#ffd166']])});
+  addBox(0, -41, 84, 2, 0, 14, ED, wallMat); const backWall = addBox(0, 41, 84, 2, 0, 14, ED, wallMat); addBox(-41, 0, 2, 80, 0, 14, ED, 0x3a1848); addBox(41, 0, 2, 80, 0, 14, ED, 0x3a1848);
   const corners = [], TOW = [0xff2bd6, 0x22f0ff, 0xc6ff3d, 0xffd166];
   layout({cols: [PK, CY, LM, 0xffd166, 0xff9a2e], tow: TOW, edge: ED, ramp: 0xff5ec8, mesa: 10.5, mesaFill: 0x4a2060, p1: PK, p2: CY, towerModel: true, extra: (x, z, c) => {
     solid(x, z, 4.4, 4.4, 0, 2.4);
@@ -3796,6 +3805,8 @@ function arenaPin() {
     corners.push([x, z, c]);
     skipIds(6);
   }});
+  // the other wall has its own board. Made after layout(), because each extra object id would shift the rail race course
+  backWall.material = new THREE.MeshLambertMaterial({map: board(['PLAYER 2', '031870'], ['JACKPOT', '250000'], [['TILT', 380, '#ff2bd6'], ['SHOOT AGAIN', 1024, '#c6ff3d'], ['MATCH 40', 1668, '#ffd166']])});
   // pop bumpers: eight-sided mushroom that fills its square hitbox (w wide, h high), chrome studs mark the corners
   // flat paint, .02 above the surface: one face only, so it costs few triangles
   const paint = pts => new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2).translate(0, .02, 0);
