@@ -326,7 +326,9 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     addBox(0, -41, 84, 2, 0, 2.4); addBox(0, 41, 84, 2, 0, 2.4); addBox(-41, 0, 2, 80, 0, 2.4); addBox(41, 0, 2, 80, 0, 2.4);
     layout({mesa: 10, extra: (x, z, sx, sz) => {
       addBox(x, z, 7, 3.2, 0, 1.4);
-      addRamp(sx === sz ? 'x' : 'z', (sx === sz ? x : z) - sx * 5, (sx === sz ? x : z) - sx * 1.6, (sx === sz ? z : x) - 1.6, (sx === sz ? z : x) + 1.6, 1.4);
+      // the ledge is 7 long on x and 3.2 on z: the ramp must end at its face, or the ledge blocks it halfway
+      const end = sx === sz ? 3.5 : 1.6;
+      addRamp(sx === sz ? 'x' : 'z', (sx === sz ? x : z) - sx * (end + 3.4), (sx === sz ? x : z) - sx * end, (sx === sz ? z : x) - 1.6, (sx === sz ? z : x) + 1.6, 1.4);
     }});
     const {walls, pillars} = shuffled();
     addBox(0, 0, 10, 6, 0, 2.5);

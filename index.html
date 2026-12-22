@@ -4226,7 +4226,9 @@ function arenaPark() {
   const ledges = [];
   layout({cols: [0xff2bd6, 0x22f0ff, 0xc6ff3d, 0xff9a2e, 0x9b6bff], tow: [0xb8b4ac, 0xb8b4ac, 0xb8b4ac, 0xb8b4ac], edge: ED, ramp: 0xd8d2c6, towerModel: true, mesa: 10, mesaFill: 0xc8c4bc, p1: 0xff2bd6, p2: 0x22f0ff, extra: (x, z, c, sx, sz) => {
     bareBox(x, z, 7, 3.2, 0, 1.4, ED, 0xc8c4bc); ledges.push([x, z, sx, sz]);
-    addRamp(sx === sz ? 'x' : 'z', (sx === sz ? x : z) - sx * 5, (sx === sz ? x : z) - sx * 1.6, (sx === sz ? z : x) - 1.6, (sx === sz ? z : x) + 1.6, 1.4, ED, 0xd8d2c6);
+    // the ledge is 7 long on x and 3.2 on z: the ramp must end at its face, or the ledge blocks it halfway
+    const end = sx === sz ? 3.5 : 1.6;
+    addRamp(sx === sz ? 'x' : 'z', (sx === sz ? x : z) - sx * (end + 3.4), (sx === sz ? x : z) - sx * end, (sx === sz ? z : x) - 1.6, (sx === sz ? z : x) + 1.6, 1.4, ED, 0xd8d2c6);
   }});
   const {walls, pillars} = shuffled();
   // low-poly models: solid() keeps the hitboxes of sim.js arena 5, the parts below only draw inside them
