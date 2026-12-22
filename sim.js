@@ -138,6 +138,21 @@ export function surfaceTop(boxes, ramps, x, z) {
   return top;
 }
 
+// portals per map: [x, z, way it faces x, z, floor height], always in pairs (1 with 2, 3 with 4), each spot mirrored so both teams get the same.
+// Rail race keeps the old spots at the two ends, so saved ghosts fit. Must be the same in index.html and sim.js (tests/portals.test.mjs).
+const PORTAL_ENDS = [[0, 36, 0, -1, 0], [0, -36, 0, 1, 0]];
+const PORTALS = [
+  [[-16, 16, -1, 0, 0], [16, -16, 1, 0, 0]], // under the high decks
+  [[39.2, 12, -1, 0, 0], [-39.2, -12, 1, 0, 0]], // mouse holes in the side walls
+  [[36, 0, 0, 1, 0], [-36, 0, 0, -1, 0]], // behind the containers
+  [[30, -4.5, 0, 1, 3.5], [-30, 4.5, 0, -1, 3.5]], // on the shed roofs
+  PORTAL_ENDS,
+  [[0, 18, 0, -1, 0], [0, -18, 0, 1, 0]], // you run out onto the middle jump pad
+  [[39.2, 12, -1, 0, 0], [-18.4, 16, 1, 0, 6], [-39.2, -12, 1, 0, 0], [18.4, -16, -1, 0, 6]] // hole in the wall, out on a high deck
+];
+const portalSpots = (arena, race) => !race && PORTALS[arena] || PORTAL_ENDS; // a map without a row uses the two ends
+// end of portals
+
 // shuffled cover: walls, pillars and crates get a new spot every round. Rail race keeps the old spots, so saved ghosts fit.
 // This block must be the same in index.html and sim.js (tests/shuffle.test.mjs): online, both draw from the match seed right after layout().
 // lane = the path of the moving platform (a runs one round), w and d its size, y its underside; keep = spots [x, z, radius] to leave open
@@ -151,7 +166,7 @@ const COVER = [
   {mid: [-8.2, 8.2, 3], wall: [8, 1.1, 1.15], pillar: [1.2, 8], keep: [[9.5, -1.5, 3]], lane: {w: 4.2, d: 3.2, y: 5.7, at: a => [Math.sin(a) * 20, -8 + Math.cos(a) * 6]}},
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], keep: [[11, 0, 3], [-19.5, 9.5, 2.5], [-15, 9.5, 4], [19.5, -9.5, 2.5], [15, -9.5, 4]], lane: {w: 5.6, d: 1.2, y: 4.1, at: a => [Math.sin(a) * 16, 14]}}
 ];
-// map = {boxes, ramps, pads, spawns} as layout() left them. Gives walls [x, z, w, d], pillars [x, z] and crates [x, z, size].
+// map = {boxes, ramps, pads, portals, spawns} as layout() left them. Gives walls [x, z, w, d], pillars [x, z] and crates [x, z, size].
 function shuffleCover(arena, race, map, rnd) {
   const o = COVER[arena], [long, thick, tall] = o.wall, GAP = 2.2;
   const walls = COVER_WALLS.map(([x, z, turn]) => turn ? [x, z, thick, long] : [x, z, long, thick]), pillars = COVER_PILLARS.map(p => [...p]), crates = (o.crates || []).map(p => [...p]);
@@ -164,7 +179,7 @@ function shuffleCover(arena, race, map, rnd) {
     solids.push(r.axis === 'x' ? [lo, hi, r.c0, r.c1] : [r.c0, r.c1, lo, hi]);
   }
   // open spots: portals and the way out of them, items, jump pads, floor spawns, and in front of the side vents of the dock
-  const open = [[0, 36, 5], [0, -36, 5], [0, 31, 4], [0, -31, 4], [0, 26, 3], [0, -26, 3], ...o.keep, ...map.pads.map(p => [p.x, p.z, 3]), ...map.spawns.filter(s => !s[2]).map(s => [s[0], s[1], 2])];
+  const open = [[0, 26, 3], [0, -26, 3], ...map.portals.filter(p => p.y < 1).flatMap(p => [5, 4, 3].map((r, i) => [p.x + p.nx * i * 5, p.z + p.nz * i * 5, r])), ...o.keep, ...map.pads.map(p => [p.x, p.z, 3]), ...map.spawns.filter(s => !s[2]).map(s => [s[0], s[1], 2])];
   if (arena === 4) for (const x of [19, 21, 23, 25]) for (const z of [3.9, -3.9]) open.push([x, z, 2.2], [-x, z, 2.2]);
   const free = (x, z, w, d, h) => {
     const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2;
@@ -213,7 +228,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   const solid = (x, z, w, d, y, h) => addBox(x, z, w, d, y, h);
   const addRamp = (axis, a0, a1, c0, c1, h) => { ramps.push({axis, a0, a1, c0, c1, h}); };
   const addPad = (x, z, dx, dz, vy, push) => { pads.push({x, z, dx, dz, vy, push}); };
-  const addPortal = (x, z, nx, nz) => { portals.push({x, z, nx, nz}); };
+  const addPortal = (x, z, nx, nz, y) => { portals.push({x, y, z, nx, nz}); };
   const addFloat = (x, z, w, d, top) => { addBox(x, z, w, d, top - .5, .5); floaters.push({x, z, top}); };
   const addMover = (w, d, h, fn) => {
     const cur = fn(0);
@@ -256,13 +271,13 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     }
     addPad(0, 11, 0, -1, 15, 7); addPad(0, -11, 0, 1, 15, 7);
     addPad(-10, 10, -.7071, .7071, 18, 7); addPad(10, -10, .7071, -.7071, 18, 7);
-    addPortal(0, 36, 0, -1); addPortal(0, -36, 0, 1);
+    for (const p of portalSpots(arena, mode === 5)) addPortal(...p);
     spawns.push(...SPAWNS);
   };
 
   // walls, pillars and crates of this round; call right after layout()
   let cover;
-  const shuffled = () => cover = shuffleCover(arena, mode === 5, {boxes, ramps, pads, spawns}, rng);
+  const shuffled = () => cover = shuffleCover(arena, mode === 5, {boxes, ramps, pads, portals, spawns}, rng);
   let hill;
   let rareXZ = [0, 0], rareLift = 0;
   if (arena === 1) {
@@ -407,7 +422,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     if (!boxes.some(b => b.max[1] > .6 && b.min[1] < 2 && x > b.min[0] - 1.2 && x < b.max[0] + 1.2 && z > b.min[2] - 1.2 && z < b.max[2] + 1.2) && !ramps.some(r => rampY(r, x, z) !== null)) waypoints.push({x, y: 0, z});
   }
   pads.forEach(p => { waypoints.push({x: p.x, y: 0, z: p.z}); waypoints.push({x: p.x, y: 0, z: p.z}); });
-  portals.forEach(p => waypoints.push({x: p.x - p.nx * .5, y: 0, z: p.z - p.nz * .5}));
+  portals.filter(p => p.y < 1).forEach(p => waypoints.push({x: p.x - p.nx * .5, y: 0, z: p.z - p.nz * .5}));
   const rampEnds = [];
   for (const r of ramps) {
     const m = (r.c0 + r.c1) / 2, d = Math.sign(r.a1 - r.a0);
@@ -630,11 +645,11 @@ export function physics(map, e, dt) {
   e.prtCd = Math.max(0, (e.prtCd || 0) - dt);
   if (e.prtCd <= 0) map.portals.forEach((p, i) => {
     const rx = e.x - p.x, rz = e.z - p.z, along = rx * p.nx + rz * p.nz, side = Math.abs(rx * p.nz - rz * p.nx);
-    if (along < .4 && along > -.6 && side < 1.3 && e.y < 1.6 && e.vx * p.nx + e.vz * p.nz < 0) {
+    if (along < .4 && along > -.6 && side < 1.3 && e.y < p.y + 1.6 && e.y > p.y - .5 && e.vx * p.nx + e.vz * p.nz < 0) {
       const q = map.portals[i ^ 1], rot = Math.atan2(q.nx, q.nz) - Math.atan2(-p.nx, -p.nz), c = Math.cos(rot), s = Math.sin(rot);
       const vx = e.vx * c + e.vz * s, vz = -e.vx * s + e.vz * c;
       e.vx = vx; e.vz = vz; e.yaw += rot;
-      e.x = q.x + q.nx * 1.2; e.y = Math.max(e.y, 0); e.z = q.z + q.nz * 1.2;
+      e.x = q.x + q.nx * 1.2; e.y = q.y + Math.max(e.y - p.y, 0); e.z = q.z + q.nz * 1.2;
       e.prtCd = .6;
     }
   });
@@ -706,6 +721,7 @@ export function buildNav(map) {
       const rise = b.y - a.y, y = Math.max(a.y, b.y);
       if (side > a.y + .6 && !(rise > .6)) continue;
       if (rise > NAV_JUMP || rise < 0 && !fits(to, y)) continue; // room to walk over the edge
+      if (rise < -.6 && to.bs.some(q => q.max[1] > b.y + .02 && q.max[1] <= y + .02)) continue; // no dropping through a deck to the floor under it
       if (rise > .6 && (di && dj || !fits(here, y))) continue;
       if (di && dj && !(fits(cells[(i + di) * NAV_N + j], y) && fits(cells[i * NAV_N + j + dj], y))) continue; // no cutting corners
       link(a, b, Math.hypot(di, dj) + (rise > .6 ? 2 : 0) + Math.max(0, -rise - 1) * .3 + (b.edge ? 2.5 : 0));
@@ -729,7 +745,7 @@ export function buildNav(map) {
   }
   // portals: walk into one, come out of the other
   map.portals.forEach((p, i) => {
-    const q = map.portals[i ^ 1], a = nodeAt(p.x + p.nx * .8, 0, p.z + p.nz * .8), b = q && nodeAt(q.x + q.nx * 1.5, 0, q.z + q.nz * 1.5);
+    const q = map.portals[i ^ 1], a = nodeAt(p.x + p.nx * .8, p.y, p.z + p.nz * .8), b = q && nodeAt(q.x + q.nx * 1.5, q.y, q.z + q.nz * 1.5);
     if (a && b) { a.portal = {to: b, x: p.x - p.nx, z: p.z - p.nz}; link(a, b, NAV_PORTAL); }
   });
   // field: shortest way to one spot from everywhere (Dijkstra, with a bucket for every half metre)

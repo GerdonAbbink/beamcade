@@ -194,7 +194,7 @@ async function testBuild() {
       assert(built.bits.towerHs.every(h => h >= 3 && h <= 7), NAMES[a] + ' tower heights ' + built.bits.towerHs);
       assert(built.bits.ramps >= 4, NAMES[a] + ' ramps');
       assert(built.bits.pads >= 6, NAMES[a] + ' jump pads');
-      assert(built.bits.portals === 2, NAMES[a] + ' portal pair');
+      assert(built.bits.portals === (NAMES[a] === 'Pinball' ? 4 : 2), NAMES[a] + ' portal pairs');
       assert(built.bits.floaters >= 4, NAMES[a] + ' floating platforms');
       assert(built.bits.movers === 1, NAMES[a] + ' moving platform');
       assert(built.bits.items >= 3, NAMES[a] + ' item spots');
