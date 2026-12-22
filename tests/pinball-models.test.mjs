@@ -1,5 +1,5 @@
 // Pinball low-poly models: Rail race course is unchanged, the moving target bank lies on its hitbox both ways,
-// floor arrows stay away from jump pads and models, and the map keeps to its triangle and draw call budget.
+// floor arrows stay away from jump pads and models, the map keeps to its triangle and draw call budget, and the scoreboards glow at night only.
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -19,7 +19,7 @@ const env = {
   scene: {background: new THREE.Color(), fog: {color: new THREE.Color(), near: 0, far: 0}, add() {}}, ents: [], RAD: .4
 };
 const game = new Function(...Object.keys(env), `let mode = 0, gt = 0;\n${html.slice(from, to)}
-  return {world, boxes, ramps, pads, towers, movers, updMovers, setTime(t) { gt = t; }, build(m) {
+  return {world, boxes, ramps, pads, towers, movers, updMovers, setTime(t) { gt = t; }, setNight(n) { night = n; }, build(m) {
     world.clear(); [towers, boxes, ramps, floaters, spawns, movers, pads, portals].forEach(a => { a.length = 0; });
     mode = m; const real = Math.random; if (m === 5) Math.random = seededRnd(0x9e3779b9 ^ (6 * 7919 + 17));
     try { arenaPin(); } finally { Math.random = real; }
@@ -73,8 +73,21 @@ function testBudget() {
   }
 }
 
+// the scoreboards light up by themselves at night only: no lamp light by day (G)
+function testBoards() {
+  for (const n of [false, true]) {
+    game.setNight(n); game.build(0);
+    const mats = game.world.children.filter(o => o.isMesh && o.material.map && o.geometry.parameters && o.geometry.parameters.height === 14).map(o => o.material);
+    assert(mats.length === 2, 'expected 2 scoreboards, got ' + mats.length);
+    assert(mats.every(m => (m.emissive.getHex() > 0) === n && !!m.emissiveMap === n), 'scoreboards are wrong ' + (n ? 'at night' : 'by day'));
+    const lamps = []; game.world.traverse(o => { if (o.isPointLight) lamps.push(o); });
+    assert(lamps.length === 5, lamps.length + ' point lights instead of 5');
+  }
+  game.setNight(false);
+}
+
 let failed = 0;
-for (const [name, fn] of [['race-course', testRaceCourse], ['target-bank', testBank], ['floor-arrows', testArrows], ['budget', testBudget]]) {
+for (const [name, fn] of [['race-course', testRaceCourse], ['target-bank', testBank], ['floor-arrows', testArrows], ['budget', testBudget], ['boards', testBoards]]) {
   try { fn(); console.log('ok', name); } catch (e) { failed++; console.error('FAIL', name, e.message); }
 }
 if (failed) { console.error(failed + ' failed'); process.exit(1); }
