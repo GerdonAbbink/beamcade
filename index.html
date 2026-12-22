@@ -2846,6 +2846,74 @@ function layout(o) {
   spawns.push(...SPAWNS);
 }
 
+// shuffled cover: walls, pillars and crates get a new spot every round. Rail race keeps the old spots, so saved ghosts fit.
+// This block must be the same in index.html and sim.js (tests/shuffle.test.mjs): online, both draw from the match seed right after layout().
+// lane = the path of the moving platform (a runs one round), w and d its size, y its underside; keep = spots [x, z, radius] to leave open
+const COVER_WALLS = [[-14, 24, 0], [14, -24, 0], [24, 14, 1], [-24, -14, 1]], COVER_PILLARS = [[16, 0], [-16, 0], [0, 16], [0, -16]];
+const COVER = [
+  {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.5, 9], keep: [[11, 0, 3]], lane: {w: 6, d: 6, y: 5.5, at: a => [-8, Math.sin(a) * 28]}},
+  {mid: [-14, 11.6, 6], wall: [6, 2, 4], pillar: [2.5, 9], crates: [[38, -20, 2.56], [-38, 22, 2.24], [6, 38, 1.92], [-37, -4, 1.76]], keep: [[13.5, 0, 3], [-16, 0, 3]], lane: {w: 3.2, d: 3.2, y: 0, at: a => [Math.cos(a) * 20, Math.sin(a) * 20]}},
+  {mid: [-8.2, 8.2, 3.8], wall: [8, 1.2, 1.6], pillar: [2.5, 7], crates: [[8, 22, 2], [-8, -22, 2], [22, -8, 2], [-22, 8, 2]], keep: [[9.5, -1.5, 3]], lane: {w: 5.4, d: 5.4, y: 0, at: () => [-8, -8]}},
+  {mid: [-8.2, 8.2, 3], wall: [6, 2, 1.6], pillar: [2.5, 7], keep: [[9.5, -1.5, 3]], lane: {w: 4, d: 3, y: 7, at: a => [Math.sin(a) * 22, -6]}},
+  {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], keep: [[11, 0, 3]], lane: {w: 5.4, d: 3.2, y: 4.35, at: a => [Math.sin(a) * 18, Math.cos(a) * 10]}},
+  {mid: [-8.2, 8.2, 3], wall: [8, 1.1, 1.15], pillar: [1.2, 8], keep: [[9.5, -1.5, 3]], lane: {w: 4.2, d: 3.2, y: 5.7, at: a => [Math.sin(a) * 20, -8 + Math.cos(a) * 6]}},
+  {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], keep: [[11, 0, 3], [-19.5, 9.5, 2.5], [-15, 9.5, 4], [19.5, -9.5, 2.5], [15, -9.5, 4]], lane: {w: 5.6, d: 1.2, y: 4.1, at: a => [Math.sin(a) * 16, 14]}}
+];
+// map = {boxes, ramps, pads, spawns} as layout() left them. Gives walls [x, z, w, d], pillars [x, z] and crates [x, z, size].
+function shuffleCover(arena, race, map, rnd) {
+  const o = COVER[arena], [long, thick, tall] = o.wall, GAP = 2.2;
+  const walls = COVER_WALLS.map(([x, z, turn]) => turn ? [x, z, thick, long] : [x, z, long, thick]), pillars = COVER_PILLARS.map(p => [...p]), crates = (o.crates || []).map(p => [...p]);
+  if (race) return {walls, pillars, crates};
+  // what every map has at a fixed spot: centre with its steps, high decks, side decks. Then towers, ramps (with room to run up) and the rest.
+  const solids = [[o.mid[0], o.mid[1], -o.mid[2], o.mid[2]], [-19, -13, 13, 19], [13, 19, -19, -13], [-32.5, -27.5, -6, 6], [27.5, 32.5, -6, 6]];
+  for (const b of map.boxes) if (b.max[1] > .3) solids.push([b.min[0], b.max[0], b.min[2], b.max[2]]);
+  for (const r of map.ramps) {
+    const up = Math.sign(r.a1 - r.a0), lo = Math.min(r.a0 - up * 1.5, r.a1), hi = Math.max(r.a0 - up * 1.5, r.a1);
+    solids.push(r.axis === 'x' ? [lo, hi, r.c0, r.c1] : [r.c0, r.c1, lo, hi]);
+  }
+  // open spots: portals and the way out of them, items, jump pads, floor spawns, and in front of the side vents of the dock
+  const open = [[0, 36, 5], [0, -36, 5], [0, 31, 4], [0, -31, 4], [0, 26, 3], [0, -26, 3], ...o.keep, ...map.pads.map(p => [p.x, p.z, 3]), ...map.spawns.filter(s => !s[2]).map(s => [s[0], s[1], 2])];
+  if (arena === 4) for (const x of [19, 21, 23, 25]) for (const z of [3.9, -3.9]) open.push([x, z, 2.2], [-x, z, 2.2]);
+  const free = (x, z, w, d, h) => {
+    const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2;
+    const far = (px, pz) => Math.hypot(Math.max(x0 - px, 0, px - x1), Math.max(z0 - pz, 0, pz - z1));
+    const hits = (cx, cz, hw, hd) => x0 < cx + hw && x1 > cx - hw && z0 < cz + hd && z1 > cz - hd;
+    if (Math.max(-x0, x1, -z0, z1) > 36) return false;
+    if (solids.some(s => x0 < s[1] + GAP && x1 > s[0] - GAP && z0 < s[3] + GAP && z1 > s[2] - GAP)) return false;
+    if (open.some(([px, pz, r]) => far(px, pz) < r)) return false;
+    // floor spots of King of the hill
+    if ([[0, 26], [0, -26], [26, 0], [-26, 0], [22, 22], [-22, -22]].some(([hx, hz]) => hits(hx, hz, 4.2, 3.2))) return false;
+    // jump pad flights (gravity 24): nothing to bump into on the way
+    for (const p of map.pads) for (let t = .05; t < p.vy / 12; t += .05) if (p.vy * t - 12 * t * t < h + .3 && far(p.x + p.dx * p.push * t, p.z + p.dz * p.push * t) < .9) return false;
+    // moving platform, with headroom for whoever stands under it
+    if (h + 2 > o.lane.y) for (let i = 0; i < 128; i++) { const [mx, mz] = o.lane.at(i / 128 * Math.PI * 2); if (hits(mx, mz, o.lane.w / 2 + 1.4, o.lane.d / 2 + 1.4)) return false; }
+    return true;
+  };
+  // each group is spread over the four quarters of the map, so no side ends up empty
+  const place = (list, h, reach, size) => {
+    const first = Math.floor(rnd() * 4), got = [];
+    list.forEach((s, i) => {
+      const q = (first + i) % 4, sx = q % 2 ? -1 : 1, sz = q === 0 || q === 3 ? 1 : -1;
+      for (let n = 0; n < 400; n++) {
+        const [w, d] = size(s, rnd), any = n > 200, x = Math.round(rnd() * reach * 4) / 4 * (any && rnd() < .5 ? -sx : sx), z = Math.round(rnd() * reach * 4) / 4 * (any && rnd() < .5 ? -sz : sz);
+        if (!free(x, z, w, d, h)) continue;
+        s[0] = x; s[1] = z; if (s.length > 3) { s[2] = w; s[3] = d; }
+        solids.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2]);
+        got.push(s);
+        return; // with no room at all, this one is left out for the round
+      }
+    });
+    return got;
+  };
+  return {
+    walls: place(walls, tall, 35, (s, r) => r() < .5 ? [long, thick] : [thick, long]),
+    pillars: place(pillars, o.pillar[1], 30, () => [o.pillar[0], o.pillar[0]]),
+    crates: place(crates, 3.2, 35, s => [s[2], s[2]])
+  };
+}
+// end of shuffled cover
+const shuffled = () => shuffleCover(arena, mode === 5, {boxes, ramps, pads, spawns}, layoutRnd || Math.random); // call right after layout()
+
 // Neon low-poly models (vault: Maps/Neon). Every colour comes from the theme, so Neon, Sunset, Ice and Lava all work.
 function neonPalette(T) {
   const [C, P, L, O, U] = T.cols;
@@ -2904,7 +2972,7 @@ function neonPylons(pal, spots) {
     for (const y of [.3, 4.3]) glow.push({geo: new THREE.BoxGeometry(.06, .12, 2.1), pos: [1.22 * x, y, 0]}, {geo: new THREE.BoxGeometry(2.1, .12, .06), pos: [0, y, 1.22 * x]});
   }
   // strips face the middle of the map; quarter turns keep the square hitbox
-  const at = spots.map(([x, z]) => ({pos: [x, 0, z], rot: [0, x ? 0 : Math.PI / 2, 0]}));
+  const at = spots.map(([x, z]) => ({pos: [x, 0, z], rot: [0, Math.abs(x) >= Math.abs(z) ? 0 : Math.PI / 2, 0]}));
   for (const part of [neonMesh(hull), neonMesh(glow, pal.pylon)]) {
     const m = LP.makeInstanced(part[0], part[1], at);
     m.frustumCulled = false; // three r128 culls by one copy's bounds, not by all four
@@ -3056,19 +3124,21 @@ function arenaNeon(T) {
   }
   if (T.amb) addAmbient(T.amb);
   addBox(0, -41, 84, 2, 0, 10, U); addBox(0, 41, 84, 2, 0, 10, U); addBox(-41, 0, 2, 80, 0, 10, U); addBox(41, 0, 2, 80, 0, 10, U);
-  // centre and pillars: hitboxes here (same as sim.js), models after layout()
-  const pal = neonPalette(T), pylons = [[16, 0], [-16, 0], [0, 16], [0, -16]];
+  // centre: hitboxes here (same as sim.js), models after layout()
+  const pal = neonPalette(T);
   solid(0, 0, 12, 12, 0, 2.5);
   for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 6 + .8 * i - .4; solid(x, 0, .8, 4, 0, h); solid(-x, 0, .8, 4, 0, h); }
-  for (const [x, z] of pylons) solid(x, z, 2.5, 2.5, 0, 9);
   // rail race lays out its course from a seeded Math.random, and three.js draws 4 numbers from it per object id.
   // Skip what the 13 old boxes used (5 ids each), so the course still fits saved ghosts and best times.
   if (mode === 5) for (let i = 0; i < 13 * 5 * 4; i++) Math.random();
-  // low walls [x, z, w, d], floating decks [x, z, size, top, colour] and corners without a tower: hitboxes only, neonModels() draws them
-  const walls = [[-14, 24, 8, 1.2], [14, -24, 8, 1.2], [24, 14, 1.2, 8], [-24, -14, 1.2, 8]], floats = [[-16, 16, 6, 6, P], [16, -16, 6, 6, L], [-30, 0, 5, 3.5, C], [30, 0, 5, 3.5, C]], empty = [];
-  for (const [x, z, w, d] of walls) bareBox(x, z, w, d, 0, 1.6, C);
+  // floating decks [x, z, size, top, colour] and corners without a tower: hitboxes only, neonModels() draws them
+  const floats = [[-16, 16, 6, 6, P], [16, -16, 6, 6, L], [-30, 0, 5, 3.5, C], [30, 0, 5, 3.5, C]], empty = [];
+  skipIds(4 * 5); // the 4 low walls used to be drawn here
   for (const [x, z, w, top, c] of floats) { bareBox(x, z, w, w, top - .5, .5, c); floaters.push({x, z, top}); }
   layout({cols: T.cols, tow: [], towerModel: true, rampModel: true, mesaModel: true, extra: (x, z, c, sx, sz) => { bareBox(x, z, 6, 6, 0, 1.5, c); bareBox(x - sx * 1.5, z - sz * 1.5, 1.5, 1.5, 1.5, 2, c); empty.push([x, z, c, sx, sz]); }});
+  const {walls, pillars: pylons} = shuffled();
+  for (const [x, z] of pylons) solid(x, z, 2.5, 2.5, 0, 9);
+  for (const [x, z, w, d] of walls) solid(x, z, w, d, 0, 1.6);
   neonCore(pal); neonPylons(pal, pylons); neonModels(pal, T.cols, walls, floats, empty);
   spawns.push([0, 0, 2.5]);
   hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: new V(11, 0, 0)};
@@ -3297,6 +3367,7 @@ function arenaPlay() {
     solid(x, z, 5, 5, 0, 2.5); drums.push([x, z, c]);
     skipIds(6); // the old drum was two meshes
   }});
+  const {walls, pillars, crates: balls} = shuffled();
   // models go in after layout(): three.js takes ids from Math.random, and Rail race seeds that for its course
   playToys(towers, ramps, drums, 9, toyCols, [0xc23a55, 0x2a6aa8, 0xd08f00, 0x1e8a55]);
   // kids' table in the middle, with book stairs and a slide
@@ -3306,14 +3377,14 @@ function arenaPlay() {
   ramps.push({axis: 'x', a0: -14, a1: -6, c0: -2, c1: 2, h: 4});
   world.add(new THREE.Mesh(playTable([0xff5e78, 0x3a8dde, 0x2bb673, 0xffb000, 0x9b6bff, 0xff8a1f, 0x6ec6ff]), playMat()));
   // giant crayons are the pillars
-  const crayons = [[16, 0, 0xff5e78], [-16, 0, 0x3a8dde], [0, 16, 0x2bb673], [0, -16, 0xffb000]];
+  const crayons = pillars.map(([x, z], i) => [x, z, [0xff5e78, 0x3a8dde, 0x2bb673, 0xffb000][i]]);
   for (const [x, z] of crayons) solid(x, z, 2.5, 2.5, 0, 9);
   world.add(new THREE.Mesh(playCrayons(crayons), playMat()));
   // ABC blocks are the cover
   const cs = [0xff5e78, 0x3a8dde, 0x2bb673, 0xffb000], blocks = [];
   const block = (x, z, y, letter, c) => { solid(x, z, 2, 2, y, 2); blocks.push({x, y, z, letter, c}); };
-  [[-14, 24, 'x'], [14, -24, 'x'], [24, 14, 'z'], [-24, -14, 'z']].forEach(([x, z, ax], k) => {
-    for (let i = -1; i <= 1; i++) block(ax === 'x' ? x + i * 2 : x, ax === 'z' ? z + i * 2 : z, 0, 'ABC'[i + 1], cs[(i + 1 + k) % 4]);
+  walls.forEach(([x, z, w, d], k) => {
+    for (let i = -1; i <= 1; i++) block(w > d ? x + i * 2 : x, w > d ? z : z + i * 2, 0, 'ABC'[i + 1], cs[(i + 1 + k) % 4]);
     block(x, z, 2, 'BCDA'[k], cs[(k + 2) % 4]);
   });
   world.add(playBlocks(blocks));
@@ -3329,9 +3400,10 @@ function arenaPlay() {
   }
   const legs = LowPoly.makeInstanced(LowPoly.taperedPillarGeo(.4, 3, .4, .9, 8), LowPoly.flatLambert(0xc98a5a, {side: THREE.DoubleSide}), stoolLegs);
   legs.frustumCulled = false; world.add(legs);
-  // bouncy balls by the walls
-  [[38, -20, 1.6, 0xff5e78], [-38, 22, 1.4, 0x3a8dde], [6, 38, 1.2, 0xffb000], [-37, -4, 1.1, 0x2bb673]].forEach(([x, z, r, c]) => {
-    const b = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), new THREE.MeshLambertMaterial({color: c})); b.position.set(x, r, z); world.add(b); solid(x, z, r * 1.6, r * 1.6, 0, r * 2);
+  // bouncy balls
+  balls.forEach(([x, z, w], i) => {
+    const r = w / 1.6, c = [0xff5e78, 0x3a8dde, 0xffb000, 0x2bb673][i];
+    const b = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), new THREE.MeshLambertMaterial({color: c})); b.position.set(x, r, z); world.add(b); solid(x, z, w, w, 0, w * 1.25);
   });
   spawns.push([0, 0, 4]);
   hill = {x: 0, z: 0, w: 12, d: 12, top: 4, ap: new V(13.5, 0, 0)};
@@ -3447,9 +3519,9 @@ function warTank() {
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: 0xff6a20, transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false})); glow.scale.set(3, 2, 1); glow.position.set(-4.02, 2.8, 0); world.add(glow);
 }
 // broken concrete pillars: cracked six-sided columns, bent rebar on top, rubble at the foot
-function warPillars(rnd) {
+function warPillars(rnd, spots) {
   const parts = [], rubble = [], C1 = 0x8a857c, C2 = 0x9c968b, C3 = 0x6f6a62;
-  for (const [x, z] of [[16, 0], [-16, 0], [0, 16], [0, -16]]) {
+  for (const [x, z] of spots) {
     solid(x, z, 2.5, 2.5, 0, 7);
     const lean = () => (rnd() - .5) * .12, cut = [0, 1, 2, 3, 4, 5].map(() => 6.35 + rnd() * .4), hi = Math.floor(rnd() * 6);
     cut[hi] = 7; cut[(hi + 1) % 6] = 6.8;
@@ -3625,6 +3697,7 @@ function arenaWar() {
   // the 72 burned numbers stand in for the ids Three.js drew for the 3 old boxes in a corner: rail race seeds Math.random, so without them its towers (and saved ghosts) would shift
   // bunkers are the towers, wooden planks are the ramps
   layout({cols: [0xffb000, 0x9fb35a, 0xd2752a, 0xb0b0b0, 0x7fa34a], tow: [0x8f8a80, 0x8f8a80, 0x8f8a80, 0x8f8a80], edge: ED, ramp: 0x8a6a42, mesa: 13.5, mesaFill: 0x8f8a80, p1: 0xffa040, p2: 0x60c0ff, extra: (x, z, c, sx, sz) => { warBagWall(bags, cores, rnd, x - sx * 2, z, 1.2, 7, 1.6); for (let i = 0; i < 72; i++) Math.random(); crate(x + sx, z + sz * 2, false); crate(x + sx * 1.5, z - sz * 1.5, true); traps.push([sx * 37.6, sz * 37.6, sx + sz * .4]); }});
+  const {walls, pillars, crates: ammo} = shuffled();
   for (const t of towers) {
     const {x, z, sx, sz, S, h} = t, q = S / 2;
     warBunker(still, t);
@@ -3635,11 +3708,11 @@ function arenaWar() {
   }
   // the wrecked tank in the middle, with crate steps up both sides
   warTank(); warSteps(still);
-  warPillars(rnd);
+  warPillars(rnd, pillars);
   // sandbag walls are the cover, plus ammo crates
-  for (const [x, z, w, d] of [[-14, 24, 8, 1.2], [14, -24, 8, 1.2], [24, 14, 1.2, 8], [-24, -14, 1.2, 8]]) warBagWall(bags, cores, rnd, x, z, w, d, 1.6);
+  for (const [x, z, w, d] of walls) warBagWall(bags, cores, rnd, x, z, w, d, 1.6);
   warMesh(cores.map(([x, z, w, d, h]) => ({geo: new THREE.BoxGeometry(w - .5, h * .84, d - .5), pos: [x, h * .42, z], color: 0x5f5238}))); warMany(warBagGeo(), bags);
-  for (const [x, z] of [[8, 22], [-8, -22], [22, -8], [-22, 8]]) crate(x, z, Math.abs(x) > 10);
+  for (const [x, z] of ammo) crate(x, z, Math.abs(x) > 10);
   warCrates(crates); warTraps(still, traps);
   // watchtowers are the high platforms, shipping containers the low ones
   for (const [x, z] of [[-16, 16], [16, -16]]) warWatch(still, lamps, x, z);
@@ -3817,6 +3890,7 @@ function arenaRoof() {
   }
   // roof towers (stair houses)
   layout({cols: [0xff7a40, 0xffd27a, 0x7ae0ff, 0xff2bd6, 0xc6ff3d], tow: [0x5c5468, 0x5c5468, 0x5c5468, 0x5c5468], edge: ED, ramp: 0x8a7a6a, mesaFill: 0x5c5468, towerModel: true, p1: 0xff7a40, p2: 0x7ae0ff});
+  const {walls: acs, pillars} = shuffled();
   // low-poly models: solid() keeps the plain hitbox (same as sim.js arena 3), the model is only looks and fits that box.
   // One-off models collect in `still` and unlit lamps in `lamps`, one draw call each; repeated models are instanced.
   const LP = window.LowPoly, still = [], lamps = [];
@@ -3861,7 +3935,7 @@ function arenaRoof() {
     for (const o of [-.85, .85]) bx(still, x, z + o, .79, .14, .16, hh - .23, wood ? 0x4a3424 : 0xe0a030);
   }
   // brick chimneys: tapered courses, a stepped crown that ends flat at the hitbox top, and two clay pots
-  const stack = [], embers = [], pillars = [[16, 0], [-16, 0], [0, 16], [0, -16]];
+  const stack = [], embers = [];
   for (const [x, z] of pillars) solid(x, z, 2.5, 2.5, 0, 7);
   sq(stack, 1.3, 1.3, 0, .35, 0x4c2a24);
   for (let i = 0; i < 6; i++) sq(stack, 1.25 - i * .035, 1.25 - (i + 1) * .035, .35 + i, 1, i % 2 ? 0x8a4a3a : 0x9c5844);
@@ -3872,7 +3946,7 @@ function arenaRoof() {
   }
   repeat(stack, pillars.map(([x, z]) => ({pos: [x, 0, z]}))); repeat(embers, pillars.map(([x, z]) => ({pos: [x, 0, z]})), lampMat());
   // air conditioning units are the low cover: the lid has two real holes with a fan sunk in each, and a duct bends into the roof
-  const ac = [], fan = [], acs = [[-14, 24, 6, 2], [14, -24, 6, 2], [24, 14, 2, 6], [-24, -14, 2, 6]], fanX = [-1.75, .55];
+  const ac = [], fan = [], fanX = [-1.75, .55];
   for (const [x, z, w, d] of acs) solid(x, z, w, d, 0, 1.6);
   for (const o of [-.7, .7]) bx(ac, -.35, o, 5.1, .3, 0, .16, 0x24262c);
   bx(ac, -.35, 0, 5.2, 1.88, .16, 1.09, 0x8e959e);
@@ -4070,7 +4144,7 @@ function dockModels(pylons, walls) {
   }
   world.add(new THREE.Mesh(LP.mergeGeos(lit), LP.flatVertexMat()), new THREE.Mesh(LP.mergeGeos(lamps), glowMat()));
   jetFan = LP.makeInstanced(LP.mergeGeos(dockFan()), LP.flatVertexMat({side: THREE.DoubleSide}), jets.map(() => ({}))); world.add(jetFan); makeJetFx();
-  repeat(dockPylon(), pylons.map(([x, z]) => ({pos: [x, 0, z], rot: [0, x ? 0 : Math.PI / 2, 0]})));
+  repeat(dockPylon(), pylons.map(([x, z]) => ({pos: [x, 0, z], rot: [0, Math.abs(x) >= Math.abs(z) ? 0 : Math.PI / 2, 0]})));
   repeat(dockBarricade(), walls.map(([x, z, w, d]) => ({pos: [x, 0, z], rot: [0, w > d ? 0 : Math.PI / 2, 0]})));
 }
 // orbital dock: a space-station hangar under a giant starfield skylight (indoor)
@@ -4103,7 +4177,7 @@ function arenaDock() {
   }
   // hitboxes of the middle structures (same as sim.js arena 4); dockModels() draws them.
   // Keep the models after layout(): rail race seeds Math.random, and every three.js object takes numbers from it
-  const pylons = [[16, 0], [-16, 0], [0, 16], [0, -16]], walls = [[-14, 24, 8, 1.2], [14, -24, 8, 1.2], [24, 14, 1.2, 8], [-24, -14, 1.2, 8]];
+  const {walls, pillars: pylons} = shuffled();
   solid(0, 0, 12, 12, 0, 2.5);
   for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 6 + .8 * i - .4; solid(x, 0, .8, 4, 0, h); solid(-x, 0, .8, 4, 0, h); }
   for (const [x, z] of pylons) solid(x, z, 2.2, 2.2, 0, 9);
@@ -4154,6 +4228,7 @@ function arenaPark() {
     bareBox(x, z, 7, 3.2, 0, 1.4, ED, 0xc8c4bc); ledges.push([x, z, sx, sz]);
     addRamp(sx === sz ? 'x' : 'z', (sx === sz ? x : z) - sx * 5, (sx === sz ? x : z) - sx * 1.6, (sx === sz ? z : x) - 1.6, (sx === sz ? z : x) + 1.6, 1.4, ED, 0xd8d2c6);
   }});
+  const {walls, pillars} = shuffled();
   // low-poly models: solid() keeps the hitboxes of sim.js arena 5, the parts below only draw inside them
   // every part goes in one of three lists, and each list becomes a single mesh (one draw call)
   const LP = window.LowPoly, matte = [], steel = [], glow = [];
@@ -4189,7 +4264,8 @@ function arenaPark() {
   }
   // light poles: concrete bollard, tapered steel pole, and two floodlights aimed down on the middle side
   const TILT = Math.PI / 2 + 1, beams = [], pools = [];
-  for (const [x, z, ry, c] of [[16, 0, -Math.PI / 2, PINK], [-16, 0, Math.PI / 2, TEAL], [0, 16, Math.PI, LIME], [0, -16, 0, ORANGE]]) {
+  for (const [k, [x, z]] of pillars.entries()) {
+    const c = [PINK, TEAL, LIME, ORANGE][k], out = Math.hypot(x, z), ry = Math.atan2(-x, -z); // the lights face the middle
     solid(x, z, 1.2, 1.2, 0, 8);
     put(matte, x, z, ry, [
       [new THREE.CylinderGeometry(.54, .649, 1.4, 8).rotateY(Math.PI / 8).translate(0, .7, 0), CONC],
@@ -4206,7 +4282,7 @@ function arenaPark() {
       pools.push(new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(from.x + dir.x * len, .04, from.z + dir.z * len));
     }
     put(steel, x, z, ry, [[pipe([0, 1.4, 0], [0, 8, 0], .5, .34), 0x8d939c], ...heads]);
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: 0xffe9a8, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: night ? .8 : .25})); halo.scale.set(4.6, 2.6, 1); halo.position.set(x - Math.sign(x) * .5, 7.65, z - Math.sign(z) * .5); world.add(halo);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: 0xffe9a8, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: night ? .8 : .25})); halo.scale.set(4.6, 2.6, 1); halo.position.set(x - x / out * .5, 7.65, z - z / out * .5); world.add(halo);
   }
   if (night) { // light cones: bright at the lamp, gone at the floor, with a soft pool of light where they land
     const cone = new THREE.CylinderGeometry(2.6, .42, 1, 14, 1, true).translate(0, .5, 0), y = cone.attributes.position, fade = [];
@@ -4218,7 +4294,8 @@ function arenaPark() {
     }
   }
   // jersey barriers with a round grind rail on short posts; the rail top is the hitbox top
-  for (const [x, z, w, d, c] of [[-14, 24, 8, 1.1, PINK], [14, -24, 8, 1.1, TEAL], [24, 14, 1.1, 8, ORANGE], [-24, -14, 1.1, 8, LIME]]) {
+  for (const [k, [x, z, w, d]] of walls.entries()) {
+    const c = [PINK, TEAL, ORANGE, LIME][k];
     solid(x, z, w, d, 0, 1.15);
     const ry = w > d ? 0 : Math.PI / 2;
     put(matte, x, z, ry, [[LP.barricadeGeo(8, .92, 1.1).translate(0, .46, 0), CONC], [box(7.98, .07, .52, 0, .885, 0), c]]);
@@ -4396,6 +4473,7 @@ function arenaPin() {
     corners.push([x, z, c]);
     skipIds(6);
   }});
+  const {walls, pillars} = shuffled();
   // the other wall has its own board. Made after layout(), because each extra object id would shift the rail race course
   backWall.material = new THREE.MeshLambertMaterial({map: board(['PLAYER 2', '031870'], ['JACKPOT', '250000'], [['TILT', 380, '#ff2bd6'], ['SHOOT AGAIN', 1024, '#c6ff3d'], ['MATCH 40', 1668, '#ffd166']])});
   // pop bumpers: eight-sided mushroom that fills its square hitbox (w wide, h high), chrome studs mark the corners
@@ -4475,7 +4553,8 @@ function arenaPin() {
     }
   }
   // neon posts: hourglass bumper posts, widest at player height so the hitbox reads right
-  for (const [x, z, c] of [[16, 0, PK], [-16, 0, CY], [0, 16, LM], [0, -16, 0xffd166]]) {
+  for (const [k, [x, z]] of pillars.entries()) {
+    const c = [PK, CY, LM, 0xffd166][k];
     solid(x, z, 2.2, 2.2, 0, 9);
     const R = 1.1 / Math.cos(Math.PI / 8), turn = [0, Math.PI / 8, 0];
     const ring = (list, rt, rb, y0, y1, col) => put(list, cyl(rt * R, rb * R, y1 - y0), col, x, (y0 + y1) / 2, z, turn);
@@ -4492,7 +4571,8 @@ function arenaPin() {
     for (const y of [4.4, 5.2]) put(neon, new THREE.TorusGeometry(.8, .12, 6, 12), c, x, y, z, [Math.PI / 2, 0, 0]);
   }
   // slingshot cover: chrome posts with a rubber band around a kicker, and a plastic shield on top
-  for (const [x, z, w, d, c] of [[-14, 24, 8, 1.2, PK], [14, -24, 8, 1.2, CY], [24, 14, 1.2, 8, LM], [-24, -14, 1.2, 8, 0xffd166]]) {
+  for (const [k, [x, z, w, d]] of walls.entries()) {
+    const c = [PK, CY, LM, 0xffd166][k];
     solid(x, z, w, d, 0, 1.6);
     const turn = w > d ? 0 : Math.PI / 2, rot = [0, turn, 0], at = (list, geo, col, u, y) => put(list, geo, col, x + u * Math.cos(turn), y, z - u * Math.sin(turn), rot);
     at(plastic, slab(8, 1.2, .14, .5, .03), 0x1c0a26, 0, .14);
