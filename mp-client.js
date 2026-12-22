@@ -542,6 +542,7 @@ function interpRemotes() {
     meshEnt.pos.set(prev.x + (se.x - prev.x) * k, prev.y + (se.y - prev.y) * k, prev.z + (se.z - prev.z) * k);
     meshEnt.yaw = lerpYaw(prev.yaw, se.yaw, k);
     meshEnt.pitch = lerpPitch(prev.pitch || 0, se.pitch || 0, k);
+    meshEnt.ground = !!((k < .5 ? prev : se).flags & 2); // for footsteps and landings
   }
 }
 
@@ -638,6 +639,7 @@ function presentHost() {
     meshEnt.pos.set(se.x, se.y, se.z);
     meshEnt.yaw = se.yaw;
     meshEnt.pitch = se.pitch || 0;
+    meshEnt.ground = !!se.ground;
     dressRemote(meshEnt, se.id, !!se.out, !!(se.pw && se.pw.ghost > 0), !!(se.pw && se.pw.shield));
   }
   dropMissingRemotes(live);

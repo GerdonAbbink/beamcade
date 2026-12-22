@@ -6180,6 +6180,95 @@ const sfx = {
   spawn() { tone(300, 900, .25, 'triangle', .1); }
 };
 
+// ---------- footsteps and landings ----------
+// Reads only where everyone is, so it is the same offline and online and never touches the rules.
+const STRIDE = 2.5, STEPMIN = 3, STEPRANGE = 24, STEPVOICES = 8;
+// One tick of one player. s = what we remember about them, mx/mz = how far the floor under them moved by itself.
+// Returns 0 = nothing, 1 = a footstep, more than 1 = a landing: 1 + how far they fell.
+function stepTick(s, x, y, z, ground, floorNear, mx, mz, dt) {
+  const dx = x - s.x, dy = y - s.y, dz = z - s.z, fresh = !s.on || dx * dx + dy * dy + dz * dz > 9; // spawn or portal
+  s.x = x; s.y = y; s.z = z;
+  if (fresh) { s.on = true; s.vx = s.vz = s.air = 0; s.foot = STRIDE / 2; s.top = s.low = y; return 0; }
+  // online positions come in small jumps, so smooth the speed
+  const k = 1 - Math.exp(-dt / .08);
+  s.vx += ((dx - mx) / dt - s.vx) * k; s.vz += ((dz - mz) / dt - s.vz) * k;
+  // bunny hop: on the floor for one tick only, which online can fall between two updates. Then going up again right above the floor is the landing
+  const bounce = !ground && s.top - s.low > .5 && y > s.low + .03 && floorNear();
+  if (ground || bounce) {
+    const fell = s.top - s.low, hard = s.air > .2 && fell > .5;
+    s.air = 0; s.top = s.low = y;
+    if (hard) { s.foot = STRIDE / 2; return 1 + fell; }
+  } else {
+    s.air += dt; s.low = Math.min(s.low, y);
+    if (y > s.low + .03) s.top = s.low = y; // going up
+  }
+  const sp = Math.hypot(s.vx, s.vz);
+  if (sp < STEPMIN || s.air > .12) return 0; // small bumps and stairs still count as running
+  s.foot += sp * dt;
+  if (s.foot < STRIDE) return 0;
+  s.foot %= STRIDE; return 1;
+}
+// Short clips made once and played again and again: much lighter on a phone than building every step from parts
+let stepBufs = null, stepLive = 0, stepN = 0;
+function makeStepBufs(ctx) {
+  const make = (dur, f0, f1, thump, tap, cut) => {
+    const n = Math.ceil(ctx.sampleRate * dur), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0), a = 1 - Math.exp(-6.283 * cut / ctx.sampleRate);
+    let lp = 0, hp = 0, ph = 0, top = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / ctx.sampleRate, u = t / dur;
+      ph += 6.283 * (f1 + (f0 - f1) * Math.exp(-t * 60)) / ctx.sampleRate;
+      lp += a * (Math.random() * 2 - 1 - lp); hp += .04 * (lp - hp);
+      d[i] = (Math.sin(ph) * thump * Math.exp(-t * 34) + (lp - hp) * tap * Math.exp(-t * 60)) * Math.min(1, t * 900) * Math.min(1, (1 - u) * 6);
+      top = Math.max(top, Math.abs(d[i]));
+    }
+    for (let i = 0; i < n; i++) d[i] /= top;
+    return b;
+  };
+  return {step: [0, 1, 2, 3].map(i => make(.11, 420 + i * 35, 150 + i * 12, .7, 1.5, 2300 + i * 250)), land: [0, 1].map(i => make(.24, 300 + i * 30, 70, 1.1, 1.3, 1500))};
+}
+function playStepBuf(buf, vol, pan, rate) {
+  if (!ac || ac.state !== 'running' || vol < .004 || stepLive >= STEPVOICES) return;
+  const s = ac.createBufferSource(), g = ac.createGain();
+  s.buffer = buf; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g);
+  let end = g;
+  if (pan && ac.createStereoPanner) { end = ac.createStereoPanner(); end.pan.value = pan; g.connect(end); }
+  end.connect(master); stepLive++;
+  s.onended = () => { stepLive--; s.disconnect(); g.disconnect(); end.disconnect(); };
+  s.start();
+}
+// e made a step (fell = 0) or landed after a fall. You are soft, enemies are clear, your own team is soft too
+function stepSound(e, fell) {
+  if (!ac || !vol) return;
+  if (!stepBufs) stepBufs = makeStepBufs(ac);
+  const set = fell ? stepBufs.land : stepBufs.step, buf = set[stepN++ % set.length], rate = .94 + Math.random() * .12;
+  const size = fell ? Math.min(1.5, .9 + fell * .12) : 1;
+  if (e === player) { playStepBuf(buf, (fell ? .15 : .07) * size, 0, rate); return; }
+  const m = camera.matrixWorld.elements, dx = e.pos.x - m[12], dy = e.pos.y + EYE - m[13], dz = e.pos.z - m[14], d = Math.hypot(dx, dy, dz);
+  if (d >= STEPRANGE) return;
+  const near = 1 - d / STEPRANGE, side = (dx * m[0] + dy * m[1] + dz * m[2]) / Math.max(d, 1.5), behind = dx * m[8] + dy * m[9] + dz * m[10] > 0;
+  // behind you sounds a bit lower
+  playStepBuf(buf, .8 * near * near * size * (e.team && e.team === player.team ? .35 : 1), side * .85, rate * (behind ? .84 : 1));
+}
+const moverStep = [];
+function updSteps(dt) {
+  movers.forEach((m, i) => {
+    const q = moverStep[i] || (moverStep[i] = {}), x = (m.b.min[0] + m.b.max[0]) / 2, z = (m.b.min[2] + m.b.max[2]) / 2;
+    q.dx = q.m === m ? x - q.x : 0; q.dz = q.m === m ? z - q.z : 0; q.m = m; q.x = x; q.z = z;
+  });
+  for (const e of ents) {
+    const s = e.steps || (e.steps = {on: false});
+    if (!e.alive || !e.inMatch) { s.on = false; continue; }
+    let mx = 0, mz = 0;
+    // riding a platform is not walking. Wide margins: online others are shown a bit later than the platform
+    for (let i = 0; i < movers.length; i++) {
+      const b = movers[i].b;
+      if (Math.abs(e.pos.y - b.max[1]) < .35 && e.pos.x > b.min[0] - 1 && e.pos.x < b.max[0] + 1 && e.pos.z > b.min[2] - 1 && e.pos.z < b.max[2] + 1) { mx = moverStep[i].dx; mz = moverStep[i].dz; break; }
+    }
+    const r = stepTick(s, e.pos.x, e.pos.y, e.pos.z, e.ground, () => heightAbove(e) < .6, mx, mz, dt);
+    if (r) stepSound(e, r - 1);
+  }
+}
+
 // ---------- entities ----------
 function textSprite(txt, col) {
   const t = canvasTex(256, 64, (g, w, h) => {
@@ -9901,6 +9990,7 @@ function frame(now) {
     while (accum >= FIXED_DT && steps < MAX_SIM_STEPS) {
       savePrev();
       sim(FIXED_DT);
+      if (state === 'play') updSteps(FIXED_DT);
       accum -= FIXED_DT;
       steps++;
     }
@@ -10456,7 +10546,7 @@ requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
 // online matches: always day. The arena is lit for everyone, so a night roll per player would only add a flashlight that washes out bright maps
 function applyMatchLook() { night = false; setWeather(); }
-window.__bc = {ents, player, stepCam, stepLag, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, addFeed, netFx, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
+window.__bc = {ents, player, updSteps, stepCam, stepLag, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, addFeed, netFx, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
 }
 </script>
 <script type="module" src="./mp-client.js"></script>
