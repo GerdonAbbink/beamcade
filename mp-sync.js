@@ -1,5 +1,5 @@
 // Pure multiplayer sync helpers. No DOM / Three.js.
-import {FIRE_HOLD, HIT_RAD, dirOf, rayWorld, rayEnt} from './sim.js';
+import {FIRE_HOLD, HIT_RAD, HEAD_Y, HUNT_AIM, dirOf, rayWorld, rayEnt} from './sim.js';
 export const RECON_SNAP_M = 1.5;
 export const RECON_EASE_MS = 100;
 export const INTERP_SNAPS = 2;
@@ -93,12 +93,22 @@ export function holdShot(h, pressed, alive, charge, lock, dt) {
 export function aimHelp(map, o, yaw, pitch, foes) {
   const d = dirOf(yaw, pitch), wall = rayWorld(map, o, d, 250);
   if (foes.some(f => rayEnt(o, d, f, wall, HIT_RAD) < wall)) return null;
-  let best = null, ba = .045;
+  return turnTo(map, o, d, foes, 1, .045, .05);
+}
+
+// Hunter sight: a shot that comes close to a head turns to it, same as offline
+export function huntAim(map, o, yaw, pitch, foes) {
+  return turnTo(map, o, dirOf(yaw, pitch), foes, HEAD_Y, HUNT_AIM, .3);
+}
+
+// The foe closest to the line d, no more than ba radians off and not behind a wall. up = how high on the body to aim
+function turnTo(map, o, d, foes, up, ba, slack) {
+  let best = null;
   for (const f of foes) {
-    const x = f.x - o.x, y = f.y + 1 - o.y, z = f.z - o.z, len = Math.hypot(x, y, z) || .01;
+    const x = f.x - o.x, y = f.y + up - o.y, z = f.z - o.z, len = Math.hypot(x, y, z) || .01;
     const t = {x: x / len, y: y / len, z: z / len};
     const a = Math.acos(Math.min(1, t.x * d.x + t.y * d.y + t.z * d.z));
-    if (a < ba && rayWorld(map, o, t, len) >= len - .05) { ba = a; best = t; }
+    if (a < ba && rayWorld(map, o, t, len) >= len - slack) { ba = a; best = t; }
   }
   return best && {yaw: Math.atan2(-best.x, -best.z), pitch: Math.asin(best.y)};
 }
@@ -160,4 +170,12 @@ export function flagNews(was, now, homes) {
     else if (old.carrier != null) news.push({what: 'drop', flag});
   });
   return news;
+}
+
+// What changed for the rare power-up between two states from the server: 'warn' = on its way, 'here' = there to take, 'gone' = nobody took it
+export function rareNews(was, now) {
+  if (!was || was.state === now.state) return '';
+  if (now.state === 1) return 'warn';
+  if (now.state === 2) return 'here';
+  return was.state === 2 && now.holder == null ? 'gone' : '';
 }

@@ -1,4 +1,4 @@
-// Neon low-poly models (phases 2 and 3): they stay on their hitboxes, face outwards, keep the draw budget in all 4 themes, and leave the rail race course alone.
+// Neon low-poly models: they stay on their hitboxes, face outwards, keep the draw budget in all 4 themes, and leave the rail race course alone.
 // (tests/online-models.test.mjs checks that the hitboxes themselves match sim.js.)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,12 +25,12 @@ const env = {
 };
 const game = new Function(...Object.keys(env), `let mode = 0;\n${html.slice(from, to)}
   const pal = () => neonPalette(THEMES[theme]);
-  return {world, towers, boxes, movers, themes: Object.keys(THEMES), models: () => ({barrier: neonBarrier(pal()), float: neonFloat(pal(), 1, 6, 1.1), tower: neonTower(pal(), 1, 9, 5), lookout: neonLookout(pal(), 1, 1, -1), ramp: neonRamp(pal(), 1, 10, 5, 4), monolith: neonMonolith(pal(), 1, -1.5, 1.5), mesa: neonMesa(pal(), 1), shell: neonShell(pal(), 84), rib: neonRib(pal()), post: neonPost(pal(), 1), shuttle: neonShuttle(pal(), 1)}),
+  return {world, towers, boxes, movers, pads, portals, themes: Object.keys(THEMES), models: () => ({core: neonCore(pal()), pylon: neonPylon(pal()), barrier: neonBarrier(pal()), float: neonFloat(pal(), 1, 6, 1.1), tower: neonTower(pal(), 1, 9, 5), lookout: neonLookout(pal(), 1, 1, -1), ramp: neonRamp(pal(), 1, 10, 5, 4), monolith: neonMonolith(pal(), 1, -1.5, 1.5), mesa: neonMesa(pal(), 1), shell: neonShell(pal(), 84), rib: neonRib(pal()), post: neonPost(pal(), 1), shuttle: neonShuttle(pal(), 1)}),
     build(m, th = 'neon') { arena = 0; theme = th; mode = m; buildArena(); }};`)(...Object.values(env));
 
 function testModelBounds() {
   // hitbox of each model around its own centre: [min, max]; the keel under a float, the pods under the shuttle and the mast on a lookout are looks only
-  const BOX = {barrier: [[-4, 0, -.6], [4, 1.6, .6]], float: [[-3, -1.12, -3], [3, .5, 3]], tower: [[-4.5, 0, -4.5], [4.5, 5, 4.5]], lookout: [[-1.5, 0, -1.5], [1.5, 2.88, 1.5]], ramp: [[0, 0, -2], [10, 5, 2]], monolith: [[-3, 0, -3], [3, 3.5, 3]], mesa: [[-3, 0, -5], [3, 2, 3]],
+  const BOX = {core: [[-9.2, 0, -6], [9.2, 2.54, 6]], pylon: [[-1.25, 0, -1.25], [1.25, 9, 1.25]], barrier: [[-4, 0, -.6], [4, 1.6, .6]], float: [[-3, -1.12, -3], [3, .5, 3]], tower: [[-4.5, 0, -4.5], [4.5, 5, 4.5]], lookout: [[-1.5, 0, -1.5], [1.5, 2.88, 1.5]], ramp: [[0, 0, -2], [10, 5, 2]], monolith: [[-3, 0, -3], [3, 3.5, 3]], mesa: [[-3, 0, -5], [3, 2, 3]],
     shell: [[-42, 0, -2], [42, 10, 0]], rib: [[-.8, .8, -.26], [.8, 9.4, 0]], post: [[-.8, .8, -.26], [.8, 9.4, 0]], shuttle: [[-3, -1.02, -3], [3, .5, 3]]};
   for (const [name, m] of Object.entries(game.models())) {
     const [lo, hi] = BOX[name], all = new THREE.Box3();
@@ -73,7 +73,7 @@ function testBudget() {
       assert(!o.geometry.attributes.position.array.some(Number.isNaN), th + ' broken model points');
     });
     if (!round) console.log('  ' + th, 'model draw calls', calls, 'triangles', tris);
-    assert(calls === 12, th + ' models should take 12 draw calls (4 for phase 1, 4 for phase 2, 1 for wall ribs, 2 for the shuttle, 1 for the flat pad rings), got ' + calls);
+    assert(calls === 8, th + ' models should take 8 draw calls (2 for all fixed models, 2 for the shuttle, 4 for pad rings, pad discs, portal rings and portal discs), got ' + calls);
     assert(tris > 4000 && tris < 14000, th + ' model triangles ' + tris);
   }
 }
@@ -87,21 +87,38 @@ function testRaceCourse() {
 const RACE = '31.609,34.5,5,11 29.458,-29.206,6,10 -29.027,34.5,4,11';
 
 function testShell() {
-  // outer walls: hitboxes as in sim.js, 36 ribs on the four inner faces, and the platform uses its own model
+  // outer walls: hitboxes as in sim.js, and the platform uses its own model
   game.build(0);
   const walls = game.boxes.filter(b => b.max[1] === 10).map(b => [...b.min, ...b.max].join()).sort();
   assert(walls.join(' ') === ['-42,0,-42,42,10,-40', '-42,0,40,42,10,42', '-42,0,-40,-40,10,40', '40,0,-40,42,10,40'].sort().join(' '), 'outer wall hitboxes moved: ' + walls.join(' '));
-  const ribs = game.world.children.find(o => o.isInstancedMesh && o.count === 36), m = new THREE.Matrix4(), p = new THREE.Vector3(), out = new THREE.Vector3();
-  assert(ribs, '36 instanced wall ribs not found');
-  for (let i = 0; i < 36; i++) {
-    ribs.getMatrixAt(i, m); p.setFromMatrixPosition(m); out.set(0, 0, 1).transformDirection(m);
-    assert(Math.abs(Math.max(Math.abs(p.x), Math.abs(p.z)) - 40) < 1e-6 && p.dot(out) < -39, `rib ${i} is not on an inner wall face: ${p.x},${p.z}`);
-  }
   assert(game.movers.length === 1 && game.movers[0].visual && [game.movers[0].w, game.movers[0].d, game.movers[0].h].join() === '6,6,0.5', 'sky shuttle hitbox or model wrong');
 }
 
+function testPads() {
+  // the frame code moves and fades p.cone and p.disc of each pad: the shared meshes must show exactly that
+  game.build(0);
+  const halo = game.world.children.find(o => o.isInstancedMesh), n = game.pads.length, m = new THREE.Matrix4(), at = new THREE.Vector3(), want = new THREE.Vector3(), c = new THREE.Color();
+  assert(halo && halo.count === n && n > 0, 'one shared mesh with a halo per pad');
+  const disc = game.world.children.find(o => o.isMesh && !o.isInstancedMesh && Object.prototype.hasOwnProperty.call(o, 'onBeforeRender'));
+  assert(disc, 'shared pad disc mesh not found');
+  for (const step of [0, 1]) {
+    game.pads.forEach((p, i) => { p.cone.position.set(0, 1 + i + step, 0); p.cone.material.opacity = .1 + .01 * i; p.disc.material.opacity = .25 + .02 * i + .05 * step; });
+    halo.onBeforeRender(); disc.onBeforeRender();
+    game.pads.forEach((p, i) => {
+      halo.getMatrixAt(i, m); at.setFromMatrixPosition(m); want.set(p.x, .03 + 1 + i + step, p.z);
+      assert(at.distanceTo(want) < 1e-4, `halo ${i} does not follow its pad`);
+      halo.getColorAt(i, c); assert(Math.abs(c.r * halo.material.opacity - p.cone.material.color.r * p.cone.material.opacity) < 1e-5, `halo ${i} brightness`);
+      const pos = disc.geometry.attributes.position, col = disc.geometry.attributes.color, k = i * pos.count / n;
+      assert(Math.hypot(pos.getX(k) - p.x, pos.getZ(k) - p.z) <= 1.001, `disc ${i} is not on its pad`);
+      assert(Math.abs(col.getX(k) * disc.material.opacity - p.disc.material.color.r * p.disc.material.opacity) < 1e-5, `disc ${i} brightness`);
+    });
+  }
+  const fade = game.portals.map(p => p.disc.material);
+  assert(fade.length && game.world.children.some(o => o.isMesh && o.material === fade[0]) && fade.every(f => f === fade[0]), 'portal discs must share the drawn material');
+}
+
 let failed = 0;
-for (const [name, fn] of [['model-bounds', testModelBounds], ['facing', testFacing], ['budget', testBudget], ['shell', testShell], ['race-course', testRaceCourse]]) {
+for (const [name, fn] of [['model-bounds', testModelBounds], ['facing', testFacing], ['budget', testBudget], ['shell', testShell], ['race-course', testRaceCourse], ['pads', testPads]]) {
   try { fn(); console.log('ok', name); } catch (e) { failed++; console.error('FAIL', name, e.message); }
 }
 if (failed) { console.error(failed + ' failed'); process.exit(1); }

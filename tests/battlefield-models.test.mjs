@@ -26,7 +26,7 @@ const env = {
   canvasTex: () => new THREE.Texture(), layout: o => { opts = o; }, glowTex: new THREE.Texture(), ramps: [], towers: [], floaters: [], spawns: [],
   shuffled: () => buildMap({seed: 7, arena: 2, mode: 0}).cover
 };
-const api = new Function(...Object.keys(env), 'let solidMat, ambient = {}, hill, rareXZ, signFn;\n' + src + '\narenaWar(); return {warCraterFree, warCraters, warRamp, warBagGeo, warLoft, warHex, warSide, warBox, warSquare, warBunker};')(...Object.values(env));
+const api = new Function(...Object.keys(env), 'let solidMat, ambient = {}, hill, rareXZ, signFn;\n' + src + '\narenaWar(); return {warCraterFree, warCraters, warRamp, warBagGeo, warLoft, warHex, warOct, warSide, warBox, warSquare, warBunker};')(...Object.values(env));
 
 function testHitboxes() {
   const sim = buildMap({seed: 7, arena: 2, mode: 0});
@@ -107,6 +107,28 @@ function testRamps() {
   }
 }
 
+// pillars and the tank turret fill their square hitboxes: a beam that hits the box hits something you can see, bar a small cut corner
+function testFill() {
+  const ray = new THREE.Raycaster(), meshes = [];
+  world.updateMatrixWorld(true); world.traverse(o => { if (o.isMesh && o.geometry.attributes.color) meshes.push(o); });
+  const {pillars} = env.shuffled(); let shots = 0, air = 0;
+  const probe = (cx, cz, hx, hz, y0, y1) => {
+    for (let k = 0; k < 24; k++) for (const y of [y0, (y0 + y1) / 2, y1]) {
+      const a = k / 24 * Math.PI * 2, dir = new THREE.Vector3(-Math.cos(a), 0, -Math.sin(a));
+      for (const o of [-1.1, -.6, 0, .6, 1.1]) {
+        const from = new THREE.Vector3(cx + Math.cos(a) * 4 - dir.z * o, y, cz + Math.sin(a) * 4 + dir.x * o), box = new THREE.Box3(new THREE.Vector3(cx - hx, y0 - 1, cz - hz), new THREE.Vector3(cx + hx, y1 + 1, cz + hz));
+        ray.set(from, dir); const at = ray.ray.intersectBox(box, new THREE.Vector3()); if (!at) continue;
+        const hit = ray.intersectObjects(meshes, false)[0]; shots++;
+        if (!hit || hit.distance > at.distanceTo(from) + .6) air++;
+      }
+    }
+  };
+  for (const [x, z] of pillars) probe(x, z, 1.25, 1.25, .3, 6.3);
+  probe(-1.2, 0, 2, 1.8, 2.7, 3.7);
+  console.log('  beams that stop on empty air', air, 'of', shots);
+  assert(shots > 1000 && air < shots * .04, 'a pillar or the turret is much smaller than its hitbox');
+}
+
 function testBudget() {
   let tris = 0, inst = 0;
   world.traverse(o => {
@@ -119,4 +141,4 @@ function testBudget() {
   console.log('  fixed model triangles', tris);
 }
 
-for (const [name, fn] of [['hitboxes', testHitboxes], ['corner wall', testCornerWall], ['facing', testFacing], ['bunker', testBunker], ['lift', testLift], ['craters', testCraters], ['ramps', testRamps], ['budget', testBudget]]) { fn(); console.log('ok', name); }
+for (const [name, fn] of [['hitboxes', testHitboxes], ['corner wall', testCornerWall], ['facing', testFacing], ['bunker', testBunker], ['lift', testLift], ['craters', testCraters], ['ramps', testRamps], ['fill', testFill], ['budget', testBudget]]) { fn(); console.log('ok', name); }
