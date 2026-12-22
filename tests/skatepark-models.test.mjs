@@ -102,8 +102,17 @@ function testPadsOnPaint() {
   assert(pads.some(p => { ray.set(new THREE.Vector3(p.x, 1, p.z), new THREE.Vector3(0, -1, 0)); return ray.intersectObject(m).length; }), 'no pad on the bowl paint: this test checks nothing');
 }
 
+// day: sun and sky must not add up past white on the floor, or pad rings, rain and snow disappear on it
+function testDaylight() {
+  const src = html.slice(html.indexOf('function arenaPark('), html.indexOf('// pinball:'));
+  const hemi = +src.match(/HemisphereLight\(0xffffff, 0x\w+, ([\d.]+)\)/)[1], [, power, at] = src.match(/DirectionalLight\(0x\w+, ([\d.]+)\); sun\.position\.set\(([^)]+)\)/);
+  const [x, y, z] = at.split(',').map(Number), light = hemi + power * y / Math.hypot(x, y, z);
+  const floor = new THREE.Color(+src.match(/floorPlane\(night \? 0x\w+ : (0x\w+)\)/)[1]);
+  assert(floor.r * light < .9 && floor.r * light > .6, 'floor brightness by day is ' + (floor.r * light).toFixed(2));
+}
+
 let failed = 0;
-for (const [name, fn] of [['hitboxes', testHitboxes], ['no-empty-air', testNoEmptyAir], ['drone', testDrone], ['pads-on-paint', testPadsOnPaint], ['race-seed', testRaceSeed], ['budget', testBudget]]) {
+for (const [name, fn] of [['hitboxes', testHitboxes], ['no-empty-air', testNoEmptyAir], ['drone', testDrone], ['pads-on-paint', testPadsOnPaint], ['race-seed', testRaceSeed], ['budget', testBudget], ['daylight', testDaylight]]) {
   try { fn(); console.log('ok', name); } catch (e) { failed++; console.error('FAIL', name, e.message); }
 }
 if (failed) { console.error(failed + ' failed'); process.exit(1); }
