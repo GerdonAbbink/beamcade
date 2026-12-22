@@ -491,6 +491,9 @@ function accelerate(e, wx, wz, wishspeed, acc, cap, dt) {
   e.vx += as * wx; e.vz += as * wz;
 }
 
+// A step lifts the feet in one tick. Remember how much, so the camera can climb it softly (see stepCam in index.html).
+// min = what a normal slope or landing can lift in one tick. The feet, and so the hitbox, never wait.
+const stepped = (e, rise, min) => { if (rise > min) e.stepUp = (e.stepUp || 0) + rise; };
 function collide(map, e, dt) {
   const g0 = e.ground; e.ground = false;
   const anyOverlap = () => map.boxes.some(b => overlap(e, b));
@@ -502,7 +505,7 @@ function collide(map, e, dt) {
       const rise = b.max[1] - e.y;
       if ((g0 || e.vy <= 0) && rise > 0 && rise <= .6) {
         const oy = e.y; e.y = b.max[1];
-        if (!anyOverlap()) continue;
+        if (!anyOverlap()) { stepped(e, rise, .1); continue; }
         e.y = oy;
       }
       const mid = (b.min[k] + b.max[k]) / 2;
@@ -521,8 +524,8 @@ function collide(map, e, dt) {
   for (const r of map.ramps) {
     const y = rampTop(r, e.x, e.z, RAD * .5);
     if (y === null) continue;
-    if (e.vy > .5) { if (e.y < y && e.y > y - .7) e.y = y; continue; } // still rising (dash, jump): slide up the ramp, don't sink in and get stuck
-    if (e.y < y + (g0 ? .35 : 0) && e.y > y - .7) { e.y = y; e.vy = Math.min(0, e.vy); e.ground = true; }
+    if (e.vy > .5) { if (e.y < y && e.y > y - .7) { stepped(e, y - e.y, .1 + Math.hypot(e.vx, e.vy, e.vz) * dt); e.y = y; } continue; } // still rising (dash, jump): slide up the ramp, don't sink in and get stuck
+    if (e.y < y + (g0 ? .35 : 0) && e.y > y - .7) { stepped(e, y - e.y, .1 + Math.hypot(e.vx, e.vy, e.vz) * dt); e.y = y; e.vy = Math.min(0, e.vy); e.ground = true; }
   }
   for (const b of map.boxes) {
     if (!overlap(e, b)) continue;

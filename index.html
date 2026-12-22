@@ -2287,6 +2287,7 @@ const scHeight = new V(), scEye = new V(), scVisO = new V(), scVisD = new V();
 const scDir = new V(), scBeamD = new V(), scBeamMid = new V(), scBeamQ = new THREE.Quaternion(), scBotFace = new V();
 const scFireO = new V(), scFireEnd = new V(), scFireR = new V(), scRailC = new V(), scRailAway = new V();
 const scHeadC = new V(), scHeadP = new V(), scBurst = new V();
+const scStepO = new V(), scStepD = new V(), scStepT = new V(), camStep = {y: 0, prev: 0}; // camStep: how far the camera is behind on a step, see stepCam
 const scAimO = new V(), scAimT = new V(), scAimBest = new V();
 const scHuntHc = new V(), scHuntD = new V(), scHuntBest = new V();
 const scRailEnd = new V(), scRailHit = new V(), scRailBurst = new V(), scRailR = new V();
@@ -5683,7 +5684,7 @@ function spawn(e) {
   e.pw = {};
   e.alive = true; e.charge = 1; e.prot = SPAWNPROT; e.lock = SPAWNLOCK; e.dashCd = 0; e.ground = false; e.ai.tgt = null; e.ai.wp = null; e.ai.goal = null; e.ai.ctfOn = false; e.ai.ctfR = mode === 2 ? ctfP().react : 0; e.ai.detourT = 0; e.ai.ctfD = null; e.ai.ctfStuck = 0;
   if (e.mesh) e.mesh.visible = true;
-  if (e === player) $('dead').hidden = true;
+  if (e === player) { $('dead').hidden = true; stepCamReset(); }
   spawnFx(e);
 }
 
@@ -5789,6 +5790,9 @@ function overlap(e, b) {
   return e.pos.x + RAD > b.min[0] && e.pos.x - RAD < b.max[0] && e.pos.z + RAD > b.min[2] && e.pos.z - RAD < b.max[2] && e.pos.y + HGT > b.min[1] && e.pos.y < b.max[1];
 }
 const anyOverlap = e => boxes.some(b => overlap(e, b));
+// A step lifts the feet in one tick. Remember how much, so the camera can climb it softly (see stepCam in index.html).
+// min = what a normal slope or landing can lift in one tick. The feet, and so the hitbox, never wait.
+const stepped = (e, rise, min) => { if (rise > min) e.stepUp = (e.stepUp || 0) + rise; };
 function collide(e, dt) {
   const g0 = e.ground; e.ground = false;
   for (const [a, k] of [['x', 0], ['z', 2]]) {
@@ -5799,7 +5803,7 @@ function collide(e, dt) {
       const rise = b.max[1] - e.pos.y;
       if ((g0 || e.vel.y <= 0) && rise > 0 && rise <= .6) {
         const oy = e.pos.y; e.pos.y = b.max[1];
-        if (!anyOverlap(e)) continue;
+        if (!anyOverlap(e)) { stepped(e, rise, .1); continue; }
         e.pos.y = oy;
       }
       const mid = (b.min[k] + b.max[k]) / 2;
@@ -5816,8 +5820,8 @@ function collide(e, dt) {
   for (const r of ramps) {
     const y = rampTop(r, e.pos.x, e.pos.z, RAD * .5);
     if (y === null) continue;
-    if (e.vel.y > .5) { if (e.pos.y < y && e.pos.y > y - .7) e.pos.y = y; continue; } // still rising (dash, jump): slide up the ramp, don't sink in and get stuck
-    if (e.pos.y < y + (g0 ? .35 : 0) && e.pos.y > y - .7) { e.pos.y = y; e.vel.y = Math.min(0, e.vel.y); e.ground = true; }
+    if (e.vel.y > .5) { if (e.pos.y < y && e.pos.y > y - .7) { stepped(e, y - e.pos.y, .1 + Math.hypot(e.vel.x, e.vel.y, e.vel.z) * dt); e.pos.y = y; } continue; } // still rising (dash, jump): slide up the ramp, don't sink in and get stuck
+    if (e.pos.y < y + (g0 ? .35 : 0) && e.pos.y > y - .7) { stepped(e, y - e.pos.y, .1 + Math.hypot(e.vel.x, e.vel.y, e.vel.z) * dt); e.pos.y = y; e.vel.y = Math.min(0, e.vel.y); e.ground = true; }
   }
   for (const b of boxes) {
     if (!overlap(e, b)) continue;
@@ -6180,7 +6184,7 @@ const netFx = {
   // face the middle, like an offline spawn
   respawn(x, z) {
     player.yaw = player.prevYaw = Math.atan2(x, z); player.pitch = player.prevPitch = 0;
-    player.killer = null; $('dead').hidden = true;
+    player.killer = null; $('dead').hidden = true; stepCamReset();
   },
   // Last standing, no lives left: watch the others
   out() { player.out = true; setTimeout(() => { if (window.__mpOn && player.out) { specOn(); $('specskip').hidden = true; } }, 1200); },
@@ -7200,7 +7204,7 @@ tl.addEventListener('touchend', tEnd, {passive: false});
 tl.addEventListener('touchcancel', tEnd, {passive: false});
 
 function aimAssist(dir) {
-  const o = eyeOf(player, scAimO); let best = null, ba = .045;
+  const o = eyeOf(player, scAimO); o.y -= camStep.y; let best = null, ba = .045;
   for (const e of ents) {
     if (e === player || !e.alive || !foe(player, e)) continue;
     scAimT.set(e.pos.x, e.pos.y + 1, e.pos.z).sub(o);
@@ -7209,6 +7213,20 @@ function aimAssist(dir) {
     if (a < ba && rayWorld(o, scAimT, d) >= d - .05) { ba = a; best = scAimBest.copy(scAimT); }
   }
   return best || dir;
+}
+
+// Shots start at the real eyes. While the camera is still climbing a step it is a bit lower, so turn the shot to hit what the crosshair is on.
+function stepAim(dir) {
+  if (camStep.y < .001) return dir;
+  const o = eyeOf(player, scStepO); o.y -= camStep.y;
+  let far = rayWorld(o, dir, 250);
+  for (const e of ents) if (e !== player && e.alive && foe(player, e)) far = Math.min(far, rayEnt(o, dir, e, far, (touch ? .75 : .62) * HITMUL));
+  if (mode === 6) for (const t of train.tg) {
+    const oc = scStepT.copy(t.m.position).sub(o), along = oc.dot(dir);
+    if (along > 0 && along < far && oc.lengthSq() - along * along < (t.r + .15) ** 2) far = along;
+  }
+  scStepD.copy(dir).multiplyScalar(far); scStepD.y -= camStep.y;
+  return scStepD.normalize();
 }
 
 // ---------- flow ----------
@@ -9191,7 +9209,15 @@ function renderInterp(alpha) {
     }
   }
 }
+// Steps lift you up to .6 in one tick. The camera stays that much lower and catches up fast. Only the view: physics and jumps know nothing of it.
+const STEPCAM = 14, STEPMAX = .9;
+const stepLag = e => Math.min(STEPMAX, camStep.y + (e.stepUp || 0));
+function stepCam(e) { // e = whoever moved you: the player, or your body in the online rules
+  if (e.stepUp) { camStep.y = stepLag(e); e.stepUp = 0; }
+}
+function stepCamReset() { camStep.y = camStep.prev = player.stepUp = 0; }
 function sim(dt) {
+  camStep.prev = camStep.y; camStep.y = camStep.y < .002 ? 0 : camStep.y * Math.exp(-STEPCAM * dt);
   if (window.__mpOn && typeof window.__mpSim === 'function') { window.__mpSim(dt); return; }
   gt += dt;
   if (state === 'play') cdTick(dt);
@@ -9216,6 +9242,7 @@ function sim(dt) {
     updMovers();
     const n = Math.ceil(dt / FIXED_DT), h = dt / n;
     for (let s = 0; s < n; s++) for (const e of ents) if (e.alive) physics(e, h);
+    stepCam(player);
     if (wx && wx.wind && state === 'play') {
       wx.gust = .6 + .4 * Math.sin(gt * .7) + .25 * Math.sin(gt * 2.3);
       for (const e of ents) if (e.alive && !e.ground && e.ventT !== gt) { e.vel.x += wx.dir.x * 5 * wx.gust * dt; e.vel.z += wx.dir.z * 5 * wx.gust * dt; }
@@ -9263,7 +9290,7 @@ function sim(dt) {
         fireBuf = 0;
         let d = dirOf(player.yaw, player.pitch, scDir);
         if (touch) d = aimAssist(d);
-        fire(player, d);
+        fire(player, stepAim(d));
       } else if (firePressed && player.charge < .85) sfx.empty();
     }
   }
@@ -9276,6 +9303,7 @@ function updateCamera(dt, alpha) {
     const snap = p.prevPos.distanceToSquared(p.pos) > 16;
     if (snap) camera.position.set(p.pos.x, p.pos.y + EYE, p.pos.z);
     else camera.position.set(p.prevPos.x + (p.pos.x - p.prevPos.x) * a, p.prevPos.y + (p.pos.y - p.prevPos.y) * a + EYE, p.prevPos.z + (p.pos.z - p.prevPos.z) * a);
+    camera.position.y -= camStep.prev + (camStep.y - camStep.prev) * a;
     camera.rotation.set(p.pitch, p.yaw, 0);
     if (shake > 0) { camera.rotation.x += (Math.random() - .5) * shake * .1; camera.rotation.y += (Math.random() - .5) * shake * .1; }
   } else if ((state === 'play' || state === 'paused') && p.out && specList().length) {
@@ -9888,7 +9916,7 @@ requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
 // online matches: always day. The arena is lit for everyone, so a night roll per player would only add a flashlight that washes out bright maps
 function applyMatchLook() { night = false; setWeather(); }
-window.__bc = {ents, player, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, addFeed, netFx, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
+window.__bc = {ents, player, stepCam, stepLag, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, addFeed, netFx, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
 }
 </script>
 <script type="module" src="./mp-client.js"></script>
