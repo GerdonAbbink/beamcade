@@ -6062,7 +6062,8 @@ function zoneKill(v) {
 function kill(v, k, dist, head) {
   const king = !!v.rare;
   down(v);
-  const wasKiller = v.killer === k ? false : k.killer === v;
+  const wasKiller = k.killer === v;
+  if (wasKiller) k.killer = null; // paid back: they have to beam you again before the next revenge
   v.killer = k;
   const c = scBurst.set(v.pos.x, v.pos.y + 1, v.pos.z);
   burst(c, v.color, 80, 10); burst(c, 0xffffff, 25, 6);
