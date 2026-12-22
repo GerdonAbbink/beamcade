@@ -24,7 +24,7 @@ const env = {
   touch: true, state: 'menu', gt: 0, ents: [], flags: [null, flag(), flag()], RAD: .4, syncViewport() {}, makeVentFx() {}, makeJetFx() {}, ventFx: null, fanFx: null, jetFx: null, jetFan: null, SOLO: () => false, itemAnn: {boot: 0}
 };
 const game = new Function(...Object.keys(env), `let mode = 0;\n${html.slice(from, to)}
-  return {world, towers, boxes, models: () => ({pad: dockPad(), pylon: dockPylon(), barricade: dockBarricade(), freight: dockFreight(), catwalk: dockCatwalk(), lift: dockLift(), tank: dockTank(0xffffff), shuttle: dockShuttle()}), tower: t => dockTower(t, 0xffffff), trim: dockTrim,
+  return {world, towers, boxes, models: () => ({pad: dockPad(), pylon: dockPylon(), barricade: dockBarricade(), freight: dockFreight(), catwalk: dockCatwalk(), lift: dockLift(), tank: dockTank(0xffffff), shuttle: dockShuttle()}), shell: () => ({shell: dockShell(), airlock: dockAirlock(), rib: dockRib(), vent: dockVent(0xffffff), gate: dockGate(0xffffff)}), pads, portals, tower: t => dockTower(t, 0xffffff), trim: dockTrim,
     build(m) { arena = 4; mode = m; buildArena(); }};`)(...Object.values(env));
 
 function testModelBounds() {
@@ -75,11 +75,30 @@ function testTrim() {
   assert(count(game.trim([box(2, 1)], false)) === '12', 'a flying model keeps its underside');
 }
 
+function testShell() {
+  // none of this has a hitbox, so low down it stays close to the walls (.35), and nothing of the roof hangs where players jump
+  const {shell, rib, vent, gate} = game.shell(), v = new THREE.Vector3();
+  const each = (m, fn) => { for (const [g] of [...m.hull, ...m.glow]) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) fn(v.fromBufferAttribute(p, i)); } };
+  each(shell, p => { const out = 40 - Math.max(Math.abs(p.x), Math.abs(p.z)); assert(p.y < .06 || p.y > 12.9 || out < .35, 'shell sticks out at ' + p.toArray()); });
+  each(rib, p => assert(p.z < (p.y > 11.3 ? 3.05 : .36) && p.z > -.05, 'rib sticks out at ' + p.toArray()));
+  each(vent, p => assert(p.y < .15 && Math.hypot(p.x, p.z) < 2, 'pad vent is too high or wide at ' + p.toArray()));
+  // the way through a portal stays open: only the ring itself lies near its middle
+  each(gate, p => assert(p.y < .05 || Math.hypot(p.x, p.y - 1.7) > 1.4, 'gate blocks the portal at ' + p.toArray()));
+}
+
+function testPads() {
+  // the frame loop moves cone and disc of every pad and turns disc and swirl of every portal
+  game.build(0);
+  assert(game.pads.length >= 6 && game.pads.every(p => p.cone.parent && p.disc.material), 'pads lost their halo or disc');
+  assert(new Set(game.pads.map(p => p.disc.material)).size === 1, 'pad discs share one material');
+  assert(game.portals.length === 2 && game.portals.every(p => p.disc.parent && p.swirl.parent), 'portals lost their disc or swirl');
+}
+
 function testFacing() {
   // signed volume of every solid part: negative means the faces point inwards and the part looks hollow
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
-  for (const [name, m] of [...Object.entries(game.models()), ...TOWERS.map(t => ['tower', game.tower(t)])]) [...m.hull, ...m.glow].forEach(([geo], n) => {
-    if (/Plane|Shape|Ring|Circle/.test(geo.type) || geo.parameters && geo.parameters.openEnded) return;
+  for (const [name, m] of [...Object.entries(game.models()), ...Object.entries(game.shell()), ...TOWERS.map(t => ['tower', game.tower(t)])]) [...m.hull, ...m.glow].forEach(([geo], n) => {
+    if (/Plane|Shape|Ring|Circle/.test(geo.type) || geo.parameters && geo.parameters.openEnded || geo.type === 'LatheGeometry' || geo.parameters && geo.parameters.arc < 6 || name === 'rib') return; // open shapes hold no volume
     const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position; let v = 0;
     for (let i = 0; i < p.count; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2); v += a.dot(b.cross(c)) / 6; }
     assert(v > 0, `${name} part ${n} (${geo.type}) faces inwards`);
@@ -94,8 +113,8 @@ function testBudget() {
     most = Math.max(most, tris);
   }
   console.log('  model draw calls', calls, 'most triangles', most);
-  assert(calls === 9, 'models should take 9 draw calls, got ' + calls);
-  assert(most > 2000 && most < 13000, 'model triangles ' + most);
+  assert(calls === 10, 'models should take 10 draw calls, got ' + calls);
+  assert(most > 2000 && most < 18000, 'model triangles ' + most);
 }
 
 function testRaceCourse() {
@@ -107,7 +126,7 @@ function testRaceCourse() {
 const RACE = '35.5,28.568,4,9 -35,-28.752,4,10 36,-36,4,8 -30.934,31.487,4,11';
 
 let failed = 0;
-for (const [name, fn] of [['model-bounds', testModelBounds], ['towers', testTowers], ['shuttle', testShuttle], ['trim', testTrim], ['facing', testFacing], ['budget', testBudget], ['race-course', testRaceCourse]]) {
+for (const [name, fn] of [['model-bounds', testModelBounds], ['towers', testTowers], ['shuttle', testShuttle], ['trim', testTrim], ['shell', testShell], ['pads', testPads], ['facing', testFacing], ['budget', testBudget], ['race-course', testRaceCourse]]) {
   try { fn(); console.log('ok', name); } catch (e) { failed++; console.error('FAIL', name, e.message); }
 }
 if (failed) { console.error(failed + ' failed'); process.exit(1); }

@@ -4560,6 +4560,87 @@ function dockShuttle() {
   }
   return {hull, glow};
 }
+// hangar shell in map coordinates: walls, floor lanes, four airlocks, the skylight with its roof beams and a parked crane.
+// Everything a player can reach stays within .3 of the walls, because none of it has a hitbox.
+function dockShell() {
+  const hull = [], glow = [], floor = new THREE.Color(0x1a2230), lane = c => floor.clone().lerp(new THREE.Color(c), .88);
+  for (const z of [-41, 41]) hull.push([dockBox(84, 18, 2, 0, 9, z), 0x243044]);
+  for (const x of [-41, 41]) hull.push([dockBox(2, 18, 80, x, 9, 0), 0x243044]);
+  for (let k = 0; k < 4; k++) hull.push([dockTurn(dockBox(80, .5, .14, 0, .25, 39.93), k), DOCK.dark], [dockTurn(dockBox(80, .5, .25, 0, 13.6, 39.88), k), DOCK.plate]);
+  for (const s of [-18, 18]) glow.push([dockTop(68, .32, 0, .03, s), lane(DOCK.cy)], [dockTop(.32, 68, s, .034, 0), lane(DOCK.am)]);
+  glow.push([dockTop(14, 14, 0, .026, 0), 0x143048]);
+  for (const k of [0, 2]) for (const x of [-16, 16]) {
+    const m = dockAirlock(), at = g => dockTurn(g.translate(x, 0, -40), k);
+    for (const [g, c] of m.hull) hull.push([at(g), c]);
+    for (const [g, c] of m.glow) glow.push([at(g), c]);
+  }
+  // skylight: a 24-sided opening, four trusses running from its rim to a ring in the middle
+  hull.push([new THREE.RingGeometry(20, 50, 24).rotateX(Math.PI / 2).translate(0, 17.7, 0), 0x1a2434], [new THREE.RingGeometry(20, 50, 24).rotateX(-Math.PI / 2).translate(0, 17.72, 0), 0x1a2434]);
+  glow.push([new THREE.TorusGeometry(20, .18, 4, 24).rotateX(Math.PI / 2).translate(0, 17.55, 0), DOCK.cy]);
+  hull.push([new THREE.TorusGeometry(3, .3, 4, 8).rotateX(Math.PI / 2).translate(0, 17.1, 0), DOCK.steel]);
+  for (let k = 0; k < 4; k++) {
+    const add = (a, b, t, c) => hull.push([dockTurn(dockBeam(a, b, t).rotateY(Math.PI / 4), k), c]);
+    add([2.9, 17.5, 0], [20.2, 17.5, 0], .3, DOCK.plate); add([2.9, 16.7, 0], [20.2, 16.7, 0], .22, DOCK.steel);
+    for (let i = 0; i < 8; i++) { const x = 3 + i * 2.13; add([x, i % 2 ? 17.5 : 16.7, 0], [x + 2.13, i % 2 ? 16.7 : 17.5, 0], .14, DOCK.steel); }
+  }
+  // crane: two girders across the opening, a trolley and a hook, high above every jump
+  for (const z of [7.4, 8.6]) hull.push([dockBox(37.4, .6, .24, 0, 16.1, z), DOCK.rust]);
+  for (const x of [-18.6, 18.6]) hull.push([dockBox(.8, 1.6, 2, x, 16.9, 8), DOCK.dark]);
+  hull.push([dockBox(2.4, .6, 1.8, 6, 15.6, 8), DOCK.plate], [dockBox(.08, 1.3, .08, 5.7, 14.7, 8), DOCK.dark], [dockBox(.08, 1.3, .08, 6.3, 14.7, 8), DOCK.dark], [dockBox(1, .5, .6, 6, 13.9, 8), DOCK.steel]);
+  hull.push([new THREE.TorusGeometry(.32, .09, 4, 6, 4.4).rotateZ(-3.8).translate(6, 13.35, 8), DOCK.light]);
+  glow.push([dockBox(1.02, .12, .62, 6, 13.9, 8), DOCK.am]);
+  for (const [x, z, ry] of dockRibSpots()) glow.push([dockFace(.12, 2.2, 0, 8.2, .32).rotateY(ry).translate(x, 0, z), DOCK.cy]);
+  return {hull, glow};
+}
+// airlock 8 x 8 on the wall plane z 0, facing +z: thick frame, two door leaves with a slanted split, status header, warning strip on the floor
+function dockAirlock() {
+  const oct = (w, y0, y1, c) => [[-w + c, y0], [w - c, y0], [w, y0 + c], [w, y1 - c], [w - c, y1], [-w + c, y1], [-w, y1 - c], [-w, y0 + c]].map(p => new THREE.Vector2(...p));
+  const frame = new THREE.Shape([[-4, 0], [4, 0], [4, 7], [3, 8], [-3, 8], [-4, 7]].map(p => new THREE.Vector2(...p))); frame.holes.push(new THREE.Path(oct(2.9, .3, 6, .7)));
+  const hull = [[new THREE.ExtrudeGeometry(frame, {depth: .2, bevelEnabled: true, bevelThickness: .08, bevelSize: .1, bevelOffset: -.1, bevelSegments: 1}), DOCK.plate]], glow = [];
+  hull.push([dockFace(6, 6, 0, 3.1, .02), 0x0a1626]);
+  // the leaves meet along a line from (.7, .3) to (-.7, 6)
+  hull.push([dockSide([[-2.95, .25], [.63, .25], [-.77, 6.05], [-2.95, 6.05]], .06, .06), DOCK.hull], [dockSide([[.77, .25], [2.95, .25], [2.95, 6.05], [-.63, 6.05]], .06, .06), DOCK.steel]);
+  glow.push([dockSide([[.64, .3], [.76, .3], [-.64, 6], [-.76, 6]], .02, .05), DOCK.am]);
+  for (const y of [1.4, 3.1, 4.8]) { const m = .7 - (y - .3) * 1.4 / 5.7; hull.push([dockBox(m + 2.4, .3, .08, (m - .3 - 2.7) / 2, y, .12), DOCK.dark], [dockBox(2.4 - m, .3, .08, (m + .3 + 2.7) / 2, y, .12), DOCK.dark]); }
+  hull.push([dockBox(5, .8, .1, 0, 7, .25), DOCK.dark]);
+  for (let i = 0; i < 5; i++) glow.push([dockFace(.7, .3, -1.8 + i * .9, 7, .305), i % 2 ? DOCK.am : DOCK.cy]);
+  for (const s of [-1, 1]) for (const y of [1, 1.7, 2.4]) glow.push([new THREE.ShapeGeometry(new THREE.Shape([[-.35, 0], [.35, .3], [.35, .6], [-.35, .3]].map(([a, b]) => new THREE.Vector2(s * a, b)))).translate(s * 3.45, y, .285), DOCK.am]);
+  hull.push([dockTop(5.8, 1.3, 0, .03, 1), DOCK.dark]);
+  for (let i = 0; i < 6; i++) glow.push([new THREE.ShapeGeometry(new THREE.Shape([[-.35, -.5], [0, -.5], [.35, .5], [0, .5]].map(p => new THREE.Vector2(...p)))).rotateX(-Math.PI / 2).translate(-2.25 + i * .9, .05, 1), DOCK.am]);
+  return {hull, glow};
+}
+// where the 32 wall ribs stand: [x, z, turn]. The long walls leave room for the airlocks, the signs and the portals
+function dockRibSpots() {
+  const out = [];
+  for (const s of [-1, 1]) for (const a of [4.5, 13.5, 22.5, 31.5]) out.push([-40, s * a, Math.PI / 2], [40, s * a, -Math.PI / 2], [s * (22.5 + (a - 4.5) / 2), -40, 0], [s * (22.5 + (a - 4.5) / 2), 40, Math.PI]);
+  return out;
+}
+// one rib on the wall plane z 0, facing +z: flat against the wall up to 11, then leaning in to carry the roof
+function dockRib() {
+  const wall = [dockBox(2, 18, 2, 0, 9, -1), 0];
+  return {hull: dockTrim([wall, [dockTurn(dockSide([[0, 0], [0, 17.68], [-3, 17.68], [-1.5, 14.6], [-.3, 11.2], [-.3, 0]], .6), 1), DOCK.plate], [dockBox(1.1, 1.1, .3, 0, .55, .14), DOCK.dark], [dockBox(.9, .4, .3, 0, 5.4, .17), DOCK.steel], [dockBox(.9, .4, .3, 0, 11, .17), DOCK.steel]]).slice(1), glow: []};
+}
+// thruster vent round a jump pad: eight-sided rim, dark throat with slats and a ring in the pad's colour. Low enough to run over; no arrow (G)
+function dockVent(c) {
+  const oct = g => g.rotateY(Math.PI / 8);
+  const hull = [[oct(new THREE.LatheGeometry([[1.95, 0], [1.76, .13], [1.5, .13], [1.46, .03]].map(p => new THREE.Vector2(...p)), 8)), DOCK.steel], [oct(new THREE.CircleGeometry(1.5, 8).rotateX(-Math.PI / 2).translate(0, .035, 0)), DOCK.dark]];
+  for (const [x, w] of [[-.66, 1.3], [-.22, 1.8], [.22, 1.8], [.66, 1.3]]) hull.push([dockTop(.16, w, x, .055, 0), DOCK.plate]);
+  const glow = [[oct(new THREE.RingGeometry(1.12, 1.4, 8).rotateX(-Math.PI / 2).translate(0, .07, 0)), c]];
+  for (let k = 0; k < 4; k++) glow.push([dockTurn(dockTop(.5, .1, 0, .145, 1.5), k), DOCK.am]);
+  return {hull, glow};
+}
+// warp gate round a portal ring, facing +z: eight-sided arch and two heavy posts, all outside the ring you walk through
+function dockGate(c) {
+  const v = l => l.map(p => new THREE.Vector2(...p)), arch = new THREE.Shape(v([[-2.4, 0], [2.4, 0], [2.4, 3.2], [1.3, 4.2], [-1.3, 4.2], [-2.4, 3.2]]));
+  arch.holes.push(new THREE.Path(Array.from({length: 8}, (_, i) => { const a = (i + .5) * Math.PI / 4; return new THREE.Vector2(Math.cos(a) * 1.72, 1.7 + Math.sin(a) * 1.72); })));
+  const hull = [[new THREE.ExtrudeGeometry(arch, {depth: .5, bevelEnabled: false}).translate(0, 0, -.25), DOCK.plate]], glow = [[new THREE.TorusGeometry(1.56, .12, 5, 8).rotateZ(Math.PI / 8).translate(0, 1.7, 0), c]];
+  for (const s of [-1, 1]) {
+    hull.push([dockSlab(.8, 1.2, 0, 2.7, .2, s * 2.5, 0, 0), DOCK.steel], [dockSlab(1.1, 1.5, 0, .35, .25, s * 2.5, 0, 0), DOCK.dark]);
+    for (const y of [.8, 1.35, 1.9]) glow.push([new THREE.ShapeGeometry(new THREE.Shape([[-.2, .2], [0, 0], [.2, .2], [.2, .42], [0, .22], [-.2, .42]].map(p => new THREE.Vector2(...p)))).translate(s * 2.5, y, .615), DOCK.am]);
+  }
+  hull.push([dockBox(1.7, .4, .7, 0, 3.8, 0), DOCK.dark]); glow.push([dockFace(1.2, .14, 0, 3.8, .365), c]);
+  return {hull, glow};
+}
 // leaves out the triangles nobody can see: those lying on the floor (or on nothing, with floor = false) and those buried in another block of the model.
 // A triangle is buried when its corners, moved a hair outwards, are all inside one block without dents. Gives [geometry, colour] pairs again.
 function dockTrim(parts, floor = true) {
@@ -4606,6 +4687,21 @@ function dockModels(pylons, walls, tanks, cols) {
     put(dockOnce(dockCatwalk), s * 16, s * -16, 0);
     put(dockOnce(dockLift), s * 11, s * 11, s > 0 ? 0 : Math.PI); // crate faces the middle
   }
+  put(dockOnce(dockShell), 0, 0, 0);
+  const drop = o => { o.parent.remove(o); o.geometry.dispose(); o.material.dispose(); };
+  // jump pads: the vent goes into the shared meshes and all pulsing discs are one mesh. Portals: the gate replaces the ring
+  const halo = new THREE.TorusGeometry(1.15, .06, 5, 24), pulse = new THREE.MeshBasicMaterial({transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false}), discs = [];
+  for (const p of pads) {
+    const ring = p.cone.parent.children[0], c = ring.material.color.clone();
+    put(dockTrimmed(dockVent(c)), p.x, p.z, 0); discs.push({pos: [p.x, .09, p.z], color: c});
+    p.cone.geometry.dispose(); p.cone.geometry = halo; drop(ring); drop(p.disc); p.disc = {material: pulse};
+  }
+  world.add(LP.makeInstanced(new THREE.CircleGeometry(1.08, 8).rotateX(-Math.PI / 2).rotateY(Math.PI / 8), pulse, discs));
+  for (const p of portals) {
+    put(dockTrimmed(dockGate(p.col)), p.x, p.z, Math.atan2(p.nx, p.nz)); drop(p.disc.parent.children[0]);
+    p.disc.geometry.dispose(); p.disc.geometry = new THREE.CircleGeometry(1.56, 8).rotateZ(Math.PI / 8);
+  }
+  world.add(LP.makeInstanced(geo(dockOnce(dockRib).hull), LP.flatVertexMat(), dockRibSpots().map(([x, z, ry]) => ({pos: [x, 0, z], rot: [0, ry, 0]}))));
   const tips = [], tint = new THREE.Color();
   for (const t of towers) { const m = dockTower(t, cols[t.i + 1]); put(dockTrimmed(m), t.x, t.z, 0); tips.push([t.x + m.tip[0], m.tip[1], t.z + m.tip[2], t.look ? DOCK.cy : 0xff3355]); }
   for (const [x, z, c] of tanks) put(dockTrimmed(dockTank(c)), x, z, 0);
@@ -4629,17 +4725,11 @@ function arenaDock() {
   const key = new THREE.DirectionalLight(0xc8dcff, .42); key.position.set(-18, 28, 12); world.add(key);
   [[0, 10, 0, CY], [28, 9, 28, AM], [-28, 9, -28, 0x7ae0ff], [28, 9, -28, 0xff2bd6], [-28, 9, 28, 0xc6ff3d]].forEach(([x, y, z, c]) => { const l = new THREE.PointLight(c, 1.15, 44); l.position.set(x, y, z); world.add(l); });
   floorPlane(0x1a2230);
-  const strip = (x, z, w, d, c, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({color: c, transparent: true, opacity: .88})); m.rotation.x = -Math.PI / 2; m.position.set(x, y || .03, z); world.add(m); };
-  for (const z of [-18, 18]) strip(0, z, 68, .32, CY);
-  for (const x of [-18, 18]) strip(x, 0, .32, 68, AM);
-  strip(0, 0, 14, 14, 0x143048); strip(0, 0, 10, 10, 0x1c3a58, .035);
-  // hangar walls and a giant starfield skylight
-  addBox(0, -41, 84, 2, 0, 18, ED, 0x243044); addBox(0, 41, 84, 2, 0, 18, ED, 0x243044); addBox(-41, 0, 2, 80, 0, 18, ED, 0x243044); addBox(41, 0, 2, 80, 0, 18, ED, 0x243044);
+  // hangar walls: hitboxes only, dockShell() draws them with the floor lanes, airlocks and skylight. skipIds() = what the old plain parts used
+  skipIds(18); // floor lanes
+  bareBox(0, -41, 84, 2, 0, 18, ED, 0x243044); bareBox(0, 41, 84, 2, 0, 18, ED, 0x243044); bareBox(-41, 0, 2, 80, 0, 18, ED, 0x243044); bareBox(41, 0, 2, 80, 0, 18, ED, 0x243044);
   stars(0xdde8ff);
-  const ceil = new THREE.Mesh(new THREE.RingGeometry(20, 50, 48), new THREE.MeshLambertMaterial({color: 0x1a2434, side: THREE.DoubleSide})); ceil.rotation.x = -Math.PI / 2; ceil.position.y = 17.7; world.add(ceil);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(20, .18, 8, 48), new THREE.MeshBasicMaterial({color: CY})); rim.rotation.x = Math.PI / 2; rim.position.y = 17.55; world.add(rim);
-  // airlock frames on the long walls
-  for (const z of [-39.85, 39.85]) { boxMesh(-16, z, 8, .18, 0, 8, ED, 0x1a2838); boxMesh(16, z, 8, .18, 0, 8, ED, 0x1a2838); boxMesh(-16, z, 6.4, .08, 1.2, 5.6, null, 0x0a2030); boxMesh(16, z, 6.4, .08, 1.2, 5.6, null, 0x0a2030); }
+  skipIds(42); // ceiling ring, its rim and the flat airlocks
   const cols = [CY, 0xff2bd6, 0xc6ff3d, AM, 0x7ae0ff], tanks = [];
   layout({cols, tow: [0x3a4a62, 0x3a4a62, 0x3a4a62, 0x3a4a62], edge: ED, ramp: 0x4a5a72, mesa: 11, towerModel: true, mesaModel: true, p1: CY, p2: AM, extra: (x, z, c) => {
     bareBox(x, z, 5.2, 5.2, 0, 2.2, ED, 0x3a4a62); skipIds(3); // 3 = the old pod
