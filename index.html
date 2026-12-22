@@ -4127,7 +4127,7 @@ function arenaWar() {
   for (const s of [1, -1]) { warBlock(still, lines, s * 13.5, s * 13.5, 6, 6, 0, 2, 0x8f8a80); warBlock(still, lines, s * 13.5, s * 9.5, 2, 2, 0, 1.2, 0x8f8a80); }
   // pad halos and portal rings: same look with fewer sides, they were a quarter of all triangles here
   for (const p of pads) { p.cone.geometry.dispose(); p.cone.geometry = new THREE.TorusGeometry(1.15, .06, 5, 28); }
-  for (const p of portals) { const ring = p.disc.parent.children[0]; ring.geometry.dispose(); ring.geometry = new THREE.TorusGeometry(1.5, .12, 6, 32); }
+  for (const p of portals) { const ring = p.disc.parent.children[0]; ring.geometry.dispose(); ring.geometry = new THREE.TorusGeometry(1.5, .12, 6, 24); }
   for (const t of towers) {
     const {x, z, sx, sz, S, h} = t, q = S / 2;
     warBlock(still, lines, x, z, S, S, 0, h, 0x8f8a80); if (t.look) warBlock(still, lines, x + sx * (q - 1.5), z + sz * (q - 1.5), 3, 3, h, 1.2, 0x8f8a80);
@@ -5532,7 +5532,8 @@ function arenaPin() {
   }
   // portals: on a wall a saucer hole with a ring of bulbs, elsewhere a chrome hoop on two feet
   for (const p of portals) {
-    const turn = Math.atan2(p.nx, p.nz), at = (list, geo, color) => list.push({geo: geo.rotateY(turn).translate(p.x, p.y, p.z), color});
+    const turn = Math.atan2(p.nx, p.nz), at = (list, geo, color) => list.push({geo: geo.rotateY(turn).translate(p.x, p.y, p.z), color}), ring = p.disc.parent.children[0];
+    ring.parent.remove(ring); ring.geometry.dispose(); ring.material.dispose(); at(neon, new THREE.TorusGeometry(1.5, .12, 6, 28).translate(0, 1.7, 0), p.col); // with the other neon parts: four rings less to draw
     if (Math.abs(p.x) > 39) { // the wall is .8 behind the ring
       const dish = (r, h, z, open) => new THREE.CylinderGeometry(r, r, h, 12, 1, open).rotateX(Math.PI / 2).translate(0, 1.7, z);
       at(plastic, dish(2.5, .3, -.65), 0x5c2a78); at(neon, new THREE.RingGeometry(1.95, 2.08, 24).translate(0, 1.7, -.49), p.col);
