@@ -2866,6 +2866,91 @@ function arenaNeon(T) {
   signFn = () => [wallSign('BEAMCADE', -39.9, 0, T.s1, true), wallSign('ONE BEAM. ONE HIT.', 39.9, Math.PI, T.s2, true)];
 }
 
+// Playroom low-poly models. The hitboxes come from solid() and ramps in arenaPlay; these only draw.
+// DoubleSide: the shared chamfer and pillar shapes in lowpoly.js have faces that point inward
+const playMat = () => LowPoly.flatVertexMat({side: THREE.DoubleSide});
+// kids' table (12x12, top at 4), book stairs down the +x side and a slide down the -x side
+function playTable(books) {
+  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), parts = [], add = (geo, color, x, y, z, rot) => parts.push({geo, color, pos: [x, y, z], rot});
+  const DARK = 0x5a3a2a, WOOD = 0xf2a93b, CREAM = 0xfff3d6, WHITE = 0xffffff;
+  add(LowPoly.chamferBoxGeo(12, .6, 12, .3), 0xffd166, 0, 3.7, 0);
+  add(box(9.6, .1, 9.6), 0xffe3a0, 0, 3.965, 0); // lighter panel in the top
+  for (const s of [1, -1]) { add(box(9, .3, .3), WOOD, 0, 3.25, s * 5); add(box(.3, .3, 9), WOOD, s * 5, 3.25, 0); } // apron between the legs
+  for (const [x, z] of [[5, 5], [-5, 5], [5, -5], [-5, -5]]) {
+    add(LowPoly.taperedPillarGeo(1, 3.4, 1, .9, 8), WOOD, x, 1.7, z);
+    add(box(1.2, .06, 1.2), DARK, x, .03, z);
+  }
+  // hardcover books standing in a row: two covers, spine at -z, cream pages, bookmark over the pages
+  books.forEach((c, k) => {
+    const h = 3.5 - .5 * k, x = 6.4 + .8 * k, dark = new THREE.Color(c).multiplyScalar(.72);
+    for (const s of [1, -1]) add(box(.1, h, 3.8), c, x + s * .35, h / 2, .1);
+    add(LowPoly.chamferBoxGeo(.8, h, .3, .12), dark, x, h / 2, -1.85);
+    add(box(.6, h - .05, 3.6), CREAM, x, (h - .05) / 2, .1);
+    add(box(.2, .04, 1.4), dark, x, h - .03, 1.2);
+    add(box(.2, Math.min(h * .5, .9), .05), dark, x, h - .01 - Math.min(h * .5, .9) / 2, 1.925);
+    if (h > 1) for (const y of [.25, h - .3]) add(box(.6, .12, .04), WHITE, x, y, -1.99);
+  });
+  add(box(5.8, .05, 4.2), DARK, 8.8, .025, 0);
+  // slide: a solid wedge like the ramp under it, with a bright lane, side rails and ladder rungs on both flanks
+  const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(8, 0); sh.lineTo(8, 4); sh.lineTo(0, 0);
+  add(new THREE.ExtrudeGeometry(sh, {depth: 4, bevelEnabled: false}), 0xd9435f, -14, 0, -2);
+  const len = Math.hypot(8, 4), tilt = Math.atan2(4, 8), nx = -Math.sin(tilt), ny = Math.cos(tilt);
+  const onSlide = (w, h, d, color, z, t = .5, up = 0) => add(box(w, h, d), color, -14 + 8 * t + nx * (h / 2 + up), 4 * t + ny * (h / 2 + up), z, [0, 0, tilt]);
+  onSlide(len, .03, 3.2, 0xff8fa0, 0);
+  for (const t of [.2, .4, .6, .8]) onSlide(.22, .02, 2.2, WHITE, 0, t, .03);
+  for (const s of [1, -1]) {
+    onSlide(len, .16, .2, 0xffd166, s * 1.9);
+    for (const y of [.8, 1.6, 2.4]) { const x0 = -14 + 2 * y + .5; add(box(-6.2 - x0, .16, .06), 0xffd166, (x0 - 6.2) / 2, y, s * 2.02); }
+  }
+  return LowPoly.mergeGeos(parts);
+}
+// four giant crayons (2.5x2.5x9): octagon wax, paper wrapper with zigzag bands, blunt tip
+function playCrayons(list) {
+  const parts = [], K = 1 / Math.cos(Math.PI / 8), rot = [0, Math.PI / 8, 0];
+  const tube = (top, bot, h, open) => new THREE.CylinderGeometry(top * K, bot * K, h, 8, 1, !!open);
+  const zig = tube(1.25, 1.25, .3, true), zp = zig.attributes.position;
+  for (let i = 0; i < zp.count; i++) if (i % 9 % 2) zp.setY(i, zp.getY(i) + .25);
+  for (const [x, z, c] of list) {
+    const add = (geo, color, y) => parts.push({geo, color, pos: [x, y, z], rot}), dark = new THREE.Color(c).multiplyScalar(.6);
+    parts.push({geo: new THREE.BoxGeometry(2.7, .06, 2.7), color: 0x5a3a2a, pos: [x, .03, z]});
+    add(tube(1.15, 1.15, 7.5), c, 3.75);
+    add(tube(1.22, 1.22, 4.6), 0xfff6e6, 3.7);
+    for (const y of [1.65, 5.5]) add(zig, dark, y);
+    add(tube(1.235, 1.235, 1.5, true), c, 3.7);
+    add(tube(1, 1.15, .25), dark, 7.6);
+    add(tube(.38, .95, 1.1), c, 8.2);
+    add(tube(.28, .38, .25), dark, 8.875);
+  }
+  return LowPoly.mergeGeos(parts);
+}
+// ABC blocks (2x2x2): one instanced chamfered cube, plus one mesh with every letter from a single 2x2 atlas
+function playBlocks(list) {
+  const g = new THREE.Group();
+  // the white vertex colours matter: instance colours are multiplied with them
+  const cubes = LowPoly.makeInstanced(LowPoly.toFlatFaceted(LowPoly.chamferBoxGeo(2, 2, 2, .16), 0xffffff), playMat(), list.map(b => ({pos: [b.x, b.y + 1, b.z], color: b.c})));
+  cubes.frustumCulled = false; // r128 culls by the first copy only
+  const atlas = canvasTex(256, 256, (c, w) => {
+    c.strokeStyle = c.fillStyle = '#fff'; c.lineWidth = 9; c.font = '700 84px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    'ABCD'.split('').forEach((l, i) => { const x = i % 2 * 128, y = (i >> 1) * 128; c.strokeRect(x + 9, y + 9, 110, 110); c.fillText(l, x + 64, y + 68); });
+  });
+  const pos = [], nrm = [], uv = [], R = .8, F = 1.012;
+  // each face: outward normal and the direction that is right when you look at it
+  const faces = [[[0, 0, 1], [1, 0, 0]], [[0, 0, -1], [-1, 0, 0]], [[1, 0, 0], [0, 0, -1]], [[-1, 0, 0], [0, 0, 1]], [[0, 1, 0], [1, 0, 0]]];
+  for (const b of list) for (const [n, r] of faces) {
+    const u = n[1] ? [0, 0, -1] : [0, 1, 0], i = 'ABCD'.indexOf(b.letter), u0 = i % 2 / 2, v0 = i < 2 ? .5 : 0;
+    for (const [a, c] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) {
+      const at = k => n[k] * F + (r[k] * a + u[k] * c) * R;
+      pos.push(b.x + at(0), b.y + 1 + at(1), b.z + at(2)); nrm.push(...n); uv.push(u0 + (a + 1) / 4, v0 + (c + 1) / 4);
+    }
+  }
+  const lg = new THREE.BufferGeometry();
+  lg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); lg.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); lg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  const letters = new THREE.Mesh(lg, new THREE.MeshLambertMaterial({map: atlas, transparent: true, depthWrite: false}));
+  const base = new THREE.Mesh(LowPoly.mergeGeos(list.filter(b => !b.y).map(b => ({geo: new THREE.BoxGeometry(2.2, .06, 2.2), color: 0x5a3a2a, pos: [b.x, .03, b.z]}))), playMat());
+  g.add(cubes, letters, base);
+  return g;
+}
+
 // a giant kids' room: you are toy-sized
 function arenaPlay() {
   const BG = 0xffe4bf, ED = 0x3b2a4a;
@@ -2895,39 +2980,37 @@ function arenaPlay() {
   }});
   const lids = [0xc23a55, 0x2a6aa8, 0xd08f00, 0x1e8a55];
   for (const t of towers) boxMesh(t.x, t.z, t.S + .4, t.S + .4, t.h - 1.1, .5, ED, lids[t.i]);
+  // models go in after layout(): three.js takes ids from Math.random, and Rail race seeds that for its course
   // kids' table in the middle, with book stairs and a slide
-  addBox(0, 0, 12, 12, 3.4, .6, ED, 0xffd166);
-  for (const [x, z] of [[5, 5], [-5, 5], [5, -5], [-5, -5]]) addBox(x, z, 1, 1, 0, 3.4, ED, 0xf2a93b);
-  const books = [0xff5e78, 0x3a8dde, 0x2bb673, 0xffb000, 0x9b6bff, 0xff8a1f, 0x6ec6ff];
-  for (let i = 1; i <= 7; i++) addBox(6 + .8 * i - .4, 0, .8, 4, 0, 4 - .5 * i, ED, books[i - 1]);
-  addRamp('x', -14, -6, -2, 2, 4, ED, 0xff5e78);
+  solid(0, 0, 12, 12, 3.4, .6);
+  for (const [x, z] of [[5, 5], [-5, 5], [5, -5], [-5, -5]]) solid(x, z, 1, 1, 0, 3.4);
+  for (let i = 1; i <= 7; i++) solid(6 + .8 * i - .4, 0, .8, 4, 0, 4 - .5 * i);
+  ramps.push({axis: 'x', a0: -14, a1: -6, c0: -2, c1: 2, h: 4});
+  world.add(new THREE.Mesh(playTable([0xff5e78, 0x3a8dde, 0x2bb673, 0xffb000, 0x9b6bff, 0xff8a1f, 0x6ec6ff]), playMat()));
   // giant crayons are the pillars
-  [[16, 0, 0xff5e78], [-16, 0, 0x3a8dde], [0, 16, 0x2bb673], [0, -16, 0xffb000]].forEach(([x, z, c]) => {
-    solid(x, z, 2.5, 2.5, 0, 9);
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 7.6, 16), new THREE.MeshLambertMaterial({color: c})); body.position.set(x, 3.8, z);
-    const wrap = new THREE.Mesh(new THREE.CylinderGeometry(1.29, 1.29, 4, 16), new THREE.MeshLambertMaterial({color: 0xffffff})); wrap.position.set(x, 3.6, z);
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(1.25, 1.6, 16), new THREE.MeshLambertMaterial({color: c})); tip.position.set(x, 8.4, z);
-    world.add(body, wrap, tip);
-  });
+  const crayons = [[16, 0, 0xff5e78], [-16, 0, 0x3a8dde], [0, 16, 0x2bb673], [0, -16, 0xffb000]];
+  for (const [x, z] of crayons) solid(x, z, 2.5, 2.5, 0, 9);
+  world.add(new THREE.Mesh(playCrayons(crayons), playMat()));
   // ABC blocks are the cover
-  const block = (x, z, y, letter, c) => {
-    const t = canvasTex(128, 128, (g, w) => { g.fillStyle = hex(c); g.fillRect(0, 0, w, w); g.lineWidth = 10; g.strokeStyle = '#fff'; g.strokeRect(8, 8, w - 16, w - 16); g.fillStyle = '#fff'; g.font = '700 84px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(letter, w / 2, w / 2 + 4); });
-    addBox(x, z, 2, 2, y, 2, ED, new THREE.MeshLambertMaterial({map: t}));
-  };
-  const cs = [0xff5e78, 0x3a8dde, 0x2bb673, 0xffb000];
+  const cs = [0xff5e78, 0x3a8dde, 0x2bb673, 0xffb000], blocks = [];
+  const block = (x, z, y, letter, c) => { solid(x, z, 2, 2, y, 2); blocks.push({x, y, z, letter, c}); };
   [[-14, 24, 'x'], [14, -24, 'x'], [24, 14, 'z'], [-24, -14, 'z']].forEach(([x, z, ax], k) => {
     for (let i = -1; i <= 1; i++) block(ax === 'x' ? x + i * 2 : x, ax === 'z' ? z + i * 2 : z, 0, 'ABC'[i + 1], cs[(i + 1 + k) % 4]);
     block(x, z, 2, 'BCDA'[k], cs[(k + 2) % 4]);
   });
+  world.add(playBlocks(blocks));
   // clouds hung from the ceiling, and stools by the walls
   for (const [x, z] of [[-16, 16], [16, -16]]) {
     addFloat(x, z, 6, 6, 6, 0x6ec6ff, 0xffffff);
     for (const [dx, dz, r] of [[-2, -1, 2], [1.5, 1, 2.3], [0, -2, 1.8]]) { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), new THREE.MeshLambertMaterial({color: 0xffffff})); s.position.set(x + dx, 6.6, z + dz); s.scale.y = .5; world.add(s); }
   }
+  const stoolLegs = [];
   for (const x of [-30, 30]) {
     addFloat(x, 0, 5, 5, 3.5, ED, 0x2bb673);
-    for (const [dx, dz] of [[2, 2], [-2, 2], [2, -2], [-2, -2]]) addBox(x + dx, dz, .4, .4, 0, 3, ED, 0xc98a5a);
+    for (const [dx, dz] of [[2, 2], [-2, 2], [2, -2], [-2, -2]]) { solid(x + dx, dz, .4, .4, 0, 3); stoolLegs.push({pos: [x + dx, 1.5, dz]}); }
   }
+  const legs = LowPoly.makeInstanced(LowPoly.taperedPillarGeo(.4, 3, .4, .9, 8), LowPoly.flatLambert(0xc98a5a, {side: THREE.DoubleSide}), stoolLegs);
+  legs.frustumCulled = false; world.add(legs);
   // bouncy balls by the walls
   [[38, -20, 1.6, 0xff5e78], [-38, 22, 1.4, 0x3a8dde], [6, 38, 1.2, 0xffb000], [-37, -4, 1.1, 0x2bb673]].forEach(([x, z, r, c]) => {
     const b = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), new THREE.MeshLambertMaterial({color: c})); b.position.set(x, r, z); world.add(b); solid(x, z, r * 1.6, r * 1.6, 0, r * 2);
