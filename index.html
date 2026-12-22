@@ -3732,7 +3732,7 @@ function arenaWar() {
   addMover(4, 4, .5, (t, o) => o.set(-8, .5 + 5.5 * (.5 - .5 * Math.cos(t * .5)), -8), ED, 0x5a5a52);
   signFn = () => [wallSign('BEAMCADE', -39.85, 0, '#e8d9a8', 'stencil', 4.5, 24), wallSign("NO MAN'S LAND", 39.85, Math.PI, '#e8d9a8', 'stencil', 4.5, 24)];
 }
-// Rooftops low-poly models (vault: Maps/Rooftops, phase 2). Looks only, on the same hitboxes as sim.js arena 3.
+// Rooftops low-poly models (vault: Maps/Rooftops, phases 2 and 3). Looks only, on the same hitboxes as sim.js arena 3.
 // Each returns {hull, glow}: lists of [geometry, color] around the model's own centre, standing on y 0.
 const ROOF = {dark: 0x2e2a36, plinth: 0x3a3442, wall: 0x5c5468, trim: 0x74647c, cap: 0x9a8894, steel: 0x8c929c, light: 0xb4bac2, door: 0x59687a, rust: 0x8a5644, rustLight: 0xa06a50, warm: 0xffb84a, cy: 0x7ae0ff, pink: 0xff2bd6};
 const ROOF_CORNER = [0xffd27a, 0x7ae0ff, 0xff2bd6, 0xc6ff3d]; // each corner has its own light color, same as its ramp and pad
@@ -3830,7 +3830,7 @@ function roofBillboard(inner) {
       for (const e of [-1, 1]) add(dockBeam([-2.45 * e, 3.5, 2.6 + e * .05], [2.45 * e, 5.45, 2.6 + e * .05], .13), ROOF.light);
       continue;
     }
-    ROOF_LETTERS.forEach((strokes, n) => { for (const [x0, y0, x1, y1] of strokes) { const X = x => -2.12 + n * 1.13 + x * .85, Y = y => 3.85 + y * 1.2; glow.push([put(dockBeam([X(x0), Y(y0), 2.6], [X(x1), Y(y1), 2.6], .13)), ROOF.pink]); } });
+    ROOF_LETTERS.forEach((strokes, n) => { for (const [x0, y0, x1, y1] of strokes) { const X = x => -2.12 + n * 1.13 + x * .85, Y = y => 3.85 + y * 1.2; glow.push([put(roofRod([X(x0), Y(y0), 2.6], [X(x1), Y(y1), 2.6], .085)), ROOF.pink]); } });
     // floodlight arms lean out from the deck edge and shine back on the sign
     for (const x of [-1.55, 1.55]) {
       add(dockBeam([x, 5.6, 2.95], [x, 5.85, 3.6], .09), ROOF.dark);
@@ -3843,7 +3843,7 @@ function roofBillboard(inner) {
 // shed 5x12x3.5; its door, windows and pipes are on the +x side, the rail runs along -x
 function roofShed() {
   const m = {hull: [], glow: []}, {hull, glow} = m, front = g => dockTurn(g, 1); // front: x runs along the wall, z points out
-  hull.push([roofBox(5, .3, 12, 0, 0, 0), ROOF.plinth], [roofSiding(4.92, 11.92, .3, 3.12, .16, .3), ROOF.rust], [roofBox(4.5, .37, 11.5, 0, 3.1, 0), ROOF.wall]);
+  hull.push([roofBox(5, .3, 12, 0, 0, 0), ROOF.plinth], [roofSiding(4.92, 11.92, .3, 3.12, .16, .45), ROOF.rust], [roofBox(4.5, .37, 11.5, 0, 3.1, 0), ROOF.wall]);
   for (const x of [-1, 1]) {
     for (const z of [-1, 1]) hull.push([roofBox(.4, 2.85, .4, x * 2.3, .28, z * 5.8), ROOF.trim]);
     hull.push([roofBox(.4, .4, 12, x * 2.3, 3.1, 0), ROOF.cap], [roofBox(4.2, .4, .4, 0, 3.1, x * 5.8), ROOF.cap]);
@@ -3857,10 +3857,10 @@ function roofShed() {
     hull.push([front(roofBox(1.3, 1.1, .2, x, 1.2, 2.38)), ROOF.light]);
     for (const e of [-1, 1]) glow.push([front(roofBox(.5, .86, .03, x + e * .29, 1.32, 2.49)), 0xc98a3c]);
   }
-  const pipe = (len, r) => new THREE.CylinderGeometry(r, r, len, 6);
+  const pipe = (len, r, open) => new THREE.CylinderGeometry(r, r, len, 6, 1, open);
   hull.push([front(pipe(3, .13).rotateZ(Math.PI / 2).translate(3.6, 2.45, 2.42)), ROOF.light], [front(pipe(3, .13).rotateZ(Math.PI / 2).translate(3.6, .7, 2.42)), ROOF.light]);
   for (const x of [2.5, 3.6, 4.7]) {
-    hull.push([front(pipe(1.9, .1).translate(x, 1.55, 2.42)), ROOF.steel], [front(pipe(.12, .26).rotateX(Math.PI / 2).translate(x, 1.6, 2.53)), 0xd0563c]);
+    hull.push([front(pipe(1.9, .1, true).translate(x, 1.55, 2.42)), ROOF.steel], [front(pipe(.12, .26).rotateX(Math.PI / 2).translate(x, 1.6, 2.53)), 0xd0563c]);
     hull.push([front(roofBox(.4, .12, .24, x, 2.1, 2.42)), ROOF.dark]);
   }
   // back: a vent grille; ends: a wide roller door
@@ -3874,6 +3874,90 @@ function roofShed() {
   hull.push([roofBox(.08, .08, 11.6, -2.4, 3.8, 0), ROOF.light]); for (let i = 0; i < 5; i++) hull.push([roofBox(.08, .35, .08, -2.4, 3.48, -5.7 + i * 2.85), ROOF.light]);
   return m;
 }
+// window-cleaner gondola, a 4x3x.5 moving platform. Movers turn to face their travel, so its long side is z, and both halves are the same because it turns round at each end.
+// y 0 is the underside, the deck top is at .5, the cable runs 2.6 above y 0. Rails, winches and ropes have no hitbox: they stay thin and leave the middle free.
+const ROOF_CABLE = 9.6;
+function roofGondola() {
+  const hull = [[roofBox(2.8, .38, 3.8, 0, 0, 0), ROOF.door], [roofBox(2.6, .1, 3.6, 0, .4, 0), ROOF.wall]], glow = [];
+  for (let i = 0; i < 6; i++) hull.push([dockTop(2.4, .12, 0, .505, -1.5 + i * .6), ROOF.steel]); // deck slats
+  for (const k of [0, 2]) {
+    const add = (g, c) => hull.push([dockTurn(g, k), c]), lamp = (g, c) => glow.push([dockTurn(g, k), c]);
+    // deck edge: a yellow end beam with dark stripes, a light line along each side
+    add(roofBox(3, .3, .2, 0, .2, 1.9), 0xe0a030); add(roofBox(.2, .3, 3.6, 1.4, .2, 0), 0xe0a030);
+    for (const x of [-1, 0, 1]) add(dockFace(.3, .3, x, .35, 2.005), ROOF.dark);
+    lamp(roofBox(.06, .08, 3.6, 1.44, .08, 0), ROOF.cy); lamp(roofBox(2.4, .08, .06, 0, .08, 1.94), ROOF.cy);
+    // low rail on the two long sides, open at the ends
+    for (const z of [-1.7, 0, 1.7]) add(roofRod([1.42, .5, z], [1.42, 1, z], .04), ROOF.light);
+    add(roofRod([1.42, 1, -1.75], [1.42, 1, 1.75], .045), ROOF.light); add(roofRod([1.42, .76, -1.7], [1.42, .76, 1.7], .03), ROOF.light);
+    // winch: a rope drum between two plates, with the rope going up to a trolley on the cable
+    for (const x of [-.42, .42]) add(roofBox(.08, .46, .4, x, .5, 1.72), ROOF.dark);
+    add(new THREE.CylinderGeometry(.16, .16, .8, 6, 1, true).rotateZ(Math.PI / 2).translate(0, .75, 1.72), ROOF.rustLight);
+    add(roofRod([0, .8, 1.72], [0, 2.4, 1.72], .03), ROOF.dark);
+    add(roofBox(.1, .34, .5, 0, 2.36, 1.72), 0xe0a030);
+    add(new THREE.CylinderGeometry(.13, .13, .16, 6).rotateZ(Math.PI / 2).translate(0, 2.72, 1.72), ROOF.steel);
+    // bucket and squeegee in a corner
+    add(new THREE.CylinderGeometry(.17, .13, .3, 6).translate(1.1, .65, 1.35), ROOF.cy); add(roofRod([1.2, .5, 1], [1.36, 1.15, .8], .025), ROOF.rustLight); add(roofBox(.06, .06, .4, 1.36, 1.12, .8), ROOF.dark);
+    lamp(roofBox(.5, .1, .1, 0, .98, 1.72), ROOF.warm); // work lamp
+  }
+  return {hull, glow};
+}
+// low wall along one side of the roof, looking at it from inside: it runs along x, its inner face is at z -40. Fits the 2 x 1.4 hitbox.
+function roofParapet() {
+  const hull = [[dockFace(80, .84, 0, .7, -40.1), 0x6c5d6e], [roofBox(80, .3, .3, 0, 0, -40.15), ROOF.plinth]], glow = [];
+  // stone caps: one long sloped profile with a dark joint every 4
+  const cap = new THREE.Shape([[-40, 1.1], [-40, 1.33], [-41, 1.4], [-42, 1.33], [-42, 1.1]].map(([z, y]) => new THREE.Vector2(-z, y)));
+  hull.push([new THREE.ExtrudeGeometry(cap, {depth: 80, bevelEnabled: false}).rotateY(Math.PI / 2).translate(-40, 0, 0), ROOF.cap]);
+  for (let x = -36; x <= 36; x += 4) hull.push([dockFace(.08, .23, x, 1.215, -39.99), ROOF.plinth], [new THREE.PlaneGeometry(.08, 1).rotateX(-Math.PI / 2 + .07).translate(x, 1.372, -40.5), ROOF.plinth]);
+  for (const x of [-30, -10, 10, 30]) hull.push([roofBox(1, .8, .12, x, .3, -40.06), ROOF.trim]);
+  // drains
+  for (const x of [-20, 20]) { hull.push([dockFace(.9, .3, x, .5, -40.09), 0x14101c], [roofBox(1.1, .08, .2, x, .28, -40.02), ROOF.steel]); for (const e of [-.5, .5]) hull.push([roofBox(.1, .4, .1, x + e, .32, -40.06), ROOF.steel]); }
+  // corner stone with a small light
+  hull.push([roofBox(2, 1.4, 2, 41, 0, -41), ROOF.trim]); glow.push([roofBox(.5, .16, .5, 40.6, 1.4, -40.6), ROOF.warm]);
+  return {hull, glow};
+}
+// one skyline building, seen from the roof only: no back and no underside. x runs away from the roof, `top` is its height above the street at y -22.
+// kind 0 flat roof with a machine room, 1 stepped top, 2 stepped top with a spire, 3 water tower, 4 sloped roof
+function roofBuilding(w, top, kind) {
+  const m = {hull: [], glow: []}, blocks = kind === 1 || kind === 2 ? [[w, top * .66], [w * .74, top * .86], [w * .46, top]] : [[w, top]], y1 = top - 22, stone = 0x2a2036, edge = 0x4a3a58;
+  let y0 = 0;
+  m.walls = blocks.map(([b, y]) => { const from = y0; y0 = y; if (y < 44) m.hull.push([dockTop(b, b, 0, y - 22, 0), stone]); return [b, from - 22, y - 22]; });
+  if (y1 < 1) return m; // hidden behind the roof edge
+  if (kind !== 4) for (const [b, , y] of m.walls) m.hull.push([dockFace(b + .3, .7, -b / 2 - .15, y, 0, -Math.PI / 2), edge]);
+  if (kind === 0) m.hull.push([roofBox(w * .4, 2.2, w * .3, w * .1, y1, w * .18), edge]);
+  if (kind === 2) {
+    m.hull.push([new THREE.CylinderGeometry(.1, w * .16, 9, 4, 1, true).translate(0, y1 + 4.5, 0), edge]);
+    m.glow.push([new THREE.OctahedronGeometry(.45).translate(0, y1 + 9.2, 0), 0xff3355]);
+  }
+  if (kind === 3) {
+    const r = Math.min(2.6, w * .24), wood = 0x6a4636;
+    for (const a of [-1, 1]) for (const b of [-1, 1]) m.hull.push([roofRod([a * r * .8, y1, b * r * .8], [a * r * .6, y1 + 2.6, b * r * .6], .16), edge]);
+    m.hull.push([new THREE.CylinderGeometry(r, r, 3.4, 8).translate(0, y1 + 4.3, 0), wood], [new THREE.CylinderGeometry(0, r * 1.15, 1.7, 8, 1, true).translate(0, y1 + 6.85, 0), 0x3c2c3c]);
+  }
+  if (kind === 4) {
+    const h = w * .5, a = -w / 2, b = w / 2, s = new THREE.Shape([[a, 0], [b, 0], [b, h], [a, .4]].map(q => new THREE.Vector2(...q)));
+    m.hull.push([new THREE.ExtrudeGeometry(s, {depth: w, bevelEnabled: false}).translate(0, y1, -w / 2), edge]);
+  }
+  return m;
+}
+// leaves out triangles nobody can see: flat on the floor (not with floor = false), or fully inside another box of the same list or of `more`. Parts as for LowPoly.mergeGeos().
+function roofSkin(parts, more = [], floor = true) {
+  const M = p => p.matrix || new THREE.Matrix4().compose(new V(...(p.pos || [0, 0, 0])), new THREE.Quaternion().setFromEuler(new THREE.Euler(...(p.rot || [0, 0, 0]))), new V(1, 1, 1));
+  const ready = l => l.map(p => { const geo = (p.geo.index ? p.geo.toNonIndexed() : p.geo.clone()).applyMatrix4(M(p)); geo.computeBoundingBox(); return {geo, bb: geo.boundingBox, color: p.color, src: p.geo}; });
+  const mine = ready(parts), size = new V(), solidBox = ({src, bb}) => { if (src.type !== 'BoxGeometry') return false; const q = src.parameters, v = q.width * q.height * q.depth; bb.getSize(size); return Math.abs(size.x * size.y * size.z - v) < v * .001; };
+  const hide = [...mine, ...ready(more)].filter(solidBox), a = new V(), b = new V(), c = new V(), n = new V(), t = new V(), near = new THREE.Box3();
+  return mine.map(({geo, bb, color}) => {
+    const p = geo.attributes.position, by = hide.filter(h => h.bb.intersectsBox(near.copy(bb).expandByScalar(.01))).map(h => h.bb.clone().expandByScalar(.0005)), keep = [];
+    for (let i = 0; i < p.count; i += 3) {
+      a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2);
+      if (floor && a.y < .002 && b.y < .002 && c.y < .002 && a.y > -.01) continue;
+      n.subVectors(b, a).cross(t.subVectors(c, a)).normalize().multiplyScalar(.003);
+      for (const v of [a, b, c]) v.add(n);
+      if (by.some(h => h.containsPoint(a) && h.containsPoint(b) && h.containsPoint(c))) continue;
+      for (const v of [a, b, c]) { v.sub(n); keep.push(v.x, v.y, v.z); }
+    }
+    return {geo: new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(keep), 3)), color};
+  }).filter(p => p.geo.attributes.position.count);
+}
 // rooftops: a city roof at dusk, low walls at the edge and a skyline all around
 function arenaRoof() {
   const BG = 0x3a2350, ED = 0x1a1424;
@@ -3882,29 +3966,57 @@ function arenaRoof() {
   world.add(new THREE.HemisphereLight(0xffc8a0, 0x302040, .85));
   const sun = new THREE.DirectionalLight(0xff7a40, .7); sun.position.set(40, 12, -30); world.add(sun);
   floorPlane(0x3b3a46);
-  // tar patches on the roof
-  for (let i = 0; i < 10; i++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(3 + Math.random() * 6, 3 + Math.random() * 6), new THREE.MeshLambertMaterial({color: 0x2c2b35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2})); p.rotation.x = -Math.PI / 2; p.rotation.z = Math.random() * 3; p.position.set((Math.random() * 2 - 1) * 34, .025, (Math.random() * 2 - 1) * 34); world.add(p); }
-  // low wall at the roof edge (the invisible bound keeps everyone on the roof)
-  for (const [x, z, w, d] of [[0, -41, 84, 2], [0, 41, 84, 2], [-41, 0, 2, 80], [41, 0, 2, 80]]) addBox(x, z, w, d, 0, 1.4, ED, 0x7a6a78);
-  // the city skyline: lit windows that also glow at night
+  // tar patches, the low wall at the roof edge (the invisible bound keeps everyone on the roof) and the skyline are drawn after layout().
+  // Rail race seeds Math.random, so skipIds() and the 78 window numbers stand in for what the old meshes drew here: the course stays the same and saved ghosts still fit
+  const tar = [], city = [];
+  for (let i = 0; i < 10; i++) { const w = 3 + Math.random() * 6, d = 3 + Math.random() * 6; skipIds(3); tar.push([w, d, Math.random() * 3, (Math.random() * 2 - 1) * 34, (Math.random() * 2 - 1) * 34]); }
+  for (const [x, z, w, d] of [[0, -41, 84, 2], [0, 41, 84, 2], [-41, 0, 2, 80], [41, 0, 2, 80]]) bareBox(x, z, w, d, 0, 1.4, ED, 0x7a6a78);
   for (let i = 0; i < 46; i++) {
-    const a = i / 46 * Math.PI * 2 + Math.random() * .08, d = 62 + Math.random() * 40, w = 7 + Math.random() * 10, h = 14 + Math.random() * 50;
-    const t = canvasTex(64, 128, (g, cw, ch) => { g.fillStyle = '#120c1c'; g.fillRect(0, 0, cw, ch); for (let y = 4; y < ch; y += 10) for (let x = 4; x < cw; x += 10) { const q = Math.random(); g.fillStyle = q < .3 ? '#ffd27a' : q < .38 ? '#7ae0ff' : '#22182e'; g.fillRect(x, y, 5, 6); } });
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / 10, h / 20);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), new THREE.MeshBasicMaterial({map: t})); m.position.set(Math.cos(a) * d, h / 2 - 22, Math.sin(a) * d); m.rotation.y = -a; world.add(m);
+    city.push([i / 46 * Math.PI * 2 + Math.random() * .08, 62 + Math.random() * 40, 7 + Math.random() * 10, 14 + Math.random() * 50]);
+    if (mode === 5) for (let k = 0; k < 78; k++) Math.random();
+    skipIds(4);
   }
   // roof towers (stair houses)
-  layout({cols: [0xff7a40, 0xffd27a, 0x7ae0ff, 0xff2bd6, 0xc6ff3d], tow: [0x5c5468, 0x5c5468, 0x5c5468, 0x5c5468], edge: ED, ramp: 0x8a7a6a, mesaFill: 0x5c5468, towerModel: true, p1: 0xff7a40, p2: 0x7ae0ff});
+  layout({cols: [0xff7a40, 0xffd27a, 0x7ae0ff, 0xff2bd6, 0xc6ff3d], tow: [0x5c5468, 0x5c5468, 0x5c5468, 0x5c5468], edge: ED, ramp: 0x8a7a6a, mesaFill: 0x5c5468, towerModel: true, rampModel: true, mesaModel: true, p1: 0xff7a40, p2: 0x7ae0ff});
+  const mids = boxes.filter(b => b.max[1] === 2 || b.max[1] === 1.2), slopes = [...ramps]; // the plain blocks and ramps of layout()
   const {walls: acs, pillars} = shuffled();
   // low-poly models: solid() keeps the plain hitbox (same as sim.js arena 3), the model is only looks and fits that box.
-  // One-off models collect in `still` and unlit lamps in `lamps`, one draw call each; repeated models are instanced.
+  // Everything that stands still collects in `still` and unlit lamps in `lamps`, one draw call each; only the turning fans are instanced.
   const LP = window.LowPoly, still = [], lamps = [];
   const bx = (list, x, z, w, d, y, h, color, rot) => list.push({geo: new THREE.BoxGeometry(w, h, d), pos: [x, y + h / 2, z], color, rot});
   const sq = (list, half0, half1, y, h, color) => list.push({geo: new THREE.CylinderGeometry(half1 * Math.SQRT2, half0 * Math.SQRT2, h, 4).rotateY(Math.PI / 4), pos: [0, y + h / 2, 0], color}); // square, tapered
-  const merged = (list, mat) => world.add(new THREE.Mesh(LP.mergeGeos(list), mat));
   const lampMat = () => LP.nightTrimMat(0xffffff, {vertexColors: true});
   const place = (m, x, z, ry = 0) => { const matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z); for (const [from, to] of [[m.hull, still], [m.glow, lamps]]) for (const [geo, color] of from) to.push({geo, color, matrix}); };
-  const repeat = (list, spots, mat) => { const m = LP.makeInstanced(LP.mergeGeos(list), mat || LP.flatVertexMat(), spots); m.frustumCulled = false; world.add(m); return m; }; // r128 culls instances by the first one only
+  const copies = (list, to, spots) => { const skin = roofSkin(list); for (const [x, z, ry = 0] of spots) { const matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z); for (const {geo, color} of skin) to.push({geo, color, matrix}); } };
+  // tar patches lie flat on the roof
+  world.add(new THREE.Mesh(LP.mergeGeos(tar.map(([w, d, r, x, z]) => ({geo: new THREE.PlaneGeometry(w, d).rotateZ(r).rotateX(-Math.PI / 2), pos: [x, .025, z], color: 0x2c2b35}))), LP.flatVertexMat({polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2})));
+  // plain blocks and ramps of layout(), with their dark outlines in one mesh
+  const lines = [], plain = (geo, color) => { still.push({geo, color}); lines.push(...new THREE.EdgesGeometry(geo).attributes.position.array); };
+  for (const {min: a, max: b} of mids) plain(new THREE.BoxGeometry(b[0] - a[0], b[1], b[2] - a[2]).translate((a[0] + b[0]) / 2, b[1] / 2, (a[2] + b[2]) / 2), 0x5c5468);
+  for (const {axis, a0, a1, c0, c1, h} of slopes) {
+    const L = Math.abs(a1 - a0), up = a1 > a0, g = new THREE.ExtrudeGeometry(new THREE.Shape([[0, 0], [L, 0], [L, h]].map(p => new THREE.Vector2(...p))), {depth: c1 - c0, bevelEnabled: false});
+    plain(axis === 'x' ? up ? g.translate(a0, 0, c0) : g.rotateY(Math.PI).translate(a0, 0, c1) : up ? g.rotateY(-Math.PI / 2).translate(c1, 0, a0) : g.rotateY(Math.PI / 2).translate(c0, 0, a0), 0x8a7a6a);
+  }
+  world.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(lines), 3)), new THREE.LineBasicMaterial({color: ED})));
+  // low wall with stone caps around the roof
+  for (let k = 0; k < 4; k++) place(roofParapet(), 0, 0, k * Math.PI / 2);
+  // the city skyline: one mesh for all lit windows, which also glow at night. Tops, spires and water towers go in `still`.
+  const CELL = 1.56, win = canvasTex(128, 256, (g, cw, ch) => { g.fillStyle = '#120c1c'; g.fillRect(0, 0, cw, ch); for (let y = 1; y < ch; y += 8) for (let x = 2; x < cw; x += 8) { const q = Math.random(); g.fillStyle = q < .3 ? '#ffd27a' : q < .38 ? '#7ae0ff' : '#22182e'; g.fillRect(x, y, 4, 5); } });
+  win.wrapS = win.wrapT = THREE.RepeatWrapping;
+  const wp = [], wu = [];
+  city.forEach(([a, d, w, top], i) => {
+    const m = roofBuilding(w, top, [3, 1, 0, 2, 4, 1, 3, 2, 0][i % 9]), cos = Math.cos(a), sin = Math.sin(a);
+    place(m, cos * d, sin * d, -a);
+    for (const [b, y0, y1] of m.walls) {
+      const q = b / 2, cols = Math.round(b / CELL), rows = Math.max(1, Math.round((y1 - y0) / CELL)), ou = (i * 5 % 16) / 16, ov = (i * 7 % 32) / 32, u = ou + cols / 16, v = ov + rows / 32;
+      for (const [x0, z0, x1, z1] of [[-q, -q, -q, q], [-q, q, q, q], [q, -q, -q, -q]]) {
+        const P = (x, y, z) => wp.push(cos * (d + x) - sin * z, y, sin * (d + x) + cos * z);
+        P(x0, y0, z0); P(x1, y0, z1); P(x1, y1, z1); P(x0, y0, z0); P(x1, y1, z1); P(x0, y1, z0);
+        wu.push(ou, ov, u, ov, u, v, ou, ov, u, v, ou, v);
+      }
+    }
+  });
+  world.add(new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(wp), 3)).setAttribute('uv', new THREE.BufferAttribute(new Float32Array(wu), 2)), new THREE.MeshBasicMaterial({map: win})));
   // stair houses on the towers of layout()
   for (const t of towers) {
     const m = roofStairHouse(t); place(m, t.x, t.z);
@@ -3949,7 +4061,7 @@ function arenaRoof() {
     stack.push({geo: new THREE.CylinderGeometry(.32, .38, .9, 8), pos: [o, 7.45, 0], color: 0xc8703c}, {geo: new THREE.CylinderGeometry(.4, .4, .14, 8), pos: [o, 7.83, 0], color: 0xe08a50});
     embers.push({geo: new THREE.CylinderGeometry(.24, .24, .02, 8), pos: [o, 7.91, 0], color: 0xff8a30});
   }
-  repeat(stack, pillars.map(([x, z]) => ({pos: [x, 0, z]}))); repeat(embers, pillars.map(([x, z]) => ({pos: [x, 0, z]})), lampMat());
+  copies(stack, still, pillars); copies(embers, lamps, pillars);
   // air conditioning units are the low cover: the lid has two real holes with a fan sunk in each, and a duct bends into the roof
   const ac = [], fan = [], fanX = [-1.75, .55];
   for (const [x, z, w, d] of acs) solid(x, z, w, d, 0, 1.6);
@@ -3963,12 +4075,12 @@ function arenaRoof() {
   const duct = new THREE.Shape([[2.2, .7], [2.45, .6], [2.45, 0], [3, 0], [3, 1.1], [2.85, 1.45], [2.5, 1.6], [2.2, 1.6]].map(p => new THREE.Vector2(...p)));
   ac.push({geo: new THREE.ExtrudeGeometry(duct, {depth: 1.6, bevelEnabled: false}), pos: [0, 0, -.8], color: 0xa2a8b0});
   bx(ac, 2.72, 0, .6, 1.8, 0, .12, 0x6e747e);
-  for (let i = 0; i < 4; i++) fan.push({geo: new THREE.BoxGeometry(.56, .03, .3), color: 0x8a94a2, matrix: new THREE.Matrix4().makeRotationY(i * Math.PI / 2).multiply(new THREE.Matrix4().makeTranslation(.4, 0, 0)).multiply(new THREE.Matrix4().makeRotationX(.45))});
+  for (let i = 0; i < 4; i++) fan.push({geo: new THREE.PlaneGeometry(.56, .3).rotateX(-Math.PI / 2), color: 0x8a94a2, matrix: new THREE.Matrix4().makeRotationY(i * Math.PI / 2).multiply(new THREE.Matrix4().makeTranslation(.4, 0, 0)).multiply(new THREE.Matrix4().makeRotationX(.45))});
   fan.push({geo: new THREE.CylinderGeometry(.14, .18, .16, 6), color: 0xe0a030});
   const turn = (w, d) => w > d ? 0 : Math.PI / 2;
-  repeat(ac, acs.map(([x, z, w, d]) => ({pos: [x, 0, z], rot: [0, turn(w, d), 0]})));
+  copies(ac, still, acs.map(([x, z, w, d]) => [x, z, turn(w, d)]));
   for (const [x, z, w, d] of acs) for (const f of fanX) vents.push(w > d ? {x: x + f, y: 1.6, z} : {x, y: 1.6, z: z - f});
-  fanFx = repeat(fan, vents.map(v => ({pos: [v.x, 1.43, v.z]})));
+  fanFx = LP.makeInstanced(LP.mergeGeos(fan), LP.flatVertexMat(), vents.map(v => ({pos: [v.x, 1.43, v.z]}))); world.add(fanFx); // seen from above only, so flat blades will do
   makeVentFx();
   for (const [x, z, w, d] of acs) for (const s of [1, -1]) if (w > d) bx(lamps, x - .35, z + s * .97, 4.6, .06, 1.17, .06, 0x7ae0ff); else bx(lamps, x + s * .97, z + .35, .06, 4.6, 1.17, .06, 0x7ae0ff);
   // billboards on legs are the high platforms, sheds the low ones
@@ -3978,14 +4090,22 @@ function arenaRoof() {
     place(roofBillboard(x > 0 ? [0, 3] : [1, 2]), x, z);
   }
   for (const x of [-30, 30]) { solid(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); place(roofShed(), x, 0, x > 0 ? Math.PI : 0); }
-  merged(still, LP.flatVertexMat()); merged(lamps, lampMat());
-  // a window-cleaner gondola slides across on a cable
-  boxMesh(0, -6, 56, .06, 9.6, .06, null, 0x222222);
-  addMover(4, 3, .5, (t, o) => o.set(Math.sin(t * .25) * 22, 7.5, -6), ED, 0x7ae0ff);
+  // a window-cleaner gondola slides across on a cable between two masts on the sheds
+  still.push({geo: roofRod([-28, ROOF_CABLE, -6], [28, ROOF_CABLE, -6], .035), color: 0x222222});
+  for (const s of [-1, 1]) {
+    still.push({geo: roofBox(.18, ROOF_CABLE - 3.3, .18, s * 28, 3.48, -5.8), color: ROOF.steel}, {geo: roofBox(.12, .12, .5, s * 28, ROOF_CABLE - .06, -5.95), color: 0xe0a030});
+    still.push({geo: roofRod([s * 28, ROOF_CABLE - .2, -5.8], [s * 31.5, 3.5, -5.8], .05), color: ROOF.light});
+  }
+  const cab = new THREE.Group(), {hull, glow} = roofGondola(), parts = l => l.map(([geo, color]) => ({geo, color}));
+  cab.add(new THREE.Mesh(LP.mergeGeos(roofSkin(parts(hull), [], false)), LP.flatVertexMat()), new THREE.Mesh(LP.mergeGeos(roofSkin(parts(glow), parts(hull), false)), lampMat()));
+  cab.rotation.y = Math.PI / 2;
+  addMover(4, 3, .5, (t, o) => o.set(Math.sin(t * .25) * 22, 7.5, -6), ED, null, cab);
   spawns.push([3, -2, 2.5]);
   hill = {x: 0, z: 0, w: 10, d: 6, top: 2.5, ap: new V(9.5, 0, -1.5)};
   // big neon signs stand on the roof edge
-  for (const z of [-41.3, 41.3]) { boxMesh(0, z, 23, .3, 1.4, 5.4, ED, 0x1a1424); }
+  for (const z of [-41.3, 41.3]) { bx(still, 0, z, 23, .3, 1.3, 5.5, 0x1a1424); for (const y of [1.35, 6.7]) bx(still, 0, z, 23.2, .4, y, .14, ROOF.steel); for (const x of [-11.5, 11.5]) bx(still, x, z, .2, .4, 1.3, 5.5, ROOF.steel); }
+  // one mesh for everything lit, one for all lamps
+  world.add(new THREE.Mesh(LP.mergeGeos(roofSkin(still)), LP.flatVertexMat()), new THREE.Mesh(LP.mergeGeos(roofSkin(lamps, still)), lampMat()));
   signFn = () => [wallSign('BEAMCADE', -41.1, 0, '#ff2bd6', true, 4.1, 22), wallSign('ROOFTOPS', 41.1, Math.PI, '#7ae0ff', true, 4.1, 22)];
 }
 // Orbital Dock low-poly models (vault: Maps/Orbital Dock). Looks only: the hitboxes come from solid() in arenaDock() and layout().

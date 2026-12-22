@@ -1,4 +1,4 @@
-// Rooftops low-poly models (phase 2): they stay on their hitboxes, face outwards, and leave the rail race course alone.
+// Rooftops low-poly models (phases 2 and 3): they stay on their hitboxes, face outwards, and leave the rail race course alone.
 // (tests/online-models.test.mjs checks that the hitboxes themselves match sim.js.)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,18 +19,19 @@ const ctx = new Proxy({}, {get: (o, k) => k in o ? o[k] : () => ({width: 10, add
 const flag = () => ({home: new THREE.Vector3(), pos: new THREE.Vector3(), base: new THREE.Object3D()});
 const env = {
   THREE, LowPoly: globalThis.LowPoly, window: {LowPoly: globalThis.LowPoly}, V: THREE.Vector3,
-  document: {createElement: () => ({getContext: () => ctx})}, canvasTex: () => new THREE.Texture(), glowTex: new THREE.Texture(), hex: () => '#fff',
+  document: {createElement: () => ({getContext: () => ctx})}, canvasTex: (w, h, draw) => { draw(ctx, w, h); return new THREE.Texture(); }, glowTex: new THREE.Texture(), hex: () => '#fff',
   scene: {background: new THREE.Color(), fog: {color: new THREE.Color(), near: 0, far: 0}, add() {}},
   touch: true, state: 'menu', gt: 0, ents: [], flags: [null, flag(), flag()], RAD: .4, syncViewport() {}, makeVentFx() {}, makeJetFx() {}, ventFx: null, fanFx: null, jetFx: null, jetFan: null, SOLO: () => false, itemAnn: {boot: 0}
 };
 const game = new Function(...Object.keys(env), `let mode = 0;\n${html.slice(from, to)}
-  return {world, towers, boxes, stairs: roofStairHouse, billboard: roofBillboard, shed: roofShed, build(m) { arena = 3; mode = m; buildArena(); }};`)(...Object.values(env));
+  return {world, towers, boxes, stairs: roofStairHouse, billboard: roofBillboard, shed: roofShed, gondola: roofGondola, parapet: roofParapet, building: roofBuilding, skin: roofSkin, movers, build(m) { arena = 3; mode = m; buildArena(); }};`)(...Object.values(env));
 
 const TOWERS = [];
 for (let i = 0; i < 4; i++) for (const h of [3, 4, 7]) for (const S of [8, 11]) for (const look of [false, true]) TOWERS.push({S, h, i, sx: [1, -1, 1, -1][i], sz: [1, -1, -1, 1][i], look});
 const models = () => [
   ...TOWERS.map(t => ({name: 'stairs ' + JSON.stringify(t), m: game.stairs(t), half: [t.S / 2, t.S / 2], top: t.h})),
   {name: 'billboard', m: game.billboard([0, 3]), half: [3, 3], top: 6}, {name: 'shed', m: game.shed(), half: [2.5, 6], top: 3.5}];
+const loose = () => [{name: 'gondola', m: game.gondola()}, {name: 'roof edge', m: game.parapet()}, ...[0, 1, 2, 3, 4].map(k => ({name: 'building ' + k, m: game.building(12, 40, k)}))];
 
 function testBounds() {
   for (const {name, m, half, top} of models()) {
@@ -50,10 +51,44 @@ function testBounds() {
   }
 }
 
+function testGondola() {
+  // built around the hitbox of the moving platform, 3 wide and 4 long, with its deck at the top of it
+  const box = l => { const b = new THREE.Box3(); for (const [g] of l) { g.computeBoundingBox(); b.union(g.boundingBox); } return b; };
+  const m = game.gondola(), all = box([...m.hull, ...m.glow]), deck = box(m.hull.filter(([g]) => { g.computeBoundingBox(); return g.boundingBox.max.y < .51; }));
+  assert(Math.abs(all.min.y) < .001 && Math.abs(deck.max.y - .5) < .01, `gondola must stand on 0 with its deck at .5, got ${all.min.y} and ${deck.max.y}`);
+  for (const [a, h] of [['x', 1.5], ['z', 2]]) assert(Math.abs(all.max[a] - h) < .02 && Math.abs(all.min[a] + h) < .02, `gondola does not fit its hitbox on ${a}: ${all.min[a]}..${all.max[a]}`);
+  // riders stand in the middle: nothing may be in the way there
+  for (const [g] of [...m.hull, ...m.glow]) { g.computeBoundingBox(); const b = g.boundingBox; assert(b.max.y < .52 || Math.min(Math.abs(b.min.x), Math.abs(b.max.x)) > .9 || Math.min(Math.abs(b.min.z), Math.abs(b.max.z)) > 1.4, 'gondola part in the middle of the deck'); }
+  // it turns round at each end of the cable, so both halves must be the same
+  const spots = l => l.map(([g]) => { const c = g.boundingBox.getCenter(new THREE.Vector3()); return [c.x, c.y, c.z]; }), key = p => p.map(n => (Math.round(n * 1e3) / 1e3 || 0).toFixed(3)).join();
+  const here = new Set(spots([...m.hull, ...m.glow]).map(key));
+  for (const [x, y, z] of spots([...m.hull, ...m.glow])) assert(here.has(key([-x, y, -z])), 'gondola halves differ at ' + key([x, y, z]));
+  game.build(0); assert(game.movers.length === 1 && game.movers[0].visual && game.movers[0].mesh.children.length === 2, 'the gondola must be the moving platform, in 2 draw calls');
+}
+
+function testEdgeAndSkyline() {
+  const m = game.parapet(), all = new THREE.Box3();
+  for (const [g] of m.hull) { g.computeBoundingBox(); all.union(g.boundingBox); }
+  assert(all.min.z >= -42.01 && all.max.z <= -39.9 && all.max.y <= 1.41 && Math.abs(all.min.y) < .001, 'roof edge leaves its hitbox: ' + JSON.stringify(all));
+  for (let kind = 0; kind < 5; kind++) for (const top of [14, 30, 64]) {
+    const b = game.building(12, top, kind);
+    assert(b.walls[0][1] === -22 && b.walls[b.walls.length - 1][2] === top - 22, 'skyline building height');
+    b.walls.reduce((y, w) => { assert(w[1] === y && w[2] > y, 'gap in a skyline building'); return w[2]; }, -22);
+  }
+}
+
+function testSkin() {
+  const box = (w, h, d, y) => ({geo: new THREE.BoxGeometry(w, h, d).translate(0, y + h / 2, 0), color: 1}), n = l => l.reduce((s, p) => s + p.geo.attributes.position.count / 3, 0);
+  assert(n(game.skin([box(1, 1, 1, 0)])) === 10, 'only the underside goes');
+  assert(n(game.skin([box(1, 1, 1, 0)], [], false)) === 12, 'a moving model keeps its underside');
+  assert(n(game.skin([box(2, 1, 2, 0), box(1, 1, 1, 1)])) === 20, 'the hidden underside of the upper box goes, the roof under it stays');
+  assert(n(game.skin([box(1, .5, 1, .2)], [box(2, 1, 2, 0)])) === 0, 'a box inside another box goes');
+}
+
 function testFacing() {
   // signed volume of every solid part: negative means the faces point inwards and the part looks hollow
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
-  for (const {name, m} of models()) [...m.hull, ...m.glow].forEach(([geo], n) => {
+  for (const {name, m} of [...models(), ...loose()]) [...m.hull, ...m.glow].forEach(([geo], n) => {
     if (/Plane|Shape|Ring|Circle/.test(geo.type) || geo.parameters && geo.parameters.openEnded) return;
     const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position; let v = 0;
     for (let i = 0; i < p.count; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2); v += a.dot(b.cross(c)) / 6; }
@@ -62,6 +97,7 @@ function testFacing() {
 }
 
 function testBudget() {
+  // one mesh each: solid models, lamps, tar patches, fans, and two for the gondola
   let most = 0, calls = 0;
   for (let i = 0; i < 20; i++) {
     game.build(0); let tris = 0; calls = 0;
@@ -79,10 +115,10 @@ function testRaceCourse() {
   const got = game.towers.map(t => [t.x, t.z, t.h, t.S].map(n => +n.toFixed(3)).join()).join(' ');
   assert(got === RACE, 'rail race towers moved: ' + got);
 }
-const RACE = '36,27.621,4,8 32.762,-29.037,5,9 -36,33.296,6,8';
+const RACE = '29.751,29.159,5,10 -30.57,-31.392,4,9 30.097,-28.783,4,10 -35.5,30.659,4,9';
 
 let failed = 0;
-for (const [name, fn] of [['bounds', testBounds], ['facing', testFacing], ['budget', testBudget], ['race-course', testRaceCourse]]) {
+for (const [name, fn] of [['bounds', testBounds], ['gondola', testGondola], ['edge-and-skyline', testEdgeAndSkyline], ['skin', testSkin], ['facing', testFacing], ['budget', testBudget], ['race-course', testRaceCourse]]) {
   try { fn(); console.log('ok', name); } catch (e) { failed++; console.error('FAIL', name, e.message); }
 }
 if (failed) { console.error(failed + ' failed'); process.exit(1); }
