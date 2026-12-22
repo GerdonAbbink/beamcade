@@ -148,7 +148,7 @@ function testMapFlags() {
   maps.push({name: 'Future Outdoor', indoor: false});
   assert(ctx.mapIndoor(7) && !ctx.mapIndoor(8), 'future maps must inherit the indoor/outdoor weather lock');
   assert(ctx.mapIndoor(99), 'unknown maps default indoor so weather stays locked');
-  assert(/id="wxNote"[^>]*>Indoor — no weather</.test(html), 'Customize must show Indoor — no weather');
+  assert(/id="wxNote"[^>]*>INDOOR</.test(html), 'Customize must show INDOOR badge when weather is locked');
   assert(/#wxRow\.locked #wxPick button:disabled/.test(html), 'disabled weather buttons need locked styling');
 }
 
@@ -160,7 +160,7 @@ function testIndoorDisablesWeather() {
   assert(ctx._els.wxPick.getAttribute('aria-disabled') === 'true', 'wxPick must be aria-disabled indoors');
   assert(ctx._els.wxRow.classList.contains('locked'), 'wxRow must use locked styling indoors');
   assert(ctx._els.wxNote.hidden === false, 'indoor note must be visible');
-  assert(ctx._els.wxNote.textContent === 'Indoor — no weather', 'indoor note text');
+  assert(ctx._els.wxNote.textContent === 'INDOOR', 'indoor badge text');
   assert(nightButtons(ctx).every(b => !b.disabled), 'Night must stay selectable on indoor maps');
 
   ctx.arena = 1;
