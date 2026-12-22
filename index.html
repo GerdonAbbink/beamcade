@@ -2920,12 +2920,6 @@ function neonPalette(T) {
   const [C, P, L, O, U] = T.cols;
   return {hull: T.solid, rib: T.g2, plinth: T.bg, grid: T.g1, core: C, pink: P, lime: L, orange: O, pylon: U};
 }
-// look only: hitboxes come from solid(). Double-sided, like solidMat.
-function neonMesh(parts, glow) {
-  const LP = window.LowPoly, g = LP.mergeGeos(parts);
-  parts.forEach(p => p.geo.dispose());
-  return [g, glow == null ? LP.flatVertexMat({side: THREE.DoubleSide}) : LP.nightTrimMat(glow, {side: THREE.DoubleSide})];
-}
 // eight-sided flat ring, corners cut like the dais; r = half width, cut = corner size, w = band width
 function neonOctRing(r, cut, w) {
   const oct = (r, c) => [[-r + c, -r], [r - c, -r], [r, -r + c], [r, r - c], [r - c, r], [-r + c, r], [-r, r - c], [-r, -r + c]].map(p => new THREE.Vector2(...p));
@@ -2933,59 +2927,43 @@ function neonOctRing(r, cut, w) {
   if (w < r) sh.holes.push(new THREE.Path(oct(r - w, cut * (r - w) / r)));
   return new THREE.ShapeGeometry(sh);
 }
-// centre: octagon dais with corner buttresses, a glowing core in the deck, and four steps on each side
-function neonCore(pal) {
-  const LP = window.LowPoly, flat = [-Math.PI / 2, 0, 0], hull = [], glow = [];
-  hull.push(
-    {geo: LP.chamferBoxGeo(12, .3, 12, 1.1), pos: [0, .15, 0], color: pal.plinth},
-    {geo: LP.chamferBoxGeo(11.7, 1.9, 11.7, 1.1), pos: [0, 1.2, 0], color: pal.hull},
-    {geo: LP.chamferBoxGeo(12, .4, 12, 1.1), pos: [0, 2.3, 0], color: pal.rib},
-    {geo: neonOctRing(4.6, 1.9, 4.6), pos: [0, 2.515, 0], rot: flat, color: pal.hull},
-    {geo: neonOctRing(2.6, 1.08, 2.6), pos: [0, 2.53, 0], rot: flat, color: pal.plinth});
-  for (const x of [-1, 1]) for (const z of [-1, 1]) {
-    hull.push({geo: LP.chamferBoxGeo(1.64, 2.47, 1.64, .3), pos: [5.15 * x, 1.235, 5.15 * z], color: pal.rib});
-    glow.push({geo: new THREE.BoxGeometry(.5, .08, .5), pos: [5.15 * x, 2.45, 5.15 * z]},
-      {geo: new THREE.BoxGeometry(1.04, .12, .06), pos: [5.15 * x, 2.02, 5.97 * z]}, {geo: new THREE.BoxGeometry(.06, .12, 1.04), pos: [5.97 * x, 2.02, 5.15 * z]});
-  }
-  glow.push({geo: neonOctRing(3, 1.24, .4), pos: [0, 2.54, 0], rot: flat}, {geo: neonOctRing(.7, .29, .7), pos: [0, 2.54, 0], rot: flat});
-  // light band under the deck, between the buttresses
-  for (const s of [-1, 1]) {
-    glow.push({geo: new THREE.BoxGeometry(8.5, .12, .1), pos: [0, 2.02, 5.86 * s]}, {geo: new THREE.BoxGeometry(.1, .12, 8.5), pos: [5.86 * s, 2.02, 0]});
-    for (let i = 1; i <= 4; i++) {
-      const h = 2.5 - .5 * i, x = 6 + .8 * i - .4;
-      hull.push({geo: LP.chamferBoxGeo(.76, h, 4, .08), pos: [(x - .02) * s, h / 2, 0], color: i % 2 ? pal.hull : pal.rib});
-      glow.push({geo: new THREE.BoxGeometry(.08, .09, 3.7), pos: [(x + .36) * s, h - .07, 0]});
-    }
-  }
-  world.add(new THREE.Mesh(...neonMesh(hull)), new THREE.Mesh(...neonMesh(glow, pal.core)));
-}
-// four pylons: six-sided core, corner fins that fill the hitbox, a mid collar and two light strips
-function neonPylons(pal, spots) {
-  const LP = window.LowPoly, hull = [
-    {geo: LP.chamferBoxGeo(2.4, .6, 2.4, .5), pos: [0, .3, 0], color: pal.plinth},
-    {geo: LP.taperedPillarGeo(2.5, 8.1, 2.5, .72, 6), pos: [0, 4.05, 0], color: pal.hull},
-    {geo: LP.chamferBoxGeo(2.4, .8, 2.4, .5), pos: [0, 4.3, 0], color: pal.rib}];
-  const glow = [{geo: new THREE.OctahedronGeometry(.45), pos: [0, 8.55, 0]}];
-  for (const x of [-1, 1]) {
-    for (const z of [-1, 1]) hull.push({geo: LP.chamferBoxGeo(.6, 7.9, .6, .16), pos: [.92 * x, 3.95, .92 * z], color: pal.rib});
-    glow.push({geo: new THREE.BoxGeometry(.1, 3.2, .16), pos: [.98 * x, 2.2, 0]}, {geo: new THREE.BoxGeometry(.1, 3, .16), pos: [.98 * x, 6.3, 0]});
-    // bands at the foot and collar run over the fins, so the pylon reads from every side at night
-    for (const y of [.3, 4.3]) glow.push({geo: new THREE.BoxGeometry(.06, .12, 2.1), pos: [1.22 * x, y, 0]}, {geo: new THREE.BoxGeometry(2.1, .12, .06), pos: [0, y, 1.22 * x]});
-  }
-  // strips face the middle of the map; quarter turns keep the square hitbox
-  const at = spots.map(([x, z]) => ({pos: [x, 0, z], rot: [0, Math.abs(x) >= Math.abs(z) ? 0 : Math.PI / 2, 0]}));
-  for (const part of [neonMesh(hull), neonMesh(glow, pal.pylon)]) {
-    const m = LP.makeInstanced(part[0], part[1], at);
-    m.frustumCulled = false; // three r128 culls by one copy's bounds, not by all four
-    world.add(m);
-  }
-}
-// Phase 2 models: each returns {hull, glow}, lists of [geometry, colour] around the model's own centre, standing on y 0.
+// Neon models: each returns {hull, glow}, lists of [geometry, colour] around the model's own centre, standing on y 0.
 // Trim sits .02 to .03 proud of the hull and deck layers are .01 apart, so nothing flickers. Light strips are flat panels and small blocks have no edge bevel, to save triangles.
 const neonBar = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 const neonChamfer = (w, h, d, cut, x, y, z) => LowPoly.chamferBoxGeo(w, h, d, cut).translate(x, y, z);
 const neonDeck = (r, cut, w, y) => neonOctRing(r, cut, w).rotateX(-Math.PI / 2).translate(0, y, 0);
 const neonTurn = (geo, k) => geo.rotateY(k * Math.PI / 2);
+// centre: octagon dais with corner buttresses, a glowing core in the deck, and four steps on each side
+function neonCore(pal) {
+  const hull = [[neonChamfer(12, .3, 12, 1.1, 0, .15, 0), pal.plinth], [neonChamfer(11.7, 1.9, 11.7, 1.1, 0, 1.2, 0), pal.hull], [neonChamfer(12, .4, 12, 1.1, 0, 2.3, 0), pal.rib],
+    [neonDeck(4.6, 1.9, 4.6, 2.515), pal.hull], [neonDeck(2.6, 1.08, 2.6, 2.53), pal.plinth]];
+  const glow = [[neonDeck(3, 1.24, .4, 2.54), pal.core], [neonDeck(.7, .29, .7, 2.54), pal.core]], lit = (...a) => glow.push([neonBar(...a), pal.core]);
+  for (const x of [-1, 1]) for (const z of [-1, 1]) {
+    hull.push([neonChamfer(1.64, 2.47, 1.64, .3, 5.15 * x, 1.235, 5.15 * z), pal.rib]);
+    lit(.5, .08, .5, 5.15 * x, 2.45, 5.15 * z); lit(1.04, .12, .06, 5.15 * x, 2.02, 5.97 * z); lit(.06, .12, 1.04, 5.97 * x, 2.02, 5.15 * z);
+  }
+  for (const s of [-1, 1]) {
+    lit(8.5, .12, .1, 0, 2.02, 5.86 * s); lit(.1, .12, 8.5, 5.86 * s, 2.02, 0); // light band under the deck, between the buttresses
+    for (let i = 1; i <= 4; i++) {
+      const h = 2.5 - .5 * i, x = 6 + .8 * i - .4;
+      hull.push([neonChamfer(.76, h, 4, .08, (x - .02) * s, h / 2, 0), i % 2 ? pal.hull : pal.rib]);
+      lit(.08, .09, 3.7, (x + .36) * s, h - .07, 0);
+    }
+  }
+  return {hull, glow};
+}
+// pylon 2.5 x 2.5 x 9: six-sided core, corner fins that fill the hitbox, a mid collar and two light strips
+function neonPylon(pal) {
+  const hull = [[neonChamfer(2.4, .6, 2.4, .5, 0, .3, 0), pal.plinth], [LowPoly.taperedPillarGeo(2.5, 8.1, 2.5, .72, 6).translate(0, 4.05, 0), pal.hull], [neonChamfer(2.4, .8, 2.4, .5, 0, 4.3, 0), pal.rib]];
+  const glow = [[new THREE.OctahedronGeometry(.45).translate(0, 8.55, 0), pal.pylon]], lit = (...a) => glow.push([neonBar(...a), pal.pylon]);
+  for (const x of [-1, 1]) {
+    for (const z of [-1, 1]) hull.push([neonChamfer(.6, 7.9, .6, .16, .92 * x, 3.95, .92 * z), pal.rib]);
+    lit(.1, 3.2, .16, .98 * x, 2.2, 0); lit(.1, 3, .16, .98 * x, 6.3, 0);
+    // bands at the foot and collar run over the fins, so the pylon reads from every side at night
+    for (const y of [.3, 4.3]) { lit(.06, .12, 2.1, 1.22 * x, y, 0); lit(2.1, .12, .06, 0, y, 1.22 * x); }
+  }
+  return {hull, glow};
+}
 // low cover wall 8 long, 1.2 deep, 1.6 high: sloped core, end caps, ribs and a wide cap rail with light strips
 function neonBarrier(pal) {
   const hull = [[LowPoly.barricadeGeo(6.5, 1.5, 1.16).translate(0, .75, 0), pal.hull], [neonBar(7, .28, 1.2, 0, 1.46, 0), pal.rib], [neonBar(6.5, .16, 1.18, 0, .08, 0), pal.plinth]];
@@ -3131,28 +3109,54 @@ function neonShuttle(pal, c) {
   }
   return {hull, glow};
 }
-// pads and portals keep their look with less to draw: halos and portal rings with fewer sides, and all flat pad rings in one mesh. Call after layout().
+// pads and portals keep their look with less to draw: fewer sides on halos and portal rings, and one mesh each for all flat pad rings, pad discs,
+// pad halos, portal rings and portal discs. The frame code still moves and fades each pad's own disc and halo; those are no longer drawn, the shared meshes copy them.
+// Call after layout().
 function neonLighten() {
-  const flat = [], halo = new THREE.TorusGeometry(1.15, .06, 5, 28), hoop = new THREE.TorusGeometry(1.5, .12, 6, 32);
-  let mat = null;
+  const FLAT = [-Math.PI / 2, 0, 0], rings = [], discs = [], hoops = [], veils = [];
+  const fuse = parts => { const g = LowPoly.mergeGeos(parts); parts.forEach(p => p.geo.dispose()); return g; };
+  const glow = (geo, opacity) => { // additive, so a darker colour looks the same as a lower opacity
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({vertexColors: true, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide}));
+    world.add(m); return m;
+  };
+  const DISC = .45, HALO = .22, tint = new THREE.Color(); // brightest a disc and a halo get
   for (const p of pads) {
-    const g = p.cone.parent, ring = g.children[0];
-    p.cone.geometry.dispose(); p.cone.geometry = halo;
-    flat.push({geo: ring.geometry, color: ring.material.color, pos: [p.x, g.position.y, p.z], rot: [-Math.PI / 2, 0, 0]});
-    g.remove(ring); mat = ring.material;
+    const g = p.cone.parent, y = g.position.y, ring = g.children[0];
+    rings.push({geo: ring.geometry, color: ring.material.color, pos: [p.x, y, p.z], rot: FLAT});
+    discs.push({geo: p.disc.geometry, color: p.disc.material.color, pos: [p.x, y, p.z], rot: FLAT});
+    p.cone.geometry.dispose(); world.remove(g);
   }
-  for (const p of portals) { const ring = p.disc.parent.children[0]; ring.geometry.dispose(); ring.geometry = hoop; }
-  const all = LowPoly.mergeGeos(flat); flat.forEach(f => f.geo.dispose());
-  mat.color = new THREE.Color(0xffffff); mat.vertexColors = true;
-  world.add(new THREE.Mesh(all, mat));
+  for (const p of portals) {
+    const g = p.disc.parent, ring = g.children[0], at = {pos: g.position.toArray(), rot: [0, g.rotation.y, 0]};
+    ring.geometry.dispose();
+    hoops.push({geo: new THREE.TorusGeometry(1.5, .12, 6, 32), color: p.col, ...at}); veils.push({geo: p.disc.geometry, color: p.col, ...at});
+    g.remove(ring, p.disc);
+  }
+  glow(fuse(rings), 1);
+  world.add(new THREE.Mesh(fuse(hoops), LowPoly.nightTrimMat(0xffffff, {vertexColors: true})));
+  const veil = glow(fuse(veils), .3); portals.forEach(p => { p.disc.material.dispose(); p.disc.material = veil.material; }); // all portals fade together
+  const disc = glow(fuse(discs), DISC), dc = disc.geometry.attributes.color, per = dc.count / pads.length;
+  disc.onBeforeRender = () => {
+    pads.forEach((p, i) => { tint.copy(p.disc.material.color).multiplyScalar(p.disc.material.opacity / DISC); for (let k = i * per; k < (i + 1) * per; k++) dc.setXYZ(k, tint.r, tint.g, tint.b); });
+    dc.needsUpdate = true;
+  };
+  const halo = LowPoly.makeInstanced(new THREE.TorusGeometry(1.15, .06, 5, 28), new THREE.MeshBasicMaterial({transparent: true, opacity: HALO, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide}), pads.map(p => ({color: p.cone.material.color})));
+  halo.onBeforeRender = () => {
+    pads.forEach((p, i) => { p.cone.updateWorldMatrix(true, false); halo.setMatrixAt(i, p.cone.matrixWorld); halo.setColorAt(i, tint.copy(p.cone.material.color).multiplyScalar(p.cone.material.opacity / HALO)); });
+    halo.instanceMatrix.needsUpdate = halo.instanceColor.needsUpdate = true;
+  };
+  halo.onBeforeRender(); world.add(halo);
 }
-// draws everything of phases 2 and 3 but the shuttle in five draw calls: one lit and one glowing mesh, the four cover walls and the wall ribs instanced.
+// draws every fixed model in two draw calls, one lit and one glowing mesh: the whole arena is nearly always in view, so instancing only cost extra calls.
 // Returns the shuttle for addMover().
-function neonModels(pal, T, walls, floats, empty) {
+function neonModels(pal, T, walls, pylons, floats, empty) {
   const LP = window.LowPoly, lit = [], lamps = [], glowMat = () => LP.nightTrimMat(0xffffff, {vertexColors: true}), cols = T.cols, [C, P, L, O, U] = cols;
   const list = (parts, matrix) => parts.map(([geo, color]) => ({geo, color, matrix}));
   const put = (m, x, y, z, ry = 0) => { const matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z); lit.push(...list(m.hull, matrix)); lamps.push(...list(m.glow, matrix)); };
   const mesh = parts => { const g = LP.mergeGeos(parts); parts.forEach(p => p.geo.dispose()); return g; };
+  put(neonCore(pal), 0, 0, 0);
+  for (const [x, z] of pylons) put(neonPylon(pal), x, 0, z, Math.abs(x) >= Math.abs(z) ? 0 : Math.PI / 2); // light strips face the middle
+  for (const [x, z, w, d] of walls) put(neonBarrier(pal), x, 0, z, w > d ? 0 : Math.PI / 2);
   for (const [x, z, w, top, c] of floats) put(neonFloat(pal, c, w, top > 4 ? 1.1 : .7), x, top - .5, z);
   for (const t of towers) {
     const c = cols[t.i + 1];
@@ -3167,7 +3171,6 @@ function neonModels(pal, T, walls, floats, empty) {
     if (r.axis === 'x') put(m, r.a0, 0, mid, up > 0 ? 0 : Math.PI); else put(m, mid, 0, r.a0, -up * Math.PI / 2);
   });
   // walls at z -40 (BEAMCADE sign), z 40 (second sign), x -40 and x 40; corner posts take the colour of their corner
-  const ribs = [];
   const corner = (x, z) => x > 0 ? (z > 0 ? P : O) : (z > 0 ? U : L);
   for (const [x, z, ry, len, sign] of [[0, -40, 0, 84, T.s1], [0, 40, Math.PI, 84, T.s2], [-40, 0, Math.PI / 2, 80], [40, 0, -Math.PI / 2, 80]]) {
     const at = (u, back = 0) => [x + u * Math.cos(ry) - back * Math.sin(ry), z - u * Math.sin(ry) - back * Math.cos(ry)]; // u along the wall, back into it
@@ -3179,11 +3182,9 @@ function neonModels(pal, T, walls, floats, empty) {
       const [px, pz] = at(20 * s), [qx, qz] = at(20 * s, 1), [ex, ez] = at(41 * s, 1);
       put(neonPost(pal, sign), px, 0, pz, ry); put(neonCap(pal, sign), qx, 10, qz); put(neonCap(pal, corner(ex, ez)), ex, 10, ez);
     }
-    for (let u = -36; u <= 36; u += 8) if (!sign || Math.abs(u) !== 20) { const [rx, rz] = at(u); ribs.push({pos: [rx, 0, rz], rot: [0, ry, 0]}); }
+    for (let u = -36; u <= 36; u += 8) if (!sign || Math.abs(u) !== 20) { const [rx, rz] = at(u); put(neonRib(pal), rx, 0, rz, ry); }
   }
   world.add(new THREE.Mesh(mesh(lit), LP.flatVertexMat()), new THREE.Mesh(mesh(lamps), glowMat()));
-  const wall = neonBarrier(pal), at = walls.map(([x, z, w, d]) => ({pos: [x, 0, z], rot: [0, w > d ? 0 : Math.PI / 2, 0]}));
-  world.add(LP.makeInstanced(mesh(list(wall.hull)), LP.flatVertexMat(), at), LP.makeInstanced(mesh(list(wall.glow)), glowMat(), at), LP.makeInstanced(mesh(list(neonRib(pal).hull)), LP.flatVertexMat(), ribs));
   const sh = neonShuttle(pal, C), shuttle = new THREE.Group();
   shuttle.add(new THREE.Mesh(mesh(list(sh.hull)), LP.flatVertexMat()), new THREE.Mesh(mesh(list(sh.glow)), glowMat()));
   return shuttle;
@@ -3224,7 +3225,7 @@ function arenaNeon(T) {
   const {walls, pillars: pylons} = shuffled();
   for (const [x, z] of pylons) solid(x, z, 2.5, 2.5, 0, 9);
   for (const [x, z, w, d] of walls) solid(x, z, w, d, 0, 1.6);
-  neonCore(pal); neonPylons(pal, pylons); const shuttle = neonModels(pal, T, walls, floats, empty); neonLighten();
+  const shuttle = neonModels(pal, T, walls, pylons, floats, empty); neonLighten();
   spawns.push([0, 0, 2.5]);
   hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: new V(11, 0, 0)};
   addMover(6, 6, .5, (t, o) => o.set(-8, 6, Math.sin(t * .25) * 28), C, null, shuttle);
