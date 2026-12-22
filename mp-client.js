@@ -1,6 +1,6 @@
 // BeamCade multiplayer client: prediction, interpolation, UI wiring.
 import {NetTransport, httpJson, defaultServerUrl} from './net.js';
-import {createMatch, buildMap, TICK_DT, dirOf, EYE, MATCH, RECHARGE, SPAWNLOCK, HIT_RAD, LIVES, BOT_NAMES, trickNames, rayWorld, rayEnt, clampRoundLen, botTauntOk, pickBotTaunt} from './sim.js';
+import {createMatch, buildMap, physics, TICK_DT, dirOf, EYE, MATCH, RECHARGE, SPAWNLOCK, HIT_RAD, LIVES, BOT_NAMES, trickNames, rayWorld, rayEnt, clampRoundLen, botTauntOk, pickBotTaunt} from './sim.js';
 import {BTN_JUMP, BTN_DASH, BTN_FIRE, BTN_TOUCH, FL_ALIVE, FL_PROT, FL_BOT, FL_OUT, FL_GHOST, FL_SHIELD, FL_STYLE, EV_SHOT, EV_KILL, EV_END, EV_JOIN, EV_LEAVE, EV_STYLE} from './protocol.js';
 import {
   P2PHost, P2PGuest, defaultP2pUrl, makeRoomCode, normalizeRoomCode,
@@ -11,7 +11,7 @@ import {
 import {
   RECON_EASE_MS, lerpYaw, lerpPitch, reconDist, shouldHardSnap, easeRecon,
   interpTick, aimLagMs, findSnapPair, restoreLocalPhysics, boardSignature,
-  predictGun, moveState, moveEvents, firstSeen
+  predictGun, stepPitch, moveState, moveEvents, firstSeen
 } from './mp-sync.js';
 
 function waitBc() {
@@ -277,7 +277,32 @@ function localInput() {
   if (bc.firePressed()) { edgeButtons |= BTN_FIRE; bc.setFirePressed(false); }
   buttons |= edgeButtons;
   if (bc.touch) buttons |= BTN_TOUCH;
-  return {fwd, side, buttons, yaw: bc.player.yaw, pitch: bc.player.pitch, tick: mpMatch ? mpMatch.tick : 0};
+  const inp = {fwd, side, buttons, yaw: bc.player.yaw, pitch: bc.player.pitch, tick: mpMatch ? mpMatch.tick : 0};
+  if (buttons & BTN_FIRE) inp.pitch = aimOnStep(inp);
+  return inp;
+}
+
+// First enemy or wall in the line of a shot
+function castShot(o, d) {
+  let hs = rayWorld(mpMatch.map, o, d, 250), hit = null;
+  for (const m of remoteMesh.values()) {
+    if (!m.alive || (m.team && m.team === bc.player.team)) continue;
+    const s = rayEnt(o, d, m.pos, hs, HIT_RAD);
+    if (s < hs) { hs = s; hit = m; }
+  }
+  return {hs, hit};
+}
+
+// The camera climbs a step softly, but the server shoots from your real eyes: send the pitch that hits what the crosshair is on.
+// The shot leaves after this tick's move, so look one tick ahead: that move can be the one that takes the step.
+function aimOnStep(inp) {
+  const me = localSimEnt;
+  if (!me || !me.alive || !mpMatch) return inp.pitch;
+  const e = {...me, yaw: inp.yaw, pitch: inp.pitch, inp: {fwd: inp.fwd, side: inp.side, jump: !!(inp.buttons & BTN_JUMP), dash: !!(inp.buttons & BTN_DASH)}};
+  physics(mpMatch.map, e, TICK_DT);
+  const lag = bc.stepLag(e);
+  if (lag < .001) return inp.pitch;
+  return stepPitch(inp.pitch, lag, castShot({x: e.x, y: e.y + EYE - lag, z: e.z}, dirOf(e.yaw, inp.pitch)).hs);
 }
 
 function localEnt() {
@@ -301,12 +326,7 @@ function applyPredictInput(e, inp) {
 // Show your own shot at once. The server still decides who is hit.
 function showOwnShot(e) {
   const o = {x: e.x, y: e.y + EYE, z: e.z}, d = dirOf(e.yaw, e.pitch);
-  let hs = rayWorld(mpMatch.map, o, d, 250), hit = null;
-  for (const m of remoteMesh.values()) {
-    if (!m.alive || (m.team && m.team === bc.player.team)) continue;
-    const s = rayEnt(o, d, m.pos, hs, HIT_RAD);
-    if (s < hs) { hs = s; hit = m; }
-  }
+  const {hs, hit} = castShot(o, d);
   bc.netFx.shot(bc.player, o.x + d.x * hs, o.y + d.y * hs, o.z + d.z * hs, hit);
   predShots.push(performance.now());
 }
@@ -384,6 +404,7 @@ function presentLocal(e) {
   p.pos.set(vis.x, vis.y, vis.z);
   p.vel.set(e.vx, e.vy, e.vz);
   p.ground = e.ground;
+  bc.stepCam(e);
   p.charge = e.charge;
   p.alive = e.alive;
   p.dashCd = e.dashCd;
@@ -450,6 +471,7 @@ function reconcile(snap) {
     mpMatch.syncToTick(snap.tick);
     pending = pending.filter(p => p.seq > snap.lastProcessedSeq);
     for (const inp of pending) applyPredictInput(e, inp);
+    e.stepUp = 0; // these steps were already shown when you took them
     const dist = reconDist(prev.x, prev.y, prev.z, e.x, e.y, e.z);
     if (shouldHardSnap(dist) || !e.alive) {
       reconErr = {x: 0, y: 0, z: 0};

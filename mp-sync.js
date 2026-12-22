@@ -88,6 +88,13 @@ export function predictGun(e, fire, tick, lockTick, dt, recharge) {
   return true;
 }
 
+// While the camera is still climbing a step it is lag lower than your eyes. The pitch that makes a shot from the eyes hit
+// what the crosshair is on, far metres away. A step is straight up, so yaw stays the same.
+export function stepPitch(pitch, lag, far) {
+  if (lag < .001) return pitch;
+  return Math.atan2(Math.sin(pitch) * far - lag, Math.cos(pitch) * far);
+}
+
 export function moveState(e) {
   return {alive: e.alive, ground: e.ground, dashCd: e.dashCd, x: e.x, y: e.y, z: e.z, vx: e.vx, vy: e.vy, vz: e.vz};
 }
