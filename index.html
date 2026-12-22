@@ -3033,6 +3033,116 @@ function playBlocks(list) {
   return g;
 }
 
+// Phase 2 toys. Every part goes in one of three lists (matte, metal, glow), and each list becomes one mesh; Lego studs are instanced.
+// Parts are [geometry, color] around the toy's own origin; put() moves them into place.
+const toyBox = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+function toyStar(r) { // flat star, facing +z
+  return new THREE.ShapeGeometry(new THREE.Shape(Array.from({length: 10}, (_, i) => { const a = Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .45 : r; return new THREE.Vector2(Math.cos(a) * q, Math.sin(a) * q); })));
+}
+// toy chest (S x S x h): planks between corner posts, a bevelled lid with a warm light under it, clasp and star on the front, handles on the sides
+// front = turn of the clasp side, ramp = turn of the ramp side (no handle there)
+function playChest(S, h, c, lid, front, ramp) {
+  const m = {matte: [], metal: [], glow: []}, q = S / 2, y1 = h - 1.05, n = Math.max(2, Math.round((y1 - .3) / .95)), ph = (y1 - .3) / n;
+  const tone = k => new THREE.Color(c).multiplyScalar(k), LIGHT = 0xffe08a;
+  m.matte.push([toyBox(S + .1, .3, S + .1, 0, .15, 0), 0x5a3a2a], [toyBox(S - .3, y1 - .3, S - .3, 0, (y1 + .3) / 2, 0), tone(.45)]);
+  for (let i = 0; i < n; i++) m.matte.push([toyBox(S - .08, ph - .1, S - .08, 0, .3 + ph * (i + .5), 0), tone(i % 2 ? .88 : 1)]);
+  for (const x of [-1, 1]) for (const z of [-1, 1]) m.matte.push([dockSlab(1, 1, .3, y1, .2, x * (q - .46), z * (q - .46), 0), lid]);
+  m.matte.push([dockSlab(S + .2, S + .2, h - .95, h - .02, .3, 0, 0, .1), lid], [toyBox(S - 1.6, .02, S - 1.6, 0, h - .01, 0), tone(1)]);
+  m.glow.push([toyBox(S, .1, S, 0, h - 1, 0), LIGHT]);
+  const side = (list, ry, geo, color) => list.push([geo.rotateY(ry), color]);
+  for (const k of [-1, 1]) side(m.metal, front, toyBox(.5, .95, .1, k * S * .3, h - .5, q + .1), 0xd8dde6); // lid straps
+  side(m.metal, front, toyBox(1.5, 1.1, .1, 0, h - 1.05, q + .1), 0xffc84a);
+  side(m.metal, front, toyBox(.36, .5, .06, 0, h - 1.1, q + .16), 0x5a3a2a);
+  side(m.glow, front, toyStar(Math.min(1, (y1 - .9) / 2)).translate(0, (y1 - .3) / 2, q + .03), LIGHT);
+  for (const ry of [front + Math.PI, ramp + Math.PI]) {
+    const y = y1 * .62;
+    side(m.metal, ry, toyBox(1.8, .2, .12, 0, y, q + .08), 0xd8dde6);
+    for (const k of [-1, 1]) side(m.metal, ry, toyBox(.24, .5, .14, k * .9, y + .1, q + .05), 0xffc84a);
+  }
+  return m;
+}
+// race track ramp: low end at the origin, climbs L along +x to height h, W wide
+function playTrack(L, W, h) {
+  const m = {matte: [], metal: [], glow: []}, len = Math.hypot(L, h), tilt = Math.atan2(h, L), ORANGE = 0xff8a1f;
+  const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(L, 0); sh.lineTo(L, h); sh.lineTo(0, 0);
+  m.matte.push([new THREE.ExtrudeGeometry(sh, {depth: W, bevelEnabled: false}).translate(0, 0, -W / 2), ORANGE]);
+  // a part lying on the slope: a = distance along it, z = across, y0..y1 = height above it
+  const on = (list, w, d, y0, y1, a, z, color) => list.push([toyBox(w, y1 - y0, d, a, (y0 + y1) / 2, z).rotateZ(tilt), color]);
+  const road = W - .7;
+  on(m.matte, len - .1, road, 0, .03, len / 2, 0, 0x4a4458);
+  for (const z of [-1, 1]) {
+    on(m.metal, len - 2.2, .07, .03, .045, len / 2 + 1, z * road * .22, 0xc8ccd8); // slot rails
+    const n = Math.round(len / 2.1), w = len / n;
+    for (let i = 0; i < n; i++) on(m.matte, w, .3, 0, .13, w * (i + .5), z * (W / 2 - .15), i % 2 ? 0xffffff : 0xff4d5e);
+    // stands on the flanks
+    for (let x = L - .3; x > 2.5; x -= 2.4) { const top = h * (x - .2) / L - .12; m.matte.push([toyBox(.4, top, .06, x, top / 2, z * (W / 2 + .02)), 0xc25e0c]); }
+  }
+  for (let a = 3; a < len - .6; a += 1.6) on(m.glow, .7, .14, .03, .05, a, 0, 0xfff3c8);
+  // chequered start strip
+  on(m.matte, 1.2, road, .03, .045, 1.3, 0, 0xffffff);
+  const cells = 6, cw = road / cells;
+  for (let r = 0; r < 2; r++) for (let i = r; i < cells; i += 2) on(m.matte, .6, cw, .045, .06, 1 + r * .6, (i + .5) * cw - road / 2, 0x2a2440);
+  return m;
+}
+// toy drum (5x5x2.5): ten sides, hoops, zigzag cord with pegs, and two sticks on the skin
+function playDrum(c) {
+  const m = {matte: [], metal: [], glow: []}, WOOD = 0xe0b070, HOOP = 0xffd166;
+  const tube = (r, y0, y1) => new THREE.CylinderGeometry(r, r, y1 - y0, 10).translate(0, (y0 + y1) / 2, 0);
+  m.matte.push([tube(2.5, .05, 2.4), c], [tube(2.65, 0, .32), HOOP], [tube(2.65, 2.1, 2.44), HOOP], [tube(2.42, 2.3, 2.5), 0xfff3d6]);
+  const at = (i, y) => { const a = i / 10 * Math.PI * 2; return [Math.sin(a) * 2.5, y, Math.cos(a) * 2.5]; }; // CylinderGeometry corners
+  for (let i = 0; i < 10; i++) {
+    m.matte.push([dockBeam(at(i, i % 2 ? .4 : 2), at(i + 1, i % 2 ? 2 : .4), .09), 0xffffff]);
+    const [x, y, z] = at(i, i % 2 ? .4 : 2); m.metal.push([toyBox(.26, .26, .26, x, y, z), 0xd8dde6]);
+  }
+  m.glow.push([tube(2.53, .32, .38), 0xffe08a]); // light line over the bottom hoop, for night matches
+  for (const [ry, y] of [[.5, 2.59], [-.45, 2.74]]) {
+    m.matte.push([new THREE.CylinderGeometry(.1, .07, 3.2, 6).rotateZ(Math.PI / 2).rotateY(ry).translate(0, y, 0), WOOD]);
+    m.matte.push([new THREE.IcosahedronGeometry(.17).translate(1.65, 0, 0).rotateY(ry).translate(0, y + .05, 0), c]);
+  }
+  return m;
+}
+// Lego block (w x d x h): layers of bricks with gaps, studs on top. Stud tops sit at the hitbox top, so feet stand on them.
+const STUD = .14;
+function playLego(w, d, h, layers, pitch, studs, x0, y0, z0) {
+  const m = {matte: [], metal: [], glow: []}, top = h - STUD, lh = top / layers.length;
+  if (layers.length > 1) { m.matte.push([toyBox(w - .4, top - .1, d - .4, 0, top / 2, 0), 0x3b2a4a]); m.glow.push([toyBox(w - .06, .04, d - .06, 0, lh + .02, 0), 0xffe08a]); } // dark core, and a light line between the layers for night matches
+  layers.forEach((cs, k) => cs.forEach((c, i) => {
+    const alongX = k % 2, bw = alongX ? w : w / cs.length, bd = alongX ? d / cs.length : d, o = (i + .5) / cs.length - .5, gap = cs.length > 1 ? .05 : 0;
+    m.matte.push([dockSlab(bw - gap, bd - gap, k * lh + (k ? .04 : 0), (k + 1) * lh, .1, alongX ? 0 : o * w, alongX ? o * d : 0), c]);
+  }));
+  const cs = layers[layers.length - 1], alongX = (layers.length - 1) % 2, nx = Math.round(w / pitch), nz = Math.round(d / pitch);
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+    const c = cs[Math.floor((alongX ? (j + .5) / nz : (i + .5) / nx) * cs.length)];
+    studs.push({pos: [x0 + (i + .5) * pitch - w / 2, y0 + top, z0 + (j + .5) * pitch - d / 2], scale: [pitch, 1, pitch], color: c});
+  }
+  return m;
+}
+// draws the toys on the hitboxes that layout() made
+function playToys(towers, ramps, drums, mesa, cols, lids) {
+  const lists = {matte: [], metal: [], glow: []}, studs = [];
+  const put = (m, x, y, z, ry = 0) => { const matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z); for (const k in lists) for (const [geo, color] of m[k]) lists[k].push({geo, color, matrix}); };
+  for (const t of towers) {
+    // the ramp is on the x side for the first two corners, on the z side for the others; the clasp goes on the other inner side
+    const inX = -t.sx * Math.PI / 2, inZ = t.sz > 0 ? Math.PI : 0, rampX = t.i < 2, q = t.S / 2 - 1.5;
+    put(playChest(t.S, t.h, cols[t.i], lids[t.i], rampX ? inZ : inX, rampX ? inX : inZ), t.x, 0, t.z);
+    if (t.look) { const x = t.x + t.sx * q, z = t.z + t.sz * q; put(playLego(3, 3, 1.2, [[cols[(t.i + 1) % 4]]], 1.5, studs, x, t.h, z), x, t.h, z); }
+  }
+  for (const r of ramps) {
+    const up = r.a1 > r.a0, mid = (r.c0 + r.c1) / 2, m = playTrack(Math.abs(r.a1 - r.a0), r.c1 - r.c0, r.h);
+    if (r.axis === 'x') put(m, r.a0, 0, mid, up ? 0 : Math.PI); else put(m, mid, 0, r.a0, up ? -Math.PI / 2 : Math.PI / 2);
+  }
+  for (const [x, z, c] of drums) put(playDrum(c), x, 0, z);
+  const [R, B, Y, G, V] = cols;
+  for (const s of [1, -1]) {
+    const x = s * mesa, z = s * (mesa - 4);
+    put(playLego(6, 6, 2, s > 0 ? [[B, Y], [V, R]] : [[R, G], [B, V]], 1.5, studs, x, 0, x), x, 0, x);
+    put(playLego(2, 2, 1.2, [[s > 0 ? G : Y]], 1, studs, x, 0, z), x, 0, z);
+  }
+  const mesh = (list, mat) => { const g = LowPoly.mergeGeos(list); list.forEach(p => p.geo.dispose()); return new THREE.Mesh(g, mat); };
+  world.add(mesh(lists.matte, LowPoly.flatVertexMat()), mesh(lists.metal, LowPoly.flatMetal(0xffffff, {vertexColors: true})), mesh(lists.glow, LowPoly.nightTrimMat(0xffffff, {vertexColors: true})));
+  world.add(LowPoly.makeInstanced(LowPoly.mergeGeos([{geo: new THREE.CylinderGeometry(.3, .32, STUD, 8, 1, true), pos: [0, STUD / 2, 0]}, {geo: new THREE.CircleGeometry(.3, 8, Math.PI / 2), pos: [0, STUD, 0], rot: [-Math.PI / 2, 0, 0]}]), LowPoly.flatVertexMat(), studs));
+}
+
 // a giant kids' room: you are toy-sized
 function arenaPlay() {
   const BG = 0xffe4bf, ED = 0x3b2a4a;
@@ -3052,17 +3162,15 @@ function arenaPlay() {
   boxMesh(-20, -39.9, 18, .2, 9, 11, ED, 0xffffff); boxMesh(-20, -39.75, 16, .2, 9.6, 9.8, null, 0x9fe1ff);
   boxMesh(-20, -39.6, .5, .2, 9.6, 9.8, null, 0xffffff); boxMesh(-20, -39.6, 16, .2, 14.25, .5, null, 0xffffff);
   boxMesh(22, 39.9, 8, .2, 0, 15, ED, 0xc98a5a); boxMesh(19.5, 39.7, .6, .3, 7, .6, null, 0xffd166);
-  // toy chests are the towers, race tracks are the ramps
-  layout({cols: [0xff5e78, 0x3a8dde, 0xffb000, 0x2bb673, 0x9b6bff], tow: [0xff5e78, 0x3a8dde, 0xffb000, 0x2bb673], edge: ED, ramp: 0xff8a1f, tramp: true, mesa: 9, mesaFill: 0x9b6bff, p1: 0xff5e78, p2: 0x3a8dde, extra: (x, z, c) => {
-    // a toy drum
-    solid(x, z, 5, 5, 0, 2.5);
-    const d = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 2.5, 24), new THREE.MeshLambertMaterial({color: c})); d.position.set(x, 1.25, z);
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(2.65, 2.65, .15, 24), new THREE.MeshLambertMaterial({color: 0xffffff})); top.position.set(x, 2.5, z);
-    world.add(d, top);
+  // toy chests are the towers, race tracks are the ramps, Lego blocks the mid level, drums stand in the empty corners.
+  // layout() only sets their hitboxes; playToys() draws them
+  const toyCols = [0xff5e78, 0x3a8dde, 0xffb000, 0x2bb673, 0x9b6bff], drums = [];
+  layout({cols: toyCols, tow: toyCols, edge: ED, ramp: 0xff8a1f, tramp: true, mesa: 9, mesaFill: 0x9b6bff, towerModel: true, rampModel: true, mesaModel: true, p1: 0xff5e78, p2: 0x3a8dde, extra: (x, z, c) => {
+    solid(x, z, 5, 5, 0, 2.5); drums.push([x, z, c]);
+    skipIds(6); // the old drum was two meshes
   }});
-  const lids = [0xc23a55, 0x2a6aa8, 0xd08f00, 0x1e8a55];
-  for (const t of towers) boxMesh(t.x, t.z, t.S + .4, t.S + .4, t.h - 1.1, .5, ED, lids[t.i]);
   // models go in after layout(): three.js takes ids from Math.random, and Rail race seeds that for its course
+  playToys(towers, ramps, drums, 9, toyCols, [0xc23a55, 0x2a6aa8, 0xd08f00, 0x1e8a55]);
   // kids' table in the middle, with book stairs and a slide
   solid(0, 0, 12, 12, 3.4, .6);
   for (const [x, z] of [[5, 5], [-5, 5], [5, -5], [-5, -5]]) solid(x, z, 1, 1, 0, 3.4);
