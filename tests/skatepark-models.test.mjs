@@ -30,7 +30,7 @@ function build(seed, mode = 0, plain = false) {
   }
   const env = {
     THREE, LowPoly: globalThis.LowPoly, V: THREE.Vector3, scene: {background: new THREE.Color(), fog: {color: new THREE.Color()}}, world: new THREE.Group(), window: globalThis,
-    boxes: [], ramps: [], towers: [], floaters: [], spawns: [], mode, night: false, glowTex: new THREE.Texture(), canvasTex: () => new THREE.Texture(),
+    boxes: [], ramps: [], towers: [], floaters: [], spawns: [], mode, night: false, lampCol: c => c, glowTex: new THREE.Texture(), canvasTex: () => new THREE.Texture(),
     floorPlane() {}, wallSign() {}, addMover() {}, addPortal() {}, arena: 5, pads: []
   };
   env.addMover = (w, d, h, fn, col, fill, rig) => { env.drone = {w, d, h, rig}; };
