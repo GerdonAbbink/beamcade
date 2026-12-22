@@ -1,6 +1,6 @@
 // BeamCade multiplayer client: prediction, interpolation, UI wiring.
 import {NetTransport, httpJson, defaultServerUrl} from './net.js';
-import {createMatch, buildMap, TICK_DT, dirOf, EYE, MATCH, RECHARGE, SPAWNLOCK, HIT_RAD, LIVES, BOT_NAMES, trickNames, rayWorld, rayEnt, clampRoundLen, botTauntOk, pickBotTaunt} from './sim.js';
+import {createMatch, buildMap, TICK_DT, dirOf, EYE, MATCH, RECHARGE, SPAWNLOCK, HIT_RAD, LIVES, BOT_NAMES, trickNames, KILL_PORTAL, KILL_RAIL, rayWorld, rayEnt, clampRoundLen, botTauntOk, pickBotTaunt} from './sim.js';
 import {BTN_JUMP, BTN_DASH, BTN_FIRE, BTN_TOUCH, FL_ALIVE, FL_PROT, FL_BOT, FL_OUT, FL_GHOST, FL_SHIELD, FL_STYLE, EV_SHOT, EV_KILL, EV_END, EV_JOIN, EV_LEAVE, EV_STYLE} from './protocol.js';
 import {
   P2PHost, P2PGuest, defaultP2pUrl, makeRoomCode, normalizeRoomCode,
@@ -141,7 +141,7 @@ function noteMpKill(ev) {
   persistMpStats(stats);
 }
 
-// The match is over: count the win and pay style and XP, once per match. Leave early and you get nothing, like offline.
+// The match is over: count the win, pay style and XP and send the high score, once per match. Leave early and you get nothing, like offline.
 function noteMpEnd(ev) {
   if (mpRun.ended) return;
   mpRun.ended = true;
@@ -149,7 +149,7 @@ function noteMpEnd(ev) {
   const ents = hostSess && hostSess.game ? hostSess.game.match.ents : ((lastSnap && lastSnap.ents) || (bc.ents || []));
   const won = mpWon(ents, slot, bc.mode, ev), me = ents.find(e => e.id === slot);
   persistMpStats(applyMpMatchEnd(loadMpStats(), won));
-  if (me) bc.netFx.pay(mpMatchXp({mode: bc.mode, score: me.score, style: bc.player.style, won}));
+  if (me) bc.netFx.pay(mpMatchXp({mode: bc.mode, score: me.score, style: bc.player.style, won}), won, me.deaths);
 }
 
 async function idToken() {
@@ -530,14 +530,17 @@ function applyEvents(events) {
         }
         const x = ev.extra || {}, tags = k.bot ? [] : trickNames(x.t | 0);
         bc.netFx.kill(v, k);
-        if (k === bc.player && x.st != null) bc.netFx.style(x, tags); // an old server sends no style
+        if (k === bc.player && x.st != null) bc.netFx.style(x, tags, !!(x.t & KILL_PORTAL), !!(x.t & KILL_RAIL)); // an old server sends no style
         bc.addFeed(k, v, tags, taunt);
       }
       boardKey = '';
       maybeDrawBoard(lastSnap);
       noteMpKill(ev);
     }
-    if (ev.kind === EV_STYLE && ev.a === slot && ev.extra) bc.netFx.style(ev.extra);
+    if (ev.kind === EV_STYLE && ev.a === slot && ev.extra) {
+      bc.netFx.style(ev.extra);
+      if (ev.b === 2) bc.netFx.flagCap();
+    }
     if (ev.kind === EV_END) {
       hud('MATCH OVER', true);
       noteMpEnd(ev);

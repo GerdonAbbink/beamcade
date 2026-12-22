@@ -26,6 +26,8 @@ export const HIT_RAD = 0.55;
 export const HEAD_Y = 1.52, HEAD_RAD = .38, HEAD_RAD_TOUCH = .45;
 // Style points, same numbers as kill() in index.html. A kill event carries the tricks as bits, in this order.
 export const TRICKS = [['Headshot', 200], ['Air shot', 150], ['Midair', 250], ['Long shot', 100], ['Speed kill', 100], ['Revenge', 50]];
+// spare bits in the same number: no points, they count for badges and the daily challenge. Old clients skip them
+export const KILL_PORTAL = 64, KILL_RAIL = 128;
 export const STYLE_FLAG_BACK = 100, STYLE_FLAG_CAP = 500, STYLE_HILL = 10;
 export function trickNames(bits) { return TRICKS.filter((t, i) => bits & (1 << i)).map(t => t[0]); }
 export function killPoints(bits, multi, streak, double) {
@@ -614,7 +616,7 @@ function mkEnt(id, name, bot) {
     id, name, bot: !!bot, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0,
     ground: false, alive: false, respT: 0, charge: 1, dashCd: 0, score: 0, deaths: 0,
     prot: 0, lock: 0, inMatch: true, team: 0, lives: LIVES, out: false, flag: null,
-    zoneT: 0, hillT: 0, raceIdx: 0, pw: {}, rare: null, streak: 0, lastKill: -9, multi: 0, style: 0, killer: null, touch: false,
+    zoneT: 0, hillT: 0, raceIdx: 0, pw: {}, rare: null, streak: 0, lastKill: -9, lastPortal: -9, lastRail: -9, multi: 0, style: 0, killer: null, touch: false,
     inp: {fwd: 0, side: 0, jump: false, dash: false, fire: false},
     ai: {think: 0, seen: 0, st: 0, sd: 1, fw: 0, hop: false, errT: 0, ex: 0, ey: 0, cx: 0, cy: 0, wp: null, wpT: 0, stuck: 0, tgt: null},
     lastSeq: 0, lastRecvSeq: 0, inputQ: [], human: !bot, uid: null, color: bot ? BOT_COLORS[id % BOT_COLORS.length] : 0x22f0ff
@@ -706,12 +708,15 @@ export function createMatch(opts = {}) {
     if (v.flag) dropFlag(v);
     if (LS) {
       v.lives--;
-      if (v.lives <= 0) {
-        v.out = true;
-        const left = ents.filter(e => e.inMatch && !e.out);
-        if (left.length <= 1 && !ended) { ended = true; winner = left[0] ? left[0].id : null; emit(5, winner == null ? 255 : winner, 255, {mode}); }
-      }
+      if (v.lives <= 0) v.out = true;
     }
+  }
+
+  // Last standing: one player left ends the match. Call it after the kill is sent, or the last kill comes too late to be paid
+  function lastOne() {
+    if (!LS || ended) return;
+    const left = ents.filter(e => e.inMatch && !e.out);
+    if (left.length <= 1 && ents.some(e => e.out)) { ended = true; winner = left[0] ? left[0].id : null; emit(5, winner == null ? 255 : winner, 255, {mode}); }
   }
 
   // style for flags and the hill. why: 1 flag brought back, 2 flag captured, 3 a second on the hill
@@ -724,7 +729,8 @@ export function createMatch(opts = {}) {
   function tricksOf(v, k, dist, head, at) {
     const up = rayWorld(map, {x: at.x, y: at.y + .05, z: at.z}, {x: 0, y: -1, z: 0}, 60) - .05;
     const is = [head, !k.ground, !at.ground && up > 1.2, dist > 40, Math.hypot(k.vx, k.vz) > 14, v.killer !== k.id && k.killer === v.id];
-    return is.reduce((n, on, i) => n | (on ? 1 << i : 0), 0);
+    const extra = (gt - k.lastPortal < 3 ? KILL_PORTAL : 0) | (gt - k.lastRail < 2.5 ? KILL_RAIL : 0);
+    return is.reduce((n, on, i) => n | (on ? 1 << i : 0), extra);
   }
 
   function kill(v, k, dist, head, at) {
@@ -737,6 +743,7 @@ export function createMatch(opts = {}) {
     k.style += pts;
     // t tricks, p points, st style total, m multi kill, s streak
     emit(2, k.id, v.id, {score: k.score, t: bits, p: pts, st: k.style, m: k.multi, s: k.streak});
+    lastOne();
     if ((mode === 1 ? teamTotal(k.team) >= TEAMFRAGS : mode === 0 && k.score >= FRAGS) && !ended) {
       ended = true; winner = k.id; emit(5, k.id, 255, {mode, score: k.score});
     }
@@ -775,6 +782,7 @@ export function createMatch(opts = {}) {
         const k = 12 * (1 - dd / 3.5) / Math.max(dd, .01);
         sh.vx += ax * k; sh.vy += ay * k; sh.vz += az * k;
         if (ay * k > .5) sh.ground = false;
+        sh.lastRail = gt;
       }
     }
     emit(1, sh.id, hit ? hit.id : 255, {ex: end.x, ey: end.y, ez: end.z});
@@ -928,7 +936,7 @@ export function createMatch(opts = {}) {
       if (!e.alive || !e.inMatch) continue;
       if (Math.hypot(e.x, e.z) > zoneR) {
         e.zoneT = (e.zoneT || 0) + dt;
-        if (e.zoneT > 2) { down(e); emit(2, 255, e.id, {zone: true}); }
+        if (e.zoneT > 2) { down(e); emit(2, 255, e.id, {zone: true}); lastOne(); }
       } else e.zoneT = 0;
     }
   }
@@ -1096,7 +1104,11 @@ export function createMatch(opts = {}) {
     // 0 bots is valid: skip AI, keep timer / respawn / end flow on remaining humans
     for (const b of ents) if (b.bot && b.alive) botThink(b, dt);
     updMovers();
-    for (const e of ents) if (e.alive) physics(map, e, dt);
+    for (const e of ents) if (e.alive) {
+      const cd = e.prtCd || 0;
+      physics(map, e, dt);
+      if (e.prtCd > cd) e.lastPortal = gt; // just went through a portal
+    }
     updFlags(dt); updZone(dt); updItems(); updHill(dt); updRace();
     if (mode === 6) {
       for (const t of train.tg) {

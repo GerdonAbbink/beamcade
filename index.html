@@ -6084,18 +6084,7 @@ function kill(v, k, dist, head) {
     if (k.pw && k.pw.style > 0) pts *= 2;
     if (k.rare && k.rare.k === 'gold') { pts *= 3; tags.push('Golden x3'); bonus['Golden x3'] = 0; if (--k.rare.n <= 0) { k.rare = null; rare.holder = null; } }
     k.style += pts; $('styv').textContent = k.style;
-    const cm = {'Midair': 'midair', 'Air shot': 'air', 'Long shot': 'long', 'Speed kill': 'speed'};
-    tags.forEach(t => cm[t] && chalAdd(cm[t], 1));
-    if (gt - (k.lastPortal || -9) < 3) chalAdd('portal', 1);
-    chalAdd('streak', k.streak, true); chalAdd('style', k.style, true);
-    earn('first');
-    const bm = {'Headshot': 'head', 'Midair': 'midair', 'Air shot': 'air', 'Long shot': 'long', 'Speed kill': 'speed'};
-    tags.forEach(t => bm[t] && stat(bm[t]));
-    if (gt - (k.lastPortal || -9) < 3) stat('portal');
-    if (gt - (k.lastRail || -9) < 2.5) stat('rail');
-    if (!bd.stats) bd.stats = {};
-    if ((bd.stats.streak || 0) < k.streak) { bd.stats.streak = k.streak; try { localStorage.setItem('beamcade-badges', JSON.stringify(bd)); } catch (e) {} }
-    if (k.streak >= NEED.streak) earn('streak');
+    countKill(tags, k.streak, k.style, gt - (k.lastPortal || -9) < 3, gt - (k.lastRail || -9) < 2.5);
     sfx.kill(); $('hit').classList.remove('on'); void $('hit').offsetWidth; $('hit').classList.add('on');
     killCalls(k.multi, k.streak, tags, pts);
   } else if (player.alive && player.pos.distanceTo(v.pos) < 25) tone(500, 900, .12, 'triangle', .06);
@@ -6105,6 +6094,20 @@ function kill(v, k, dist, head) {
   addFeed(k, v, tags);
   drawBoard();
   if ((mode === 1 ? teamTotal(k.team) >= TEAMFRAGS : mode === 0 && k.score >= FRAGS) && endT <= 0) endT = 1.4;
+}
+// your kill counts for badges and the daily challenge. Online kills use it too
+function countKill(tags, streak, style, portal, rail) {
+  const ids = {'Headshot': 'head', 'Midair': 'midair', 'Air shot': 'air', 'Long shot': 'long', 'Speed kill': 'speed'};
+  const did = tags.map(t => ids[t]).filter(Boolean);
+  if (portal) did.push('portal');
+  if (rail) did.push('rail');
+  did.forEach(id => chalAdd(id, 1));
+  chalAdd('streak', streak, true); chalAdd('style', style, true);
+  earn('first');
+  did.forEach(id => stat(id));
+  if (!bd.stats) bd.stats = {};
+  if ((bd.stats.streak || 0) < streak) { bd.stats.streak = streak; try { localStorage.setItem('beamcade-badges', JSON.stringify(bd)); } catch (e) {} }
+  if (streak >= NEED.streak) earn('streak');
 }
 // what the game shouts about your kill: multi kill, streak, tricks and points. Online kills use it too
 function killCalls(multi, streak, tags, pts) {
@@ -6152,14 +6155,26 @@ const netFx = {
     } else if (player.alive && v !== player && player.pos.distanceTo(v.pos) < 25) tone(500, 900, .12, 'triangle', .06);
   },
   // your style as the server counts it: x = {st: total, p: points, m: multi kill, s: streak}. No tags = flag or hill points
-  style(x, tags) {
+  style(x, tags, portal, rail) {
     player.style = Math.max(player.style, x.st); $('styv').textContent = player.style; // a late message never takes style away
-    if (tags) killCalls(x.m, x.s, tags, x.p);
+    if (!tags) return;
+    countKill(tags, x.s, player.style, portal, rail);
+    killCalls(x.m, x.s, tags, x.p);
   },
-  // match over: your style goes to the shop, XP counts for your rank and the weekly track
-  pay(xp) {
+  flagCap() { stat('flags'); },
+  // match over: your style goes to the shop and the high scores, XP counts for your rank and the weekly track,
+  // a win counts for badges and the daily challenge. Same rules as endMatch(). Online has no Hard bots and no mutator, so those two badges stay offline
+  pay(xp, won, deaths) {
     addBank(player.style); addXP(xp); weekAdd(lastXP);
     announce('+' + player.style + ' style for the shop', 'g'); announce('+' + xp + ' XP', 's');
+    try { if (player.style > +(localStorage.getItem('beamcade-best') || 0)) localStorage.setItem('beamcade-best', player.style); } catch (e) {}
+    if (mode !== 5) { const note = addScore(player.style).replace(/<[^>]*>/g, ''); if (note) announce(note, 'g'); }
+    if (mode !== 5 && mode !== 6) fbSubmit(player.style);
+    if (!won) return;
+    chalAdd('win', 1);
+    if (deaths === 0) stat('flawless');
+    if (mode === 3) stat('survivor');
+    if (arena === 1) stat('play');
   },
   // your own moves: jump, dash, pad, portal
   move(kind, dx, dz) {
