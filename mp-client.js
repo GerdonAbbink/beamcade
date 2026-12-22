@@ -11,7 +11,7 @@ import {
 import {
   RECON_EASE_MS, lerpYaw, lerpPitch, reconDist, shouldHardSnap, easeRecon,
   interpTick, aimLagMs, findSnapPair, restoreLocalPhysics, boardSignature,
-  holdShot, aimHelp, predictGun, stepPitch, moveState, moveEvents, firstSeen
+  holdShot, aimHelp, predictGun, stepPitch, moveState, moveEvents, firstSeen, flagNews
 } from './mp-sync.js';
 
 function waitBc() {
@@ -102,9 +102,10 @@ let lifeAlive = null;   // null = not known yet
 let lastKiller = null;  // {ent, name, by, at}
 let gunReady = true;
 let hostMove = null;
+let lastCtf = null;     // the flags as last heard from the server
 const held = {t: 0};    // a shot pressed a bit too early
 function resetFeel() {
-  seenEv = new Set(); predShots = []; lockTick = 0; lifeAlive = null; lastKiller = null; gunReady = true; hostMove = null; held.t = 0;
+  seenEv = new Set(); predShots = []; lockTick = 0; lifeAlive = null; lastKiller = null; gunReady = true; hostMove = null; held.t = 0; lastCtf = null;
 }
 
 function armHello(ms) {
@@ -227,6 +228,7 @@ function bindTransport(t) {
     noteKiller(evs);
     reconcile(snap);
     applyEvents(evs);
+    applyFlags(snap.ctf);
     if (snap.timeLeft != null) bc.timeLeft = snap.timeLeft;
   });
   t.on('event', ev => { noteKiller([ev]); applyEvents([ev]); });
@@ -543,6 +545,15 @@ function interpRemotes() {
   }
 }
 
+// Capture the flag: where the flags are, who has them and the captures. An old server does not send it
+function applyFlags(ctf) {
+  if (!ctf || !mpMatch) return;
+  const news = flagNews(lastCtf, ctf, mpMatch.map.flags.slice(1).map(f => f.home));
+  lastCtf = ctf;
+  bc.netFx.flags(ctf.flags.map(f => ({...f, carrier: f.carrier == null ? null : entOf(f.carrier)})), ctf.caps);
+  for (const n of news) bc.netFx.flagNews(n.what, n.flag, n.id == null ? null : entOf(n.id));
+}
+
 function applyEvents(events) {
   const slot = window.__mpSlot | 0;
   for (const ev of events) {
@@ -646,6 +657,7 @@ window.__mpSim = function (dt) {
       return inp;
     });
     presentHost();
+    bc.netFx.drawFlags();
     bc.netFx.drawPw();
     const ch = bc.player.charge;
     const xh = document.getElementById('xh');
@@ -666,6 +678,7 @@ window.__mpSim = function (dt) {
     edgeButtons = 0;
     applyLocalPredict(inp);
   }
+  bc.netFx.drawFlags();
   bc.netFx.drawPw();
   const ch = bc.player.charge;
   const xh = document.getElementById('xh');
@@ -755,6 +768,7 @@ async function hostP2p(opt = {}) {
     const evs = (snap.events || []).map(ev => ({...ev, tick: snap.tick}));
     noteKiller(evs);
     applyEvents(evs);
+    applyFlags(snap.ctf);
     if (snap.timeLeft != null) bc.timeLeft = snap.timeLeft;
   });
   showRoomCode(code);

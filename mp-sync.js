@@ -145,3 +145,19 @@ export function firstSeen(seen, ev) {
   if (seen.size > 400) seen.delete(seen.values().next().value);
   return true;
 }
+
+// What happened to the flags between two flag states from the server. homes = where each flag belongs.
+// Per change: what (take, drop, back, cap), flag = 1 or 2, id = who did it (take and cap)
+export function flagNews(was, now, homes) {
+  const news = [];
+  if (!was || !now) return news;
+  const home = (f, i) => f.carrier == null && Math.hypot(f.x - homes[i].x, f.y - homes[i].y, f.z - homes[i].z) < .15;
+  now.flags.forEach((f, i) => {
+    const old = was.flags[i], flag = i + 1;
+    if (f.carrier != null) { if (f.carrier !== old.carrier) news.push({what: 'take', flag, id: f.carrier}); }
+    else if (now.caps[1 - i] > was.caps[1 - i]) news.push({what: 'cap', flag, id: old.carrier});
+    else if (home(f, i)) { if (!home(old, i)) news.push({what: 'back', flag}); }
+    else if (old.carrier != null) news.push({what: 'drop', flag});
+  });
+  return news;
+}

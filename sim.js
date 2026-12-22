@@ -707,7 +707,7 @@ export function createMatch(opts = {}) {
     const f = v.flag; v.flag = null; if (!f) return;
     f.carrier = null; f.pos = {x: v.x, y: Math.max(0, v.y), z: v.z}; f.dropT = 15;
   }
-  const atHome = f => !f.carrier && Math.hypot(f.pos.x - f.home.x, f.pos.z - f.home.z) < .1 && Math.abs((f.pos.y || 0) - f.home.y) < .2;
+  const atHome = f => f.carrier == null && Math.hypot(f.pos.x - f.home.x, f.pos.z - f.home.z) < .1 && Math.abs((f.pos.y || 0) - f.home.y) < .2;
 
   function down(v) {
     v.pw = {}; v.rare = null; v.alive = false; v.respT = 1.4; v.deaths++; v.streak = 0; v.zoneT = 0;
@@ -919,10 +919,10 @@ export function createMatch(opts = {}) {
     if (mode !== 2) return;
     for (const t of [1, 2]) {
       const f = flags[t];
-      if (f.carrier) { const c = ents.find(e => e.id === f.carrier); if (c) f.pos = {x: c.x, y: c.y + .4, z: c.z}; }
+      if (f.carrier != null) { const c = ents.find(e => e.id === f.carrier); if (c) f.pos = {x: c.x, y: c.y + .4, z: c.z}; }
       else if (!atHome(f)) { f.dropT -= dt; if (f.dropT <= 0) f.pos = {...f.home}; }
       for (const e of ents) {
-        if (!e.alive || !e.inMatch || f.carrier) continue;
+        if (!e.alive || !e.inMatch || f.carrier != null) continue; // seat 0 (the host) is a carrier too
         if (Math.hypot(e.x - f.pos.x, e.z - f.pos.z) > 1.5 || Math.abs(e.y - f.pos.y) > 1.6) continue;
         if (e.team === t) {
           if (!atHome(f)) { f.pos = {...f.home}; addStyle(e, STYLE_FLAG_BACK, 1); }
@@ -1151,6 +1151,12 @@ export function createMatch(opts = {}) {
     return {vx: me.vx, vy: me.vy, vz: me.vz, onGround: !!me.ground, dashCd: me.dashCd || 0, speed: (me.pw && me.pw.speed) || 0, over: !!(me.pw && me.pw.over > 0), lastSeq: me.lastSeq || 0};
   }
 
+  // Capture the flag: captures per team, and per flag who carries it (null = nobody) and where it is
+  function flagState() {
+    if (mode !== 2) return null;
+    return {caps: [caps[1], caps[2]], flags: [flags[1], flags[2]].map(f => ({carrier: f.carrier, ...f.pos}))};
+  }
+
   function snapshotFor(playerId) {
     const {lastSeq, ...local} = localPhysics(playerId);
     return {
@@ -1163,7 +1169,8 @@ export function createMatch(opts = {}) {
         flags: (e.alive ? 1 : 0) | (e.ground ? 2 : 0) | (e.bot ? 4 : 0) | (e.prot > 0 ? 8 : 0) | (e.pw && e.pw.style > 0 ? 16 : 0) | (e.out ? 32 : 0) | (e.pw && e.pw.ghost > 0 ? 64 : 0) | (e.pw && e.pw.shield ? 128 : 0),
         charge: e.charge, score: e.score, team: e.team, deaths: e.deaths, name: e.name
       })),
-      events: events.splice(0, events.length)
+      events: events.splice(0, events.length),
+      ctf: flagState()
     };
   }
 

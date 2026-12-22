@@ -6181,6 +6181,22 @@ const netFx = {
     killCalls(x.m, x.s, tags, x.p);
   },
   flagCap() { stat('flags'); },
+  // capture the flag as the server sees it: carrier = a player or null, now = captures of team 1 and 2
+  flags(list, now) {
+    list.forEach((s, i) => { const f = flags[i + 1]; f.carrier = s.carrier; f.pos.set(s.x, s.y, s.z); });
+    if (caps[1] === now[0] && caps[2] === now[1]) return;
+    caps[1] = now[0]; caps[2] = now[1]; drawBoard();
+  },
+  flagNews(what, t, e) {
+    if (what === 'take') flagTaken(t, e);
+    else if (what === 'cap') flagScored(3 - t, e);
+    else announce(TEAMN[t] + (what === 'drop' ? ' flag dropped' : ' flag returned'), 's');
+  },
+  drawFlags() {
+    if (mode !== 2 || state !== 'play') return;
+    for (const f of [flags[1], flags[2]]) if (f.carrier) carryFlag(f);
+    drawFlags(performance.now() * .0015);
+  },
   // match over: your style goes to the shop and the high scores, XP counts for your rank and the weekly track,
   // a win counts for badges and the daily challenge. Same rules as endMatch(). Online has no Hard bots and no mutator, so those two badges stay offline
   pay(xp, won, deaths) {
@@ -6232,6 +6248,7 @@ const netFx = {
       if (e === player) continue;
       e.bot = true; e.name = e.ownName; netFx.paint(e); if (e.shieldMesh) e.shieldMesh.visible = false;
     }
+    resetFlags(false);
     $('dead').hidden = true; $('spec').hidden = true; $('specskip').hidden = false; $('pw').innerHTML = '';
   }
 };
@@ -6264,11 +6281,26 @@ function dropFlag(v) {
   f.carrier = null; f.pos.copy(v.pos); f.pos.y = Math.max(0, v.pos.y - Math.max(0, heightAbove(v))); f.dropT = 15;
   announce(TEAMN[f.team] + ' flag dropped', 's');
 }
+const carryFlag = f => f.pos.set(f.carrier.pos.x, f.carrier.pos.y + .4, f.carrier.pos.z);
+// e = who did it. Online it can be unknown for a moment
+function flagTaken(t, e) {
+  sfx.ann();
+  announce(e === player ? 'You have the flag, bring it home' : (e ? e.name : 'Someone') + ' has the ' + TEAMN[t] + ' flag', 's');
+}
+function flagScored(t, e) {
+  sfx.ann();
+  announce(e === player ? 'You captured the flag' : TEAMN[t] + ' team scores', t === player.team ? 'g' : '');
+}
+function drawFlags(turn) {
+  for (const t of [1, 2]) { const f = flags[t]; f.mesh.position.copy(f.pos); f.mesh.rotation.y = turn; f.mesh.visible = f.carrier !== player; }
+  const mine = flags[player.team];
+  $('goal').textContent = mine && flags[3 - player.team].carrier === player ? 'You have the flag! Bring it to your base' : mine && mine.carrier ? 'Your flag is taken! Get it back' : `${TEAMN[1]} ${caps[1]} : ${caps[2]} ${TEAMN[2]}, first to ${CAPS}`;
+}
 function updFlags(dt) {
   if (mode !== 2 || state !== 'play') return;
   for (const t of [1, 2]) {
     const f = flags[t];
-    if (f.carrier) f.pos.set(f.carrier.pos.x, f.carrier.pos.y + .4, f.carrier.pos.z);
+    if (f.carrier) carryFlag(f);
     else if (!atHome(f)) { f.dropT -= dt; if (f.dropT <= 0) { f.pos.copy(f.home); announce(TEAMN[t] + ' flag returned', 's'); } }
     for (const e of ents) {
       if (!e.alive || !e.inMatch || f.carrier) continue;
@@ -6277,19 +6309,16 @@ function updFlags(dt) {
         if (!atHome(f)) { f.pos.copy(f.home); announce(TEAMN[t] + ' flag returned', 's'); if (e === player) { player.style += 100; $('styv').textContent = player.style; } }
         else if (e.flag) {
           const g = e.flag; e.flag = null; g.carrier = null; g.pos.copy(g.home);
-          caps[t]++; drawBoard(); sfx.ann();
-          announce(e === player ? 'You captured the flag' : TEAMN[t] + ' team scores', e.team === player.team ? 'g' : '');
+          caps[t]++; drawBoard(); flagScored(t, e);
           if (e === player) { player.style += 500; $('styv').textContent = player.style; stat('flags'); }
           if (caps[t] >= CAPS && endT <= 0) endT = 1.4;
         }
       } else if (!e.flag) {
-        f.carrier = e; e.flag = f; sfx.ann();
-        announce(e === player ? 'You have the flag, bring it home' : e.name + ' has the ' + TEAMN[t] + ' flag', 's');
+        f.carrier = e; e.flag = f; flagTaken(t, e);
       }
     }
   }
-  for (const t of [1, 2]) { const f = flags[t]; f.mesh.position.copy(f.pos); f.mesh.rotation.y = gt * 1.5; f.mesh.visible = f.carrier !== player; }
-  $('goal').textContent = player.flag ? 'You have the flag! Bring it to your base' : flags[player.team] && flags[player.team].carrier ? 'Your flag is taken! Get it back' : `${TEAMN[1]} ${caps[1]} : ${caps[2]} ${TEAMN[2]}, first to ${CAPS}`;
+  drawFlags(gt * 1.5);
 }
 
 // ---------- shrinking zone ----------
