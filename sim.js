@@ -30,10 +30,14 @@ export const TRICKS = [['Headshot', 200], ['Air shot', 150], ['Midair', 250], ['
 // spare bits in the same number: no points, they count for badges and the daily challenge. Old clients skip them
 export const KILL_PORTAL = 64, KILL_RAIL = 128;
 export const STYLE_FLAG_BACK = 100, STYLE_FLAG_CAP = 500, STYLE_HILL = 10;
-export function trickNames(bits) { return TRICKS.filter((t, i) => bits & (1 << i)).map(t => t[0]); }
+// rare power-ups in the same number: you killed the holder, or your Golden beam paid triple. Old clients skip the names, the points are in the event
+export const KILL_KING = 256, KILL_GOLD = 512, STYLE_KING = 300;
+export function trickNames(bits) {
+  return [...TRICKS.filter((t, i) => bits & (1 << i)).map(t => t[0]), ...(bits & KILL_KING ? ['Kingslayer'] : []), ...(bits & KILL_GOLD ? ['Golden x3'] : [])];
+}
 export function killPoints(bits, multi, streak, double) {
-  const pts = 100 + TRICKS.reduce((n, t, i) => n + (bits & (1 << i) ? t[1] : 0), 0) + (multi - 1) * 100 + (streak >= 3 ? streak * 25 : 0);
-  return double ? pts * 2 : pts;
+  const pts = 100 + TRICKS.reduce((n, t, i) => n + (bits & (1 << i) ? t[1] : 0), 0) + (bits & KILL_KING ? STYLE_KING : 0) + (multi - 1) * 100 + (streak >= 3 ? streak * 25 : 0);
+  return pts * (double ? 2 : 1) * (bits & KILL_GOLD ? 3 : 1);
 }
 // the beam passes through the head sphere
 export function isHead(o, d, e, rad) {
@@ -48,6 +52,9 @@ export const ITEMS = {
   ghost: {name: 'Ghost', dur: 5}, over: {name: 'Overcharge', dur: 10}, shield: {name: 'Shield', dur: 0},
   speed: {name: 'Speed boost', dur: 8}, style: {name: 'Double style', dur: 15}
 };
+// rare power-ups, same numbers as RARE in index.html: t = seconds, n = kills or uses
+export const RARES = {rail: {t: 10}, hunt: {t: 12}, gold: {n: 3}, nuke: {n: 1}};
+export const RAREKEYS = Object.keys(RARES), RARELIFE = 30, NUKER = 12, RAIL_LEN = 120, HUNT_AIM = .05, GHOSTNEAR = 3.5;
 export const SK = [
   {react: 1.28, err: .105, turn: 1.65, cone: .13, move: .30, think: .50, hold: .55, strafe: .95},
   {react: .38, err: .022, turn: 4.2, cone: .06, move: .8, think: .18, hold: 0, strafe: .45},
@@ -106,7 +113,7 @@ function box(x, z, w, d, y, h) {
 }
 
 export const RARE_EXCL = 4;
-export const ITEM_R = 1.25; // floor ring of a power-up (outer edge); same number in index.html
+export const ITEM_R = 1.25, RARE_R = 1.45; // floor rings of the power-ups (outer edge); same numbers in index.html
 // pick-up area: a cylinder as wide as the floor ring and as tall as a player; touching it with any part of the body counts
 export const touchItem = (px, py, pz, it, r) => Math.hypot(px - it.x, pz - it.z) < r + RAD && Math.abs(py - it.y) < HGT;
 
@@ -679,8 +686,13 @@ export function createMatch(opts = {}) {
   const flags = map.flags;
   let recharge = mode === 5 ? 0.5 : mode === 6 ? 0.7 : RECHARGE;
   const train = {tg: [], hits: 0};
+  // the rare power-up: once or twice a match, same times as offline. Its own dice, so the rest of the match rolls the same
+  const rareRnd = mulberry32(seed ^ 0x5a4e);
+  const rare = {next: [], state: 0, kind: null, life: 0, bag: []}; // state: 0 none, 1 coming, 2 there to take
   const TM = mode === 1 || mode === 2, LS = mode === 3, SOLO = mode === 5 || mode === 6;
   const skill = SK[Math.max(0, Math.min(2, opts.diff == null ? 1 : opts.diff))];
+
+  if (!SOLO) rare.next = [40 + rareRnd() * 30, 110 + rareRnd() * 30].filter(t => t < matchLen - 20);
 
   function emit(kind, a, b, extra) { events.push({kind, a, b, extra: extra || {}, tick}); }
 
@@ -745,8 +757,10 @@ export function createMatch(opts = {}) {
   }
 
   function kill(v, k, dist, head, at) {
-    const bits = tricksOf(v, k, dist, head, at);
+    const gold = k.rare && k.rare.k === 'gold';
+    const bits = tricksOf(v, k, dist, head, at) | (v.rare ? KILL_KING : 0) | (gold ? KILL_GOLD : 0);
     down(v);
+    if (gold && --k.rare.n <= 0) k.rare = null;
     if (k.killer === v.id) k.killer = null; // paid back, same as offline
     v.killer = k.id;
     k.score++; k.streak++;
@@ -765,9 +779,11 @@ export function createMatch(opts = {}) {
   function fire(sh, dir, rewind) {
     if (!sh.alive || sh.lock > 0 || sh.charge < 1) return null;
     sh.prot = 0; sh.charge = 0;
-    const o = {x: sh.x, y: sh.y + EYE, z: sh.z};
+    const o = {x: sh.x, y: sh.y + EYE, z: sh.z}, rk = sh.rare && sh.rare.k;
+    if (rk === 'nuke') return nuke(sh);
     let hs = rayWorld(map, o, dir, 250), hit = null;
     const targets = rewind || ents;
+    if (rk === 'rail') return railShot(sh, o, dir, targets);
     for (const e of targets) {
       const live = rewind ? e : e;
       if ((live.id ?? e.id) === sh.id || !(rewind ? e.alive : e.alive) || !foe(sh, e)) continue;
@@ -797,16 +813,42 @@ export function createMatch(opts = {}) {
         sh.lastRail = gt;
       }
     }
-    emit(1, sh.id, hit ? hit.id : 255, {ex: end.x, ey: end.y, ez: end.z});
-    if (hit) {
-      const victim = rewind ? ents.find(e => e.id === hit.id) : hit;
-      if (victim && victim.alive) {
-        if (victim.prot > 0) { /* shield spawn */ }
-        else if (victim.pw && victim.pw.shield) victim.pw.shield = false;
-        else if (mode !== 5) kill(victim, sh, hs, isHead(o, dir, hit, sh.touch ? HEAD_RAD_TOUCH : HEAD_RAD), hit);
-      }
-    }
+    emit(1, sh.id, hit ? hit.id : 255, {ex: end.x, ey: end.y, ez: end.z, ...(rk === 'gold' ? {r: 'gold'} : {})});
+    if (hit) strike(sh, hit, o, dir, hs);
     return {hit: hit ? hit.id : null, end};
+  }
+
+  // a beam or blast reaches someone. at = where the shooter saw them
+  function strike(sh, at, o, dir, dist) {
+    const victim = ents.find(e => e.id === at.id);
+    if (!victim || !victim.alive || victim.prot > 0) return;
+    if (victim.pw && victim.pw.shield) victim.pw.shield = false;
+    else if (mode !== 5) kill(victim, sh, dist, isHead(o, dir, at, sh.touch ? HEAD_RAD_TOUCH : HEAD_RAD), at);
+  }
+
+  // Railstorm: the beam ignores walls and goes through every enemy in its line
+  function railShot(sh, o, dir, targets) {
+    const hits = targets.filter(e => e.id !== sh.id && e.alive && foe(sh, e))
+      .map(e => [rayEnt(o, dir, e, 250, HIT_RAD * 1.2), e]).filter(h => h[0] < 250).sort((a, b) => a[0] - b[0]);
+    const end = {x: o.x + dir.x * RAIL_LEN, y: o.y + dir.y * RAIL_LEN, z: o.z + dir.z * RAIL_LEN};
+    emit(1, sh.id, 255, {ex: end.x, ey: end.y, ez: end.z, r: 'rail'});
+    for (const [t, e] of hits) strike(sh, e, o, dir, t);
+    return {hit: hits.length ? hits[0][1].id : null, end};
+  }
+
+  // Nuke pulse: one blast that kills every enemy near enough that it can reach (walls block it)
+  function nuke(sh) {
+    sh.rare = null;
+    const c = {x: sh.x, y: sh.y + 1, z: sh.z};
+    emit(10, sh.id, 2, {});
+    for (const e of ents) {
+      if (e === sh || !e.alive || !foe(sh, e)) continue;
+      const dx = e.x - c.x, dy = e.y + 1 - c.y, dz = e.z - c.z, L = Math.hypot(dx, dy, dz) || .01;
+      if (L > NUKER) continue;
+      const d = {x: dx / L, y: dy / L, z: dz / L};
+      if (rayWorld(map, c, d, L) >= L - .3) strike(sh, e, c, d, L);
+    }
+    return {hit: null, end: c};
   }
 
   function trainAdd() {
@@ -823,6 +865,19 @@ export function createMatch(opts = {}) {
     return rayWorld(map, o, {x: dx / len, y: dy / len, z: dz / len}, len) >= len - .05;
   }
 
+  // bots can't see a ghost unless they are right next to it
+  const ghosted = (e, b) => e.pw && e.pw.ghost > 0 && Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) > GHOSTNEAR;
+
+  // Walk to the rare power-up, whatever the bot aims at. It lies on top of the middle, and the two jump pads beside it throw you up there
+  function botToRare(b) {
+    if (rare.state !== 2 || !b.ai.wantRare || mode === 2 || ents.some(e => e.rare)) return;
+    const s = map.rareSpot, low = b.ground && b.y < s.y - 1;
+    const to = low ? {x: 0, z: b.z < 0 ? -11 : 11} : s;
+    const dx = to.x - b.x, dz = to.z - b.z, l = Math.hypot(dx, dz) || 1, sy = Math.sin(b.yaw), cy = Math.cos(b.yaw);
+    b.inp.fwd = (dx * -sy + dz * -cy) / l; b.inp.side = (dx * cy + dz * -sy) / l;
+    if (low) b.inp.jump = false; // a pad only works with your feet on it
+  }
+
   function botThink(b, dt) {
     const inp = b.inp, ai = b.ai;
     inp.fwd = 0; inp.side = 0; inp.jump = false; inp.fire = false;
@@ -831,14 +886,15 @@ export function createMatch(opts = {}) {
       ai.think = (skill.think || .15) + rng() * .1;
       let best = null, bd = 1e9;
       for (const e of ents) {
-        if (e === b || !e.alive || !foe(b, e) || e.out) continue;
+        if (e === b || !e.alive || !foe(b, e) || e.out || ghosted(e, b)) continue;
         let d = Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z);
         if (e === ai.tgt) d *= .7;
-        if (d < bd && d < 90 && visible(b, e)) { bd = d; best = e; }
+        if (d < bd && d < 90 && (visible(b, e) || (b.rare && b.rare.k === 'hunt' && d < 50))) { bd = d; best = e; }
       }
       if (best !== ai.tgt) { ai.tgt = best; ai.seen = 0; ai.holdT = 0; }
     }
-    const tg = ai.tgt;
+    if (ai.tgt && ghosted(ai.tgt, b)) ai.tgt = null; // a ghost drops out of sight at once
+    const tg = ai.tgt, nuker = b.rare && b.rare.k === 'nuke';
     if (tg && tg.alive) {
       ai.seen += dt;
       const dx = tg.x - b.x, dy = tg.y + 1.1 - (b.y + EYE), dz = tg.z - b.z, hd = Math.hypot(dx, dz), dist = Math.hypot(hd, dy);
@@ -862,11 +918,12 @@ export function createMatch(opts = {}) {
         ai.fw = dist > 28 ? 1 : dist < 9 ? -1 : (rng() * 2 - 1) * .5;
         ai.hop = rng() < .4 * skill.move;
       }
+      if (nuker) ai.fw = 1; // walk close before the blast
       inp.side = ai.sd * skill.move; inp.fwd = ai.fw * skill.move; inp.jump = ai.hop;
       if (b.dashCd <= 0 && rng() < dt * .3 * skill.move) inp.dash = true;
       const face = dirOf(b.yaw, b.pitch);
       const aimDot = (face.x * dx + face.y * dy + face.z * dz) / (dist || 1);
-      if (b.charge >= 1 && ai.seen > skill.react && aimDot >= Math.cos(skill.cone) && visible(b, tg)) {
+      if (b.charge >= 1 && !(nuker && dist >= 10) && ai.seen > skill.react && aimDot >= Math.cos(skill.cone) && visible(b, tg)) {
         ai.holdT = (ai.holdT || 0) + dt;
         if (ai.holdT >= (skill.hold || 0)) { inp.fire = true; ai.seen = skill.react * .5; ai.holdT = 0; }
       } else ai.holdT = 0;
@@ -882,6 +939,7 @@ export function createMatch(opts = {}) {
       b.pitch -= Math.max(-5 * dt, Math.min(5 * dt, b.pitch)); // nobody to aim at: gun level again, like offline
       inp.fwd = 1; inp.jump = ai.hop && skill.move > .6;
     }
+    botToRare(b);
     if (Math.hypot(b.x, b.z) > zoneR - 4) {
       const wy = Math.atan2(b.x, b.z);
       b.yaw += Math.max(-5 * dt, Math.min(5 * dt, angDiff(wy, b.yaw)));
@@ -963,9 +1021,25 @@ export function createMatch(opts = {}) {
         const d = ITEMS[it.kind]; e.pw = e.pw || {};
         if (it.kind === 'shield') e.pw.shield = true; else e.pw[it.kind] = d.dur;
         it.t = 20;
+        emit(9, e.id, map.items.indexOf(it), {k: it.kind});
         break;
       }
     }
+  }
+
+  function updRare(dt) {
+    const el = matchLen - timeLeft, at = rare.next[0], spot = map.rareSpot;
+    if (!rare.state && at != null && el >= at - 5 && !ents.some(e => e.rare)) {
+      if (!rare.bag.length) rare.bag = RAREKEYS.map(k => [rareRnd(), k]).sort((a, b) => a[0] - b[0]).map(r => r[1]);
+      rare.state = 1; rare.kind = rare.bag.pop();
+      for (const b of ents) if (b.bot) b.ai.wantRare = rareRnd() < .6;
+    }
+    if (rare.state === 1 && el >= at) { rare.state = 2; rare.life = RARELIFE; }
+    if (rare.state !== 2) return;
+    rare.life -= dt;
+    const e = ents.find(o => o.alive && o.inMatch && touchItem(o.x, o.y, o.z, spot, RARE_R));
+    if (e) { e.rare = {k: rare.kind, ...RARES[rare.kind]}; emit(10, e.id, 1, {k: rare.kind}); }
+    if (e || rare.life <= 0) { rare.state = 0; rare.next.shift(); }
   }
 
   function onHill(e) {
@@ -1122,7 +1196,7 @@ export function createMatch(opts = {}) {
       physics(map, e, dt);
       if (e.prtCd > cd) e.lastPortal = gt; // just went through a portal
     }
-    updFlags(dt); updZone(dt); updItems(); updHill(dt); updRace();
+    updFlags(dt); updZone(dt); updItems(); updRare(dt); updHill(dt); updRace();
     if (mode === 6) {
       for (const t of train.tg) {
         t.ph += dt * t.w; t.life -= dt;
@@ -1136,6 +1210,7 @@ export function createMatch(opts = {}) {
       if (e.alive) {
         e.charge = Math.min(1, e.charge + dt / recharge * (e.pw && e.pw.over > 0 ? 2 : 1));
         if (e.pw) for (const k of ['ghost', 'over', 'speed', 'style']) if (e.pw[k] > 0) e.pw[k] -= dt;
+        if (e.rare && e.rare.t != null && (e.rare.t -= dt) <= 0) e.rare = null;
         e.dashCd = Math.max(0, e.dashCd - dt); e.prot = Math.max(0, e.prot - dt); e.lock = Math.max(0, e.lock - dt);
         // a player's press just before the gun is ready is kept for a moment, like offline
         if (e.inp.fire) e.fireBuf = e.human ? FIRE_HOLD : dt;
@@ -1162,6 +1237,13 @@ export function createMatch(opts = {}) {
     return {caps: [caps[1], caps[2]], flags: [flags[1], flags[2]].map(f => ({carrier: f.carrier, ...f.pos}))};
   }
 
+  // Power-ups: per spot what lies there (null = taken), the rare one (state 0 none, 1 coming, 2 there), and who holds a rare one and how much is left
+  function powerState() {
+    if (SOLO) return null;
+    const h = ents.find(e => e.rare), r = h && h.rare;
+    return {items: map.items.map(i => i.t > 0 ? null : i.kind), state: rare.state, kind: r ? r.k : rare.state ? rare.kind : null, holder: h ? h.id : null, left: r ? r.t ?? r.n : 0};
+  }
+
   function snapshotFor(playerId) {
     const {lastSeq, ...local} = localPhysics(playerId);
     return {
@@ -1175,7 +1257,8 @@ export function createMatch(opts = {}) {
         charge: e.charge, score: e.score, team: e.team, deaths: e.deaths, name: e.name
       })),
       events: events.splice(0, events.length),
-      ctf: flagState()
+      ctf: flagState(),
+      power: powerState()
     };
   }
 
@@ -1192,7 +1275,7 @@ export function createMatch(opts = {}) {
   recordHistory();
 
   return {
-    map, ents, flags, caps, mode, arena, seed,
+    map, ents, flags, caps, rare, mode, arena, seed,
     get tick() { return tick; },
     get gt() { return gt; },
     get timeLeft() { return timeLeft; },
