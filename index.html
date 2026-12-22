@@ -5632,11 +5632,21 @@ function rayBox(o, d, b) {
   }
   return tmin;
 }
+// a ramp is a solid wedge: slope, both sides, the tall end and the foot all stop a ray. Same in index.html and sim.js
 function rayRamp(o, d, r) {
-  const k = r.h / (r.a1 - r.a0), oa = r.axis === 'x' ? o.x : o.z, da = r.axis === 'x' ? d.x : d.z;
-  const den = d.y - k * da; if (Math.abs(den) < 1e-9) return Infinity;
-  const s = (k * (oa - r.a0) - o.y) / den; if (s <= 0) return Infinity;
-  return rampY(r, o.x + d.x * s, o.z + d.z * s) === null ? Infinity : s;
+  const k = r.h / (r.a1 - r.a0), onX = r.axis === 'x', oa = onX ? o.x : o.z, da = onX ? d.x : d.z, oc = onX ? o.z : o.x, dc = onX ? d.z : d.x;
+  // how far the start is inside each face, and how fast the ray moves inward; the slope is the last one
+  const P = [oa - Math.min(r.a0, r.a1), Math.max(r.a0, r.a1) - oa, oc - r.c0, r.c1 - oc, o.y, k * (oa - r.a0) - o.y];
+  const Q = [da, -da, dc, -dc, d.y, k * da - d.y];
+  let tin = 0, tout = Infinity, last = -1;
+  for (let i = 0; i < 6; i++) {
+    if (Math.abs(Q[i]) < 1e-9) { if (P[i] < 0) return Infinity; continue; }
+    const s = -P[i] / Q[i];
+    if (Q[i] > 0) { if (s > tin) tin = s; } else if (s < tout) { tout = s; last = i; }
+    if (tin > tout) return Infinity;
+  }
+  if (tin > 0) return tin;
+  return last === 5 && tout > 0 ? tout : Infinity; // started inside: only the slope stops it, so nobody who slipped in gets stuck shots
 }
 function rayWorld(o, d, max) { let t = max; for (const b of boxes) { const s = rayBox(o, d, b); if (s < t) t = s; } for (const r of ramps) { const s = rayRamp(o, d, r); if (s < t) t = s; } return t; }
 // distance from ray to the entity's vertical capsule; returns hit distance or Infinity
