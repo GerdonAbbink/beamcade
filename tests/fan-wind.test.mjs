@@ -11,7 +11,7 @@ const run = (map, e, secs, each) => { for (let i = 0; i < secs * 60; i++) { phys
 const roof = seed => buildMap({seed, arena: 3, mode: 0});
 
 function testOnlyRooftops() {
-  for (let a = 0; a < 7; a++) assert(buildMap({seed: 1, arena: a}).vents.length === (a === 3 ? 8 : 0), 'fan count on arena ' + a);
+  for (let a = 0; a < 8; a++) assert(buildMap({seed: 1, arena: a}).vents.length === (a === 3 ? 8 : a === 7 ? 2 : 0), 'fan count on arena ' + a);
 }
 function testLiftAndBob() {
   const map = roof(5);

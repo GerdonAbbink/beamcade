@@ -5,12 +5,12 @@ import {fileURLToPath} from 'node:url';
 import {buildMap, onRamp} from '../sim.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const NAMES = ['Neon', 'Playroom', 'Battlefield', 'Rooftops', 'Orbital Dock', 'Skatepark', 'Pinball'];
+const NAMES = ['Neon', 'Playroom', 'Battlefield', 'Rooftops', 'Orbital Dock', 'Skatepark', 'Pinball', 'Kitchen'];
 const ROUNDS = 400;
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
 
 function testClear() {
-  for (let arena = 0; arena < 7; arena++) for (let i = 1; i <= ROUNDS; i++) {
+  for (let arena = 0; arena < 8; arena++) for (let i = 1; i <= ROUNDS; i++) {
     const seed = i * 7919, map = buildMap({seed, arena, mode: 4}), label = `${NAMES[arena]} seed ${seed}`;
     assert(map.hills[0] === map.hill, label + ': the middle comes first');
     assert(map.hills.length >= 3, label + ': the hill needs at least two floor spots to move to, got ' + (map.hills.length - 1));

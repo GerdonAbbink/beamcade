@@ -5,18 +5,18 @@ import {fileURLToPath} from 'node:url';
 import {buildMap, RAD} from '../sim.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const NAMES = ['Neon', 'Playroom', 'Battlefield', 'Rooftops', 'Orbital Dock', 'Skatepark', 'Pinball'];
+const NAMES = ['Neon', 'Playroom', 'Battlefield', 'Rooftops', 'Orbital Dock', 'Skatepark', 'Pinball', 'Kitchen'];
 const ROUNDS = 150;
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
 const rects = (arena, c) => {
-  const p = [2.5, 2.5, 2.5, 2.5, 2.2, 1.2, 2.2][arena];
+  const p = [2.5, 2.5, 2.5, 2.5, 2.2, 1.2, 2.2, 2.5][arena];
   return [...c.walls.map(([x, z, w, d]) => ({x, z, w, d})), ...c.pillars.map(([x, z]) => ({x, z, w: p, d: p})), ...c.crates.map(([x, z, s]) => ({x, z, w: s, d: s}))];
 };
 const inside = (r, b) => (b.min[0] + b.max[0]) / 2 > r.x - r.w / 2 && (b.min[0] + b.max[0]) / 2 < r.x + r.w / 2 && (b.min[2] + b.max[2]) / 2 > r.z - r.d / 2 && (b.min[2] + b.max[2]) / 2 < r.z + r.d / 2;
 const dist = (r, x, z) => Math.hypot(Math.max(Math.abs(x - r.x) - r.w / 2, 0), Math.max(Math.abs(z - r.z) - r.d / 2, 0));
 const gap = (r, x0, x1, z0, z1) => Math.max(x0 - r.x - r.w / 2, r.x - r.w / 2 - x1, z0 - r.z - r.d / 2, r.z - r.d / 2 - z1);
 function rounds(fn) {
-  for (let arena = 0; arena < 7; arena++) for (let i = 1; i <= ROUNDS; i++) { const seed = i * 7919, map = buildMap({seed, arena, mode: 0}); fn(map, rects(arena, map.cover), `${NAMES[arena]} seed ${seed}`, arena); }
+  for (let arena = 0; arena < 8; arena++) for (let i = 1; i <= ROUNDS; i++) { const seed = i * 7919, map = buildMap({seed, arena, mode: 0}); fn(map, rects(arena, map.cover), `${NAMES[arena]} seed ${seed}`, arena); }
 }
 
 function testSameBlock() {
@@ -26,7 +26,7 @@ function testSameBlock() {
 }
 
 function testMoves() {
-  for (let arena = 0; arena < 7; arena++) {
+  for (let arena = 0; arena < 8; arena++) {
     const seen = new Set();
     for (let seed = 1; seed <= 20; seed++) for (const r of rects(arena, buildMap({seed, arena, mode: 0}).cover)) seen.add([r.x, r.z].join());
     assert(seen.size > 100, NAMES[arena] + ': only ' + seen.size + ' different spots in 20 rounds');
@@ -36,7 +36,7 @@ function testMoves() {
 }
 
 function testRaceFixed() {
-  for (let arena = 0; arena < 7; arena++) for (const seed of [1, 99]) {
+  for (let arena = 0; arena < 8; arena++) for (const seed of [1, 99]) {
     const c = buildMap({seed, arena, mode: 5}).cover;
     assert(JSON.stringify(c.pillars) === '[[16,0],[-16,0],[0,16],[0,-16]]' && c.walls.map(w => w.slice(0, 2).join()).join(' ') === '-14,24 14,-24 24,14 -24,-14', NAMES[arena] + ': rail race cover must not move');
   }
@@ -44,7 +44,7 @@ function testRaceFixed() {
 
 function testNothingBlocked() {
   rounds((map, cover, label, arena) => {
-    assert(cover.length === (arena === 1 || arena === 2 ? 12 : 8), label + ': something was left out');
+    assert(cover.length === ([1, 2, 7].includes(arena) ? 12 : 8), label + ': something was left out');
     for (const r of cover) {
       const at = ` at ${r.x}, ${r.z}`;
       assert(gap(r, -40, 40, -40, 40) <= -2 || Math.max(Math.abs(r.x) + r.w / 2, Math.abs(r.z) + r.d / 2) <= 38, label + at + ': too close to the arena wall');

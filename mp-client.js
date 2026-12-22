@@ -6,7 +6,7 @@ import {
   P2PHost, P2PGuest, defaultP2pUrl, makeRoomCode, normalizeRoomCode,
   PUBLIC_ROOM_CODE, rememberRecentRoom, loadRecentRooms, loadMpStats, saveMpStats,
   applyMpKill, applyMpMatchEnd, mpWon, mpDraw, mpMatchXp, nextQuickPlayAction,
-  fetchLobbies, pickOpenLobby, mapNameOf
+  fetchLobbies, pickOpenLobby, mapNameOf, MAP_NAMES
 } from './p2p.js';
 import {
   RECON_EASE_MS, lerpYaw, lerpPitch, reconDist, shouldHardSnap, easeRecon,
@@ -46,7 +46,7 @@ function netMode() {
 }
 
 function hostArena() {
-  return Math.max(0, Math.min(6, (bc && bc.arena) | 0));
+  return Math.max(0, Math.min(MAP_NAMES.length - 1, (bc && bc.arena) | 0));
 }
 
 function showRoomCode(code, role, opt) {
