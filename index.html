@@ -2565,7 +2565,12 @@ function syncVisualMovers(simMap) {
     m.b.min[0] = sm.b.min[0]; m.b.max[0] = sm.b.max[0];
     m.b.min[1] = sm.b.min[1]; m.b.max[1] = sm.b.max[1];
     m.b.min[2] = sm.b.min[2]; m.b.max[2] = sm.b.max[2];
-    m.mesh.position.set(p.x, p.y - m.h / 2, p.z);
+    m.mesh.position.set(p.x, m.visual ? p.y - m.h : p.y - m.h / 2, p.z);
+    if (m.visual) {
+      // models face the way they go; server corrections can nudge them back a little, so turn only after half a metre
+      const from = m.turnFrom || (m.turnFrom = m.last.clone()), dx = p.x - from.x, dz = p.z - from.z;
+      if (dx * dx + dz * dz > .25) { m.mesh.rotation.y = Math.atan2(dx, dz); from.set(p.x, p.y, p.z); }
+    }
     if (m.last && m.last.set) m.last.set(p.x, p.y, p.z);
   }
 }
@@ -2788,31 +2793,32 @@ function updWeather(dt) {
 }
 const SPAWNS = [[-34, -6], [34, 6], [-14, 34], [14, -34], [-16, 16, 6], [16, -16, 6], [-20, 0, 0], [20, 0], [0, -24], [0, 24], [-34, 14], [34, -14]];
 // the shared layout: four corner towers with a ramp each, jump pads, floating platforms and a portal pair
+let layoutRnd = null; // online matches: the match seed, drawn in the same order as layout() in sim.js, so the towers land where the server has them
 function layout(o) {
-  const [C, P, L, O, U] = o.cols;
+  const [C, P, L, O, U] = o.cols, rnd = layoutRnd || Math.random;
   // towers are random every round: 2 to 4 of the corners, each with its own size and height.
   // One diagonal pair is always there, so capture the flag has two bases.
   const corners = [[1, 1, 'x', P], [-1, -1, 'x', L], [1, -1, 'z', O], [-1, 1, 'z', U]];
-  const diag = Math.random() < .5 ? [0, 1] : [2, 3], pick = new Set(diag), n = 2 + Math.floor(Math.random() * 3);
-  const rest = [0, 1, 2, 3].filter(i => !pick.has(i)).sort(() => Math.random() - .5);
+  const diag = rnd() < .5 ? [0, 1] : [2, 3], pick = new Set(diag), n = 2 + Math.floor(rnd() * 3);
+  const rest = [0, 1, 2, 3].filter(i => !pick.has(i)).sort(() => rnd() - .5);
   while (pick.size < n) pick.add(rest.pop());
   corners.forEach(([sx, sz, ax, c], i) => {
     const cx = 28 * sx, cz = 28 * sz;
     if (!pick.has(i)) { if (o.extra) o.extra(cx, cz, c, sx, sz); return; }
     // height 3 to 7 (rail race keeps its old 4 to 6, so best runs and ghosts still fit the course)
-    const S = 8 + Math.floor(Math.random() * 4), hr = Math.random(), h = mode === 5 ? 4 + Math.floor(hr * 3) : 3 + Math.floor(hr * 5), q = S / 2, Lr = 2 * h;
+    const S = 8 + Math.floor(rnd() * 4), hr = rnd(), h = mode === 5 ? 4 + Math.floor(hr * 3) : 3 + Math.floor(hr * 5), q = S / 2, Lr = 2 * h;
     // the tower sits somewhere near its corner: from just past the jump pad out to the wall
-    const lo = 22.6 + q, hi = 37.5 - q, at = () => Math.random() < .25 ? 40 - q : lo + Math.random() * (hi - lo);
+    const lo = 22.6 + q, hi = 37.5 - q, at = () => rnd() < .25 ? 40 - q : lo + rnd() * (hi - lo);
     const tx = sx * at(), tz = sz * at();
     addBox(tx, tz, S, S, 0, h, o.edge ?? c, o.tow[i]);
     // the ramp climbs to the tower's inner face, at a random place along that face
     const fa = ax === 'x' ? Math.abs(tx) - q : Math.abs(tz) - q, fc = ax === 'x' ? Math.abs(tz) - q : Math.abs(tx) - q;
-    const off = .5 + Math.random() * (S - 5), sc = ax === 'x' ? sz : sx, sg = ax === 'x' ? sx : sz;
+    const off = .5 + rnd() * (S - 5), sc = ax === 'x' ? sz : sx, sg = ax === 'x' ? sx : sz;
     const k0 = Math.min((fc + off) * sc, (fc + off + 4) * sc), k1 = Math.max((fc + off) * sc, (fc + off + 4) * sc);
     addRamp(ax, sg * (fa - Lr), sg * fa, k0, k1, h, o.edge ?? c, o.ramp);
     addPad(20 * sx, 20 * sz, sx * .7071, sz * .7071, 18, 9, c, o.tramp);
     // about half the towers get a lookout on top, at the outer corner: one more jump up
-    const look = mode === 5 ? i < 2 : Math.random() < .5;
+    const look = mode === 5 ? i < 2 : rnd() < .5;
     if (look) addBox(tx + sx * (q - 1.5), tz + sz * (q - 1.5), 3, 3, h, 1.2, o.edge ?? c, o.tow[i]);
     towers.push({x: tx, z: tz, h, S, i, sx, sz, look});
     spawns.push([tx, tz, h]);
@@ -3240,6 +3246,11 @@ let signMeshes = [];
 function makeSigns() { signMeshes.forEach(m => world.remove(m)); signMeshes = signFn ? signFn() : []; }
 if (document.fonts) document.fonts.ready.then(makeSigns);
 
+// same generator as mulberry32 in sim.js
+function seededRnd(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function buildModels() {
+  if (arena === 1) arenaPlay(); else if (arena === 2) arenaWar(); else if (arena === 3) arenaRoof(); else if (arena === 4) arenaDock(); else if (arena === 5) arenaPark(); else if (arena === 6) arenaPin(); else arenaNeon(THEMES[theme] || THEMES.neon);
+}
 function buildArena() {
   disposeWorld();
   world.clear();
@@ -3247,9 +3258,9 @@ function buildArena() {
   hill = null; rareXZ = [0, 0]; rareLift = 0;
   boxes.push({min: [-42, -2, -42], max: [42, 0, 42]});
   ambient = null; signMeshes = [];
-  const R0 = Math.random; if (mode === 5) { let a = 0x9e3779b9 ^ (arena * 7919 + 17); Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const R0 = Math.random; if (mode === 5) Math.random = seededRnd(0x9e3779b9 ^ (arena * 7919 + 17));
   try {
-  if (arena === 1) arenaPlay(); else if (arena === 2) arenaWar(); else if (arena === 3) arenaRoof(); else if (arena === 4) arenaDock(); else if (arena === 5) arenaPark(); else if (arena === 6) arenaPin(); else arenaNeon(THEMES[theme] || THEMES.neon);
+  buildModels();
   } finally { Math.random = R0; }
   makeSigns();
   for (let i = 0; i < 300 && waypoints.length < 40; i++) {
@@ -3298,42 +3309,23 @@ function buildArena() {
   flags[1].home.set(ta.x, ta.h, ta.z); flags[2].home.set(tb.x, tb.h, tb.z);
   for (const t of [1, 2]) { flags[t].base.position.copy(flags[t].home); flags[t].base.position.y += .03; flags[t].pos.copy(flags[t].home); }
 }
-// multiplayer: rebuild the visible arena from the shared sim map so collision matches the server
+// multiplayer: draw the same arena models as offline, then take every hitbox and spot from the shared sim map so collision matches the server
 function buildArenaFromSim(map) {
   disposeWorld();
   world.clear();
   [items, movers, towers, boxes, ramps, floaters, portals, pads, spawns, waypoints, rampEnds, towerTops].forEach(a => { a.length = 0; });
   hill = null; ambient = null; signMeshes = []; rareXZ = [0, 0]; rareLift = 0;
-  boxes.push({min: [-42, -2, -42], max: [42, 0, 42]});
   if (typeof syncViewport === 'function') syncViewport({resetFov: true});
-  const T = THEMES[theme] || THEMES.neon;
-  scene.background.set(T.bg); scene.fog.color.set(T.bg); scene.fog.near = 35; scene.fog.far = 125;
-  solidMat = new THREE.MeshLambertMaterial({color: T.solid, side: THREE.DoubleSide});
-  world.add(new THREE.HemisphereLight(T.sky, T.gnd, .85));
-  floorPlane(T.floor);
-  const cols = T.cols || [0x22f0ff, 0xff2bd6, 0xc6ff3d, 0xff9a2e, 0x9b6bff];
-  const moverBoxes = new Set((map.movers || []).map(m => m.b));
-  for (const b of map.boxes) {
-    if (b.min[1] < -1) continue;
-    if (moverBoxes.has(b)) continue;
-    const w = b.w != null ? b.w : (b.max[0] - b.min[0]);
-    const d = b.d != null ? b.d : (b.max[2] - b.min[2]);
-    const h = b.h != null ? b.h : (b.max[1] - b.min[1]);
-    const x = b.x != null ? b.x : (b.min[0] + b.max[0]) / 2;
-    const z = b.z != null ? b.z : (b.min[2] + b.max[2]) / 2;
-    const y = b.y != null ? b.y : b.min[1];
-    addBox(x, z, w, d, y, h, cols[0]);
-  }
-  for (const m of map.movers || []) {
-    addMover(m.w, m.d, m.h, (t, cur) => {
-      const p = m.fn(t);
-      if (cur && cur.set) cur.set(p.x, p.y, p.z);
-      return cur || p;
-    }, cols[0]);
-  }
-  for (const r of map.ramps) addRamp(r.axis, r.a0, r.a1, r.c0, r.c1, r.h, cols[1], cols[2]);
-  for (const p of map.pads) addPad(p.x, p.z, p.dx, p.dz, p.vy, p.push, cols[0]);
-  for (const p of map.portals) addPortal(p.x, p.z, p.nx, p.nz, cols[0]);
+  night = false; // online arenas are always lit; applyMatchLook sets the flashlight afterwards
+  layoutRnd = seededRnd(map.seed);
+  try { buildModels(); } finally { layoutRnd = null; }
+  makeSigns();
+  // the models are only looks from here on
+  [towers, boxes, ramps, floaters, spawns, towerTops].forEach(a => { a.length = 0; });
+  const simMovers = new Set((map.movers || []).map(m => m.b));
+  for (const b of map.boxes) if (!simMovers.has(b)) boxes.push({min: [...b.min], max: [...b.max]});
+  movers.forEach(m => boxes.push(m.b));
+  map.ramps.forEach(r => ramps.push({...r}));
   (map.spawns || []).forEach(s => spawns.push(s));
   (map.towers || []).forEach(t => { towers.push(t); towerTops.push(new V(t.x, t.h, t.z)); });
   towers.diag = map.towers && map.towers.diag ? map.towers.diag : [0, 1];
