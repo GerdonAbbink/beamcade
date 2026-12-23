@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
+import {createMatch, TICK_DT, SPAWNLOCK, SPAWNPROT} from '../sim.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -65,4 +66,15 @@ const w = tight(0); assert(w.p.z < 3 && w.d > 2, 'a wall behind you: the camera 
 
 assert(/meshEnt\.prot = se\.flags & FL_PROT/.test(mp) && /meshEnt\.prot = se\.prot/.test(mp), 'guest and host both know who is protected');
 assert(/bc\.player\.prot = me\.flags & FL_PROT/.test(mp) && /bc\.player\.prot = me\.prot/.test(mp), 'your own shield shows online');
+// the shield: 3 s, counted from the end of the spawn animation, offline and online the same
+assert(/SPAWNLOCK = \.8, SPAWNSHIELD = 3, SPAWNPROT = SPAWNLOCK \+ SPAWNSHIELD/.test(html), 'offline: 3 s after the animation');
+assert(/e\.prot = SPAWNSHIELD; e\.lock = SPAWNLOCK; e\.still = 0;/.test(html), 'match start: 3 s from GO');
+const m = createMatch({seed: 3}), me2 = m.addPlayer({id: 0, name: 'A', bot: false}); let locked = 0, open3 = 0;
+for (let i = 0; i < 6 / TICK_DT && me2.prot > 0; i++) { if (me2.lock > 0) locked++; else open3++; m.step(); }
+assert(Math.abs(locked * TICK_DT - .8) < .05 && Math.abs(open3 * TICK_DT - 3) < .05, `online: 3 s after the animation, was ${open3 * TICK_DT}`);
+assert(Math.abs(SPAWNPROT - SPAWNLOCK - 3) < 1e-9, 'online constant');
+// the bubble opens when the animation is over and is gone when the shield is
+const bub = new Function('SPAWNLOCK', 'const SPBUB = .25;' + part('function bubbleFx(', '// your own body, only shown') + 'return bubbleFx;')(.8);
+const bubble = (t, pop) => { const o = {visible: null, scale: {set() {}}, material: {uniforms: {a: {value: 0}}}}; bub(o, t, pop, 1, 1); return o; };
+assert(!bubble(.7, 0).visible && bubble(1.1, 0).material.uniforms.a.value === 1 && bubble(3.7, 0).visible && !bubble(3.9, 1).visible, 'bubble shows only after the animation, until the shield ends');
 console.log('ok  spawn-look');
