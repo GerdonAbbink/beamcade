@@ -157,7 +157,7 @@ function noteMpEnd(ev) {
   persistMpStats(applyMpMatchEnd(loadMpStats(), won));
   const draw = !won && mpDraw(ents, slot, bc.mode, ev), run = mpRun;
   if (me) bc.netFx.pay(mpMatchXp({mode: bc.mode, score: me.score, style: bc.player.style, won}), won, me.deaths, me.score, draw);
-  // same short finish as offline, then the scoreboard. The host leaves then too: by that time everyone has heard that the match is over
+  // same short finish as offline, then the scoreboard. The room stays open for the next round
   setTimeout(() => { if (run === mpRun && window.__mpOn) bc.netFx.over(won, draw); }, END_WAIT);
 }
 
@@ -189,7 +189,7 @@ function bindTransport(t) {
   });
   t.on('error', m => {
     if (helloWait) helloWait.fail(m);
-    else if (!hostSess && isHostGoneNotice(m)) { if (!mpRun.ended) dropGuestToLobby(); } // after the match the scoreboard comes, also without a host
+    else if (!hostSess && isHostGoneNotice(m)) { if (window.__mpWait) hostGone(); else if (!mpRun.ended) dropGuestToLobby(); } // after the match the scoreboard comes, also without a host
     else note(String(m || 'connection error'));
   });
   t.on('welcome', w => {
@@ -213,6 +213,9 @@ function bindTransport(t) {
     boardKey = '';
     remoteMesh.clear();
     resetFeel();
+    window.__mpWait = '';
+    window.__mpMenu = false; // it can still be open: photo mode at the end of the last round
+    bc.netFx.roundStart();
     window.__mpOn = true;
     window.__mpSlot = w.slot;
     if (w.code) {
@@ -222,13 +225,18 @@ function bindTransport(t) {
     resetMpRun();
     startMpPlay();
   });
+  t.on('wait', () => {
+    if (helloWait) helloWait.ok();
+    window.__mpWait = 'guest';
+    note('You are in. Waiting for host to start the next round.');
+  });
   t.on('match', info => {
     names = {};
     (info.names || []).forEach(n => { if (n) names[n.id] = n; });
     boardKey = ''; // drawn again once the bodies have the new names
   });
   t.on('snapshot', snap => {
-    if (hostSess) return;
+    if (hostSess || !window.__mpOn) return; // late ones after the match do not count
     lastSnap = snap;
     snaps.push({snap});
     while (snaps.length > 16) snaps.shift();
@@ -240,7 +248,7 @@ function bindTransport(t) {
     applyPower(snap.power);
     if (snap.timeLeft != null) bc.timeLeft = snap.timeLeft;
   });
-  t.on('event', ev => { noteKiller([ev]); applyEvents([ev]); });
+  t.on('event', ev => { if (!window.__mpOn) return; noteKiller([ev]); applyEvents([ev]); });
 }
 
 function bindNet() { bindTransport(net); }
@@ -753,20 +761,60 @@ function dropGuestToLobby() {
   note('Host left — room closed');
 }
 
-window.__mpLeave = function () {
+// The host left while you waited for the next round: the scoreboard stays, the button goes back to Play online
+function hostGone() {
+  window.__mpLeave();
+  note('Host left — room closed');
+  bc.netFx.roomGone();
+}
+
+// put the match away, the room can stay
+function closeMatch() {
   if (window.__mpOn) bc.netFx.reset();
   resetFeel();
   window.__mpOn = false;
-  mpMatch = null; pending = []; snaps = []; localSimEnt = null;
+  mpMatch = null; pending = []; snaps = []; lastSnap = null; localSimEnt = null;
   remoteMesh.clear();
+  hud('', false);
+  window.__mpMenu = false;
+}
+
+// Match over. Stay in the room and wait for the next round: gives 'host' or 'guest', or '' when there is no room to stay in
+window.__mpEnd = function () {
+  const role = transport === net || !transport.connected ? '' : hostSess ? 'host' : 'guest';
+  if (!role) { window.__mpLeave(); return ''; }
+  closeMatch();
+  if (hostSess) hostSess.endRound();
+  window.__mpWait = role;
+  return role;
+};
+
+// The settings of the round that just ended, and how many other players are still in the room
+window.__mpRoom = function () {
+  if (!hostSess) return null;
+  const {mode, arena, maxBots, matchLen, maxScore, peers} = hostSess;
+  return {mode, arena, botCount: maxBots, matchLen, maxScore, guests: peers.size};
+};
+
+// Host: start the next round for everyone in the room
+window.__mpNext = async function (opt = {}) {
+  if (!hostSess) return;
+  if (hostSess.connected) { hostSess.nextRound({...opt, maxBots: opt.botCount}); return; }
+  // the line to the room was lost while you waited: open it again under the same code
+  const {code, isPublic} = hostSess;
+  try { await hostP2p({...opt, code, isPublic}); }
+  catch (e) { window.__mpLeave(); bc.showMenu('menu'); bc.panel('pMulti'); note('Host failed: ' + e.message); }
+};
+
+window.__mpLeave = function () {
+  closeMatch();
+  window.__mpWait = '';
   try { if (hostSess) hostSess.leave(); } catch (e) {}
   hostSess = null;
   try { if (transport && transport !== net) transport.leave(); } catch (e) {}
   net.leave();
   transport = net;
-  hud('', false);
   showRoomCode('');
-  window.__mpMenu = false;
 };
 
 function leaveOnPageHide() {
@@ -780,6 +828,7 @@ try {
 } catch (e) {}
 
 async function connectWith(hello) {
+  if (window.__mpWait) window.__mpLeave();
   hostSess = null;
   bindTransport(net);
   const base = serverUrl();
@@ -790,6 +839,7 @@ async function connectWith(hello) {
 }
 
 async function joinP2p(code) {
+  if (window.__mpWait) window.__mpLeave(); // one room at a time
   const base = p2pUrl();
   if (!base) { note('Could not connect'); return false; }
   hostSess = null;
@@ -803,6 +853,7 @@ async function joinP2p(code) {
 }
 
 async function hostP2p(opt = {}) {
+  if (window.__mpWait) window.__mpLeave();
   const base = p2pUrl();
   if (!base) { note('Could not connect'); return false; }
   if (hostSess) hostSess.leave();

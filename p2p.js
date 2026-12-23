@@ -441,15 +441,7 @@ export class P2PHost extends Emitter {
     this.workerUrl = String(opt.workerUrl || '').replace(/\/$/, '');
     this.code = normalizeRoomCode(opt.code || makeRoomCode());
     this.name = opt.name || 'Host';
-    this.mode = opt.mode | 0;
-    this.arena = opt.arena == null ? 0 : opt.arena | 0;
-    this.bots = opt.bots !== false;
-    this.maxBots = opt.maxBots == null ? (this.bots ? MAX_PLAYERS - 1 : 0) : Math.max(0, opt.maxBots | 0);
-    if (this.maxBots <= 0) this.bots = false;
-    this.seed = (opt.seed == null ? (Math.random() * 0xffffffff) : opt.seed) >>> 0;
-    this.matchLen = clampRoundLen(opt.matchLen == null ? MATCH : opt.matchLen);
-    this.maxScore = clampMaxScore(this.mode, opt.maxScore);
-    this.game = new HostMatch({seed: this.seed, arena: this.arena, mode: this.mode, bots: this.bots, maxBots: this.maxBots, hostName: this.name, matchLen: this.matchLen, maxScore: this.maxScore});
+    this._setRound(opt);
     this.ws = null;
     this.ice = PUBLIC_STUN.slice();
     this.peers = new Map();
@@ -466,7 +458,47 @@ export class P2PHost extends Emitter {
     this.deferWelcome = !!opt.deferWelcome;
     this._gameWelcomed = false;
     this.isPublic = opt.isPublic === true;
+    this.resting = false; // between two rounds
+  }
+
+  // the match settings and a fresh game with only the host and bots in it
+  _setRound(opt) {
+    this.mode = opt.mode | 0;
+    this.arena = opt.arena == null ? 0 : opt.arena | 0;
     this.map = opt.map || mapNameOf(this.arena);
+    this.bots = opt.bots !== false;
+    this.maxBots = opt.maxBots == null ? (this.bots ? MAX_PLAYERS - 1 : 0) : Math.max(0, opt.maxBots | 0);
+    if (this.maxBots <= 0) this.bots = false;
+    this.seed = (opt.seed == null ? (Math.random() * 0xffffffff) : opt.seed) >>> 0;
+    this.matchLen = clampRoundLen(opt.matchLen == null ? MATCH : opt.matchLen);
+    this.maxScore = clampMaxScore(this.mode, opt.maxScore);
+    this.game = new HostMatch({seed: this.seed, arena: this.arena, mode: this.mode, bots: this.bots, maxBots: this.maxBots, hostName: this.name, matchLen: this.matchLen, maxScore: this.maxScore});
+  }
+
+  // The match is over, the room stays. Until the next round a public room is not in the list, so nobody lands in an empty wait
+  endRound() {
+    this.resting = true;
+    this._sendMeta();
+  }
+
+  // Same room, same players, new match
+  nextRound(opt = {}) {
+    this._setRound(opt);
+    for (const peer of this.peers.values()) peer.seat = this.game.addGuest(peer.id, peer.seat.name);
+    this._acc = 0;
+    this.resting = false;
+    this._sendMeta();
+    for (const peer of this.peers.values()) {
+      if (!peer.welcomed) continue; // still connecting: gets its welcome when the line is open
+      peer.welcomed = false;
+      this._welcomeGuest(peer);
+    }
+    this._gameWelcomed = false;
+    this._emitHostWelcome();
+  }
+
+  _sendMeta() {
+    this._sendSig({t: 'meta', meta: {mode: this.mode, arena: this.arena, map: this.map, bots: this.bots, seed: this.seed, isPublic: this.isPublic && !this.resting}});
   }
 
   _emitHostWelcome() {
@@ -568,6 +600,7 @@ export class P2PHost extends Emitter {
     if (peer.welcomed) return;
     peer.welcomed = true;
     peer.lastPong = Date.now();
+    if (this.resting) { this._sendEvents(peer, {t: 'wait', code: this.code}); return; }
     const w = this.game.welcomeFor(peer.seat, {code: this.code, playerId: peer.id, isPublic: this.isPublic === true});
     this._sendEvents(peer, w);
     this._sendEvents(peer, {t: 'match', seed: this.seed, arena: this.arena, mode: this.mode, code: this.code, slot: peer.seat.id, names: this.game.names()});
@@ -861,6 +894,13 @@ export class P2PGuest extends Emitter {
       this._lastPong = Date.now();
       this.emit('status', this.fallback ? 'relay' : 'connected');
       this.emit('welcome', msg);
+      this._startHb();
+      return;
+    }
+    if (msg.t === 'wait') { // joined between two rounds: the welcome comes when the host starts
+      this.connected = true;
+      this.emit('status', this.fallback ? 'relay' : 'connected');
+      this.emit('wait', msg);
       this._startHb();
       return;
     }

@@ -775,9 +775,9 @@ h1 span{color:var(--c)}
 #mpNote{font-size:12px;color:var(--l);padding:8px 12px;border-radius:6px;background:rgba(217,255,0,.1);border:1px solid var(--l)}
 .lobby{padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 /* training dialog */
-#trainDlg{zoom:var(--z,1);box-sizing:border-box;width:min(620px,calc(100vw - 32px));max-height:calc(100dvh / var(--z,1) - 16px);overflow:auto;margin:auto;padding:20px;border:1px solid var(--c);border-radius:var(--bevel);background:#0b0b1c;color:var(--ink);box-shadow:0 0 40px rgba(0,240,255,.25)}
-#trainDlg::backdrop{background:#04040bd0}
-#trainDlg h2{margin:0;text-align:center}
+:is(#trainDlg,#roundDlg){zoom:var(--z,1);box-sizing:border-box;width:min(620px,calc(100vw - 32px));max-height:calc(100dvh / var(--z,1) - 16px);overflow:auto;margin:auto;padding:20px;border:1px solid var(--c);border-radius:var(--bevel);background:#0b0b1c;color:var(--ink);box-shadow:0 0 40px rgba(0,240,255,.25)}
+:is(#trainDlg,#roundDlg)::backdrop{background:#04040bd0}
+:is(#trainDlg,#roundDlg) h2{margin:0;text-align:center}
 #trainDlg h3{margin:14px 0 8px;font-size:14px;color:var(--c)}
 #trainTypes button{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;border-color:#ffffff2e;background:#12122acc;font-family:inherit}
 #trainTypes .ic{width:32px;height:32px;grid-row:span 2}
@@ -786,9 +786,19 @@ h1 span{color:var(--c)}
 #trainTypes button.on .ic,#trainTypes button.on b{color:var(--c)}
 #dlgTrainDiff{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 #dlgTrainDiff button{min-height:44px}
-#trainDlg .dlgbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
-#trainDlg .dlgbtns .btn{margin:0;width:100%}
+:is(#trainDlg,#roundDlg) .dlgbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+:is(#trainDlg,#roundDlg) .dlgbtns .btn{margin:0;width:100%}
 @media (max-height:519px){#trainDlg{padding:12px 16px}#trainDlg h2{display:none}#trainDlg h3{margin:8px 0 6px}#trainDlg h3:first-of-type{margin-top:0}#trainDlg .dlgbtns{margin-top:12px}}
+/* next round dialog of the host */
+#roundWho{margin:4px 0 0;text-align:center}
+#roundRows .row{display:grid;grid-template-columns:96px minmax(0,1fr);margin-top:12px}
+#roundRows .row[hidden]{display:none}
+#roundRows .seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--w,108px),1fr))}
+#roundRows .seg button{min-height:40px;padding:0 4px;font-size:14px}
+#roundDlg .dlgbtns{position:sticky;bottom:-20px;margin:16px -20px -20px;padding:12px 20px 20px;background:#0b0b1c}
+@media (max-height:519px){#roundDlg{width:min(800px,calc(100vw - 32px));padding:12px 16px}#roundDlg h2{font-size:18px}#roundRows .row{margin-top:6px}#roundRows .seg button{min-height:38px}#roundDlg .dlgbtns{bottom:-12px;margin:10px -16px -12px;padding:8px 16px 12px}}
+@media (max-width:559px){#roundRows .row{grid-template-columns:minmax(0,1fr);gap:4px}}
+#roomNote{grid-column:1/-1;margin:0;text-align:center;font-size:13px;color:var(--muted)}#roomNote[hidden]{display:none}
 /* pixel range: you only look and shoot, so no walk, jump or dash controls */
 body.pixels #bJump,body.pixels #bDash,body.pixels #stick,body.pixels #dashbar,body.pixels #dashlbl,body.pixels #dring{display:none!important}
 body.pixels #sty{font-size:0}body.pixels #sty::after{content:' points';font-size:13px}
@@ -2177,6 +2187,12 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
     <div class="seg trainDiffSeg" id="dlgTrainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div>
     <div class="dlgbtns"><button type="button" class="btn alt" id="trainBack">Back</button><button type="button" class="btn" id="trainStart">Start</button></div>
   </dialog>
+  <dialog id="roundDlg" aria-labelledby="roundTitle">
+    <h2 id="roundTitle">Next round</h2>
+    <p class="note" id="roundWho"></p>
+    <div id="roundRows"></div>
+    <div class="dlgbtns"><button type="button" class="btn alt" id="roundBack">Back</button><button type="button" class="btn" id="roundStart">Start round</button></div>
+  </dialog>
   <header id="bcChrome">
     <div class="brand"><span class="dot"></span><span class="word">BEAMCADE</span></div>
     <span id="bcScreen" aria-live="polite">MAIN MENU</span>
@@ -2213,6 +2229,7 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
             <button type="button" class="btn alt phonly" data-p="pMode" id="homeMode"></button>
             <button class="btn alt" data-p="pCustom" id="navCustom"><span>Customize</span><small class="phonly">Pick map, weather, bots</small></button>
             <button class="btn alt" id="offlinePlay">Practice</button>
+            <p id="roomNote" hidden></p>
           </div>
           <div class="heroSide">
           <div id="rank"><i class="skl" style="width:45%"></i><i class="skl" style="height:8px"></i></div>
@@ -8435,6 +8452,17 @@ const netFx = {
   flagCap() { stat('flags'); chalAdd('flags', 1); },
   hillSecond() { chalAdd('hill', 1); },
   over: endOnline,
+  // a new online round begins, wherever you are in the menus
+  roundStart() {
+    if (typeof endXpStop === 'function') endXpStop();
+    for (const d of document.querySelectorAll('dialog[open]')) d.close();
+    overLater = photoOver = null; dropHeld();
+    $('photobar').hidden = $('photolayer').hidden = $('shot').hidden = true;
+  },
+  roomGone() {
+    if (overOnline) drawOver(true);
+    if (!$('pScore').hidden) drawLastScore();
+  },
   // capture the flag as the server sees it: carrier = a player or null, now = captures of team 1 and 2
   flags(list, now) {
     list.forEach((s, i) => { const f = flags[i + 1]; f.carrier = s.carrier; f.pos.set(s.x, s.y, s.z); });
@@ -9938,7 +9966,9 @@ $('trainBack').addEventListener('click', () => $('trainDlg').close());
 $('trainDlg').addEventListener('close', () => { trainGo = null; });
 let hostCust = false;
 let hostPublic = false;
-function hostCustOpts() { return {arena, mode, botCount, bots: botCount > 0, isPublic: !!hostPublic, matchLen: clampRoundLen(roundLen), maxScore: clampMaxScore(mode, maxPick[mode]), seed: wxPick === 'random' || mapIndoor() ? null : seedForWeather(wxPick)}; }
+function hostCustOpts() { return {arena, mode, botCount, bots: botCount > 0, isPublic: !!hostPublic, matchLen: clampRoundLen(roundLen), maxScore: clampMaxScore(mode, maxPick[mode]), seed: roomSeed(wxPick, arena)}; }
+// everyone in the room gets the weather from the match seed, so a picked weather is a seed that gives it
+function roomSeed(wx, a) { return wx === 'random' || mapIndoor(a) ? null : seedForWeather(wx); }
 function drawHostCustUI() {
   if ($('custPlay')) $('custPlay').textContent = hostCust ? 'Host Match' : 'Play';
   if ($('custHostNote')) $('custHostNote').hidden = !hostCust;
@@ -9974,7 +10004,7 @@ $('custPlay').addEventListener('click', () => {
   initAudio();
   if (hostCust) {
     hostCust = false; drawHostCustUI();
-    const opt = hostCustOpts();
+    const opt = hostCustOpts(); roomWx = wxPick;
     panel('pMulti');
     if (window.__mpHost) window.__mpHost(opt);
     else { $('mpNote').hidden = false; $('mpNote').textContent = 'Multiplayer client still loading…'; }
@@ -10006,7 +10036,7 @@ function menuBots() {
     else if (!e.alive) e.respT = Math.min(e.respT || .5, .5);
   });
 }
-function startMatch() { if (typeof endXpStop === 'function') endXpStop(); night = nightPick === 'random' ? Math.random() < NIGHTCHANCE : nightPick === 'night'; if (mode === 7) night = false; torchOn = true; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(mode !== 7); if (mode === 7) RECHARGE = PIXCHARGE; if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; if (mode === 7) pixRoom(); else { buildArena(); setWeather(); } resetMatch(); state = 'play'; hideMenu(); syncViewport({resetFov: true}); capturePlay(); musicStart();
+function startMatch() { if (window.__mpWait) window.__mpLeave(); /* your own game: out of the room */ if (typeof endXpStop === 'function') endXpStop(); night = nightPick === 'random' ? Math.random() < NIGHTCHANCE : nightPick === 'night'; if (mode === 7) night = false; torchOn = true; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(mode !== 7); if (mode === 7) RECHARGE = PIXCHARGE; if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; if (mode === 7) pixRoom(); else { buildArena(); setWeather(); } resetMatch(); state = 'play'; hideMenu(); syncViewport({resetFov: true}); capturePlay(); musicStart();
   // the voice reads out today's mutator, night and weather as the match starts; Fight waits for GO
   if (mode !== 7) say([mutLive ? mut[0] : '', night ? 'Night battle' : '', {rain: 'Rain', fog: 'Thick fog', storm: 'Thunderstorm', snow: 'Snow', wind: 'Strong wind'}[weather] || ''].filter(Boolean).join('. '), true);
   cdStart(); }
@@ -10142,7 +10172,7 @@ function endMatch() {
   state = 'menu';
   $('play').textContent = 'Again';
 }
-// Online match over: leave the room and show the scoreboard. mp-client.js has paid style and XP by now.
+// Online match over: show the scoreboard and stay in the room for the next round. mp-client.js has paid style and XP by now.
 // Is the match menu open? Then it stays, with the scoreboard behind it (G, 2026-12-23).
 let overHeld = false, overOnline = false, overLater = null, photoOver = null;
 function endOnline(won, draw) {
@@ -10158,7 +10188,7 @@ function endOnline(won, draw) {
     title = (won ? 'Your team wins' : draw ? 'Draw' : top.name + ' team wins') + ' ' + tot.join(' : ');
   }
   const html = podiumHTML(lastRound.rank) + scoreTable(lastRound.rank, lastRound) + resultHTML(title, rank);
-  if (window.__mpLeave) window.__mpLeave();
+  if (window.__mpEnd) window.__mpEnd();
   cdClear(); musicStop(); applyMut(false); endT = 0; weather = 'clear';
   say(won ? 'Victory' : title.replace(/!/g, ''));
   if (won) sfx.win();
@@ -10167,12 +10197,58 @@ function endOnline(won, draw) {
   if (lastRankGain && lastWkGain) lastEndPre = {lvl: lastRankGain.beforeLvl, xp: lastRankGain.beforeXp, wp: lastWkGain.beforeP, wt: lastWkGain.before};
   const show = hold => {
     $('result').innerHTML = html;
-    showMenu('over'); overOnline = true; $('play').textContent = 'Play online';
+    showMenu('over'); overOnline = true; drawOver();
     if (hold) { overHeld = true; $('menu').classList.add('held'); $('pPause').hidden = false; drawPause(); }
     playEndXp();
   };
   if (inSettings) overLater = show; else show(held); // in Quick settings: the scoreboard comes when you go back
 }
+// The big button after a match. In a room the host picks the next round and the others wait for that (G, 2026-12-23)
+function againBtn(b) {
+  const w = window.__mpWait;
+  b.disabled = w === 'guest';
+  b.textContent = w === 'host' ? 'One more round' : w === 'guest' ? 'Waiting for host' : overOnline ? 'Play online' : 'Again';
+}
+function drawOver(gone) {
+  againBtn($('play'));
+  $('roomNote').textContent = gone ? 'The host left, so the room is closed.' : 'The next round starts by itself when the host is ready.';
+  $('roomNote').hidden = !gone && window.__mpWait !== 'guest';
+}
+function againOnline() {
+  if (window.__mpWait === 'host') roundAsk();
+  else { showMenu('menu'); panel('pMulti'); }
+}
+// ---------- next round dialog ----------
+// Only for the host. It starts with the settings of the last round and leaves your own Customize picks alone.
+let rnd = null, roomWx = 'random';
+function roundAsk() {
+  const r = window.__mpRoom && window.__mpRoom(); if (!r) return;
+  rnd = {mode: r.mode, arena: r.arena, bots: r.botCount, len: r.matchLen, wx: roomWx, max: {[r.mode]: r.maxScore}};
+  $('roundWho').textContent = r.guests ? r.guests + (r.guests === 1 ? ' player is' : ' players are') + ' waiting for you' : 'Nobody else is in the room now';
+  drawRound();
+  if (!$('roundDlg').open) $('roundDlg').showModal();
+  $('roundStart').focus();
+}
+function drawRound() {
+  const solo = rnd.mode >= 5, caps = MAX_SCORES[rnd.mode];
+  const row = (key, name, list, on, w) => `<div class="row"><span>${name}</span><div class="seg" role="group" aria-label="${name}" style="--w:${w}px">${list.map(([v, n]) => `<button type="button" data-k="${key}" data-v="${v}" aria-pressed="${v === on}"${v === on ? ' class="on"' : ''}>${n}</button>`).join('')}</div></div>`;
+  $('roundRows').innerHTML = row('mode', 'Mode', PICKS.map(([i, n]) => [i, n]), rnd.mode, 118) + row('arena', 'Map', ANAMES.map((n, i) => [i, n]), rnd.arena, 96)
+    + (mapIndoor(rnd.arena) ? '' : row('wx', 'Weather', Object.entries(WXN), rnd.wx, 58))
+    + (solo ? '' : row('bots', 'Bots', [0, 1, 2, 3, 4, 5, 6, 7].map(n => [n, n || 'None']), rnd.bots, 44) + row('len', 'Round', [[MATCH_SHORT, '90s'], [MATCH, '3:00']], rnd.len, 90))
+    + (caps ? row('max', 'Max score', caps.slice(1).map(n => [n, n]), clampMaxScore(rnd.mode, rnd.max[rnd.mode]), 60) : '');
+}
+$('roundRows').addEventListener('click', e => {
+  const b = e.target.closest('[data-k]'); if (!b) return;
+  const {k, v} = b.dataset;
+  if (k === 'max') rnd.max[rnd.mode] = +v; else rnd[k] = k === 'wx' ? v : +v;
+  drawRound();
+  $('roundRows').querySelector(`[data-k="${k}"][data-v="${v}"]`).focus();
+});
+$('roundBack').addEventListener('click', () => $('roundDlg').close());
+$('roundStart').addEventListener('click', () => {
+  $('roundDlg').close(); initAudio(); roomWx = rnd.wx;
+  window.__mpNext({mode: rnd.mode, arena: rnd.arena, botCount: rnd.bots, bots: rnd.bots > 0, matchLen: rnd.len, maxScore: clampMaxScore(rnd.mode, rnd.max[rnd.mode]), seed: roomSeed(rnd.wx, rnd.arena)});
+});
 function dropHeld() { overHeld = false; $('menu').classList.remove('held'); $('pPause').hidden = true; }
 // leave the match without results
 $('exitMatch').addEventListener('click', () => {
@@ -10187,7 +10263,7 @@ $('play').addEventListener('click', () => {
   if ($('menu').classList.contains('over') && typeof endXpStop === 'function') endXpStop();
   initAudio();
   if (state === 'paused' || window.__mpMenu) resumeMatch();
-  else if ($('menu').classList.contains('over') && overOnline) { showMenu('menu'); panel('pMulti'); }
+  else if ($('menu').classList.contains('over') && overOnline) againOnline();
   else if ($('menu').classList.contains('over')) rematchNow();
   else if (modeOnMain()) quickPlay(mode);
   else if (phoneUI()) { if (window.bcEnterFs) window.bcEnterFs(); quickGo(); }
@@ -11320,7 +11396,7 @@ let swPending = false, swReloading = false, swReg = null;
 function swMarkPending() { swPending = true; swTryApply(); }
 function swTryApply() {
   let last = 0; try { last = +sessionStorage.getItem('beamcade-sw-reload') || 0; } catch (e) {}
-  const mpOn = typeof window !== 'undefined' && window.__mpOn;
+  const mpOn = typeof window !== 'undefined' && (window.__mpOn || window.__mpWait);
   if (!swCanReload(typeof state === 'string' ? state : 'menu', mpOn, swPending, swReloading, last, Date.now())) return;
   swReloading = true;
   try { sessionStorage.setItem('beamcade-sw-reload', String(Date.now())); } catch (e) {}
@@ -12356,7 +12432,7 @@ $('pauseRoomCopy') && $('pauseRoomCopy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(t); $('pauseRoomCopy').textContent = 'Copied!'; setTimeout(() => { if ($('pauseRoomCopy')) $('pauseRoomCopy').textContent = 'Copy'; }, 1200); } catch (e) {}
 });
 $('pdiff') && $('pdiff').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; diff = +b.dataset.d; setDiffUI(); save(); drawPause(); });
-$('pauseResume') && $('pauseResume').addEventListener('click', () => $('play').click());
+$('pauseResume') && $('pauseResume').addEventListener('click', () => { if (overHeld) { initAudio(); dropHeld(); } else $('play').click(); });
 
 function mpNetMode() {
   try {
@@ -12465,8 +12541,8 @@ function drawLastScore() {
   const el = $('scoreLast'); if (!el) return;
   if (!lastRound) { el.innerHTML = '<p class="note">No finished round yet. Play a match, then come back for the podium and rematch.</p>'; return; }
   el.innerHTML = (lastRound.card || podiumHTML(lastRound.rank) + scoreTable(lastRound.rank, lastRound)) + `<div class="playrow"><button class="btn alt" id="scoreMenu">Main Menu</button><button class="btn volt" id="scoreRematch">Again</button></div>`;
-  const menuBtn = $('scoreMenu'); if (menuBtn) menuBtn.onclick = () => { initAudio(); panel('pMain'); };
-  const btn = $('scoreRematch'); if (btn) btn.onclick = () => { initAudio(); rematchNow(); };
+  const menuBtn = $('scoreMenu'); if (menuBtn) menuBtn.onclick = () => { initAudio(); if (overOnline) $('overMenu').click(); else panel('pMain'); };
+  const btn = $('scoreRematch'); if (btn) { if (overOnline) againBtn(btn); btn.onclick = () => { initAudio(); if (overOnline) againOnline(); else rematchNow(); }; }
 }
 function drawTabBoard() {
   const list = ents.filter(e => e.inMatch).sort(scoreCmp);
@@ -12494,7 +12570,7 @@ panel = function (id) {
 
 const _showMenu = showMenu;
 showMenu = function (modeName) {
-  overLater = null; overOnline = false; dropHeld();
+  overLater = null; overOnline = false; dropHeld(); $('play').disabled = false; $('roomNote').hidden = true;
   _showMenu(modeName);
   $('menu').classList.toggle('pause', modeName === 'pause');
   $('menu').classList.toggle('over', modeName === 'over');
@@ -12512,6 +12588,7 @@ showMenu = function (modeName) {
 $('overMenu') && $('overMenu').addEventListener('click', () => {
   if (typeof endXpStop === 'function') endXpStop();
   initAudio();
+  if (window.__mpWait) window.__mpLeave();
   state = 'menu';
   showMenu('menu');
 });
@@ -12540,7 +12617,7 @@ kill = function (v, k, dist, head) {
 };
 
 addEventListener('keydown', e => {
-  if ($('trainDlg').open) return; // its own buttons get the keys
+  if ($('trainDlg').open || $('roundDlg').open) return; // their own buttons get the keys
   if (!$('menu').hidden && $('pMain') && !$('pMain').hidden && state === 'menu' && !overHeld) {
     if (e.code === 'Space') { e.preventDefault(); $('play').click(); }
     const map = {Digit1: 'pMulti', Digit2: 'pWeek', Digit3: 'pShop', Digit4: 'pProfile', Digit5: 'pScore', Digit6: 'pSettings'};

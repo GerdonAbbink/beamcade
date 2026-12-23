@@ -72,7 +72,7 @@ function testOnlineEscapeLive() {
   assert(/if \(!window\.__mpOn \|\| bc\.state !== 'play'\) return;/.test(mp), 'net tick requires play state');
   assert(/state = 'paused'/.test(html), 'offline still sets paused');
   assert(/id="pauseRoom"/.test(html) && /pauseRoomCopy/.test(html) && /Copied!/.test(html), 'room key + copy');
-  assert(/beamcade-v76/.test(sw), 'sw bumped');
+  assert(/beamcade-v77/.test(sw), 'sw bumped');
 }
 
 function testPauseTitles() {
@@ -90,9 +90,9 @@ function testPauseTitles() {
 function testOnlineEnd() {
   const run = (o = {}) => {
     const cls = new Set(), els = {}, log = [];
-    const $ = id => els[id] || (els[id] = {hidden: false, innerHTML: '', textContent: '', classList: {add: c => cls.add(c), remove: c => cls.delete(c)}});
+    const $ = id => els[id] || (els[id] = {hidden: false, addEventListener() {}, innerHTML: '', textContent: '', classList: {add: c => cls.add(c), remove: c => cls.delete(c)}});
     const me = {name: 'You', score: 3, deaths: 1, inMatch: true, team: 0}, bot = {name: 'Hex', score: 5, deaths: 0, inMatch: true, team: 0};
-    const ctx = {console, $, log, player: me, ents: [me, bot], document: {}, window: {__mpMenu: !!o.menu, __mpLeave: () => { log.push('leave'); ctx.window.__mpMenu = false; }},
+    const ctx = {console, $, log, player: me, ents: [me, bot], document: {}, window: {__mpMenu: !!o.menu, __mpWait: '', __mpEnd: () => { log.push('end'); ctx.window.__mpMenu = false; ctx.window.__mpWait = o.room || ''; }},
       state: o.state || 'play', LS: () => false, TM: () => false, scoreCmp: (a, b) => b.score - a.score, placeText: n => n + '. place',
       roundSnap: () => { log.push('snap'); return {rank: [], teams: []}; }, podiumHTML: () => '', scoreTable: () => 'TABLE', resultHTML: t => t,
       say: () => {}, sfx: {win: () => log.push('win')}, cdClear: () => {}, musicStop: () => {}, applyMut: () => {}, clearMatch: () => log.push('clear'),
@@ -105,14 +105,21 @@ function testOnlineEnd() {
     return {ctx, cls, els, log: log.join()};
   };
   let t = run();
-  assert(t.log === 'snap,leave,clear,menu:over,xp' && t.els.result.innerHTML === 'TABLE2. place', 'scoreboard: ' + t.log);
+  assert(t.log === 'snap,end,clear,menu:over,xp' && t.els.result.innerHTML === 'TABLE2. place', 'scoreboard: ' + t.log);
   assert(!t.ctx.overHeld && t.els.pPause.hidden && t.ctx.state === 'menu', 'no menu was open');
+  assert(t.els.play.textContent === 'Play online' && !t.els.play.disabled && t.els.roomNote.hidden, 'no room: play online');
+  t = run({room: 'host'});
+  assert(t.els.play.textContent === 'One more round' && !t.els.play.disabled && t.els.roomNote.hidden, 'the host can start another round');
+  t = run({room: 'guest'});
+  assert(t.els.play.textContent === 'Waiting for host' && t.els.play.disabled && !t.els.roomNote.hidden, 'the others wait');
+  t.ctx.window.__mpWait = ''; t.ctx.drawOver(true);
+  assert(t.els.play.textContent === 'Play online' && !t.els.play.disabled && /host left/.test(t.els.roomNote.textContent), 'the host left: no endless wait');
   t = run({menu: true});
-  assert(t.log === 'snap,leave,clear,menu:over,xp' && t.ctx.overHeld && t.cls.has('held') && !t.els.pPause.hidden, 'the open menu stays, scoreboard behind it');
+  assert(t.log === 'snap,end,clear,menu:over,xp' && t.ctx.overHeld && t.cls.has('held') && !t.els.pPause.hidden, 'the open menu stays, scoreboard behind it');
   t.ctx.dropHeld();
   assert(!t.ctx.overHeld && !t.cls.has('held') && t.els.pPause.hidden && t.els.result.innerHTML, 'closing it leaves the scoreboard');
   t = run({menu: true, settings: true});
-  assert(t.log === 'snap,leave,clear' && t.ctx.overLater, 'in Quick settings: wait until you go back');
+  assert(t.log === 'snap,end,clear' && t.ctx.overLater, 'in Quick settings: wait until you go back');
   t.ctx.overLater(true);
   assert(t.ctx.overHeld && t.els.result.innerHTML === 'TABLE2. place', 'then the scoreboard is there');
   t = run({state: 'photo'});
