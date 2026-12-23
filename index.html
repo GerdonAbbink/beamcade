@@ -1859,7 +1859,7 @@ h1 span{color:var(--c)}
 #pCustom #mode{grid-template-columns:repeat(7,minmax(0,1fr));width:100%}
 #pCustom #arena,#pCustom #theme,#pCustom #wxPick{grid-template-columns:repeat(4,minmax(0,1fr))}
 #pCustom #nightPick,#pCustom #tcount,#pCustom #trainDiff{grid-template-columns:repeat(3,minmax(0,1fr))}
-#pCustom #diff{grid-template-columns:repeat(4,minmax(0,1fr))}
+#pCustom #diff,#pCustom #maxScore{grid-template-columns:repeat(4,minmax(0,1fr))}
 #pCustom #roundLen,#qroundLen{grid-template-columns:repeat(2,minmax(0,1fr))}
 #pCustom #tsNote{
   flex:none;margin:0;padding:6px 10px;border:1px solid #ffffff1a;border-radius:8px;
@@ -2283,6 +2283,7 @@ h1 span{color:var(--c)}
           <label class="row" id="botsRow">Number of bots <span class="val" id="botsv"></span><input id="bots" type="range" min="0" max="7" step="1" value="4"></label>
           <div class="row" id="diffRow"><span>Bot skill</span><div class="seg" id="diff"><button data-d="0">Easy</button><button data-d="1" class="on">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
           <div class="row" id="roundRow"><span>Round</span><div class="seg" id="roundLen"><button type="button" data-r="90">90s</button><button type="button" data-r="180" class="on">3:00</button></div></div>
+          <div class="row" id="maxRow"><span>Max score</span><div class="seg" id="maxScore"></div></div>
           <div class="row" id="trainDiffRow" hidden><span>Training</span><div class="seg trainDiffSeg" id="trainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div></div>
         </div>
       </div>
@@ -2447,8 +2448,14 @@ const scAmb = new V(), scZero = new V(0, 0, 0);
 // ---------- tuning ----------
 let G = 24, MAXS = 9.5, GACC = 11, RECHARGE = 1.1, HITMUL = 1, PADMUL = 1, RAILMUL = 1;
 const JUMP = 8.2, FRIC = 6.5, STOP = 2.5, AACC = 12, AIRCAP = 1.0;
-const DASH = 12, DASHCD = 2.2, TEAMFRAGS = 20, FRAGS = 15, SPAWNLOCK = .8, SPAWNSHIELD = 3, SPAWNPROT = SPAWNLOCK + SPAWNSHIELD /* the shield lasts 3 s after the spawn animation */, MATCH = 180, MATCH_SHORT = 90, RAD = 0.55, HGT = 1.8, EYE = 1.6;
+const DASH = 12, DASHCD = 2.2, SPAWNLOCK = .8, SPAWNSHIELD = 3, SPAWNPROT = SPAWNLOCK + SPAWNSHIELD /* the shield lasts 3 s after the spawn animation */, MATCH = 180, MATCH_SHORT = 90, RAD = 0.55, HGT = 1.8, EYE = 1.6;
 let roundLen = MATCH, qRoundLen = MATCH;
+// the score that ends a match, per mode: the default first, then the choices in Customize. Same table in sim.js
+const MAX_SCORES = {0: [15, 10, 15, 20, 30], 1: [20, 10, 20, 30, 50], 2: [3, 2, 3, 5, 10], 4: [60, 30, 60, 90, 120]};
+function clampMaxScore(m, n) { const c = MAX_SCORES[m]; return !c ? 0 : c.indexOf(n | 0, 1) > 0 ? n | 0 : c[0]; }
+let maxPick = {}, roomMax = 0; // your pick per mode; the score of the online room you are in
+const maxScore = () => clampMaxScore(mode, window.__mpOn ? roomMax : maxPick[mode]);
+function cleanMaxPick(p) { const o = {}; for (const m in MAX_SCORES) if (p && p[m] != null) o[m] = clampMaxScore(m, p[m]); return o; }
 // Auto bot skill: starts at Normal, gets harder when you win fights and easier when you lose them
 let adapt = 1;
 try { adapt = Math.max(0, Math.min(2, +(localStorage.getItem('beamcade-adapt') || 1))); } catch (e) {}
@@ -7641,7 +7648,7 @@ bots.forEach(b => { const c = new THREE.Mesh(new THREE.ConeGeometry(1.6, 10, 16,
 bots.forEach(b => { b.shieldMesh = new THREE.Mesh(); b.shieldMesh.position.y = .95; b.shieldMesh.visible = false; b.mesh.add(b.shieldMesh); }); // gets its bubble in the spawn look part
 let mode = 0;
 const TM = () => mode === 1 || mode === 2, LS = () => mode === 3, SOLO = () => mode === 5 || mode === 6;
-const CAPS = 3, LIVES = 3;
+const LIVES = 3;
 const TEAMC = [0, 0x22f0ff, 0xff3355, 0xc6ff3d, 0xff9a2e], TEAMN = ['', 'Cyan', 'Red', 'Lime', 'Orange'];
 const PALETTE = [[0x22f0ff, 'Cyan'], [0xff3355, 'Red'], [0xc6ff3d, 'Lime'], [0xff2bd6, 'Pink'], [0xff9a2e, 'Orange'], [0x9b6bff, 'Violet']];
 const foe = (a, b) => !a.team || a.team !== b.team;
@@ -8298,7 +8305,7 @@ function kill(v, k, dist, head) {
   }
   addFeed(k, v, tags);
   drawBoard();
-  if ((mode === 1 ? teamTotal(k.team) >= TEAMFRAGS : mode === 0 && k.score >= FRAGS) && endT <= 0) endT = 1.4;
+  if ((mode === 1 ? teamTotal(k.team) >= maxScore() : mode === 0 && k.score >= maxScore()) && endT <= 0) endT = 1.4;
 }
 // your kill counts for badges and the daily challenge. Online kills use it too
 function countKill(tags, streak, style, portal, rail) {
@@ -8504,7 +8511,7 @@ function flagScored(t, e) {
 function drawFlags(turn) {
   for (const t of [1, 2]) { const f = flags[t]; f.mesh.position.copy(f.pos); f.mesh.rotation.y = turn; f.mesh.visible = f.carrier !== player; }
   const mine = flags[player.team];
-  $('goal').textContent = mine && flags[3 - player.team].carrier === player ? 'You have the flag! Bring it to your base' : mine && mine.carrier ? 'Your flag is taken! Get it back' : `${TEAMN[1]} ${caps[1]} : ${caps[2]} ${TEAMN[2]}, first to ${CAPS}`;
+  $('goal').textContent = mine && flags[3 - player.team].carrier === player ? 'You have the flag! Bring it to your base' : mine && mine.carrier ? 'Your flag is taken! Get it back' : `${TEAMN[1]} ${caps[1]} : ${caps[2]} ${TEAMN[2]}, first to ${maxScore()}`;
 }
 function updFlags(dt) {
   if (mode !== 2 || state !== 'play') return;
@@ -8521,7 +8528,7 @@ function updFlags(dt) {
           const g = e.flag; e.flag = null; g.carrier = null; g.pos.copy(g.home);
           caps[t]++; drawBoard(); flagScored(t, e);
           if (e === player) { player.style += 500; $('styv').textContent = player.style; stat('flags'); }
-          if (caps[t] >= CAPS && endT <= 0) endT = 1.4;
+          if (caps[t] >= maxScore() && endT <= 0) endT = 1.4;
         }
       } else if (!e.flag) {
         f.carrier = e; e.flag = f; flagTaken(t, e);
@@ -8739,7 +8746,7 @@ function updItems(dt) {
 }
 
 // ---------- king of the hill ----------
-const HILLWIN = 60, HILLCAP = 3; // stand alone 3s to claim the hill
+const HILLCAP = 3; // stand alone 3s to claim the hill
 // 3D capture box: hill footprint, 2x player height tall, so jumping on the hill keeps capturing
 // (low gravity jumps reach ~3 m; the old 3 m cap dropped you out mid-jump)
 const HILLH = HGT * 2;
@@ -8809,9 +8816,9 @@ function updHill(dt) {
   if (kingOn) {
     hillOwner.hillT = (hillOwner.hillT || 0) + dt;
     if (hillOwner.hillT >= 1) { hillOwner.hillT -= 1; hillOwner.score++; drawBoard(); if (hillOwner === player) { player.style += 10; $('styv').textContent = player.style; } }
-    if (hillOwner.score >= HILLWIN && endT <= 0) endT = 1.4;
+    if (hillOwner.score >= maxScore() && endT <= 0) endT = 1.4;
   }
-  const g = hillContested ? 'CONTESTED' : kingOn ? (hillOwner === player ? 'You hold the hill!' : hillOwner.name + ' holds the hill') : solo ? ((solo === player ? 'Capturing the hill ' : solo.name + ' capturing ') + Math.min(HILLCAP, hillCap).toFixed(1) + '/' + HILLCAP + 's') : 'King of the hill: first to ' + HILLWIN;
+  const g = hillContested ? 'CONTESTED' : kingOn ? (hillOwner === player ? 'You hold the hill!' : hillOwner.name + ' holds the hill') : solo ? ((solo === player ? 'Capturing the hill ' : solo.name + ' capturing ') + Math.min(HILLCAP, hillCap).toFixed(1) + '/' + HILLCAP + 's') : 'King of the hill: first to ' + maxScore();
   $('goal').textContent = g + (hills.length > 1 ? ` · moves in ${Math.ceil(hillMoveT)}` : '');
 }
 function hillGoal(b, out) { return b.pos.y < hill.top - .5 && Math.hypot(b.pos.x - hill.ap.x, b.pos.z - hill.ap.z) > 1.5 && Math.hypot(b.pos.x - hill.x, b.pos.z - hill.z) > hill.w / 2 ? hill.ap : (out || scHill).set(hill.x + (Math.random() - .5) * 2, 0, hill.z); }
@@ -9560,7 +9567,7 @@ function resetMatch() {
   caps[1] = caps[2] = 0; resetFlags(true); hillOwner = null; resetHillCap(); if (hills.length) placeHill(hills[0]); hillMoveT = HILLMOVE; trainReset(); $('spec').hidden = true; $('board').hidden = SOLO();
   itemAnn.boot = 1.2; itemAnn.kinds = []; itemAnn.rare = false; itemAnn.last = -99; lastTauntAt = -99;
   items.forEach(it => rollItem(it, true)); itemAnn.kinds = items.map(it => it.kind).filter(Boolean); buildRace();
-  $('goal').textContent = ['First to ' + FRAGS + ' frags', 'First team to ' + TEAMFRAGS + ' frags', 'First team to ' + CAPS + ' flag captures', LIVES + ' lives each, the zone shrinks', 'King of the hill: first to ' + HILLWIN, 'Rail race', 'Training · ' + TRAIN_DIFFN[trainDiff] + ': hit the targets'][mode];
+  $('goal').textContent = ['First to ' + maxScore() + ' frags', 'First team to ' + maxScore() + ' frags', 'First team to ' + maxScore() + ' flag captures', LIVES + ' lives each, the zone shrinks', 'King of the hill: first to ' + maxScore(), 'Rail race', 'Training · ' + TRAIN_DIFFN[trainDiff] + ': hit the targets'][mode];
   timeLeft = mode === 6 ? TRAIN : roundLen; endT = 0; drawBoard();
   $('feed').innerHTML = ''; $('ann').innerHTML = '';
   if (typeof cdClear === 'function') cdClear();
@@ -9669,10 +9676,10 @@ $('custSteps').addEventListener('click', e => { const b = e.target.closest('[dat
 function custStep(n) { $('pCustom').dataset.step = n; for (const b of $('custSteps').children) { b.classList.toggle('on', b.dataset.step === String(n)); b.setAttribute('aria-selected', b.dataset.step === String(n)); } }
 // quick play: random map, theme, night and weather, 4 bots, its own bot skill. Customize values are kept aside and come back after the match.
 let cust = null, qdiff = 1, wasQuick = false;
-const custVals = () => ({mode, arena, theme, nightPick, wxPick, botCount, diff, tcount, tsize, roundLen});
-function quickStart(m) { if (!cust) cust = custVals(); mode = m; arena = Math.floor(Math.random() * MAPS.length); const tk = Object.keys(THEMES); theme = tk[Math.floor(Math.random() * tk.length)]; nightPick = 'random'; wxPick = 'random'; botCount = 4; tcount = 2; tsize = 3; diff = qdiff; roundLen = clampRoundLen(qRoundLen); wasQuick = true; startMatch(); }
-function restoreCust() { if (!cust) return; ({mode, arena, theme, nightPick, wxPick, botCount, diff, tcount, tsize, roundLen} = cust); if (roundLen == null) roundLen = MATCH; roundLen = clampRoundLen(roundLen); cust = null; }
-function snapMatch() { lastMatch = {mode, arena, theme, nightPick, wxPick, botCount, diff, tcount, tsize, roundLen, trainDiff, wasQuick, qdiff, qRoundLen}; }
+const custVals = () => ({mode, arena, theme, nightPick, wxPick, botCount, diff, tcount, tsize, roundLen, maxPick});
+function quickStart(m) { if (!cust) cust = custVals(); mode = m; arena = Math.floor(Math.random() * MAPS.length); const tk = Object.keys(THEMES); theme = tk[Math.floor(Math.random() * tk.length)]; nightPick = 'random'; wxPick = 'random'; botCount = 4; tcount = 2; tsize = 3; diff = qdiff; roundLen = clampRoundLen(qRoundLen); maxPick = {}; wasQuick = true; startMatch(); }
+function restoreCust() { if (!cust) return; ({mode, arena, theme, nightPick, wxPick, botCount, diff, tcount, tsize, roundLen, maxPick} = cust); if (roundLen == null) roundLen = MATCH; roundLen = clampRoundLen(roundLen); cust = null; }
+function snapMatch() { lastMatch = {mode, arena, theme, nightPick, wxPick, botCount, diff, tcount, tsize, roundLen, maxPick, trainDiff, wasQuick, qdiff, qRoundLen}; }
 function rematchNow() {
   if (typeof syncViewport === 'function') syncViewport({resetFov: true});
   if (window.__mpOn) return;
@@ -9681,11 +9688,17 @@ function rematchNow() {
     if (m.wasQuick) { if (!cust) cust = custVals(); wasQuick = true; qdiff = m.qdiff; qRoundLen = clampRoundLen(m.qRoundLen); }
     else wasQuick = false;
     mode = m.mode; arena = m.arena; theme = m.theme; nightPick = m.nightPick; wxPick = m.wxPick;
-    botCount = m.botCount; diff = m.diff; tcount = m.tcount; tsize = m.tsize; roundLen = clampRoundLen(m.roundLen); trainDiff = m.trainDiff;
+    botCount = m.botCount; diff = m.diff; tcount = m.tcount; tsize = m.tsize; roundLen = clampRoundLen(m.roundLen); maxPick = m.maxPick; trainDiff = m.trainDiff;
   }
   startMatch();
 }
+function setMaxUI() {
+  const c = MAX_SCORES[mode]; $('maxRow').hidden = !c; if (!c) return;
+  const on = clampMaxScore(mode, maxPick[mode]);
+  $('maxScore').innerHTML = c.slice(1).map(n => `<button type="button" data-n="${n}"${n === on ? ' class="on"' : ''}>${n}</button>`).join('');
+}
 function setRoundUI() {
+  setMaxUI();
   roundLen = clampRoundLen(roundLen); qRoundLen = clampRoundLen(qRoundLen);
   if ($('roundLen')) [...$('roundLen').children].forEach(b => b.classList.toggle('on', +b.dataset.r === roundLen));
   if ($('qroundLen')) [...$('qroundLen').children].forEach(b => b.classList.toggle('on', +b.dataset.r === qRoundLen));
@@ -9697,7 +9710,7 @@ $('qdiff').addEventListener('click', e => { const b = e.target.closest('button')
 bindTrainDiff('mainTrainDiff'); bindTrainDiff('qtrainDiff'); bindTrainDiff('trainDiff'); bindTrainDiff('ptrainDiff');
 let hostCust = false;
 let hostPublic = false;
-function hostCustOpts() { return {arena, mode, botCount, bots: botCount > 0, isPublic: !!hostPublic, matchLen: clampRoundLen(roundLen), seed: wxPick === 'random' || mapIndoor() ? null : seedForWeather(wxPick)}; }
+function hostCustOpts() { return {arena, mode, botCount, bots: botCount > 0, isPublic: !!hostPublic, matchLen: clampRoundLen(roundLen), maxScore: clampMaxScore(mode, maxPick[mode]), seed: wxPick === 'random' || mapIndoor() ? null : seedForWeather(wxPick)}; }
 function drawHostCustUI() {
   if ($('custPlay')) $('custPlay').textContent = hostCust ? 'Host Match' : 'Play';
   if ($('custHostNote')) $('custHostNote').hidden = !hostCust;
@@ -9720,7 +9733,7 @@ function drawCustSum() {
   else if (mode === 1 || mode === 2) tail = NT() + ' teams of ' + tsize;
   else tail = (botCount === 0 ? '0 bots' : botCount + (botCount === 1 ? ' bot' : ' bots')) + ' (' + (DIFFN[diff] || 'Normal') + ')';
   const rd = (mode === 5 || mode === 6) ? '' : (clampRoundLen(roundLen) === MATCH_SHORT ? '90s' : '3:00');
-  el.textContent = [map, md, nt, wx, tail, rd].filter(Boolean).join(' · ');
+  el.textContent = [map, md, nt, wx, tail, rd, MAX_SCORES[mode] ? 'First to ' + clampMaxScore(mode, maxPick[mode]) : ''].filter(Boolean).join(' · ');
   if ($('custSum')) $('custSum').textContent = el.textContent;
 }
 $('roomVis') && $('roomVis').addEventListener('click', e => {
@@ -9974,9 +9987,10 @@ function setDiffUI() { [...$('diff').children].forEach(b => b.classList.toggle('
 $('sens').addEventListener('input', e => { sens = +e.target.value; $('sensv').textContent = sens.toFixed(1); save(); });
 let dashRing = false;
 function save() { try { localStorage.setItem('beamcade', JSON.stringify({...(cust || custVals()), sens, vol, dashRing, qdiff, qmode, trainDiff, roundLen, qRoundLen})); } catch (e) {} }
-try { const s = JSON.parse(localStorage.getItem('beamcade') || '{}'); if (s.diff != null) diff = s.diff; if (s.qdiff != null) qdiff = s.qdiff; if (s.qmode != null) qmode = okQmode(s.qmode); if (s.trainDiff != null) trainDiff = Math.max(0, Math.min(2, +s.trainDiff || 0)); if (s.sens) sens = s.sens; if (s.mode) mode = s.mode; if (s.arena != null) arena = Math.max(0, Math.min(ANAMES.length - 1, s.arena | 0)); if (s.theme && THEMES[s.theme]) theme = s.theme; if (s.dashRing) dashRing = true; if (s.nightPick) nightPick = s.nightPick; if (s.wxPick) wxPick = s.wxPick; if (s.tcount) tcount = Math.max(2, Math.min(4, s.tcount)); if (s.tsize) tsize = Math.max(1, Math.min(4, s.tsize)); if (s.botCount != null) botCount = Math.max(0, Math.min(7, s.botCount | 0)); if (s.roundLen != null) roundLen = clampRoundLen(s.roundLen); if (s.qRoundLen != null) qRoundLen = clampRoundLen(s.qRoundLen); if (s.vol != null) vol = s.vol; else if (s.music === false && s.voiceOn === false) vol = 0; } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem('beamcade') || '{}'); if (s.diff != null) diff = s.diff; if (s.qdiff != null) qdiff = s.qdiff; if (s.qmode != null) qmode = okQmode(s.qmode); if (s.trainDiff != null) trainDiff = Math.max(0, Math.min(2, +s.trainDiff || 0)); if (s.sens) sens = s.sens; if (s.mode) mode = s.mode; if (s.arena != null) arena = Math.max(0, Math.min(ANAMES.length - 1, s.arena | 0)); if (s.theme && THEMES[s.theme]) theme = s.theme; if (s.dashRing) dashRing = true; if (s.nightPick) nightPick = s.nightPick; if (s.wxPick) wxPick = s.wxPick; if (s.tcount) tcount = Math.max(2, Math.min(4, s.tcount)); if (s.tsize) tsize = Math.max(1, Math.min(4, s.tsize)); if (s.botCount != null) botCount = Math.max(0, Math.min(7, s.botCount | 0)); if (s.maxPick) maxPick = cleanMaxPick(s.maxPick); if (s.roundLen != null) roundLen = clampRoundLen(s.roundLen); if (s.qRoundLen != null) qRoundLen = clampRoundLen(s.qRoundLen); if (s.vol != null) vol = s.vol; else if (s.music === false && s.voiceOn === false) vol = 0; } catch (e) {}
 setDiffUI(); setModeUI(); setTrainDiffUI(); setRoundUI(); $('sens').value = sens;
 $('roundLen') && $('roundLen').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; roundLen = clampRoundLen(+b.dataset.r); setRoundUI(); save(); drawCustSum(); });
+$('maxScore').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; maxPick = {...maxPick, [mode]: +b.dataset.n}; setMaxUI(); save(); drawCustSum(); });
 $('qroundLen') && $('qroundLen').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; qRoundLen = clampRoundLen(+b.dataset.r); setRoundUI(); save(); });
 $('help').innerHTML = (touch
   ? ['Left thumb: move', 'Right thumb: drag to aim', 'Tap the screen or FIRE to shoot', 'JUMP to jump (hold to bunny-hop), DASH for a burst of speed']
@@ -10674,6 +10688,7 @@ function syncHydrate() {
     if (s.sens) sens = s.sens; if (s.mode) mode = s.mode; if (s.arena != null) arena = Math.max(0, Math.min(ANAMES.length - 1, s.arena | 0)); if (s.theme && THEMES[s.theme]) theme = s.theme;
     if (s.dashRing) dashRing = true; if (s.nightPick) nightPick = s.nightPick; if (s.wxPick) wxPick = s.wxPick;
     if (s.tcount) tcount = Math.max(2, Math.min(4, s.tcount)); if (s.tsize) tsize = Math.max(1, Math.min(4, s.tsize)); if (s.botCount != null) botCount = Math.max(0, Math.min(7, s.botCount | 0));
+    if (s.maxPick) maxPick = cleanMaxPick(s.maxPick);
     if (s.vol != null) vol = s.vol;
   } catch (e) {}
   try { applyLook(); } catch (e) {}
@@ -12246,7 +12261,7 @@ requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
 // online matches: always day. The arena is lit for everyone, so a night roll per player would only add a flashlight that washes out bright maps
 function applyMatchLook(seed) { night = false; setWeather(false, seed); }
-window.__bc = {ents, player, updSteps, stepCam, stepLag, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, addFeed, netFx, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
+window.__bc = {ents, player, updSteps, stepCam, stepLag, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, set roomMax(v) { roomMax = v; }, get maxScore() { return maxScore(); }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, addFeed, netFx, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
 }
 </script>
 <script type="module" src="./mp-client.js"></script>
