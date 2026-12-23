@@ -48,4 +48,24 @@ assert(g.started.slice(1).every(m => m >= 0 && m <= 5) && new Set(g.started).siz
 g = game(false); assert((g.nodes.modePick.innerHTML.match(/data-mode/g) || []).length === 7, 'other screens: no Surprise');
 g.pick(3); assert(g.started[0] === 3, 'other screens: a tile starts at once');
 for (const bad of [99, -5, 'x', 1.5]) assert(game(true, bad).qmode === 0, 'bad saved mode falls back');
+
+// shop: a category with more parts gets one tab and one group per part, the rest gets none; every merged part has a tab
+const shop = new Function(`
+  const RB_I = -1, BEAMS = [], GUNS = [], GSW = {}, lk = {}, owned = {};
+  const keys = ['beam','bfx','hfx','trail','tcol','xhair','xcol','gun','charm','kfx','dfx','rfx','title','ncol'], CATS = keys.map(k => [k, k, [[k + ' one', 0], [k + ' two', 120000]]]);
+  keys.forEach(k => { lk[k] = 0; owned[k] = [0]; });
+  const swatch = () => '';
+  ${cut('const shortN = ', 'function drawBuy(k)')}
+  const all = (k, l) => l.map((x, i) => i);
+  return {MERGE, shopSub, html: (k, s) => catHTML(k, k, CATS.find(c => c[0] === k)[2], [0, 1], s, all)};
+`)();
+for (const [k, n] of [['beam', 3], ['gun', 2], ['xhair', 2], ['trail', 2], ['title', 2], ['kfx', 0]]) {
+  const h = shop.html(k, true);
+  assert((h.match(/data-sub=/g) || []).length === n && (h.match(/class="grp/g) || []).length === (n || 1), k + ': shop tabs and groups');
+  assert((h.match(/class="grp on"/g) || []).length === 1, k + ': one group open');
+  assert(!/data-sub|class="grp/.test(shop.html(k, false)), k + ': Looks page has no shop tabs');
+}
+for (const [part, k] of Object.entries(shop.MERGE)) assert(shop.html(k, true).includes(`data-sub="${part}"`), part + ' has a tab');
+shop.shopSub.gun = 'charm'; assert(/class="grp on" data-g="charm"/.test(shop.html('gun', true)), 'the open tab stays open');
+assert(shop.html('kfx', true).includes('120,000'), 'prices are easy to read');
 console.log('phone-layout: all passed');
