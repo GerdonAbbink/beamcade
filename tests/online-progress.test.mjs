@@ -57,7 +57,7 @@ function testOldClients() {
 function page(o = {}) {
   const log = [], add = n => (...a) => log.push([n, ...a].join(':'));
   const store = {}, env = {
-    chalAdd: add('chal'), chalMark: add('mark'), trialAdd: add('trial'), matchCount: add('count'), ents: [], LIVES: 3, PADSHOT: 4000, stat: add('stat'), earn: add('earn'), announce: () => {}, addBank: add('bank'), addXP: () => {}, weekAdd: () => {}, lastXP: 0,
+    chalAdd: add('chal'), chalMark: add('mark'), trialAdd: add('trial'), matchCount: add('count'), ents: [], LIVES: 3, livesMax: () => 3, PADSHOT: 4000, stat: add('stat'), earn: add('earn'), announce: () => {}, addBank: add('bank'), addXP: () => {}, weekAdd: () => {}, lastXP: 0,
     addMatch: o => log.push('match:' + [o.r, o.k, o.d, o.o]), NEED: {streak: 10}, bd: {stats: {}}, player: {style: 900}, mode: 0, arena: 0,
     localStorage: {getItem: k => store[k], setItem: (k, v) => { store[k] = v; }}, ...o
   };

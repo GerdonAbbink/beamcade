@@ -17,7 +17,7 @@ export const MAX_REWIND_MS = 267; // 0.2 s of lag, plus the 4 ticks (67 ms) that
 export const G = 24, MAXS = 9.5, GACC = 11, RECHARGE = 1.1;
 export const JUMP = 8.2, FRIC = 6.5, STOP = 2.5, AACC = 12, AIRCAP = 1.0;
 export const DASH = 12, DASHCD = 2.2;
-export const SPAWNLOCK = 0.8, SPAWNPROT = SPAWNLOCK + 3, MATCH = 180, MATCH_SHORT = 90;
+export const SPAWNLOCK = 0.8, SPAWNPROT = SPAWNLOCK + 3, MATCH = 180, MATCH_SHORT = 90, MATCH_LONG = 300;
 export const RAD = 0.55, HGT = 1.8, EYE = 1.6;
 export const LIVES = 3, HILLCAP = 3, HILLH = HGT * 2, HILLMOVE = 20;
 export const TRAIN = 60;
@@ -85,16 +85,21 @@ export function clampMaxScore(m, n) { const c = MAX_SCORES[m]; return !c ? 0 : c
 // so an old version or a wrong value simply gives the normal game. A new rule: add it here, and use it below in createMatch or in the page.
 // night: true, false, or null = day, unless the lights event starts at night. size: players per team, 0 = the number of bots counts. theme: null = your own pick
 export const ROOM_THEMES = ['neon', 'sunset', 'ice', 'lava'];
+// The Advanced rules: the choices, the normal one first. Same choices in ADV in index.html (tests/room-rules.test.mjs)
+// beam: seconds to recharge, resp: seconds you are out, shield: seconds safe after the spawn animation, lives: Last standing, back: seconds until a power-up is back, hill: does it move
+export const ROOM_RULES = {beam: [RECHARGE, 1.6, .45], resp: [1.4, .5, 3], shield: [3, 1, 0], lives: [LIVES, 1, 5], back: [20, 10, 40], hill: [true, false]};
 export function cleanRules(mode, r) {
   const x = r && typeof r === 'object' ? r : {}, pick = (v, list, normal) => list.includes(v) ? v : normal;
+  const adv = {};
+  for (const k in ROOM_RULES) adv[k] = pick(x[k], ROOM_RULES[k], ROOM_RULES[k][0]);
   const teams = mode === 1 ? pick(x.teams, [2, 3, 4], 2) : 2;
   return {
     night: pick(x.night, [true, false], null), diff: pick(x.diff, [0, 1, 2], 1), theme: pick(x.theme, ROOM_THEMES, null),
-    teams, size: mode === 1 || mode === 2 ? Math.min(pick(x.size, [1, 2, 3, 4], 0), Math.floor(MAX_PLAYERS / teams)) : 0
+    teams, size: mode === 1 || mode === 2 ? Math.min(pick(x.size, [1, 2, 3, 4], 0), Math.floor(MAX_PLAYERS / teams)) : 0, ...adv
   };
 }
 export function clampRoundLen(n) {
-  return (n | 0) === MATCH_SHORT ? MATCH_SHORT : MATCH;
+  return [MATCH_SHORT, MATCH_LONG].includes(n | 0) ? n | 0 : MATCH;
 }
 export function botTauntOk(killerBot, vsPlayer, streak, now, lastAt) {
   if (!killerBot) return false;
@@ -1071,6 +1076,14 @@ export function matchEvent(arena, mode, seed, pick) {
 }
 export {bigEvent, eventStart, EVENTS, EVCHANCE, EVWARN, EVLEN, DARKSEE};
 
+// King of the hill online: which of the count spots is the hill after n moves. From the match seed, so every screen knows it without asking
+export function hillAt(seed, n, count) {
+  const rnd = mulberry32((seed ^ 0x41c6ce57) >>> 0);
+  let i = 0;
+  for (let k = 0; k < n && count > 1; k++) { const j = Math.floor(rnd() * (count - 1)); i = j >= i ? j + 1 : j; }
+  return i;
+}
+
 function foe(a, b) { return !a.team || a.team !== b.team; }
 
 export function createMatch(opts = {}) {
@@ -1083,18 +1096,18 @@ export function createMatch(opts = {}) {
   const events = [];
   const history = [];
   const matchLen = mode === 6 ? TRAIN : clampRoundLen(opts.matchLen == null ? MATCH : opts.matchLen);
-  const maxScore = clampMaxScore(mode, opts.maxScore);
+  const maxScore = clampMaxScore(mode, opts.maxScore), rules = cleanRules(mode, opts.rules);
   let tick = 0, gt = 0, timeLeft = matchLen, ended = false, winner = null;
-  let zoneR = 999, hill = map.hill, hillOwner = null, hillCap = 0, hillCapper = null, hillMoveT = HILLMOVE;
+  let zoneR = 999, hill = map.hill, hillOwner = null, hillCap = 0, hillCapper = null, hillMoves = 0;
   const caps = [0, 0, 0];
   const flags = map.flags;
-  let recharge = mode === 5 ? 0.5 : mode === 6 ? 0.7 : RECHARGE;
+  let recharge = mode === 5 ? 0.5 : mode === 6 ? 0.7 : rules.beam;
   const train = {tg: [], hits: 0};
   // the rare power-up: once or twice a match, same times as offline. Its own dice, so the rest of the match rolls the same
   const rareRnd = mulberry32(seed ^ 0x5a4e);
   const rare = {next: [], state: 0, kind: null, life: 0, bag: []}; // state: 0 none, 1 coming, 2 there to take
   const TM = mode === 1 || mode === 2, LS = mode === 3, SOLO = mode === 5 || mode === 6;
-  const rules = cleanRules(mode, opts.rules), skill = SK[rules.diff], ctfBot = CTF_BOTS[rules.diff];
+  const skill = SK[rules.diff], ctfBot = CTF_BOTS[rules.diff];
 
   if (!SOLO) rare.next = [40 + rareRnd() * 30, 110 + rareRnd() * 30].filter(t => t < matchLen - 20);
 
@@ -1117,7 +1130,7 @@ export function createMatch(opts = {}) {
     const s = scored[Math.floor(rng() * Math.min(2, scored.length))][1];
     e.x = s[0]; e.y = s[2] || 0; e.z = s[1]; e.vx = e.vy = e.vz = 0;
     e.yaw = Math.atan2(s[0], s[1]); e.pitch = 0;
-    e.pw = {}; e.alive = true; e.charge = 1; e.prot = SPAWNPROT; e.lock = SPAWNLOCK; e.fireBuf = 0; e.dashCd = 0; e.ground = false; e.jumpT = e.railT = 0;
+    e.pw = {}; e.alive = true; e.charge = 1; e.prot = SPAWNLOCK + rules.shield; e.lock = SPAWNLOCK; e.fireBuf = 0; e.dashCd = 0; e.ground = false; e.jumpT = e.railT = 0;
     e.ai.tgt = e.ai.fly = e.ai.wp = e.ai.top = null; e.ai.railT = 0; e.raceIdx = e.raceIdx || 0;
     emit(3, e.id, 255, {x: e.x, y: e.y, z: e.z});
   }
@@ -1131,7 +1144,7 @@ export function createMatch(opts = {}) {
   const atHome = f => f.carrier == null && Math.hypot(f.pos.x - f.home.x, f.pos.z - f.home.z) < .1 && Math.abs((f.pos.y || 0) - f.home.y) < .2;
 
   function down(v) {
-    v.pw = {}; v.rare = null; v.alive = false; v.respT = 1.4; v.deaths++; v.streak = 0; v.zoneT = 0;
+    v.pw = {}; v.rare = null; v.alive = false; v.respT = rules.resp; v.deaths++; v.streak = 0; v.zoneT = 0;
     if (v.flag) dropFlag(v);
     if (LS) {
       v.lives--;
@@ -1516,7 +1529,7 @@ export function createMatch(opts = {}) {
         if (!touchItem(e.x, e.y, e.z, it, ITEM_R)) continue;
         const d = ITEMS[it.kind]; e.pw = e.pw || {};
         if (it.kind === 'shield') e.pw.shield = true; else e.pw[it.kind] = d.dur;
-        it.t = 20;
+        it.t = rules.back;
         emit(9, e.id, map.items.indexOf(it), {k: it.kind});
         break;
       }
@@ -1543,11 +1556,10 @@ export function createMatch(opts = {}) {
   }
   function updHill(dt) {
     if (mode !== 4 || !hill) return;
-    hillMoveT -= dt;
-    if (hillMoveT <= 0 && map.hills.length > 1) {
-      hillMoveT = HILLMOVE;
-      const nx = map.hills.filter(h => h !== hill);
-      hill = nx[Math.floor(rng() * nx.length)];
+    const moves = rules.hill ? Math.floor((matchLen - timeLeft) / HILLMOVE) : 0;
+    if (moves !== hillMoves && map.hills.length > 1) {
+      hillMoves = moves;
+      hill = map.hills[hillAt(seed, moves, map.hills.length)];
       hillOwner = null; hillCap = 0; hillCapper = null;
     }
     const on = ents.filter(e => e.inMatch && onHill(e)), solo = on.length === 1 ? on[0] : null;
@@ -1607,6 +1619,7 @@ export function createMatch(opts = {}) {
     const e = mkEnt(slot, name || (bot ? BOT_NAMES[slot % BOT_NAMES.length] : 'Player'), bot);
     e.uid = uid || null;
     if (TM) e.team = (slot % rules.teams) + 1;
+    e.lives = rules.lives;
     ents.push(e);
     if (bot && mode === 2) for (const t of [1, 2]) routeTo('base' + t, flags[t].home); // now, not in the middle of the match
     spawn(e);
@@ -1783,6 +1796,7 @@ export function createMatch(opts = {}) {
     get ended() { return ended; },
     get winner() { return winner; },
     get zoneR() { return zoneR; },
+    get hill() { return hill; },
     addPlayer, removePlayer, applyInput, queueInput, consumeInputs, step, fire, snapshotFor, localPhysics, hashState, spawn,
     syncToTick, predictLocal, placeMovers, updMovers,
     rewindEnts, physics: (e, dt) => physics(map, e, dt)

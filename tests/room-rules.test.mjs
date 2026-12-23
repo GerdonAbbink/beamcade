@@ -1,6 +1,6 @@
 // The rules of an online room (night, bot skill, teams, theme) go from the host to every guest, and the match plays by them.
 import fs from 'node:fs';
-import {cleanRules, createMatch, matchEvent, ROOM_THEMES, SK, CTF_BOTS} from '../sim.js';
+import {cleanRules, clampRoundLen, buildMap, hillAt, ROOM_RULES, TICK_DT, SPAWNLOCK, createMatch, matchEvent, ROOM_THEMES, SK, CTF_BOTS} from '../sim.js';
 import {HostMatch, P2PHost, mpMatchXp} from '../p2p.js';
 
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
@@ -8,7 +8,7 @@ const same = (a, b, msg) => assert(JSON.stringify(a) === JSON.stringify(b), msg 
 const read = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'), html = read('index.html');
 
 // wrong or missing values give the normal game
-const normal = {night: null, diff: 1, theme: null, teams: 2, size: 0};
+const normal = {night: null, diff: 1, theme: null, teams: 2, size: 0, beam: 1.1, resp: 1.4, shield: 3, lives: 3, back: 20, hill: true};
 for (const junk of [undefined, null, 5, 'x', [], {night: 1, diff: 3, theme: '__proto__', teams: 9, size: -1}, {diff: '2', teams: NaN}]) same(cleanRules(0, junk), normal, 'junk');
 assert(cleanRules(1, {teams: 4, size: 4}).size === 2 && cleanRules(1, {teams: 3, size: 4}).size === 2 && cleanRules(1, {teams: 2, size: 4}).size === 4, 'never more than 8 seats');
 assert(cleanRules(2, {teams: 4, size: 3}).teams === 2, 'capture the flag has 2 teams');
@@ -37,7 +37,7 @@ assert(new HostMatch({seed: 1, mode: 1, maxBots: 3}).match.ents.length === 4, 'n
   assert(host.bots, 'the room list says there are bots');
   await host._onGuest({id: 'g', name: 'G'});
   const last = () => sent.filter(m => m.t === 'relay' && m.json.t === 'welcome').pop().json.rules;
-  same(cleanRules(1, last()), {night: true, diff: 2, theme: 'lava', teams: 4, size: 2}, 'guest gets the rules');
+  same(cleanRules(1, last()), {...normal, night: true, diff: 2, theme: 'lava', teams: 4, size: 2}, 'guest gets the rules');
   host.nextRound({mode: 0, arena: 1, maxBots: 0, rules: {night: false, diff: 0}});
   assert(last().night === false && last().diff === 0, 'new rules in the next round');
   assert(!host.game.match.ents.some(e => e.bot), 'and no bots');
@@ -59,9 +59,39 @@ const ctf = html.match(/const CTF = (\[[\s\S]*?\]);/)[1];
 same(CTF_BOTS, new Function('return ' + ctf)(), 'flag bots the same as offline');
 for (const [d, xp] of [[0, 75], [1, 85], [2, 95]]) assert(mpMatchXp({mode: 0, score: 0, style: 0, won: true, diff: d}) === xp, 'XP per skill');
 
+// Advanced: each choice does what it says
+const near = (a, b, msg) => assert(Math.abs(a - b) < .05, `${msg}: ${a}, not ${b}`);
+const secs = (m, until) => { let n = 0; while (!until() && n < 9000) { m.step(); n++; } return n * TICK_DT; };
+const duel = (mode, rules, opt) => { const m = createMatch({seed: 5, mode, matchLen: 300, ...opt, rules}); m.addPlayer({id: 0}); m.addPlayer({id: 1}); return m; };
+for (const beam of ROOM_RULES.beam) { const m = duel(0, {beam}), e = m.ents[0]; secs(m, () => e.lock <= 0); e.pitch = 1.5; m.fire(e, {x: 0, y: 1, z: 0}); near(secs(m, () => e.charge >= 1), beam, 'recharge'); }
+for (const shield of ROOM_RULES.shield) { const m = duel(0, {shield}), e = m.ents[0]; near(secs(m, () => e.prot <= 0), SPAWNLOCK + shield, 'spawn shield'); }
+const shoot = (m, k, v) => { v.prot = 0; k.lock = 0; k.charge = 1; k.x = 0; k.z = 30; k.y = v.y = 60; v.x = 0; v.z = 25; m.fire(k, {x: 0, y: -.03, z: -1}); assert(!v.alive, 'hit'); };
+for (const resp of ROOM_RULES.resp) { const m = duel(0, {resp}), [k, v] = m.ents; shoot(m, k, v); near(secs(m, () => v.alive), resp, 'respawn'); }
+for (const lives of ROOM_RULES.lives) { const m = duel(3, {lives}), [k, v] = m.ents; for (let i = 1; i <= lives; i++) { assert(!v.out && v.lives === lives - i + 1, 'lives left'); shoot(m, k, v); if (i < lives) secs(m, () => v.alive); } assert(v.out, lives + ' lives, then out'); }
+for (const back of ROOM_RULES.back) { const m = duel(0, {back}), e = m.ents[0], it = m.map.items[0]; e.x = it.x; e.y = it.y; e.z = it.z; m.step(); assert(it.t > 0, 'taken'); e.x = e.z = 0; e.y = 50; near(secs(m, () => { e.y = 50; return it.t <= 0; }), back, 'power-up back'); }
+for (const hill of [true, false]) {
+  const m = createMatch({seed: 9, mode: 4, matchLen: 300, rules: {hill}}), seen = [];
+  for (let i = 0; i < 60 * 110; i++) { m.step(); if (m.hill !== seen[seen.length - 1]) seen.push(m.hill); }
+  assert(hill ? seen.length === 6 : seen.length === 1, (hill ? 'hill moves every 20 s' : 'hill stays') + ': ' + seen.length);
+  // a guest works out the same spots from the seed alone
+  if (hill) { const hills = buildMap({seed: 9, arena: 0, mode: 4}).hills; seen.forEach((h, n) => { const g = hills[hillAt(9, n, hills.length)]; assert(g.x === h.x && g.z === h.z, 'guest knows hill ' + n); }); }
+}
+assert([90, 180, 300].every(n => clampRoundLen(n) === n) && clampRoundLen(299) === 180, 'round lengths');
+
+// the page has the same choices, and tells the players what changed
+const cut = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert(i >= 0 && j > i, 'found ' + a); return html.slice(i, j); };
+const page = new Function(cut('const PLAYMODES', 'let adv =').replace(/const oddRoom[^\n]*/, '') + cut('const segRow', '// draw again') + 'return {ADV, advChanged, advText, advClean, advTab, advHTML, advTap};')();
+same(page.ADV.map(a => a.k).sort(), Object.keys(ROOM_RULES).sort(), 'same rules');
+for (const a of page.ADV) { assert(a.normal === ROOM_RULES[a.k][0], a.k + ' normal'); same(a.list.map(c => c[0]).sort(), [...ROOM_RULES[a.k]].sort(), a.k + ' choices'); assert(a.list.every(c => c[0] === a.normal || c[2]), a.k + ': players can read it'); }
+assert(page.advText(page.advClean(null), 0) === '' && page.advText({beam: .45, lives: 1}, 0) === 'Fast beam' && page.advText({beam: .45, lives: 1}, 3) === 'Fast beam · 1 life', 'text');
+assert(page.advTab({beam: 1.6}, 0) === 'Advanced (1)' && page.advTab({beam: 1.6}, 0, true) === 'Advanced', 'count on the tab');
+same(page.advClean({beam: 7, hill: 'false', lives: 5}), page.advClean({lives: 5}), 'a bad saved value');
+assert(!page.advHTML({}, 0, true).includes('data-k') && !page.advHTML({}, 5).includes('data-k'), 'public room and rail race: nothing to pick');
+for (const f of ['chalAdd', 'chalMark', 'trialAdd', 'earn', 'stat']) assert(new RegExp('function ' + f + '\\([^)]*\\) \\{\\s*if \\(oddRoom\\(\\)\\) return;').test(html), f + ' skips rooms with changed rules');
+
 // the page: every host button goes along
 const opts = html.match(/function hostCustOpts\(\)[^\n]*/)[0], again = html.match(/window\.__mpNext\(\{[^\n]*/)[0];
-for (const k of ['night: rollNight(', 'diff', 'theme', 'teams', 'size']) assert(opts.includes(k) && again.includes(k), k + ' must be sent, first round and next round');
+for (const k of ['night: rollNight(', 'diff', 'theme', 'teams', 'size', 'adv)']) assert(opts.includes(k) && again.includes(k), k + ' must be sent, first round and next round');
 assert(/const rnd = window\.__mpOn && roomRules \? seededRnd\(roomRules\.seed/.test(html), 'team colors come from the match seed online, the same on every screen');
 same(ROOM_THEMES, Object.keys(new Function('return ' + html.match(/const THEMES = (\{[\s\S]*?\n\});/)[1])()), 'themes');
 console.log('room rules ok', {easy, mid, hard});

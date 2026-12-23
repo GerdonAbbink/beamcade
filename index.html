@@ -1901,12 +1901,27 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
 #pCustom #nightPick,#pCustom #tcount{grid-template-columns:repeat(3,minmax(0,1fr))}
 #pCustom #diff,#pCustom #maxScore{grid-template-columns:repeat(4,minmax(0,1fr))}
 #pCustom #diff:has([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
-#pCustom #roundLen,#qroundLen{grid-template-columns:repeat(2,minmax(0,1fr))}
+#pCustom #roundLen{grid-template-columns:repeat(3,minmax(0,1fr))}
+#qroundLen{grid-template-columns:repeat(2,minmax(0,1fr))}
 #pCustom #tsNote{
   flex:none;margin:0;padding:6px 10px;border:1px solid #ffffff1a;border-radius:8px;
   background:#0b0618aa;font-size:13px;line-height:1.3;opacity:.9;text-align:left;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.3em
 }
+/* Advanced: rules of an online room, a tab on big screens and step 4 on phones */
+#pCustom #custTabs{grid-template-columns:repeat(2,minmax(0,1fr));flex:none;margin-bottom:12px}
+#pCustom:not([data-step="4"]) #custAdv,#pCustom[data-step="4"] .cust-card:not(#custAdv){display:none}
+#pCustom #custAdv .seg,#roundTabs{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+#roundTabs{display:grid;margin-top:12px}
+#roundTabs button{min-height:40px}
+.advtop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
+.advtop .note{margin:0}
+.advtop button{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--border);border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.advtop button:disabled{opacity:.4;cursor:default}
+#roundRows .advtop{margin-top:12px}
+.row.changed > span{color:var(--l);font-weight:700}
+#ruleCard{margin:8px auto 0;width:max-content;max-width:min(80vw,460px);padding:5px 14px;border:1px solid var(--l);border-radius:12px;background:#0b0618cc;color:var(--l);font-size:13px;font-weight:700;text-align:center}
+#pauseRules{margin:0;text-align:center;color:var(--l)}
 /* phone layout (G, 2026-12-22): sideways phones. Side bar on the left, every page clear of the camera hole, home starts with one tap, Customize in 3 steps.
    One block at the end so it wins from the older phone rules above. The same query is PHONE in the script. */
 .phonly{display:none!important}
@@ -2002,14 +2017,20 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
   /* Customize: one step at a time, big tiles, no scroll */
   #pCustom{--cust-lw:74px}
   #menu #pCustom .pbody{display:flex;flex-direction:column;gap:8px;overflow:hidden}
-  #menu #pCustom #custSteps{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));flex:none;height:40px}
+  #menu #pCustom #custSteps{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);flex:none;height:40px}
+  #menu #pCustom #custTabs{display:none}
   #menu #pCustom #custSteps button{min-height:0;height:100%;font-size:15px;font-weight:700}
   #menu #pCustom #tsNote,#menu #pCustom .cust-hd{display:none}
   #menu #pCustom .cust-grid{display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:0;align-items:stretch}
   #menu #pCustom .cust-card{padding:0;border:0;background:none;display:none}
   #menu #pCustom[data-step="1"] :is(#roomVisRow:not([hidden]),#custMode),
   #menu #pCustom[data-step="2"] #custWorld,
-  #menu #pCustom[data-step="3"] #custRules{display:grid;min-height:0}
+  #menu #pCustom[data-step="3"] #custRules,
+  #menu #pCustom[data-step="4"] #custAdv{display:grid;min-height:0}
+  #menu #pCustom[data-step="4"] #custAdv{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;align-content:center}
+  #menu #pCustom #custAdv .advtop{grid-column:1 / -1;margin:0}
+  #menu #pCustom #custAdv .row{grid-template-columns:96px minmax(0,1fr)}
+  #menu #pCustom #custAdv .seg button{font-size:13px;padding:0;letter-spacing:0}
   #menu #pCustom[data-step="1"] #roomVisRow{flex:none}
   #menu #pCustom :is(#custMode,#custWorld,#custRules){flex:1 1 auto}
   #menu #pCustom .row{margin:0;gap:8px;min-width:0;font-size:14px}
@@ -2143,7 +2164,7 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
 
 <div id="chalPop" role="status" hidden></div>
 <div id="hud" hidden>
-  <div id="top"><div id="timer">3:00</div><div id="goal">First to 15 frags</div><div id="hillHud" hidden><div id="hillRing"></div><div id="hillLbl"></div></div></div>
+  <div id="top"><div id="timer">3:00</div><div id="goal">First to 15 frags</div><div id="hillHud" hidden><div id="hillRing"></div><div id="hillLbl"></div></div><div id="ruleCard" role="status" hidden></div></div>
   <div id="fpsHud">-- FPS</div>
   <ol id="board"></ol>
   <ul id="feed"></ul>
@@ -2191,6 +2212,7 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
   <dialog id="roundDlg" aria-labelledby="roundTitle">
     <h2 id="roundTitle">Next round</h2>
     <p class="note" id="roundWho"></p>
+    <div class="seg" id="roundTabs" role="tablist" aria-label="Round settings"></div>
     <div id="roundRows"></div>
     <div class="dlgbtns"><button type="button" class="btn alt" id="roundBack">Back</button><button type="button" class="btn" id="roundStart">Start round</button></div>
   </dialog>
@@ -2314,7 +2336,8 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
       <button class="btn alt back">Back</button>
     </div>
     <div id="pCustom" class="panel" hidden data-step="1">
-      <div class="seg phonly" id="custSteps" role="tablist" aria-label="Customize steps"><button type="button" role="tab" data-step="1" class="on">1 Mode</button><button type="button" role="tab" data-step="2">2 Map</button><button type="button" role="tab" data-step="3">3 Rules</button></div>
+      <div class="seg phonly" id="custSteps" role="tablist" aria-label="Customize steps"><button type="button" role="tab" data-step="1" class="on">1 Mode</button><button type="button" role="tab" data-step="2">2 Map</button><button type="button" role="tab" data-step="3">3 Rules</button><button type="button" role="tab" data-step="4" hidden>4 Advanced</button></div>
+      <div class="seg" id="custTabs" role="tablist" aria-label="Room settings" hidden><button type="button" role="tab" data-step="1" class="on">Room</button><button type="button" role="tab" data-step="4">Advanced</button></div>
       <div class="cust-grid">
         <div class="cust-card full" id="roomVisRow" hidden>
           <div class="cust-hd"><span>Online Room</span><span class="cust-badge" id="custHostNote" hidden>ONLINE ROOM</span></div>
@@ -2336,10 +2359,11 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
           <label class="row" id="tsRow">Players per team <span class="val" id="tsizev"></span><input id="tsize" type="range" min="1" max="4" step="1" value="3"></label>
           <label class="row" id="botsRow">Number of bots <span class="val" id="botsv"></span><input id="bots" type="range" min="0" max="7" step="1" value="4"></label>
           <div class="row" id="diffRow"><span>Bot skill</span><div class="seg" id="diff"><button data-d="0">Easy</button><button data-d="1" class="on">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
-          <div class="row" id="roundRow"><span>Round</span><div class="seg" id="roundLen"><button type="button" data-r="90">90s</button><button type="button" data-r="180" class="on">3:00</button></div></div>
+          <div class="row" id="roundRow"><span>Round</span><div class="seg" id="roundLen"><button type="button" data-r="90">90s</button><button type="button" data-r="180" class="on">3:00</button><button type="button" data-r="300">5:00</button></div></div>
           <div class="row" id="maxRow"><span>Max score</span><div class="seg" id="maxScore"></div></div>
           <p class="note" id="trainNote" hidden>Play asks which training you want and how hard.</p>
         </div>
+        <div class="cust-card full" id="custAdv"></div>
       </div>
       <p class="note" id="tsNote"></p>
       <div class="backrow"><button class="btn alt back">Back</button><span class="phonly" id="custSum"></span><button class="btn" id="custPlay">Play</button></div>
@@ -2396,6 +2420,7 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
           <b id="pauseRoomKey"></b>
           <button type="button" class="btn alt" id="pauseRoomCopy">Copy</button>
         </div>
+        <p class="note" id="pauseRules" hidden></p>
         <div id="pauseStats"></div>
         <div class="pauseacts">
           <button class="btn full" id="pauseResume">Resume round <span class="keycap">ESC</span></button>
@@ -2502,7 +2527,7 @@ const scAmb = new V(), scZero = new V(0, 0, 0);
 // ---------- tuning ----------
 let G = 24, MAXS = 9.5, GACC = 11, RECHARGE = 1.1, HITMUL = 1, PADMUL = 1, RAILMUL = 1;
 const JUMP = 8.2, FRIC = 6.5, STOP = 2.5, AACC = 12, AIRCAP = 1.0;
-const DASH = 12, DASHCD = 2.2, SPAWNLOCK = .8, SPAWNSHIELD = 3, SPAWNPROT = SPAWNLOCK + SPAWNSHIELD /* the shield lasts 3 s after the spawn animation */, MATCH = 180, MATCH_SHORT = 90, RAD = 0.55, HGT = 1.8, EYE = 1.6;
+const DASH = 12, DASHCD = 2.2, SPAWNLOCK = .8, SPAWNSHIELD = 3, SPAWNPROT = SPAWNLOCK + SPAWNSHIELD /* the shield lasts 3 s after the spawn animation */, MATCH = 180, MATCH_SHORT = 90, MATCH_LONG = 300, RAD = 0.55, HGT = 1.8, EYE = 1.6;
 let roundLen = MATCH, qRoundLen = MATCH;
 // the score that ends a match, per mode: the default first, then the choices in Customize. Same table in sim.js
 const MAX_SCORES = {0: [15, 10, 15, 20, 30], 1: [20, 10, 20, 30, 50], 2: [3, 2, 3, 5, 10], 4: [60, 30, 60, 90, 120]};
@@ -2529,7 +2554,8 @@ const SK = [
 const BOT_TAUNTS = ['Too slow!', 'Beam cleaned!', 'Sit down.', 'Next!', 'Outplayed.', 'Stay down.', 'Gotcha!', 'Nice try.', 'Arcade rules.', 'Keep up!'];
 const TAUNT_GAP = 8;
 const ITEM_SPAWN_LABEL = {ghost: 'GHOST SPAWNED', over: 'OVERCHARGE SPAWNED', shield: 'SHIELD SPAWNED', speed: 'SPEED BOOST SPAWNED', style: 'DOUBLE STYLE SPAWNED'};
-function clampRoundLen(n) { return (n | 0) === MATCH_SHORT ? MATCH_SHORT : MATCH; }
+function clampRoundLen(n) { return [MATCH_SHORT, MATCH_LONG].includes(n | 0) ? n | 0 : MATCH; }
+const lenName = n => ({[MATCH_SHORT]: '90s', [MATCH_LONG]: '5:00'})[n] || '3:00';
 function botTauntOk(killerBot, vsPlayer, streak, now, lastAt) {
   if (!killerBot) return false;
   if (!vsPlayer && !((streak | 0) >= 3)) return false;
@@ -7871,7 +7897,7 @@ const ents = [player];
 [['Hex', 0xff2bd6], ['Volt', 0xc6ff3d], ['Nova', 0xff9a2e], ['Rook', 0x9b6bff], ['Zap', 0x3dffb0], ['Ion', 0xff5e78], ['Flux', 0xffd166]].forEach(([n, c], i) => { const b = ent(n, c, true); b.slot = i; b.ownName = n; b.mesh = botMesh(n, c); ents.push(b); });
 let botCount = 4; // how many bots join a match, 0 to 7
 let tcount = 2, tsize = 3; // team modes: number of teams and players per team; bots fill every seat but yours
-let roomRules = null; // online: the rules of this room, from cleanRules in sim.js
+let ruleT = 0, roomRules = null; // online: the rules of this room, from cleanRules in sim.js
 const NT = () => mode === 2 ? 2 : window.__mpOn && roomRules ? roomRules.teams : tcount, tseats = () => Math.min(8, NT() * tsize);
 const activeBot = b => (mode === 1 || mode === 2) ? b.slot < tseats() - 1 : b.slot < botCount;
 const bots = ents.filter(e => e.bot);
@@ -7880,7 +7906,7 @@ bots.forEach(b => { const c = new THREE.Mesh(new THREE.ConeGeometry(1.6, 10, 16,
 bots.forEach(b => { b.shieldMesh = new THREE.Mesh(); b.shieldMesh.position.y = .95; b.shieldMesh.visible = false; b.mesh.add(b.shieldMesh); }); // gets its bubble in the spawn look part
 let mode = 0;
 const TM = () => mode === 1 || mode === 2, LS = () => mode === 3, SOLO = () => mode >= 5, TRAINING = () => mode === 6 || mode === 7;
-const LIVES = 3;
+const LIVES = 3, livesMax = () => window.__mpOn && roomRules ? roomRules.lives : LIVES;
 const TEAMC = [0, 0x22f0ff, 0xff3355, 0xc6ff3d, 0xff9a2e], TEAMN = ['', 'Cyan', 'Red', 'Lime', 'Orange'];
 const PALETTE = [[0x22f0ff, 'Cyan'], [0xff3355, 'Red'], [0xc6ff3d, 'Lime'], [0xff2bd6, 'Pink'], [0xff9a2e, 'Orange'], [0x9b6bff, 'Violet']];
 const foe = (a, b) => !a.team || a.team !== b.team;
@@ -8663,6 +8689,14 @@ const netFx = {
     else if (what === 'cap') flagScored(3 - t, e);
     else announce(TEAMN[t] + (what === 'drop' ? ' flag dropped' : ' flag returned'), 's');
   },
+  // changed rules: everyone reads them when the round starts, and in the match menu
+  showRules() {
+    const t = advText(roomRules, mode), el = $('ruleCard');
+    el.textContent = t; el.hidden = !t; clearTimeout(ruleT);
+    if (t) ruleT = setTimeout(() => { el.hidden = true; }, 7000);
+  },
+  // the hill and the closing zone, each frame
+  world(dt, spot) { updZone(dt); updHill(dt, spot); },
   drawFlags() {
     if (mode !== 2 || state !== 'play') return;
     for (const f of [flags[1], flags[2]]) if (f.carrier) carryFlag(f);
@@ -8676,7 +8710,7 @@ const netFx = {
     announce('+' + player.style + ' style for the shop', 'g'); announce('+' + xp + ' XP', 's');
     // last standing: the place you went out on. Not out = the time ran out, the last to die = second
     const others = ents.filter(e => e !== player && e.inMatch);
-    const place = won ? 1 : player.outPlace || (deaths >= LIVES ? 2 : 1 + others.filter(e => (e.deaths || 0) < deaths || (e.deaths || 0) === deaths && e.score > kills).length);
+    const place = won ? 1 : player.outPlace || (deaths >= livesMax() ? 2 : 1 + others.filter(e => (e.deaths || 0) < deaths || (e.deaths || 0) === deaths && e.score > kills).length);
     matchCount(won, place, others.length + 1, diff >= 1);
     if (!won) return;
     if (deaths === 0) stat('flawless');
@@ -8826,19 +8860,21 @@ function updFlags(dt) {
 let zoneR = 999;
 const zoneMesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 16, 64, 1, true), new THREE.MeshBasicMaterial({color: 0xff3355, transparent: true, opacity: .2, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false}));
 zoneMesh.position.y = 8; zoneMesh.visible = false; scene.add(zoneMesh);
+// online too, only to see it: there the host decides who dies
 function updZone(dt) {
+  const len = window.__mpOn ? roomLen : roundLen;
   if (state !== 'play' || mode === 2 || SOLO()) zoneR = 999;
-  else if (LS()) zoneR = Math.max(9, 60 - (roundLen - timeLeft) * 51 / Math.max(1, roundLen - 30));
+  else if (LS()) zoneR = Math.max(9, 60 - (len - timeLeft) * 51 / Math.max(1, len - 30));
   else zoneR = timeLeft < 30 ? 15 + 45 * timeLeft / 30 : 999;
   zoneMesh.visible = zoneR < 58;
-  if (zoneMesh.visible) { zoneMesh.scale.set(zoneR, 1, zoneR); zoneMesh.material.opacity = .14 + .06 * Math.sin(gt * 6); }
+  if (zoneMesh.visible) { zoneMesh.scale.set(zoneR, 1, zoneR); zoneMesh.material.opacity = .14 + .06 * Math.sin(pwClock() * 6); }
   let warn = false;
   for (const e of ents) {
     if (!e.alive || !e.inMatch) continue;
     if (Math.hypot(e.pos.x, e.pos.z) > zoneR) {
       e.zoneT = (e.zoneT || 0) + dt;
       if (e === player) warn = true;
-      if (e.zoneT > 2) zoneKill(e);
+      if (e.zoneT > 2 && !window.__mpOn) zoneKill(e);
     } else e.zoneT = 0;
   }
   $('zw').hidden = !warn || !player.alive;
@@ -9038,17 +9074,26 @@ const HILLH = HGT * 2;
 const onHill = e => hill && e.alive && Math.abs(e.pos.x - hill.x) < hill.w / 2 && Math.abs(e.pos.z - hill.z) < hill.d / 2 && e.pos.y > hill.top - .3 && e.pos.y < hill.top + HILLH;
 let hillOwner = null, hillCap = 0, hillCapper = null, hillContested = false;
 function resetHillCap() { hillCap = 0; hillCapper = null; hillContested = false; }
-function updHill(dt) {
+// online: spot tells which one it is, and points come from the host
+function updHill(dt, spot) {
   const show = mode === 4 && state !== 'menu';
   if (hillMesh) hillMesh.visible = show;
   if (hillRingMesh) hillRingMesh.visible = show;
   if (hillPillar) hillPillar.visible = show;
   if ($('hillHud')) $('hillHud').hidden = !(mode === 4 && state === 'play');
   if (mode !== 4 || state !== 'play' || !hill) return;
-  hillMoveT -= dt;
-  if (hillMoveT <= 0 && hills.length > 1) {
+  const online = !!window.__mpOn, gt = pwClock();
+  let to = null;
+  if (online) { // the room's match clock and seed say where the hill is
+    const t = Math.max(0, roomLen - timeLeft), at = hills[spot(roomRules.hill ? Math.floor(t / HILLMOVE) : 0, hills.length)];
+    hillMoveT = roomRules.hill ? HILLMOVE - t % HILLMOVE : Infinity;
+    if (at && at !== hill) to = at;
+  } else if ((hillMoveT -= dt) <= 0 && hills.length > 1) {
     hillMoveT = HILLMOVE;
-    const nx = hills.filter(h => h !== hill); placeHill(nx[Math.floor(Math.random() * nx.length)]);
+    const nx = hills.filter(h => h !== hill); to = nx[Math.floor(Math.random() * nx.length)];
+  }
+  if (to) {
+    placeHill(to);
     hillOwner = null; resetHillCap(); announce('The hill moved', 's'); tone(500, 900, .3, 'triangle', .12); burst(scBurst.set(hill.x, hill.top + .5, hill.z), 0xffffff, 40, 6);
   }
   const on = ents.filter(e => e.inMatch && onHill(e)), solo = on.length === 1 ? on[0] : null;
@@ -9098,13 +9143,13 @@ function updHill(dt) {
     ring.style.setProperty('--hc', hex(col));
     lbl.textContent = hillContested ? 'CONTESTED' : kingOn ? (hillOwner === player ? 'KING' : hillOwner.name + ' KING') : solo ? 'CAPTURING ' + Math.min(HILLCAP, hillCap).toFixed(1) + 's' : hillOwner ? (hillOwner === player ? 'YOUR HILL' : hillOwner.name + ' HILL') : 'OPEN';
   }
-  if (kingOn) {
+  if (kingOn && !online) {
     hillOwner.hillT = (hillOwner.hillT || 0) + dt;
     if (hillOwner.hillT >= 1) { hillOwner.hillT -= 1; hillOwner.score++; drawBoard(); if (hillOwner === player) { player.style += 10; $('styv').textContent = player.style; chalAdd('hill', 1); } }
     if (hillOwner.score >= maxScore() && endT <= 0) endT = 1.4;
   }
   const g = hillContested ? 'CONTESTED' : kingOn ? (hillOwner === player ? 'You hold the hill!' : hillOwner.name + ' holds the hill') : solo ? ((solo === player ? 'Capturing the hill ' : solo.name + ' capturing ') + Math.min(HILLCAP, hillCap).toFixed(1) + '/' + HILLCAP + 's') : 'King of the hill: first to ' + maxScore();
-  $('goal').textContent = g + (hills.length > 1 ? ` · moves in ${Math.ceil(hillMoveT)}` : '');
+  $('goal').textContent = g + (hills.length > 1 && hillMoveT < Infinity ? ` · moves in ${Math.ceil(hillMoveT)}` : '');
 }
 function hillGoal(b, out) { return b.pos.y < hill.top - .5 && Math.hypot(b.pos.x - hill.ap.x, b.pos.z - hill.ap.z) > 1.5 && Math.hypot(b.pos.x - hill.x, b.pos.z - hill.z) > hill.w / 2 ? hill.ap : (out || scHill).set(hill.x + hillSide(hill, b.pos.x) + (Math.random() - .5) * 2, 0, hill.z); }
 
@@ -10051,12 +10096,12 @@ function resetMatch() {
   $('styv').textContent = 0;
   player.base = beamColor();
   setTeams(TM());
-  ents.forEach(e => { e.score = e.style = e.deaths = e.streak = e.multi = 0; e.killer = null; e.lastKill = -9; e.alive = false; e.inMatch = !(TM() && e.team === 0) && !(SOLO() && e !== player) && !(e.bot && !activeBot(e)); e.hillT = 0; e.out = false; e.lives = LIVES; e.flag = null; e.zoneT = 0; e.outAt = 0; if (e.mesh) e.mesh.visible = false; });
+  ents.forEach(e => { e.score = e.style = e.deaths = e.streak = e.multi = 0; e.killer = null; e.lastKill = -9; e.alive = false; e.inMatch = !(TM() && e.team === 0) && !(SOLO() && e !== player) && !(e.bot && !activeBot(e)); e.hillT = 0; e.out = false; e.lives = livesMax(); e.flag = null; e.zoneT = 0; e.outAt = 0; if (e.mesh) e.mesh.visible = false; });
   ents.filter(e => e.inMatch).forEach(spawn);
   caps[1] = caps[2] = 0; resetFlags(true); hillOwner = null; resetHillCap(); if (hills.length) placeHill(hills[0]); hillMoveT = HILLMOVE; trainReset(); pixReset(); $('spec').hidden = true; $('board').hidden = SOLO();
   itemAnn.boot = 1.2; itemAnn.kinds = []; itemAnn.rare = false; itemAnn.last = -99; lastTauntAt = -99;
   items.forEach(it => rollItem(it, true)); itemAnn.kinds = items.map(it => it.kind).filter(Boolean); buildRace();
-  $('goal').textContent = ['First to ' + maxScore() + ' frags', 'First team to ' + maxScore() + ' frags', 'First team to ' + maxScore() + ' flag captures', LIVES + ' lives each, the zone shrinks', 'King of the hill: first to ' + maxScore(), 'Rail race', 'Training · ' + TRAIN_DIFFN[trainDiff] + ': hit the targets', 'Pixel range · ' + TRAIN_DIFFN[trainDiff] + ': shoot the lit pixels'][mode];
+  $('goal').textContent = ['First to ' + maxScore() + ' frags', 'First team to ' + maxScore() + ' frags', 'First team to ' + maxScore() + ' flag captures', livesMax() + (livesMax() === 1 ? ' life' : ' lives') + ' each, the zone shrinks', 'King of the hill: first to ' + maxScore(), 'Rail race', 'Training · ' + TRAIN_DIFFN[trainDiff] + ': hit the targets', 'Pixel range · ' + TRAIN_DIFFN[trainDiff] + ': shoot the lit pixels'][mode];
   timeLeft = mode === 6 ? TRAIN : mode === 7 ? PIXTIME : roundLen; endT = 0; drawBoard();
   $('feed').innerHTML = ''; $('ann').innerHTML = '';
   if (typeof cdClear === 'function') cdClear();
@@ -10157,7 +10202,7 @@ function drawQuick() {
   if (phoneUI()) {
     $('qdiff').closest('.row').hidden = solo; $('qroundRow').hidden = solo;
   } else { $('qdiff').closest('.row').hidden = false; $('qroundRow').hidden = false; }
-  const sub = qmode === 6 ? 'Pick type and level' : ['Random map', solo ? 'Solo' : DIFFN[qdiff] + ' bots', solo ? '' : clampRoundLen(qRoundLen) === MATCH_SHORT ? '90s' : '3:00'].filter(Boolean).join(' · ');
+  const sub = qmode === 6 ? 'Pick type and level' : ['Random map', solo ? 'Solo' : DIFFN[qdiff] + ' bots', solo ? '' : lenName(clampRoundLen(qRoundLen))].filter(Boolean).join(' · ');
   $('homeMode').innerHTML = `${modeIcon(qmode)}<span><b>${sur ? 'Surprise' : PICKS.find(([i]) => i === qmode)[1]}</b><small>${sub}</small></span><i>Change</i>`;
 }
 function quickGo() { quickPlay(qmode < 0 ? Math.floor(Math.random() * 6) : qmode); }
@@ -10169,8 +10214,8 @@ $('modePick').addEventListener('click', e => {
 });
 for (const b of $('mode').children) b.insertAdjacentHTML('afterbegin', modeIcon(+b.dataset.m).replace('class="ic"', 'class="ic phonly"'));
 $('modeGo').addEventListener('click', () => { initAudio(); if (window.bcEnterFs) window.bcEnterFs(); quickGo(); });
-$('custSteps').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) custStep(b.dataset.step); });
-function custStep(n) { $('pCustom').dataset.step = n; for (const b of $('custSteps').children) { b.classList.toggle('on', b.dataset.step === String(n)); b.setAttribute('aria-selected', b.dataset.step === String(n)); } }
+for (const id of ['custSteps', 'custTabs']) $(id).addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) custStep(b.dataset.step); });
+function custStep(n) { $('pCustom').dataset.step = n; const mark = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }; for (const b of $('custSteps').children) mark(b, b.dataset.step === String(n)); for (const b of $('custTabs').children) mark(b, (b.dataset.step === '4') === (String(n) === '4')); }
 // quick play: random map, theme, night and weather, 4 bots, its own bot skill. Customize values are kept aside and come back after the match.
 let cust = null, qdiff = 1, wasQuick = false;
 const custVals = () => ({mode, arena, theme, nightPick, wxPick, botCount, diff, tcount, tsize, roundLen, maxPick});
@@ -10220,7 +10265,60 @@ $('trainBack').addEventListener('click', () => $('trainDlg').close());
 $('trainDlg').addEventListener('close', () => { trainGo = null; });
 let hostCust = false;
 let hostPublic = false;
-function hostCustOpts() { return {arena, mode, botCount, bots: botCount > 0, isPublic: !!hostPublic, matchLen: clampRoundLen(roundLen), maxScore: clampMaxScore(mode, maxPick[mode]), seed: roomSeed(wxPick, arena), rules: {night: rollNight(nightPick), diff: roomDiff(), theme, teams: tcount, size: tsize}}; }
+// ---------- Advanced: extra rules for a private room ----------
+// Each rule: key as in ROOM_RULES (sim.js), name, the choices [value, button, what the players read], the normal value, and the modes it is for.
+// A new rule needs a row here and in ROOM_RULES; the tab, the next round dialog, the message at the start and the room itself follow.
+const PLAYMODES = [0, 1, 2, 3, 4];
+const ADV = [
+  {k: 'beam', name: 'Beam recharge', normal: 1.1, modes: PLAYMODES, list: [[1.6, 'Slow', 'Slow beam'], [1.1, 'Normal'], [.45, 'Fast', 'Fast beam']]},
+  {k: 'resp', name: 'Respawn', normal: 1.4, modes: PLAYMODES, list: [[.5, 'Fast', 'Fast respawn'], [1.4, 'Normal'], [3, 'Slow', 'Slow respawn']]},
+  {k: 'shield', name: 'Spawn shield', normal: 3, modes: PLAYMODES, list: [[0, 'Off', 'No spawn shield'], [1, '1 s', 'Short spawn shield'], [3, '3 s']]},
+  {k: 'back', name: 'New power-ups', normal: 20, modes: PLAYMODES, list: [[10, '10 s', 'Power-ups come back fast'], [20, '20 s'], [40, '40 s', 'Power-ups come back slow']]},
+  {k: 'lives', name: 'Lives', normal: 3, modes: [3], list: [[1, '1', '1 life'], [3, '3'], [5, '5', '5 lives']]},
+  {k: 'hill', name: 'Hill', normal: true, modes: [4], list: [[true, 'Moves'], [false, 'Stays', 'The hill stays']]}
+];
+const advFor = m => ADV.filter(a => a.modes.includes(m));
+const advChanged = (r, m) => advFor(m).filter(a => r[a.k] != null && r[a.k] !== a.normal);
+const advText = (r, m) => advChanged(r, m).map(a => (a.list.find(c => c[0] === r[a.k]) || [])[2]).filter(Boolean).join(' · ');
+const advTab = (r, m, pub) => { const n = pub ? 0 : advChanged(r, m).length; return 'Advanced' + (n ? ' (' + n + ')' : ''); };
+// only what is chosen and allowed, so an old saved pick can't do harm
+const advClean = r => Object.fromEntries(ADV.map(a => [a.k, r && a.list.some(c => c[0] === r[a.k]) ? r[a.k] : a.normal]));
+// a room with changed rules pays XP, but does not count for daily, weekly trials and badges
+const oddRoom = () => !!window.__mpOn && !!roomRules && advChanged(roomRules, mode).length > 0;
+let adv = advClean(null);
+try { adv = advClean(JSON.parse(localStorage.getItem('beamcade-adv') || 'null')); } catch (e) {}
+const segRow = (key, name, list, on, w, cls) => `<div class="row${cls || ''}"><span>${name}</span><div class="seg" role="group" aria-label="${name}" style="--w:${w}px">${list.map(([v, n]) => `<button type="button" data-k="${key}" data-v="${v}" aria-pressed="${v === on}"${v === on ? ' class="on"' : ''}>${n}</button>`).join('')}</div></div>`;
+function advHTML(r, m, pub) {
+  if (pub) return '<div class="advtop"><p class="note">Only for private rooms. In a public room everyone plays by the normal rules.</p></div>';
+  const rows = advFor(m);
+  if (!rows.length) return '<div class="advtop"><p class="note">This mode has no extra rules.</p></div>';
+  return `<div class="advtop"><p class="note">Changed rules still give XP, but do not count for daily, weekly trials and badges.</p><button type="button" data-adv="normal"${advChanged(r, m).length ? '' : ' disabled'}>Back to normal</button></div>`
+    + rows.map(a => segRow(a.k, a.name, a.list, r[a.k], 80, r[a.k] === a.normal ? '' : ' changed')).join('');
+}
+// a tap in the Advanced rows changes r. True when something changed
+function advTap(e, r) {
+  const b = e.target.closest('button'); if (!b) return false;
+  if (b.dataset.adv) { Object.assign(r, advClean(null)); return true; }
+  const a = ADV.find(a => a.k === b.dataset.k), c = a && a.list.find(c => String(c[0]) === b.dataset.v);
+  if (!c) return false;
+  r[a.k] = c[0]; return true;
+}
+// draw again and keep the keyboard on the same button
+function advKeep(box, e, draw) { const {k, v} = e.target.closest('button').dataset; draw(); const b = k && box.querySelector(`[data-k="${k}"][data-v="${v}"]`); if (b) b.focus(); }
+function drawAdvTab() {
+  $('custTabs').hidden = !hostCust;
+  const step = $('custSteps').querySelector('[data-step="4"]'); step.hidden = !hostCust;
+  if (!hostCust) { if ($('pCustom').dataset.step === '4') custStep(1); return; }
+  const t = advTab(adv, mode, hostPublic);
+  step.textContent = '4 ' + t; $('custTabs').querySelector('[data-step="4"]').textContent = t;
+  $('custAdv').innerHTML = advHTML(adv, mode, hostPublic);
+}
+$('custAdv').addEventListener('click', e => {
+  if (!advTap(e, adv)) return;
+  try { localStorage.setItem('beamcade-adv', JSON.stringify(adv)); } catch (er) {}
+  advKeep($('custAdv'), e, drawAdvTab);
+});
+function hostCustOpts() { return {arena, mode, botCount, bots: botCount > 0, isPublic: !!hostPublic, matchLen: clampRoundLen(roundLen), maxScore: clampMaxScore(mode, maxPick[mode]), seed: roomSeed(wxPick, arena), rules: {night: rollNight(nightPick), diff: roomDiff(), theme, teams: tcount, size: tsize, ...(hostPublic ? {} : adv)}}; }
 // Auto follows how one player plays, and a room has more of them: there it is Normal
 const roomDiff = () => diff === 3 ? 1 : diff;
 // everyone in the room gets the weather from the match seed, so a picked weather is a seed that gives it
@@ -10231,6 +10329,7 @@ function drawHostCustUI() {
   setTrainDiffUI(); setDiffUI();
   if ($('roomVisRow')) $('roomVisRow').hidden = !hostCust;
   if ($('roomVis')) for (const b of $('roomVis').children) b.classList.toggle('on', (b.dataset.v === 'public') === !!hostPublic);
+  drawAdvTab();
 }
 const DIFFN = ['Easy', 'Normal', 'Hard', 'Auto'];
 const WXN = {random: 'Random', clear: 'Clear', rain: 'Rain', fog: 'Fog', storm: 'Storm', snow: 'Snow', wind: 'Wind'};
@@ -10247,9 +10346,10 @@ function drawCustSum() {
   else if (mode === 5) tail = 'Solo';
   else if (mode === 1 || mode === 2) tail = NT() + ' teams of ' + tsize;
   else tail = (botCount === 0 ? '0 bots' : botCount + (botCount === 1 ? ' bot' : ' bots')) + ' (' + (DIFFN[hostCust ? roomDiff() : diff] || 'Normal') + ')';
-  const rd = SOLO() ? '' : (clampRoundLen(roundLen) === MATCH_SHORT ? '90s' : '3:00');
+  const rd = SOLO() ? '' : lenName(clampRoundLen(roundLen));
   el.textContent = [map, md, nt, wx, tail, rd, MAX_SCORES[mode] ? 'First to ' + clampMaxScore(mode, maxPick[mode]) : ''].filter(Boolean).join(' · ');
   if ($('custSum')) $('custSum').textContent = el.textContent;
+  if (hostCust) drawAdvTab();
 }
 $('roomVis') && $('roomVis').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -10479,7 +10579,7 @@ function againOnline() {
 let rnd = null, roomWx = 'random', roomNight = 'random';
 function roundAsk() {
   const r = window.__mpRoom && window.__mpRoom(); if (!r) return;
-  rnd = {mode: r.mode, arena: r.arena, bots: r.botCount, len: r.matchLen, wx: roomWx, night: roomNight, diff: r.rules.diff, theme: r.rules.theme || theme, teams: r.rules.teams, size: r.rules.size || tsize, max: {[r.mode]: r.maxScore}};
+  rnd = {mode: r.mode, arena: r.arena, bots: r.botCount, len: r.matchLen, wx: roomWx, night: roomNight, diff: r.rules.diff, theme: r.rules.theme || theme, teams: r.rules.teams, size: r.rules.size || tsize, adv: advClean(r.rules), pub: r.isPublic, tab: 'round', max: {[r.mode]: r.maxScore}};
   $('roundWho').textContent = r.guests ? r.guests + (r.guests === 1 ? ' player is' : ' players are') + ' waiting for you' : 'Nobody else is in the room now';
   drawRound();
   if (!$('roundDlg').open) $('roundDlg').showModal();
@@ -10488,16 +10588,20 @@ function roundAsk() {
 function drawRound() {
   const solo = rnd.mode >= 5, tm = rnd.mode === 1 || rnd.mode === 2, caps = MAX_SCORES[rnd.mode], big = Math.floor(8 / (rnd.mode === 1 ? rnd.teams : 2));
   rnd.size = Math.min(rnd.size, big);
-  const row = (key, name, list, on, w) => `<div class="row"><span>${name}</span><div class="seg" role="group" aria-label="${name}" style="--w:${w}px">${list.map(([v, n]) => `<button type="button" data-k="${key}" data-v="${v}" aria-pressed="${v === on}"${v === on ? ' class="on"' : ''}>${n}</button>`).join('')}</div></div>`;
+  const row = segRow;
+  $('roundTabs').innerHTML = [['round', 'Round'], ['adv', advTab(rnd.adv, rnd.mode, rnd.pub)]].map(([k, n]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${rnd.tab === k}"${rnd.tab === k ? ' class="on"' : ''}>${n}</button>`).join('');
+  if (rnd.tab === 'adv') { $('roundRows').innerHTML = advHTML(rnd.adv, rnd.mode, rnd.pub); return; }
   $('roundRows').innerHTML = row('mode', 'Mode', PICKS.map(([i, n]) => [i, n]), rnd.mode, 118) + row('arena', 'Map', ANAMES.map((n, i) => [i, n]), rnd.arena, 96)
     + (rnd.arena ? '' : row('theme', 'Theme', Object.keys(THEMES).map(k => [k, k[0].toUpperCase() + k.slice(1)]), rnd.theme, 80))
     + row('night', 'Night', Object.entries(NIGHTN), rnd.night, 80)
     + (mapIndoor(rnd.arena) ? '' : row('wx', 'Weather', Object.entries(WXN), rnd.wx, 58))
     + (rnd.mode === 1 ? row('teams', 'Teams', [2, 3, 4].map(n => [n, n]), rnd.teams, 60) : '') + (tm ? row('size', 'Per team', [1, 2, 3, 4].slice(0, big).map(n => [n, n]), rnd.size, 60) : '')
-    + (solo ? '' : (tm ? '' : row('bots', 'Bots', [0, 1, 2, 3, 4, 5, 6, 7].map(n => [n, n || 'None']), rnd.bots, 44)) + (tm || rnd.bots ? row('diff', 'Bot skill', DIFFN.slice(0, 3).map((n, i) => [i, n]), rnd.diff, 90) : '') + row('len', 'Round', [[MATCH_SHORT, '90s'], [MATCH, '3:00']], rnd.len, 90))
+    + (solo ? '' : (tm ? '' : row('bots', 'Bots', [0, 1, 2, 3, 4, 5, 6, 7].map(n => [n, n || 'None']), rnd.bots, 44)) + (tm || rnd.bots ? row('diff', 'Bot skill', DIFFN.slice(0, 3).map((n, i) => [i, n]), rnd.diff, 90) : '') + row('len', 'Round', [MATCH_SHORT, MATCH, MATCH_LONG].map(n => [n, lenName(n)]), rnd.len, 90))
     + (caps ? row('max', 'Max score', caps.slice(1).map(n => [n, n]), clampMaxScore(rnd.mode, rnd.max[rnd.mode]), 60) : '');
 }
+$('roundTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; rnd.tab = b.dataset.tab; drawRound(); $('roundTabs').querySelector('.on').focus(); });
 $('roundRows').addEventListener('click', e => {
+  if (rnd.tab === 'adv') { if (advTap(e, rnd.adv)) advKeep($('roundRows'), e, drawRound); return; }
   const b = e.target.closest('[data-k]'); if (!b) return;
   const {k, v} = b.dataset;
   if (k === 'max') rnd.max[rnd.mode] = +v; else rnd[k] = ['wx', 'night', 'theme'].includes(k) ? v : +v;
@@ -10507,7 +10611,7 @@ $('roundRows').addEventListener('click', e => {
 $('roundBack').addEventListener('click', () => $('roundDlg').close());
 $('roundStart').addEventListener('click', () => {
   $('roundDlg').close(); initAudio(); roomWx = rnd.wx; roomNight = rnd.night;
-  window.__mpNext({mode: rnd.mode, arena: rnd.arena, botCount: rnd.bots, bots: rnd.bots > 0, matchLen: rnd.len, maxScore: clampMaxScore(rnd.mode, rnd.max[rnd.mode]), seed: roomSeed(rnd.wx, rnd.arena), rules: {night: rollNight(rnd.night), diff: rnd.diff, theme: rnd.theme, teams: rnd.teams, size: rnd.size}});
+  window.__mpNext({mode: rnd.mode, arena: rnd.arena, botCount: rnd.bots, bots: rnd.bots > 0, matchLen: rnd.len, maxScore: clampMaxScore(rnd.mode, rnd.max[rnd.mode]), seed: roomSeed(rnd.wx, rnd.arena), rules: {night: rollNight(rnd.night), diff: rnd.diff, theme: rnd.theme, teams: rnd.teams, size: rnd.size, ...(rnd.pub ? {} : rnd.adv)}});
 });
 function dropHeld() { overHeld = false; $('menu').classList.remove('held'); $('pPause').hidden = true; }
 // leave the match without results
@@ -10620,6 +10724,7 @@ function loadBd() {
 }
 let bd = loadBd();
 function earn(id) {
+  if (oddRoom()) return;
   if (!bd.got) bd.got = {};
   if (bd.got[id]) return;
   bd.got[id] = true;
@@ -10628,6 +10733,7 @@ function earn(id) {
   drawBadges();
 }
 function stat(k) {
+  if (oddRoom()) return;
   if (!bd.stats) bd.stats = {};
   bd.stats[k] = (bd.stats[k] || 0) + 1;
   try { localStorage.setItem('beamcade-badges', JSON.stringify(bd)); } catch (e) {}
@@ -12154,9 +12260,9 @@ function chalStep(e, p) {
   if (e.p >= c.n) { e.done = true; addBank(c.pay); trialAdd('daily', 1); chalPop(e.d === dl.last ? 'Daily challenge done' : 'Missed daily done', c.t, c.pay); }
   chalSave(); drawChal();
 }
-function chalAdd(id, v, best) { for (const e of chalOpen(id)) chalStep(e, best ? Math.max(e.p, v) : e.p + v); }
+function chalAdd(id, v, best) { if (oddRoom()) return; for (const e of chalOpen(id)) chalStep(e, best ? Math.max(e.p, v) : e.p + v); }
 // one of each: a kind you already have does not count again
-function chalMark(id, kind) { for (const e of chalOpen(id)) if (!e.got.includes(kind)) { e.got.push(kind); chalStep(e, e.got.length); } }
+function chalMark(id, kind) { if (oddRoom()) return; for (const e of chalOpen(id)) if (!e.got.includes(kind)) { e.got.push(kind); chalStep(e, e.got.length); } }
 drawChal();
 
 // weekly trials: the same for everybody, back to 0 every Monday. The boss trial opens when all the others are done
@@ -12193,6 +12299,7 @@ function trialCheck() { const w = weekOf(Date.now()); if (tr.w !== w) tr = clean
 const trialText = t => typeof t.t === 'function' ? t.t() : t.t;
 const bossOpen = () => TRIALS.every(t => t.id === 'boss' || tr.done.includes(t.id));
 function trialAdd(id, v) {
+  if (oddRoom()) return;
   trialCheck();
   const t = TRIALS.find(t => t.id === id);
   if (tr.done.includes(id) || id === 'boss' && !bossOpen()) return;
@@ -12691,6 +12798,8 @@ function drawPause() {
   $('restart').hidden = online || overHeld;
   if (online || overHeld) $('pdiff').parentElement.hidden = $('ptrainRow').hidden = true; // offline: setTrainDiffUI
   $('pauseNote').hidden = online || overHeld;
+  const rules = online && roomRules ? advText(roomRules, mode) : '';
+  $('pauseRules').hidden = !rules; $('pauseRules').textContent = rules;
   drawPauseRoom();
 }
 $('pauseRoomCopy') && $('pauseRoomCopy').addEventListener('click', async () => {

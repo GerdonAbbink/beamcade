@@ -1,6 +1,6 @@
 // BeamCade multiplayer client: prediction, interpolation, UI wiring.
 import {NetTransport, httpJson, defaultServerUrl} from './net.js';
-import {matchEvent, cleanRules, createMatch, buildMap, physics, TICK_DT, dirOf, EYE, MATCH, RECHARGE, SPAWNLOCK, SPAWNPROT, HIT_RAD, LIVES, BOT_NAMES, trickNames, KILL_PORTAL, KILL_RAIL, rayWorld, rayEnt, clampRoundLen, botTauntOk, pickBotTaunt, ITEMS, RAIL_LEN} from './sim.js';
+import {matchEvent, cleanRules, createMatch, buildMap, physics, TICK_DT, dirOf, EYE, MATCH, SPAWNLOCK, HIT_RAD, hillAt, BOT_NAMES, trickNames, KILL_PORTAL, KILL_RAIL, rayWorld, rayEnt, clampRoundLen, botTauntOk, pickBotTaunt, ITEMS, RAIL_LEN} from './sim.js';
 import {BTN_JUMP, BTN_DASH, BTN_FIRE, BTN_TOUCH, FL_ALIVE, FL_PROT, FL_BOT, FL_OUT, FL_GHOST, FL_SHIELD, FL_STYLE, EV_SHOT, EV_KILL, EV_END, EV_JOIN, EV_LEAVE, EV_STYLE, EV_ITEM, EV_RARE} from './protocol.js';
 import {
   P2PHost, P2PGuest, defaultP2pUrl, makeRoomCode, normalizeRoomCode,
@@ -281,6 +281,7 @@ function startMpPlay() {
   bc.musicStart && bc.musicStart();
   hud('LIVE  0 ms', true);
   note('');
+  bc.netFx.showRules();
 }
 
 // e = you in the game rules, lock = seconds until you may shoot after a spawn
@@ -369,7 +370,7 @@ function applyPredictInput(e, inp) {
   e.inp.jump = !!(inp.buttons & BTN_JUMP);
   if (inp.buttons & BTN_DASH) e.inp.dash = true;
   mpMatch.predictLocal(e);
-  const recharge = mpMatch.mode === 5 ? .5 : mpMatch.mode === 6 ? .7 : RECHARGE;
+  const recharge = mpMatch.mode === 5 ? .5 : mpMatch.mode === 6 ? .7 : mpMatch.rules.beam;
   return predictGun(e, !!(inp.buttons & BTN_FIRE) && !mpRun.ended, mpMatch.tick, lockTick, TICK_DT, recharge);
 }
 
@@ -411,7 +412,7 @@ function dressRemote(m, id, out, ghost, shield) {
   if (m.name !== name || m._team !== m.team) { m.name = name; m._team = m.team; bc.netFx.paint(m); boardKey = ''; }
   if (m.pw && m.pw.shield && !shield && m.alive) bc.netFx.shieldBreak(m);
   m.pw = {ghost, shield};
-  m.out = out; m.lives = Math.max(0, LIVES - m.deaths);
+  m.out = out; m.lives = Math.max(0, mpMatch.rules.lives - m.deaths);
   if (m.mesh) bc.netFx.show(m);
 }
 
@@ -433,7 +434,7 @@ function noteKiller(events) {
 // You died or came back
 function localLife(alive, out, x, z, tick) {
   const p = bc.player;
-  p.lives = Math.max(0, LIVES - p.deaths);
+  p.lives = Math.max(0, mpMatch.rules.lives - p.deaths);
   if (alive === lifeAlive) return;
   const first = lifeAlive === null;
   lifeAlive = alive;
@@ -547,7 +548,7 @@ function reconcile(snap) {
     reconAt = performance.now();
     presentLocal(e);
     localPower(e.pw, me.team);
-    bc.player.prot = me.flags & FL_PROT ? Math.max(.01, (lockTick - mpMatch.tick) * TICK_DT + SPAWNPROT - SPAWNLOCK) : 0; // seconds left; only for the spawn look; the server decides who is protected
+    bc.player.prot = me.flags & FL_PROT ? Math.max(.01, (lockTick - mpMatch.tick) * TICK_DT + mpMatch.rules.shield) : 0; // seconds left; only for the spawn look; the server decides who is protected
     bc.player.score = e.score;
     bc.player.deaths = e.deaths;
   }
@@ -717,6 +718,8 @@ function presentHost() {
   if (match.timeLeft != null) bc.timeLeft = match.timeLeft;
 }
 
+const hillSpot = (moves, count) => hillAt(mpMatch.seed, moves, count);
+
 window.__mpSim = function (dt) {
   if (!window.__mpOn || bc.state !== 'play') return;
   if (hostSess) {
@@ -730,6 +733,7 @@ window.__mpSim = function (dt) {
       return inp;
     });
     presentHost();
+    bc.netFx.world(dt, hillSpot);
     bc.netFx.drawFlags();
     bc.netFx.drawPw();
     bc.netFx.drawPower(dt);
@@ -752,6 +756,7 @@ window.__mpSim = function (dt) {
     edgeButtons = 0;
     applyLocalPredict(inp);
   }
+  bc.netFx.world(dt, hillSpot);
   bc.netFx.drawFlags();
   bc.netFx.drawPw();
   bc.netFx.drawPower(dt);
@@ -805,8 +810,8 @@ window.__mpEnd = function () {
 // The settings of the round that just ended, and how many other players are still in the room
 window.__mpRoom = function () {
   if (!hostSess) return null;
-  const {mode, arena, maxBots, matchLen, maxScore, rules, peers} = hostSess;
-  return {mode, arena, botCount: maxBots, matchLen, maxScore, rules, guests: peers.size};
+  const {mode, arena, maxBots, matchLen, maxScore, rules, isPublic, peers} = hostSess;
+  return {mode, arena, botCount: maxBots, matchLen, maxScore, rules, isPublic, guests: peers.size};
 };
 
 // Host: start the next round for everyone in the room

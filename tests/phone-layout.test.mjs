@@ -29,7 +29,7 @@ function game(phone, saved) {
     const $ = id => nodes[id] = nodes[id] || node(), started = [], window = {};
     const matchMedia = () => ({matches: phone}), save = () => {}, initAudio = () => {}, panel = () => {}, quickStart = m => started.push(m), trainAsk = go => { asked++; startTrain = go; };
     let asked = 0, startTrain = null;
-    const TRAIN_DIFFN = ['Easy', 'Medium', 'Hard'], DIFFN = ['Easy', 'Normal', 'Hard', 'Auto'], MATCH_SHORT = 90, clampRoundLen = v => v;
+    const TRAIN_DIFFN = ['Easy', 'Medium', 'Hard'], DIFFN = ['Easy', 'Normal', 'Hard', 'Auto'], MATCH_SHORT = 90, clampRoundLen = v => v, lenName = String;
     let trainDiff = 1, qdiff = 1, qRoundLen = 180;
     ${cut("const MODES = [['Free-for-all'", '\n')}
     ${cut('// Phone layout (sideways phones)', '// quick play: random map')}

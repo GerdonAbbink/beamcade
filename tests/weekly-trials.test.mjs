@@ -15,7 +15,7 @@ function page(day, store = {}) {
   class Clock extends Date { constructor(...a) { super(...(a.length ? a : [page.now])); } static now() { return page.now; } }
   page.now = +new Date(day + 'T12:00:00');
   const env = {
-    $: id => id === 'wkTabTrials' ? tab : el, esc: s => s, wkCheck: () => {}, wkTier: () => 0, wkInto: () => 0, wkSpan: () => 300, wkNeed: () => 300, WK_TIERS: 15, wk: {p: 0},
+    oddRoom: () => false, $: id => id === 'wkTabTrials' ? tab : el, esc: s => s, wkCheck: () => {}, wkTier: () => 0, wkInto: () => 0, wkSpan: () => 300, wkNeed: () => 300, WK_TIERS: 15, wk: {p: 0},
     ANAMES: ['A', 'B', 'C', 'D', 'E', 'F', 'G'], Date: Clock, player: {style: 1000}, addBank: n => { log.bank += n; }, announce: t => log.said.push(t), sfx: {ann() {}},
     chalPop: (h, t, pay) => log.said.push(h), localStorage: {getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }}
   };
