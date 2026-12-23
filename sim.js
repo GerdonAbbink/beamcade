@@ -687,7 +687,7 @@ function beltAt(belts, x, y, z) {
 // Off a wall: away from the hit, the closer the harder. Off a floor: exactly opposite to your aim. Only your height counts for the strength,
 // so from the ground it is always the same push, down to 45 degrees; flatter shots fade out. ay = .9 is feet on that floor.
 // Returns [x, y, z] or null. Same in index.html and sim.js.
-const RAIL_R = 3.5, WALL_PUSH = 12, FLOOR_PUSH = 15.2, COMBO_T = .2, FEET_T = .1, RECOIL = 1.5;
+const RAIL_R = 3.5, WALL_PUSH = 12, FLOOR_PUSH = 15.2, COMBO_T = .2, FEET_T = .1, COMBO_JUMP = 5, RECOIL = 1.5;
 function railPush(ax, ay, az, floor, dir) {
   const d = Math.max(Math.hypot(ax, ay, az), .01);
   if (d >= RAIL_R) return null;
@@ -702,9 +702,10 @@ function railSide(vx, vz, x, z) {
   const k = run > 0 && q > RECOIL ? 1 + (RECOIL / q - 1) * Math.min(1, run / 5) : 1;
   return [x * k, z * k];
 }
-// A jump adds its full speed to a rail jump, like in Quake 3. A jump within COMBO_T after a floor shot, or a floor shot within FEET_T after
-// the jump, is one move, or it would be luck which comes first: the speed that is left at height h of both together.
-const railUp = (up, h, g) => Math.sqrt(Math.max(0, (JUMP + up) ** 2 - 2 * g * Math.max(0, h)));
+// A jump makes a rail jump higher, like in Quake 3. There the rocket goes off a moment later, so part of the jump speed (JUMP) is gone and it
+// is about 1.8 times as high as the shot alone. COMBO_JUMP is what is left. A jump within COMBO_T after a floor shot, or a floor shot within
+// FEET_T after the jump, is one move, or it would be luck which comes first: the speed that is left at height h of both together.
+const railUp = (up, h, g) => Math.sqrt(Math.max(0, (COMBO_JUMP + up) ** 2 - 2 * g * Math.max(0, h)));
 export function physics(map, e, dt) {
   const inp = e.inp, sy = Math.sin(e.yaw), cy = Math.cos(e.yaw);
   let wx = -sy * inp.fwd + cy * inp.side, wz = -cy * inp.fwd - sy * inp.side;

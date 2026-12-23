@@ -26,9 +26,9 @@ function run({jump = null, pitch = -1.5, boxes = [], ramps = [], hold = 4, yaw =
 }
 const near = (a, b, part) => Math.abs(a - b) <= b * part;
 
-// 1. a jump adds its full speed, like in Quake 3, in any order: jump up to 0.18 s after the shot, or just before it (under 0.1 s)
+// 1. a jump makes it about 1.8 times as high, like in Quake 3, in any order: jump up to 0.18 s after the shot, or just before it (under 0.1 s)
 for (const pitch of [-1.5, -1.3, -1.1]) {
-  const both = run({pitch, jump: 0}).peak, want = (8.2 + 15.2 * Math.sin(-pitch)) ** 2 / 48;
+  const both = run({pitch, jump: 0}).peak, want = (5 + 15.2 * Math.sin(-pitch)) ** 2 / 48;
   assert(near(both, want, .03), `jump and shot, look down ${-pitch}: ${both.toFixed(2)} high, not ${want.toFixed(2)}`);
   for (let j = -5; j <= 11; j++) {
     const r = run({jump: j, pitch});
@@ -36,6 +36,7 @@ for (const pitch of [-1.5, -1.3, -1.1]) {
   }
 }
 assert(near(run().peak, 4.7, .03), 'a shot alone is about 4.7 high, got ' + run().peak.toFixed(2));
+assert(Math.abs(run({jump: 0}).peak / run().peak - 1.8) < .06, 'with a jump 1.8 times as high as without');
 assert(run({jump: -2, pitch: -.55}).peak > 1.3, 'a flat shot does not take your jump away');
 
 // 2. from the ground: always the same push, exactly opposite to the aim, down to 45 degrees
