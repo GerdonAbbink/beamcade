@@ -74,7 +74,15 @@ for (let i = 0; i < 6 / TICK_DT && me2.prot > 0; i++) { if (me2.lock > 0) locked
 assert(Math.abs(locked * TICK_DT - .8) < .05 && Math.abs(open3 * TICK_DT - 3) < .05, `online: 3 s after the animation, was ${open3 * TICK_DT}`);
 assert(Math.abs(SPAWNPROT - SPAWNLOCK - 3) < 1e-9, 'online constant');
 // the bubble opens when the animation is over and is gone when the shield is
-const bub = new Function('SPAWNLOCK', 'const SPBUB = .25;' + part('function bubbleFx(', '// your own body, only shown') + 'return bubbleFx;')(.8);
+const bub = new Function('SPAWNLOCK', 'const SPBUB = .25;' + part('function bubbleFx(', '// the Shield power-up') + 'return bubbleFx;')(.8);
 const bubble = (t, pop) => { const o = {visible: null, scale: {set() {}}, material: {uniforms: {a: {value: 0}}}}; bub(o, t, pop, 1, 1); return o; };
 assert(!bubble(.7, 0).visible && bubble(1.1, 0).material.uniforms.a.value === 1 && bubble(3.7, 0).visible && !bubble(3.9, 1).visible, 'bubble shows only after the animation, until the shield ends');
+// the Shield power-up has the same bubble: waits for the spawn shield, stays until it breaks
+const item = new Function('SPAWNLOCK', 'state', 'SOLO', 'const SPBUB = .25, SPPOP = .22;' + part('function bubbleFx(', '// your own body, only shown') + 'return itemBubble;')(.8, 'play', () => false);
+const gold = {visible: null, scale: {set() {}}, material: {uniforms: {a: {value: 0}}}}, who = {alive: true, prot: 1, pw: {shield: true}, sp: {}};
+const wait = s => { for (let i = 0; i < s * 50; i++) item(gold, who, .02, 1, 1, 1); return gold.visible; };
+assert(!wait(1), 'not while the spawn shield is up'); who.prot = 0;
+assert(wait(30) && gold.material.uniforms.a.value === 1, 'then until it breaks'); who.pw.shield = false;
+assert(wait(.1) && !wait(.3), 'pops when it breaks'); who.pw.shield = true;
+assert(wait(1), 'a new one shows again'); who.alive = false; assert(!wait(.02), 'gone when you die');
 console.log('ok  spawn-look');
