@@ -133,7 +133,7 @@ export function stepPitch(pitch, lag, far) {
 }
 
 export function moveState(e) {
-  return {alive: e.alive, ground: e.ground, dashCd: e.dashCd, x: e.x, y: e.y, z: e.z, vx: e.vx, vy: e.vy, vz: e.vz};
+  return {alive: e.alive, ground: e.ground, dashCd: e.dashCd, x: e.x, y: e.y, z: e.z, vx: e.vx, vy: e.vy, vz: e.vz, rail: e.lastRail, railT: e.railT || 0};
 }
 
 // What you did in one tick, from the state before and after it. Used for sounds.
@@ -142,8 +142,8 @@ export function moveEvents(a, b) {
   if (Math.hypot(b.x - a.x, b.z - a.z) > 3) return a.y > -9 ? ['portal'] : [];
   const out = [];
   if (b.dashCd > a.dashCd + .5) out.push('dash');
-  if (b.vy > 10 && b.vy - a.vy > 11) out.push('pad');
-  else if (a.ground && !b.ground && b.vy > 6) out.push('jump');
+  if (b.vy > 10 && b.vy - a.vy > 11 && a.rail === b.rail) out.push('pad'); // a rail jump can be as strong as a pad
+  else if (a.ground && !b.ground && b.vy > 6 || a.railT > 0 && !b.railT && b.vy > a.vy + 1) out.push('jump'); // the second: shot first, jump right after
   return out;
 }
 

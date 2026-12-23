@@ -130,7 +130,7 @@ function testMatchAndMpPaths() {
   assert(/bc\.hideMenu\(\);\s*if \(bc\.syncViewport\) bc\.syncViewport\(\{resetFov: true\}\)/.test(mp), 'MP after HUD hide syncs');
   assert(/t\.on\('welcome'/.test(mp) && /startMpPlay\(\)/.test(mp), 'host+guest welcome path');
   assert(/hostP2p/.test(mp) && /joinP2p/.test(mp) && /connectWith/.test(mp), 'P2P and dedicated join paths');
-  assert(/beamcade-v54/.test(sw), 'sw bumped');
+  assert(/beamcade-v57/.test(sw), 'sw bumped');
 }
 
 const tests = [

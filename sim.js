@@ -683,16 +683,36 @@ function beltAt(belts, x, y, z) {
   }
   return null;
 }
+// rail jump: a beam that hits the world close to you pushes you away from the hit. (ax, ay, az) = from the hit to your middle.
+// Off a wall: the closer, the harder. Off a floor: only your height counts, so aim picks the direction and not the strength, up to about
+// 45 degrees down. After that it fades out. ay = .9 is feet on that floor. Returns [x, y, z] or null. Same in index.html and sim.js.
+const RAIL_R = 3.5, RAIL_PUSH = 12, COMBO_T = .2, COMBO_LOSS = .4;
+function railPush(ax, ay, az, floor) {
+  const d = Math.max(Math.hypot(ax, ay, az), .01);
+  if (d >= RAIL_R) return null;
+  let k = 1 - d / RAIL_R;
+  if (floor) {
+    const side = Math.hypot(ax, az), room = Math.sqrt(RAIL_R * RAIL_R - ay * ay);
+    k = (1 - Math.max(ay, .9) / RAIL_R) * Math.min(1, (room - side) / (room * .53));
+  }
+  k *= RAIL_PUSH / d;
+  return [ax * k, ay * k, az * k];
+}
+// Jump and floor shot within COMBO_T of each other are one move, in any order: the speed that is left at height h of one full jump plus one full push.
+const comboUp = (up, h, g) => Math.sqrt(Math.max(0, (JUMP - COMBO_LOSS + up) ** 2 - 2 * g * Math.max(0, h)));
 export function physics(map, e, dt) {
   const inp = e.inp, sy = Math.sin(e.yaw), cy = Math.cos(e.yaw);
   let wx = -sy * inp.fwd + cy * inp.side, wz = -cy * inp.fwd - sy * inp.side;
   let wl = Math.hypot(wx, wz);
   if (wl > 1e-3) { wx /= wl; wz /= wl; } else { wx = wz = 0; }
   const wish = MAXS * (e.pw && e.pw.speed > 0 ? 1.4 : 1) * Math.min(1, wl);
+  if (e.ground) e.jumpT = e.railT = 0;
+  e.jumpT = Math.max(0, (e.jumpT || 0) - dt); e.railT = Math.max(0, (e.railT || 0) - dt); // time left to add the other half of a rail jump
+  if (inp.jump && e.railT > 0) { e.vy = Math.max(e.vy, comboUp(e.railUp, e.y - e.comboY, G)); e.railT = 0; } // shot first, jump a moment later
   const belt = e.ground && !inp.jump && map.belts && map.belts.length ? beltAt(map.belts, e.x, e.y, e.z) : null;
   if (belt) { e.vx -= belt.dx * BELT_V; e.vz -= belt.dz * BELT_V; }
   if (e.ground) {
-    if (inp.jump) { e.vy = JUMP; e.ground = false; }
+    if (inp.jump) { e.vy = JUMP; e.ground = false; e.jumpT = COMBO_T; e.comboY = e.y; }
     else {
       const sp = Math.hypot(e.vx, e.vz);
       if (sp < .05) { e.vx = e.vz = 0; }
@@ -730,7 +750,7 @@ export function physics(map, e, dt) {
       const vx = e.vx * c + e.vz * s, vz = -e.vx * s + e.vz * c;
       e.vx = vx; e.vz = vz; e.yaw += rot;
       e.x = q.x + q.nx * 1.2; e.y = q.y + Math.max(e.y - p.y, 0); e.z = q.z + q.nz * 1.2;
-      e.prtCd = .6;
+      e.prtCd = .6; e.jumpT = e.railT = 0;
     }
   });
   const LIM = 40 - RAD;
@@ -951,7 +971,7 @@ export function createMatch(opts = {}) {
     const s = scored[Math.floor(rng() * Math.min(2, scored.length))][1];
     e.x = s[0]; e.y = s[2] || 0; e.z = s[1]; e.vx = e.vy = e.vz = 0;
     e.yaw = Math.atan2(s[0], s[1]); e.pitch = 0;
-    e.pw = {}; e.alive = true; e.charge = 1; e.prot = SPAWNPROT; e.lock = SPAWNLOCK; e.fireBuf = 0; e.dashCd = 0; e.ground = false;
+    e.pw = {}; e.alive = true; e.charge = 1; e.prot = SPAWNPROT; e.lock = SPAWNLOCK; e.fireBuf = 0; e.dashCd = 0; e.ground = false; e.jumpT = e.railT = 0;
     e.ai.tgt = e.ai.fly = null; e.raceIdx = e.raceIdx || 0;
     emit(3, e.id, 255, {x: e.x, y: e.y, z: e.z});
   }
@@ -1014,6 +1034,22 @@ export function createMatch(opts = {}) {
   }
   function teamTotal(t) { return ents.reduce((n, e) => n + (e.inMatch && e.team === t ? e.score : 0), 0); }
 
+  function railJump(sh, end, dir) {
+    // a floor or ramp: just before the hit there is ground right below the beam. Next to a wall there is not
+    const floor = end.y < sh.y + .9 && rayWorld(map, {x: end.x - dir.x * .05, y: end.y - dir.y * .05, z: end.z - dir.z * .05}, {x: 0, y: -1, z: 0}, 1) < .06;
+    const was = sh.ground, combo = floor && !was && sh.jumpT > 0;
+    let ax = sh.x - end.x, ay = sh.y + .9 - end.y, az = sh.z - end.z;
+    if ((combo || floor && was) && Math.abs(end.y - (was ? sh.y : sh.comboY)) < .8) { const k = EYE / (ay - .9 + EYE); ax *= k; az *= k; ay = .9; } // same aim, as seen with your feet on that floor
+    const p = railPush(ax, ay, az, floor);
+    if (!p) return;
+    const [x, y, z] = p;
+    sh.vx += x; sh.vz += z;
+    if (combo && ay === .9) { sh.vy = comboUp(y, sh.y - sh.comboY, G); sh.jumpT = 0; }
+    else sh.vy = (floor ? Math.max(0, sh.vy) : sh.vy) + y; // a floor shot first stops your fall
+    if (y > .5) { sh.ground = false; if (was && floor) { sh.railT = COMBO_T; sh.railUp = y; sh.comboY = sh.y; } }
+    sh.lastRail = gt;
+  }
+
   function fire(sh, dir, rewind) {
     if (!sh.alive || sh.lock > 0 || sh.charge < 1) return null;
     sh.prot = 0; sh.charge = 0;
@@ -1041,16 +1077,7 @@ export function createMatch(opts = {}) {
       while (train.tg.length < 6) trainAdd();
     }
     const end = {x: o.x + dir.x * hs, y: o.y + dir.y * hs, z: o.z + dir.z * hs};
-    if (!hit) {
-      const cx = sh.x, cy = sh.y + .9, cz = sh.z;
-      const ax = cx - end.x, ay = cy - end.y, az = cz - end.z, dd = Math.hypot(ax, ay, az);
-      if (dd < 3.5) {
-        const k = 12 * (1 - dd / 3.5) / Math.max(dd, .01);
-        sh.vx += ax * k; sh.vy += ay * k; sh.vz += az * k;
-        if (ay * k > .5) sh.ground = false;
-        sh.lastRail = gt;
-      }
-    }
+    if (!hit) railJump(sh, end, dir);
     emit(1, sh.id, hit ? hit.id : 255, {ex: end.x, ey: end.y, ez: end.z, ...(rk === 'gold' ? {r: 'gold'} : {})});
     if (hit) strike(sh, hit, o, dir, hs);
     return {hit: hit ? hit.id : null, end};
