@@ -125,6 +125,10 @@ body:has(#menu:not([hidden])) #chalPop{bottom:auto;top:calc(6px + env(safe-area-
 #bFire{width:74px;height:74px;right:calc(116px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));border-color:var(--beam)!important;color:var(--beam)}
 #bDash{width:74px;height:74px;right:calc(22px + env(safe-area-inset-right));bottom:calc(118px + env(safe-area-inset-bottom));border-color:var(--p)!important;color:var(--p)}
 #bPause{width:44px;height:44px;left:calc(12px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));border-color:#ffffff55!important;font-size:13px!important}
+/* left hand (Settings): stick right, aim and buttons left */
+body.lefty #bJump,body.lefty #bDash{right:auto;left:calc(22px + env(safe-area-inset-left))}
+body.lefty #bFire{right:auto;left:calc(116px + env(safe-area-inset-left))}
+body.lefty #bPause{left:auto;right:calc(12px + env(safe-area-inset-right))}
 #touch button.on{box-shadow:0 0 22px currentColor inset,0 0 18px currentColor;transform:scale(.95)}
 #stick{position:absolute;width:120px;height:120px;margin:-60px;border-radius:50%;border:2px solid #ffffff44;display:none}
 #stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#ffffff44}
@@ -334,6 +338,7 @@ body.touch #pw{bottom:auto;top:calc(76px + env(safe-area-inset-top))}
 @media (prefers-reduced-motion:reduce){#endReward.on{animation:none}}
 body.touch #ann{top:16%}body.touch #ann .a{font-size:clamp(18px,4.2vw,28px)}body.touch #ann .a.s{font-size:clamp(14px,3vw,18px)}
 body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px + env(safe-area-inset-bottom));transform:none;gap:8px}body.touch #meters span{display:none}body.touch .bar{width:56px}
+body.touch.lefty #meters{left:auto;right:calc(14px + env(safe-area-inset-right))}
 @media (max-width:560px){#goal{display:none}#board{font-size:13px;min-width:110px}}
 @media (prefers-reduced-motion:reduce){#ann .a{animation:none;opacity:1}}
 /* big screens (G, 2026-12-19): menus scale up with the screen and use the room (phones and tablets untouched). --z = scale, Profile (.wide) keeps its own layout */
@@ -2355,6 +2360,7 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
           <div class="pane on" data-pane="controls">
             <h3>CONTROLS</h3>
             <label class="row">Look speed <span class="val" id="sensv"></span><input id="sens" type="range" min="0.3" max="3" step="0.1" value="1"></label>
+            <div class="row"><span>Gun hand</span><div class="seg" id="handSeg"><button type="button" data-h="left">Left</button><button type="button" data-h="right" class="on">Right</button></div></div>
             <ul class="help" id="help"></ul>
           </div>
           <div class="pane" data-pane="video">
@@ -8059,12 +8065,14 @@ function spawnSound(e) {
   }
   playFrom(e, spawnBuf, .45, .96 + Math.random() * .08);
 }
+// left hand: your own body is mirrored, so its gun and outline are on the left too
+const bodyScale = (m, w, y) => m.scale.set(m === selfBody.mesh && lefty ? -w : w, y, w);
 // tall and thin while the body builds, a short squash when it lands, then normal
 function spawnShape(m, t) {
   let y = 1, w = 1;
   if (t < SPFILL) { const q = 1 - t / SPFILL; y = 1 + .2 * q * q; w = 1 - .22 * q * q; }
   else if (t < SPFILL + .22) { const b = Math.sin((t - SPFILL) / .22 * Math.PI); y = 1 - .1 * b; w = 1 + .1 * b; }
-  m.scale.set(w, y, w);
+  bodyScale(m, w, y);
 }
 function spawnFx(e) {
   const s = e.sp, x = e.pos.x, y = e.pos.y, z = e.pos.z;
@@ -8114,7 +8122,7 @@ function bodyFx(e, dt) {
   const s = e.sp, live = e.alive && e.prot > 0;
   if (live) s.pop = 0; else s.pop += dt;
   if (s.t < 1) spawnShape(e.mesh, s.t);
-  else if (e.mesh.scale.y !== 1) e.mesh.scale.set(1, 1, 1);
+  else if (e.mesh.scale.y !== 1) bodyScale(e.mesh, 1, 1);
   const fill = Math.min(1, s.t / SPFILL), pop = Math.min(1, s.pop / SPPOP), show = e.alive && (live || pop < 1);
   const cut = fill * SPTOP * (e.mesh.children[1].scale.x > 1 ? 1.2 : 1); // how high the body is built
   s.clip.constant = fill < 1 ? e.mesh.position.y + cut * e.mesh.scale.y : 1e5;
@@ -9676,7 +9684,8 @@ function botThink(b, dt) {
 const vm = new THREE.Group(); camera.add(vm);
 const gunMat = new THREE.MeshLambertMaterial({color: 0x241a40, emissive: 0x3a1d7a, emissiveIntensity: .5}); // gun skins change this
 const vmBase = new V(.24, -.24, -.5);
-window.vmFit = () => { const p = camera.aspect < 1; vmBase.set(p ? .12 : .24, p ? -.25 : -.24, p ? -.62 : -.5); vm.scale.setScalar(p ? .36 : touch ? .55 : .7); vm.position.copy(vmBase); };
+let lefty = false; // Settings, Gun hand: gun on the left; on phones the stick and the buttons swap sides too
+window.vmFit = () => { const p = camera.aspect < 1; vmBase.set((p ? .12 : .24) * (lefty ? -1 : 1), p ? -.25 : -.24, p ? -.62 : -.5); vm.scale.setScalar(p ? .36 : touch ? .55 : .7); vm.position.copy(vmBase); };
 vmFit();
 {
   const dark = gunMat;
@@ -9812,7 +9821,7 @@ function updCharm(dt) {
   chm.vs += (-10 * chm.s - 1.5 * chm.vs + yr * 1.5) * dt;
   chm.z = cl(chm.z + chm.vz * dt, 1.3); chm.x = cl(chm.x + chm.vx * dt, 1.3); chm.s += chm.vs * dt;
   charmSwing.rotation.set(chm.x, 0, chm.z);
-  const u = chm.obj.userData; chm.obj.rotation.y = u.ry + chm.s + (u.spin ? gt * u.spin : 0);
+  const u = chm.obj.userData; chm.obj.rotation.y = (lefty ? -u.ry : u.ry) + chm.s + (u.spin ? gt * u.spin : 0);
 }
 vm.visible = false;
 let bob = 0;
@@ -9963,6 +9972,7 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 const tl = $('touch'), stick = $('stick');
 if (touch) document.body.classList.add('touch');
 function lookStart(t, e) { lookId = t.identifier; lx = tapX = t.clientX; ly = tapY = t.clientY; tapT = e.timeStamp; tapOk = true; }
+const moveSide = x => lefty ? x > innerWidth * .55 : x < innerWidth * .45; // the stick side
 function tStart(e) {
   e.preventDefault(); initAudio();
   if (player.out && state === 'play') { specNext(); return; }
@@ -9977,7 +9987,7 @@ function tStart(e) {
     }
     if (id === 'bJump') { jumpHeld = true; jumpId = t.identifier; $('bJump').classList.add('on'); continue; }
     if (id === 'bDash') { dashReq = true; $('bDash').classList.add('on'); setTimeout(() => $('bDash').classList.remove('on'), 150); continue; }
-    if (t.clientX < innerWidth * .45 && joy.id === null && mode !== 7) {
+    if (moveSide(t.clientX) && joy.id === null && mode !== 7) {
       joy.id = t.identifier; joy.ox = t.clientX; joy.oy = t.clientY; joy.x = joy.y = 0;
       stick.style.display = 'block'; stick.style.left = joy.ox + 'px'; stick.style.top = joy.oy + 'px'; stick.firstChild.style.transform = '';
     } else if (lookId === null) lookStart(t, e);
@@ -10296,7 +10306,7 @@ function photoOn() {
   state = 'photo';
   $('menu').hidden = true; $('hud').hidden = true; $('touch').hidden = true; vm.visible = false;
   $('photobar').hidden = false; $('photolayer').hidden = false;
-  $('phint').textContent = touch ? 'Drag on the left side to fly.' : 'WASD to fly, Q and E for down and up.';
+  $('phint').textContent = touch ? `Drag on the ${lefty ? 'right' : 'left'} side to fly.` : 'WASD to fly, Q and E for down and up.';
   const r = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); pyaw = r.y; ppitch = r.x;
 }
 function photoOff() {
@@ -10311,7 +10321,7 @@ function photoOff() {
 const pl = $('photolayer');
 pl.addEventListener('pointerdown', e => {
   pl.setPointerCapture(e.pointerId);
-  if (touch && e.clientX < innerWidth * .45 && pmove.id === null) { pmove.id = e.pointerId; pmove.ox = e.clientX; pmove.oy = e.clientY; pmove.x = pmove.y = 0; }
+  if (touch && moveSide(e.clientX) && pmove.id === null) { pmove.id = e.pointerId; pmove.ox = e.clientX; pmove.oy = e.clientY; pmove.x = pmove.y = 0; }
   else if (plook.id === null) { plook.id = e.pointerId; plook.x = e.clientX; plook.y = e.clientY; }
 });
 pl.addEventListener('pointermove', e => {
@@ -10545,16 +10555,25 @@ $('diff').addEventListener('click', e => {
 function setDiffUI() { [...$('diff').children].forEach(b => b.classList.toggle('on', +b.dataset.d === diff)); if (typeof drawCustSum === 'function') drawCustSum(); }
 $('sens').addEventListener('input', e => { sens = +e.target.value; $('sensv').textContent = sens.toFixed(1); save(); });
 let dashRing = false;
-function save() { try { localStorage.setItem('beamcade', JSON.stringify({...(cust || custVals()), sens, vol, dashRing, qdiff, qmode, trainDiff, trainType, roundLen, qRoundLen})); } catch (e) {} }
-try { const s = JSON.parse(localStorage.getItem('beamcade') || '{}'); if (s.diff != null) diff = s.diff; if (s.qdiff != null) qdiff = s.qdiff; if (s.qmode != null) qmode = okQmode(s.qmode); if (s.trainDiff != null) trainDiff = Math.max(0, Math.min(2, +s.trainDiff || 0)); if (TRAINS.includes(s.trainType)) trainType = s.trainType; if (s.sens) sens = s.sens; if (s.mode) mode = s.mode; if (s.arena != null) arena = Math.max(0, Math.min(ANAMES.length - 1, s.arena | 0)); if (s.theme && THEMES[s.theme]) theme = s.theme; if (s.dashRing) dashRing = true; if (s.nightPick) nightPick = s.nightPick; if (s.wxPick) wxPick = s.wxPick; if (s.tcount) tcount = Math.max(2, Math.min(4, s.tcount)); if (s.tsize) tsize = Math.max(1, Math.min(4, s.tsize)); if (s.botCount != null) botCount = Math.max(0, Math.min(7, s.botCount | 0)); if (s.maxPick) maxPick = cleanMaxPick(s.maxPick); if (s.roundLen != null) roundLen = clampRoundLen(s.roundLen); if (s.qRoundLen != null) qRoundLen = clampRoundLen(s.qRoundLen); if (s.vol != null) vol = s.vol; else if (s.music === false && s.voiceOn === false) vol = 0; } catch (e) {}
+function save() { try { localStorage.setItem('beamcade', JSON.stringify({...(cust || custVals()), sens, vol, lefty, dashRing, qdiff, qmode, trainDiff, trainType, roundLen, qRoundLen})); } catch (e) {} }
+try { const s = JSON.parse(localStorage.getItem('beamcade') || '{}'); if (s.diff != null) diff = s.diff; if (s.qdiff != null) qdiff = s.qdiff; if (s.qmode != null) qmode = okQmode(s.qmode); if (s.trainDiff != null) trainDiff = Math.max(0, Math.min(2, +s.trainDiff || 0)); if (TRAINS.includes(s.trainType)) trainType = s.trainType; if (s.sens) sens = s.sens; if (s.mode) mode = s.mode; if (s.arena != null) arena = Math.max(0, Math.min(ANAMES.length - 1, s.arena | 0)); if (s.theme && THEMES[s.theme]) theme = s.theme; if (s.lefty != null) lefty = !!s.lefty; if (s.dashRing) dashRing = true; if (s.nightPick) nightPick = s.nightPick; if (s.wxPick) wxPick = s.wxPick; if (s.tcount) tcount = Math.max(2, Math.min(4, s.tcount)); if (s.tsize) tsize = Math.max(1, Math.min(4, s.tsize)); if (s.botCount != null) botCount = Math.max(0, Math.min(7, s.botCount | 0)); if (s.maxPick) maxPick = cleanMaxPick(s.maxPick); if (s.roundLen != null) roundLen = clampRoundLen(s.roundLen); if (s.qRoundLen != null) qRoundLen = clampRoundLen(s.qRoundLen); if (s.vol != null) vol = s.vol; else if (s.music === false && s.voiceOn === false) vol = 0; } catch (e) {}
 setDiffUI(); setModeUI(); setTrainDiffUI(); setRoundUI(); $('sens').value = sens;
 $('roundLen') && $('roundLen').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; roundLen = clampRoundLen(+b.dataset.r); setRoundUI(); save(); drawCustSum(); });
 $('maxScore').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; maxPick = {...maxPick, [mode]: +b.dataset.n}; setMaxUI(); save(); drawCustSum(); });
 $('qroundLen') && $('qroundLen').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; qRoundLen = clampRoundLen(+b.dataset.r); setRoundUI(); save(); });
-$('help').innerHTML = (touch
-  ? ['Left thumb: move', 'Right thumb: drag to aim', 'Tap the screen or FIRE to shoot', 'JUMP to jump (hold to bunny-hop), DASH for a burst of speed']
+const drawHelp = () => { $('help').innerHTML = (touch
+  ? [(lefty ? 'Right' : 'Left') + ' thumb: move', (lefty ? 'Left' : 'Right') + ' thumb: drag to aim', 'Tap the screen or FIRE to shoot', 'JUMP to jump (hold to bunny-hop), DASH for a burst of speed']
   : ['WASD to move, mouse to aim', 'Click to shoot', 'Space to jump (hold to bunny-hop)', 'Shift to dash, Esc to pause']
-).map(t => `<li>${t}</li>`).join('');
+).map(t => `<li>${t}</li>`).join(''); };
+function drawHand() {
+  for (const b of $('handSeg').children) b.classList.toggle('on', (b.dataset.h === 'left') === lefty);
+  document.body.classList.toggle('lefty', lefty);
+  const side = lefty ? -1 : 1;
+  charmPivot.position.x = -.078 * side; torch.position.x = .2 * side; // the charm hangs on the side you can see
+  vmFit(); drawHelp();
+}
+$('handSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; lefty = b.dataset.h === 'left'; drawHand(); save(); });
+drawHand();
 
 // ---------- mutator of the day ----------
 const MUTS = [
@@ -11250,11 +11269,12 @@ function syncHydrate() {
     const s = JSON.parse(localStorage.getItem('beamcade') || '{}');
     if (s.diff != null) diff = s.diff; if (s.qdiff != null) qdiff = s.qdiff; if (s.qmode != null) qmode = okQmode(s.qmode); if (s.trainDiff != null) trainDiff = Math.max(0, Math.min(2, +s.trainDiff || 0)); if (TRAINS.includes(s.trainType)) trainType = s.trainType;
     if (s.sens) sens = s.sens; if (s.mode) mode = s.mode; if (s.arena != null) arena = Math.max(0, Math.min(ANAMES.length - 1, s.arena | 0)); if (s.theme && THEMES[s.theme]) theme = s.theme;
-    if (s.dashRing) dashRing = true; if (s.nightPick) nightPick = s.nightPick; if (s.wxPick) wxPick = s.wxPick;
+    if (s.lefty != null) lefty = !!s.lefty; if (s.dashRing) dashRing = true; if (s.nightPick) nightPick = s.nightPick; if (s.wxPick) wxPick = s.wxPick;
     if (s.tcount) tcount = Math.max(2, Math.min(4, s.tcount)); if (s.tsize) tsize = Math.max(1, Math.min(4, s.tsize)); if (s.botCount != null) botCount = Math.max(0, Math.min(7, s.botCount | 0));
     if (s.maxPick) maxPick = cleanMaxPick(s.maxPick);
     if (s.vol != null) vol = s.vol;
   } catch (e) {}
+  try { drawHand(); } catch (e) {}
   try { applyLook(); } catch (e) {}
   try { applyXs(); } catch (e) {}
 }
