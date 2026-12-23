@@ -5,6 +5,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import * as THREE from 'three';
 import {buildMap, buildNav, physics, RAD, HGT, TICK_DT} from '../sim.js';
+import {moveEvents, moveState} from '../mp-sync.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 globalThis.THREE = THREE;
@@ -63,6 +64,47 @@ function testTrip() {
   assert(!e.prtCd, 'a high portal must not catch players on the floor under it');
 }
 
+// from the back, from the side and backwards: always out of the front of the other one, and you look straight out of it
+function testAnySide() {
+  rounds(3, (map, label) => map.portals.forEach((p, i) => {
+    const q = map.portals[i ^ 1], wall = Math.abs(p.x) > 39;
+    // [start in front of the ring, start beside it, velocity along the way it faces, velocity sideways, view compared with the velocity]
+    for (const [f, s, vf, vs, turn] of [[1.2, 0, -8, 0, 0], [1.2, 0, -8, 0, Math.PI], ...wall ? [] : [[-1.2, 0, 8, 0, 0], [-1.2, 1, 8, 0, 0], [-1.2, 0, 8, 0, Math.PI], [0, 1.9, .5, -8, 0], [0, -1.9, -.5, 8, 0]]]) {
+      const vx = p.nx * vf + p.nz * vs, vz = p.nz * vf - p.nx * vs, e = ent({x: p.x + p.nx * f + p.nz * s, y: p.y, z: p.z + p.nz * f - p.nx * s, vx, vz, yaw: Math.atan2(-vx, -vz) + turn});
+      const l = `${label}: portal ${i} from ${f}, ${s}`;
+      let n = 0; while (!e.prtCd && n++ < 30) physics(map, e, TICK_DT);
+      assert(e.prtCd > 0 && Math.hypot(e.x - q.x - q.nx * 1.2, e.z - q.z - q.nz * 1.2) < .01, l + ' did not work');
+      assert(e.vx * q.nx + e.vz * q.nz > 0, l + ' throws you back in');
+      assert(-Math.sin(e.yaw) * q.nx - Math.cos(e.yaw) * q.nz > .999, l + ' does not make you look out of the front');
+    }
+  }));
+}
+
+// nobody starts in a portal and no item lies in one
+function testClear() {
+  rounds(20, (map, label) => {
+    for (const p of map.portals) for (const [x, z, y] of [...map.spawns, ...map.items.map(i => [i.x, i.z, i.y])]) assert(Math.abs((y || 0) - p.y) > 2 || Math.hypot(x - p.x, z - p.z) > 1.6, `${label}: something starts in the portal at ${p.x}, ${p.z}`);
+  });
+}
+
+// online: the view turns with you, for the host and for a guest, and a late snapshot does not undo the trip
+function testOnlineView() {
+  const src = fs.readFileSync(path.join(root, 'mp-client.js'), 'utf8');
+  const cut = name => { const a = src.indexOf('function ' + name + '('); return src.slice(a, src.indexOf('\n}\n', a) + 3); };
+  const bc = {player: {yaw: 1, prevYaw: 1}, netFx: {move() {}}};
+  const moveFx = new Function('bc', 'moveEvents', cut('moveFx') + 'return moveFx;')(bc, moveEvents);
+  const map = buildMap({seed: 3, arena: 7, mode: 0}), p = map.portals[0], e = ent({alive: true, x: p.x + p.nx, y: 0, z: p.z + p.nz, vx: -p.nx * 8, vz: -p.nz * 8, yaw: 1});
+  let a; do { a = moveState(e); physics(map, e, TICK_DT); moveFx(a, moveState(e), 1); } while (!e.prtCd);
+  assert(bc.player.yaw === e.yaw && bc.player.prevYaw === e.yaw, 'the view does not turn with the portal');
+  // replay: back to before the portal, then the same inputs again
+  const pending = [], live = ent({alive: true, x: p.x + p.nx * 1.5, y: 0, z: p.z + p.nz * 1.5, vx: -p.nx * 14, vz: -p.nz * 14, yaw: 1}), start = {...live};
+  for (let i = 0; i < 12; i++) { pending.push({prtCd: live.prtCd}); physics(map, live, TICK_DT); }
+  const again = {...live, ...start, inp: live.inp, prtCd: live.prtCd};
+  const part = src.slice(src.indexOf('    if (pending.length) e.prtCd'), src.indexOf('\n', src.indexOf('    for (const inp of pending)')));
+  new Function('pending', 'e', 'applyPredictInput', part)(pending, again, x => physics(map, x, TICK_DT));
+  assert(live.prtCd > 0 && Math.hypot(again.x - live.x, again.z - live.z) < 1e-6, 'a snapshot puts you back in front of the portal');
+}
+
 // online bots know the way: floor portals can be walked to from the middle of the floor
 function testRoutes() {
   rounds(8, (map, label) => {
@@ -108,7 +150,7 @@ const game = new Function(...Object.keys(env), `let mode = 0, gt = 0, ventFx, fa
     arena = a; mode = m; layoutRnd = seededRnd(seed); try { buildModels(); } finally { layoutRnd = null; }
   }};`)(...Object.values(env));
 
-// the way through: nothing solid where a body walks, from 1 in front of the ring to .3 behind it. What lies up to knee height does not count
+// the way through: nothing solid where a body walks, from 1 in front of the ring to 1 behind it (.3 for a hole in the wall). What lies up to knee height does not count
 function testOpen() {
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), t = new THREE.Triangle(a, b, c), box = new THREE.Box3(), inv = new THREE.Matrix4(), m = new THREE.Matrix4();
   // Kitchen (7) has the two plain ends, no object round them yet
@@ -118,7 +160,7 @@ function testOpen() {
     let near = 0;
     for (const p of game.portals) {
       inv.makeRotationY(Math.atan2(p.nx, p.nz)).setPosition(p.x, p.y, p.z).invert();
-      box.set(new THREE.Vector3(-.65, .6, -.3), new THREE.Vector3(.65, 2.6, 1));
+      box.set(new THREE.Vector3(-.65, .6, Math.abs(p.x) > 39 ? -.3 : -1), new THREE.Vector3(.65, 2.6, 1));
       game.world.traverse(o => {
         if (!o.isMesh || o.isInstancedMesh || o.material.transparent) return;
         m.multiplyMatrices(inv, o.matrixWorld);
@@ -135,7 +177,7 @@ function testOpen() {
 }
 
 let failed = 0;
-for (const [name, fn] of [['same-table', testSameTable], ['spots', testSpots], ['room', testRoom], ['trip', testTrip], ['routes', testRoutes], ['shed-roof', testShedRoof], ['way-open', testOpen]]) {
+for (const [name, fn] of [['same-table', testSameTable], ['spots', testSpots], ['room', testRoom], ['trip', testTrip], ['any-side', testAnySide], ['clear', testClear], ['online-view', testOnlineView], ['routes', testRoutes], ['shed-roof', testShedRoof], ['way-open', testOpen]]) {
   try { fn(); console.log('ok', name); } catch (e) { failed++; console.error('FAIL', name, e.message); }
 }
 if (failed) { console.error(failed + ' failed'); process.exit(1); }
