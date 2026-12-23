@@ -26,25 +26,24 @@ function run({jump = null, pitch = -1.5, boxes = [], ramps = [], hold = 4, yaw =
 }
 const near = (a, b, part) => Math.abs(a - b) <= b * part;
 
-// 1. one move: shot, then jump within 0.18 s, or jump and shoot while your feet just leave the ground (under 0.1 s)
+// 1. a jump adds nothing: shot alone, jump after the shot, or jump just before it (feet leave the ground, under 0.1 s) all go equally high
 for (const pitch of [-1.5, -1.3, -1.1]) {
-  const same = run({jump: 0, pitch}).peak;
+  const alone = run({pitch}).peak;
   for (let j = -5; j <= 11; j++) {
     const r = run({jump: j, pitch});
-    assert(near(r.peak, same, .05), `jump ${Math.round(j * TICK_DT * 1000)} ms from the shot, look down ${-pitch}: ${r.peak.toFixed(2)} high, not ${same.toFixed(2)}`);
+    assert(near(r.peak, alone, .03), `jump ${Math.round(j * TICK_DT * 1000)} ms from the shot, look down ${-pitch}: ${r.peak.toFixed(2)} high, not ${alone.toFixed(2)}`);
   }
 }
-const best = run({jump: 0}).peak;
-assert(near(best, 5.7, .05), 'full rail jump is about 5.7 high, got ' + best.toFixed(2));
+assert(near(run().peak, 5.7, .03), 'a rail jump is about 5.7 high, got ' + run().peak.toFixed(2));
+assert(run({jump: -2, pitch: -.55}).peak > 1.3, 'a flat shot does not take your jump away');
 
 // 2. from the ground: always the same push, exactly opposite to the aim, down to 45 degrees
-const straight = run(), PUSH = 12 * (1 - .9 / 3.5);
+const straight = run(), PUSH = 16.7;
 for (let deg = 45; deg <= 85; deg += 5) for (const yaw of [0, 1, 2.5, 4]) {
   const p = deg * Math.PI / 180, r = run({pitch: -p, yaw});
   assert(near(r.up, PUSH * Math.sin(p), .01) && near(r.flat, PUSH * Math.cos(p), .03), `look down ${deg}: up ${r.up.toFixed(2)}, sideways ${r.flat.toFixed(2)}`);
 }
 assert(run({pitch: -.5}).speed < straight.speed * .6, 'a flat shot far away still pushes less');
-assert(near(straight.peak, 1.55, .05), 'shot without a jump stays a small hop, got ' + straight.peak.toFixed(2));
 
 // 3. in the air: a small nudge opposite to the aim, however near the floor is
 const G = 24 * TICK_DT;
@@ -57,6 +56,10 @@ assert(near(run({jump: -45, hold: 2}).peak, straight.peak, .05), 'back on the gr
 const fast = run({jump: -14, dash: -10, fwd: 1, pitch: -.3}), soon = run({jump: -3, dash: -2, fwd: 1, pitch: -.9}), feet = run({fwd: 1, pitch: -.9});
 for (const [name, r] of [['jump and dash', fast], ['jump, dash and shot at once', soon], ['running', feet]]) assert(r.before > 5 && r.ahead > r.before - 1.8, `${name}: ${r.before.toFixed(1)} ahead, ${r.ahead.toFixed(1)} after the shot`);
 assert(near(feet.up, PUSH * Math.sin(.9), .01), 'running does not change the push up');
+
+// standing on a ramp, for a short or a long time: the same push
+const slope = {axis: 'x', a0: -6, a1: 6, c0: -4, c1: 4, h: 4};
+for (const jump of [null, 0, 3]) { const r = run({ramps: [slope], jump}); assert(near(r.up, run({jump}).up, .05), 'same push on a ramp, got ' + r.up.toFixed(1)); }
 
 // 4. walls push as before: the closer, the harder
 const wall = {min: [-5, 0, -3], max: [5, 6, -2]}; // hit 2 m away, .7 above your middle

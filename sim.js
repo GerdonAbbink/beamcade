@@ -687,13 +687,13 @@ function beltAt(belts, x, y, z) {
 // Off a wall: away from the hit, the closer the harder. Off a floor: exactly opposite to your aim. Only your height counts for the strength,
 // so from the ground it is always the same push, down to 45 degrees; flatter shots fade out. ay = .9 is feet on that floor.
 // Returns [x, y, z] or null. Same in index.html and sim.js.
-const RAIL_R = 3.5, RAIL_PUSH = 12, COMBO_T = .2, COMBO_AIR = .1, COMBO_LOSS = .4, RECOIL = 1.5;
+const RAIL_R = 3.5, WALL_PUSH = 12, FLOOR_PUSH = 16.7, FEET_T = .1, RECOIL = 1.5;
 function railPush(ax, ay, az, floor, dir) {
   const d = Math.max(Math.hypot(ax, ay, az), .01);
   if (d >= RAIL_R) return null;
-  if (!floor) { const k = RAIL_PUSH * (1 - d / RAIL_R) / d; return [ax * k, ay * k, az * k]; }
+  if (!floor) { const k = WALL_PUSH * (1 - d / RAIL_R) / d; return [ax * k, ay * k, az * k]; }
   const side = Math.hypot(ax, az), room = Math.sqrt(RAIL_R * RAIL_R - ay * ay);
-  const k = -RAIL_PUSH * (1 - Math.max(ay, .9) / RAIL_R) * Math.min(1, (room - side) / (room * .52));
+  const k = -FLOOR_PUSH * (RAIL_R - Math.max(ay, .9)) / (RAIL_R - .9) * Math.min(1, (room - side) / (room * .52));
   return [dir.x * k, dir.y * k, dir.z * k];
 }
 // A shot never stops you: the faster you move against the push, the less it takes, down to the small nudge of a recoil. Standing still you get all of it.
@@ -702,21 +702,20 @@ function railSide(vx, vz, x, z) {
   const k = run > 0 && q > RECOIL ? 1 + (RECOIL / q - 1) * Math.min(1, run / 5) : 1;
   return [x * k, z * k];
 }
-// A jump right after a floor shot (COMBO_T), or a floor shot while your feet just leave the ground (COMBO_AIR), is one move: the speed that is left at height h of one full jump plus one full push.
-const comboUp = (up, h, g) => Math.sqrt(Math.max(0, (JUMP - COMBO_LOSS + up) ** 2 - 2 * g * Math.max(0, h)));
+// A jump adds nothing to a rail jump. A floor shot within FEET_T after you jump counts as shot from the ground, or pressing both at once
+// would be luck: the speed that is left at height h of a push up from the floor, so it ends just as high.
+const railUp = (up, h, g) => Math.sqrt(Math.max(0, up * up - 2 * g * Math.max(0, h)));
 export function physics(map, e, dt) {
   const inp = e.inp, sy = Math.sin(e.yaw), cy = Math.cos(e.yaw);
   let wx = -sy * inp.fwd + cy * inp.side, wz = -cy * inp.fwd - sy * inp.side;
   let wl = Math.hypot(wx, wz);
   if (wl > 1e-3) { wx /= wl; wz /= wl; } else { wx = wz = 0; }
   const wish = MAXS * (e.pw && e.pw.speed > 0 ? 1.4 : 1) * Math.min(1, wl);
-  if (e.ground) e.jumpT = e.railT = 0;
-  e.jumpT = Math.max(0, (e.jumpT || 0) - dt); e.railT = Math.max(0, (e.railT || 0) - dt); // time left to add the other half of a rail jump
-  if (inp.jump && e.railT > 0) { e.vy = Math.max(e.vy, comboUp(e.railUp, e.y - e.comboY, G)); e.railT = 0; } // shot first, jump a moment later
+  e.jumpT = e.ground ? 0 : Math.max(0, (e.jumpT || 0) - dt); // your feet just left the ground
   const belt = e.ground && !inp.jump && map.belts && map.belts.length ? beltAt(map.belts, e.x, e.y, e.z) : null;
   if (belt) { e.vx -= belt.dx * BELT_V; e.vz -= belt.dz * BELT_V; }
   if (e.ground) {
-    if (inp.jump) { e.vy = JUMP; e.ground = false; e.jumpT = COMBO_AIR; e.comboY = e.y; }
+    if (inp.jump) { e.vy = JUMP; e.ground = false; e.jumpT = FEET_T; e.jumpY = e.y; }
     else {
       const sp = Math.hypot(e.vx, e.vz);
       if (sp < .05) { e.vx = e.vz = 0; }
@@ -756,7 +755,7 @@ export function physics(map, e, dt) {
       const vx = e.vx * c + e.vz * s, vz = -e.vx * s + e.vz * c;
       e.vx = vx; e.vz = vz; e.yaw += angDiff(Math.atan2(-q.nx, -q.nz), e.yaw);
       e.x = q.x + q.nx * 1.2; e.y = q.y + Math.max(e.y - p.y, 0); e.z = q.z + q.nz * 1.2;
-      e.prtCd = .6; e.jumpT = e.railT = 0;
+      e.prtCd = .6; e.jumpT = 0;
     }
   });
   const LIM = 40 - RAD;
@@ -985,7 +984,7 @@ export function createMatch(opts = {}) {
     const s = scored[Math.floor(rng() * Math.min(2, scored.length))][1];
     e.x = s[0]; e.y = s[2] || 0; e.z = s[1]; e.vx = e.vy = e.vz = 0;
     e.yaw = Math.atan2(s[0], s[1]); e.pitch = 0;
-    e.pw = {}; e.alive = true; e.charge = 1; e.prot = SPAWNPROT; e.lock = SPAWNLOCK; e.fireBuf = 0; e.dashCd = 0; e.ground = false; e.jumpT = e.railT = 0;
+    e.pw = {}; e.alive = true; e.charge = 1; e.prot = SPAWNPROT; e.lock = SPAWNLOCK; e.fireBuf = 0; e.dashCd = 0; e.ground = false; e.jumpT = 0;
     e.ai.tgt = e.ai.fly = null; e.raceIdx = e.raceIdx || 0;
     emit(3, e.id, 255, {x: e.x, y: e.y, z: e.z});
   }
@@ -1053,18 +1052,18 @@ export function createMatch(opts = {}) {
   function railJump(sh, end, dir, hit) {
     // a floor or ramp: just before the hit there is ground right below the beam. Next to a wall there is not
     const floor = !hit && end.y < sh.y + .9 && rayWorld(map, {x: end.x - dir.x * .05, y: end.y - dir.y * .05, z: end.z - dir.z * .05}, {x: 0, y: -1, z: 0}, 1) < .06;
-    const was = sh.ground, combo = floor && !was && sh.jumpT > 0 && Math.abs(end.y - sh.comboY) < .8;
-    if (!was && !combo) return recoil(sh, dir);
+    const was = sh.ground, just = floor && !was && sh.jumpT > 0 && Math.abs(end.y - sh.jumpY) < .8;
+    if (!was && !just) return recoil(sh, dir);
     if (hit) return;
     let ax = sh.x - end.x, ay = sh.y + .9 - end.y, az = sh.z - end.z;
-    if (combo || floor && Math.abs(end.y - sh.y) < .8) { const k = EYE / (ay - .9 + EYE); ax *= k; az *= k; ay = .9; } // same aim, as seen with your feet on that floor
+    if (just || floor && Math.abs(end.y - sh.y) < .8) { const k = EYE / (ay - .9 + EYE); ax *= k; az *= k; ay = .9; } // same aim, as seen with your feet on that floor
     const p = railPush(ax, ay, az, floor, dir);
     if (!p) return;
     const y = p[1], [x, z] = railSide(sh.vx, sh.vz, p[0], p[2]);
     sh.vx += x; sh.vz += z;
-    if (combo) { sh.vy = comboUp(y, sh.y - sh.comboY, G); sh.jumpT = 0; }
-    else sh.vy += y;
-    if (y > .5) { sh.ground = false; if (was && floor) { sh.railT = COMBO_T; sh.railUp = y; sh.comboY = sh.y; } }
+    if (just) { sh.vy = Math.max(sh.vy, railUp(y, sh.y - sh.jumpY, G)); sh.jumpT = 0; }
+    else sh.vy = Math.max(0, sh.vy) + y; // on a ramp your fall speed builds up while you stand: leave it out
+    if (y > .5) sh.ground = false;
     sh.lastRail = gt;
   }
 
