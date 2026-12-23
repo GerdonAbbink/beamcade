@@ -58,7 +58,7 @@ function page(o = {}) {
   const log = [], add = n => (...a) => log.push([n, ...a].join(':'));
   const store = {}, env = {
     chalAdd: add('chal'), stat: add('stat'), earn: add('earn'), announce: () => {}, addBank: add('bank'), addXP: () => {}, weekAdd: () => {}, lastXP: 0,
-    addMatch: o => log.push('match:' + [o.r, o.k, o.d, o.o]), NEED: {streak: 25}, bd: {stats: {}}, player: {style: 900}, mode: 0, arena: 0,
+    addMatch: o => log.push('match:' + [o.r, o.k, o.d, o.o]), NEED: {streak: 10}, bd: {stats: {}}, player: {style: 900}, mode: 0, arena: 0,
     localStorage: {getItem: k => store[k], setItem: (k, v) => { store[k] = v; }}, ...o
   };
   const count = html.match(/function countKill[\s\S]*?\n}\n/)[0], pay = html.match(/\n  (pay\(xp[\s\S]*?\n  }),\n/)[1];
@@ -70,7 +70,7 @@ function testKillsCount() {
   const p = page();
   p.countKill(['Headshot', 'Midair', 'Revenge'], 3, 700, true, false);
   assert(p.log.join() === 'chal:head:1,chal:midair:1,chal:portal:1,chal:streak:3:true,chal:style:700:true,earn:first,stat:head,stat:midair,stat:portal', p.log.join());
-  p.log.length = 0; p.countKill([], 25, 0, false, true);
+  p.log.length = 0; p.countKill([], 10, 0, false, true);
   assert(p.log.includes('stat:rail') && p.log.includes('earn:streak'), 'rail and streak badge');
 }
 

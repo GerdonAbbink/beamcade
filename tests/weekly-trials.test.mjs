@@ -19,4 +19,9 @@ assert(titles.join() === 'DAILY CHALLENGE,WEEKLY TRACK,MIDAIR MASTER,HEAD HUNTER
 assert(!/streak/i.test(el.innerHTML), 'no kill streak trial');
 assert(el.innerHTML.includes('4/35'), 'other progress stays');
 assert(html.includes(`Trials (${titles.length})`), 'phone tab shows the right count');
+
+// Untouchable badge: 10 kills, and an old best streak of 10 or more has it right away
+const load = html.match(/function loadBd\(\) \{[\s\S]*?\n\}\n/)[0];
+const got = streak => new Function('localStorage', list + load + 'return loadBd().got.streak;')({getItem: () => JSON.stringify({stats: {streak}, got: {}})});
+assert(/'Untouchable', 'A 10 kill streak'/.test(list) && got(12) && got(10) && !got(9), 'Untouchable at 10');
 console.log('weekly trials ok');
