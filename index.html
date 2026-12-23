@@ -276,7 +276,8 @@ body.dring #dring{display:block}body.dring #dashbar,body.dring #dashlbl{display:
 #pw span{background:#0b0618c0;border:1px solid;border-radius:8px;padding:2px 8px;font-size:13px;font-weight:700}
 body.touch #pw{bottom:auto;top:calc(76px + env(safe-area-inset-top))}
 #zw{position:absolute;left:0;right:0;bottom:22%;text-align:center;font-size:clamp(20px,4vw,30px);font-weight:700;color:#ff3355;text-shadow:0 0 14px #ff3355}
-#mpHud{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);margin-top:52px;background:#0b0618b8;border:1px solid #ffffff22;border-radius:10px;padding:4px 10px;font-size:12px;letter-spacing:.04em}
+/* the last line of #top, so it never covers the hill or the changed rules */
+#mpHud{margin:4px auto 0;width:max-content;font-size:11px;letter-spacing:.04em;opacity:.8}
 #mpCodeShow{font-size:22px;font-weight:800;letter-spacing:.12em;color:var(--l);cursor:pointer}
 #pauseRoom{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1px solid #c6ff3d55;border-radius:10px;background:#c6ff3d12}
 #pauseRoom[hidden]{display:none!important}
@@ -2169,7 +2170,7 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
 
 <div id="chalPop" role="status" hidden></div>
 <div id="hud" hidden>
-  <div id="top"><div id="timer">3:00</div><div id="goal">First to 15 frags</div><div id="hillHud" hidden><div id="hillRing"></div><div id="hillLbl"></div></div><div id="ruleCard" role="status" hidden></div></div>
+  <div id="top"><div id="timer">3:00</div><div id="goal">First to 15 frags</div><div id="hillHud" hidden><div id="hillRing"></div><div id="hillLbl"></div></div><div id="ruleCard" role="status" hidden></div><div id="mpHud" hidden></div></div>
   <div id="fpsHud">-- FPS</div>
   <ol id="board"></ol>
   <ul id="feed"></ul>
@@ -2185,7 +2186,6 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
   <div id="dead" hidden><b id="deadby"></b><span>Respawning…</span></div>
   <div id="spec" hidden><b id="specname"></b><span>Tap or click to watch someone else</span><button class="btn alt" id="specskip">Skip to results</button></div>
   <div id="pw"></div>
-  <div id="mpHud" hidden></div>
   <div id="flash"></div>
   <div id="zw" hidden>Get back inside the zone!</div>
 </div>
