@@ -57,7 +57,7 @@ function testOldClients() {
 function page(o = {}) {
   const log = [], add = n => (...a) => log.push([n, ...a].join(':'));
   const store = {}, env = {
-    chalAdd: add('chal'), stat: add('stat'), earn: add('earn'), announce: () => {}, addBank: add('bank'), addXP: () => {}, weekAdd: () => {}, lastXP: 0,
+    chalAdd: add('chal'), chalMark: add('mark'), trialAdd: add('trial'), matchCount: add('count'), ents: [], LIVES: 3, PADSHOT: 4000, stat: add('stat'), earn: add('earn'), announce: () => {}, addBank: add('bank'), addXP: () => {}, weekAdd: () => {}, lastXP: 0,
     addMatch: o => log.push('match:' + [o.r, o.k, o.d, o.o]), NEED: {streak: 10}, bd: {stats: {}}, player: {style: 900}, mode: 0, arena: 0,
     localStorage: {getItem: k => store[k], setItem: (k, v) => { store[k] = v; }}, ...o
   };
@@ -69,17 +69,17 @@ function page(o = {}) {
 function testKillsCount() {
   const p = page();
   p.countKill(['Headshot', 'Midair', 'Revenge'], 3, 700, true, false);
-  assert(p.log.join() === 'chal:head:1,chal:midair:1,chal:portal:1,chal:streak:3:true,chal:style:700:true,earn:first,stat:head,stat:midair,stat:portal', p.log.join());
+  assert(p.log.join() === 'chal:head:1,chal:midair:1,chal:portal:1,chal:streak:3:true,chal:style:700:true,chal:revenge:1,mark:mix:head,trial:boss:1,trial:kills:1,trial:head:1,trial:air:1,earn:first,stat:head,stat:midair,stat:portal', p.log.join());
   p.log.length = 0; p.countKill([], 10, 0, false, true);
   assert(p.log.includes('stat:rail') && p.log.includes('earn:streak'), 'rail and streak badge');
 }
 
 function testMatchEnd() {
   const run = (o, won, deaths, draw) => { const p = page(o); p.pay(10, won, deaths, 7, draw); return p.log.join(); };
-  assert(run({}, false, 0) === 'match:0,7,0,1,bank:900', 'lost: ' + run({}, false, 0));
-  assert(run({}, false, 1, true) === 'match:2,7,1,1,bank:900', 'draw');
-  assert(run({}, true, 2) === 'match:1,7,2,1,bank:900,chal:win:1', 'won');
-  assert(run({mode: 3, arena: 1}, true, 0) === 'match:1,7,0,1,bank:900,chal:win:1,stat:flawless,stat:survivor,stat:play', 'win badges');
+  assert(run({}, false, 0) === 'match:0,7,0,1,bank:900,count:false:1:1', 'lost: ' + run({}, false, 0));
+  assert(run({}, false, 1, true) === 'match:2,7,1,1,bank:900,count:false:1:1', 'draw');
+  assert(run({}, true, 2) === 'match:1,7,2,1,bank:900,count:true:1:1', 'won');
+  assert(run({mode: 3, arena: 1}, true, 0) === 'match:1,7,0,1,bank:900,count:true:1:1,stat:flawless,stat:survivor,stat:play', 'win badges');
 }
 
 function testDraw() {
@@ -90,7 +90,7 @@ function testDraw() {
 
 function testWired() {
   assert((html.match(/countKill\(/g) || []).length === 3, 'offline and online kills use the same count');
-  assert(client.includes('!!(x.t & KILL_PORTAL), !!(x.t & KILL_RAIL)') && client.includes('if (ev.b === 2) bc.netFx.flagCap();') && client.includes('won, me.deaths, me.score, '), 'client passes it on');
+  assert(client.includes('!!(x.t & KILL_PORTAL), !!(x.t & KILL_RAIL)') && client.includes('if (ev.b === 2) bc.netFx.flagCap();') && client.includes('if (ev.b === 3) bc.netFx.hillSecond();') && client.includes('won, me.deaths, me.score, '), 'client passes it on');
 }
 
 for (const t of [testServerMarks, testLastKillFirst, testOldClients, testKillsCount, testMatchEnd, testDraw, testWired]) { t(); console.log('ok', t.name); }
