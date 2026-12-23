@@ -1368,7 +1368,7 @@ h1 span{color:var(--c)}
 #board,#feed li,#top,#meters{background:#04040bd0;border-color:var(--border)}
 #rotate{background:#070712}
 /* Pause sheet: wide 2-column layout on landscape phones. Desktop stays the stacked 480px box. */
-@media (max-height:519px) and (min-width:680px){
+@media (max-height:519px) and (min-width:600px){
   #pPause{
     display:flex;flex-direction:column;justify-content:center;
     min-height:100%;height:100%
@@ -2050,6 +2050,28 @@ h1 span{color:var(--c)}
   #menu.pause #pPause .pausebox{width:min(760px,100%)}
   #menu #pPause #pdiff button,#menu #pPause #ptrainDiff button{min-height:40px}
 }
+/* match menu, offline and online (G, 2026-12-23): in the middle of the screen, no top bar. .held = the match ended while it was open, the scoreboard is behind it */
+#menu.pause #bcChrome{display:none}
+#menu#menu#menu.pause > .card{padding-top:12px;padding-bottom:12px}
+@media (max-height:519px){#menu#menu#menu.pause{padding-top:max(6px,env(safe-area-inset-bottom));padding-bottom:max(6px,env(safe-area-inset-bottom))}#menu#menu#menu.pause > .card{padding-top:0;padding-bottom:0}}
+#menu.held #bcChrome{visibility:hidden}
+#menu#menu#menu.pause{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#menu#menu#menu.pause > .card{grid-column:1;grid-row:1;display:flex;flex-direction:column;overflow:auto}
+#menu.pause #pPause:not([hidden]){display:block;height:auto;min-height:0;width:100%;margin:auto}
+#menu.held #pPause:not([hidden]){
+  position:fixed;inset:0;z-index:20;height:auto;min-height:0;margin:0;overflow:auto;
+  display:grid;place-items:center;background:rgba(4,4,11,.62);
+  padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))
+}
+#menu.held #pPause .pausebox{background:rgb(16,16,38)}
+#pPause .btn[hidden],#pPause .note[hidden]{display:none!important}
+#pPause #restart[hidden] ~ #exitMatch{grid-column:1 / -1}
+@media (max-height:519px){#menu #pPause .pausebox{max-height:calc(100dvh - 16px)}}
+#pPause .pausehd{text-align:center}
+#pPause #pauseTitle{margin:2px 0 0;font-size:26px;line-height:1.1;color:var(--ink);text-transform:uppercase;letter-spacing:.04em}
+#pauseBadge{font-size:15px;font-weight:700;color:var(--l)}
+#pauseBadge[data-on=live]{color:var(--c)}
+#pauseBadge[data-on=over]{color:var(--p)}
 </style>
 </head>
 <body>
@@ -2307,10 +2329,11 @@ h1 span{color:var(--c)}
       </div>
       <button class="btn alt back">Back</button>
     </div>
-    <div id="pPause" class="panel" hidden>
+    <div id="pPause" class="panel" role="dialog" aria-labelledby="pauseTitle" hidden>
       <div class="pausebox">
-        <div style="text-align:center">
-          <div class="kicker" id="pauseBadge">PAUSED · OFFLINE BOT PRACTICE</div>
+        <div class="pausehd">
+          <div id="pauseBadge">Game is paused</div>
+          <h2 id="pauseTitle">Match menu</h2>
         </div>
         <div id="pauseRoom" hidden>
           <small>ROOM KEY</small>
@@ -2323,7 +2346,7 @@ h1 span{color:var(--c)}
           <div class="playrow">
             <button class="btn volt" id="restart">Restart</button>
             <button class="btn alt" id="photo">Photo mode</button>
-            <button class="btn alt" data-p="pSettings" data-from="pPause">Quick settings</button>
+            <button class="btn alt" id="pauseSet" data-p="pSettings" data-from="pPause">Quick settings</button>
             <button class="btn danger" id="exitMatch">Exit to menu</button>
           </div>
         </div>
@@ -8293,6 +8316,7 @@ const netFx = {
     killCalls(x.m, x.s, tags, x.p);
   },
   flagCap() { stat('flags'); },
+  over: endOnline,
   // capture the flag as the server sees it: carrier = a player or null, now = captures of team 1 and 2
   flags(list, now) {
     list.forEach((s, i) => { const f = flags[i + 1]; f.carrier = s.carrier; f.pos.set(s.x, s.y, s.z); });
@@ -9310,7 +9334,7 @@ function look(dx, dy, k) {
 // Esc resumes on key UP: the browser drops pointer lock when Esc is released, so resuming on key down
 // let the release pause the game again (G, 2026-12-20). escArm = this Esc press started while paused.
 let escArm = false, pauseAt = 0;
-function overlayOpen() { return state === 'paused' || !!window.__mpMenu; }
+function overlayOpen() { return state === 'paused' || !!window.__mpMenu || overHeld; }
 function mpEscLive() { return !!window.__mpOn; }
 function pauseStopsSim() { return !mpEscLive(); }
 addEventListener('keydown', e => {
@@ -9704,7 +9728,11 @@ function photoOn() {
 }
 function photoOff() {
   $('photobar').hidden = true; $('photolayer').hidden = true; pmove.id = plook.id = null;
-  if (mpEscLive()) { state = 'play'; window.__mpMenu = true; showMenu('pause'); return; }
+  if (mpEscLive()) {
+    state = 'play'; window.__mpMenu = true; showMenu('pause');
+    if (photoOver) { const a = photoOver; photoOver = null; endOnline(...a); }
+    return;
+  }
   state = 'paused'; showMenu('pause');
 }
 const pl = $('photolayer');
@@ -9762,6 +9790,15 @@ function resumeMatch() {
   }
   if (state === 'paused') { state = 'play'; hideMenu(); capturePlay(); musicStart(); if (typeof resetSimClock === 'function') resetSimClock(); if (cdOn && typeof cdTeamShow === 'function') cdTeamShow(); }
 }
+const placeText = n => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th') + ' place';
+function resultHTML(title, rank) {
+  return `<h2>${title}</h2><ol>${rank.map((e, i) => `<li class="${e === player ? 'me' : ''}"><span>${i + 1}</span><span style="color:${e === player && nameCss() ? nameCss() : hex(e.color)}">${e === player ? selfNameHTML(e.name) : esc(e.name)}</span><b>${e.score}</b></li>`).join('')}</ol><p>${player.score} frags, ${player.deaths} deaths, ${player.style} style · +${player.style} style for the shop</p>`;
+}
+// put away everything that belongs to the match
+function clearMatch() {
+  setTeams(false); resetFlags(false); zoneR = 999; $('zw').hidden = true; $('spec').hidden = true; $('board').hidden = false; race.group.clear(); race.cps = []; ghostMesh.visible = false; trainClear();
+  restoreCust(); menuBots(); player.inMatch = false; player.alive = false;
+}
 function endMatch() {
   snapMatch();
   cdClear();
@@ -9783,7 +9820,7 @@ function endMatch() {
     try { tb = +(localStorage.getItem('beamcade-train') || 0); if (train.hits > tb) localStorage.setItem('beamcade-train', train.hits); } catch (e) {}
     trainNote = `${train.hits} targets, ${acc}% accuracy` + (train.hits > tb && tb ? ' (new best!)' : tb ? ` (best ${tb})` : '');
   }
-  const title = mode === 6 ? trainNote : mode === 5 ? raceNote : TM() ? (tops > 1 ? 'Draw' : b1 === top ? 'Your team wins' : TEAMN[tot.indexOf(top) + 1] + ' team wins') + ' ' + tot.join(' : ') : place === 1 ? (LS() ? 'Last beam standing!' : 'You win') : ['', '', '2nd place', '3rd place', '4th place', '5th place'][place];
+  const title = mode === 6 ? trainNote : mode === 5 ? raceNote : TM() ? (tops > 1 ? 'Draw' : b1 === top ? 'Your team wins' : TEAMN[tot.indexOf(top) + 1] + ' team wins') + ' ' + tot.join(' : ') : place === 1 ? (LS() ? 'Last beam standing!' : 'You win') : placeText(place);
   addBank(player.style);
   addMatch({r: mode === 6 ? 3 : won ? 1 : TM() && tops > 1 && b1 === top ? 2 : 0, k: player.score, d: player.deaths, x: mode === 5 ? (won ? +race.t.toFixed(1) : 0) : mode === 6 ? train.hits : undefined});
   wkCheck();
@@ -9801,27 +9838,58 @@ function endMatch() {
   say(won ? 'Victory' : title.replace(/!/g, ''));
   if (won) sfx.win();
   musicStop(); applyMut(false);
-  $('result').innerHTML = `<h2>${title}</h2><ol>${rank.map((e, i) => `<li class="${e === player ? 'me' : ''}"><span>${i + 1}</span><span style="color:${e === player && nameCss() ? nameCss() : hex(e.color)}">${e === player ? selfNameHTML(e.name) : esc(e.name)}</span><b>${e.score}</b></li>`).join('')}</ol><p>${player.score} frags, ${player.deaths} deaths, ${player.style} style · +${player.style} style for the shop</p>`;
+  $('result').innerHTML = resultHTML(title, rank);
   showMenu('over');
-  setTeams(false); resetFlags(false); zoneR = 999; $('zw').hidden = true; $('spec').hidden = true; $('board').hidden = false; race.group.clear(); race.cps = []; ghostMesh.visible = false; trainClear();
-  restoreCust(); menuBots();
-  player.inMatch = false; player.alive = false;
+  clearMatch();
   state = 'menu';
   $('play').textContent = 'Again';
 }
-// leave the match without results (offline only)
+// Online match over: leave the room and show the scoreboard. mp-client.js has paid style and XP by now.
+// Is the match menu open? Then it stays, with the scoreboard behind it (G, 2026-12-23).
+let overHeld = false, overOnline = false, overLater = null, photoOver = null;
+function endOnline(won, draw) {
+  if (state === 'photo') { photoOver = [won, draw]; return; }
+  const held = !!window.__mpMenu, inSettings = held && $('pPause').hidden;
+  state = 'over';
+  if (document.pointerLockElement) document.exitPointerLock();
+  lastRound = roundSnap();
+  const rank = ents.filter(e => e.inMatch).sort(LS() ? (a, b) => a.deaths - b.deaths || b.score - a.score : scoreCmp);
+  let title = won ? (LS() ? 'Last beam standing!' : 'You win') : placeText(rank.indexOf(player) + 1);
+  if (TM()) {
+    const teams = lastRound.teams.filter(t => rank.some(e => e.team === t.id)), tot = teams.map(t => t.total), top = teams[tot.indexOf(Math.max(...tot))];
+    title = (won ? 'Your team wins' : draw ? 'Draw' : top.name + ' team wins') + ' ' + tot.join(' : ');
+  }
+  const html = podiumHTML(lastRound.rank) + scoreTable(lastRound.rank, lastRound) + resultHTML(title, rank);
+  if (window.__mpLeave) window.__mpLeave();
+  cdClear(); musicStop(); applyMut(false); endT = 0; weather = 'clear';
+  say(won ? 'Victory' : title.replace(/!/g, ''));
+  if (won) sfx.win();
+  clearMatch();
+  state = 'menu';
+  if (lastRankGain && lastWkGain) lastEndPre = {lvl: lastRankGain.beforeLvl, xp: lastRankGain.beforeXp, wp: lastWkGain.beforeP, wt: lastWkGain.before};
+  const show = hold => {
+    $('result').innerHTML = html;
+    showMenu('over'); overOnline = true; $('play').textContent = 'Play online';
+    if (hold) { overHeld = true; $('menu').classList.add('held'); $('pPause').hidden = false; drawPause(); }
+    playEndXp();
+  };
+  if (inSettings) overLater = show; else show(held); // in Quick settings: the scoreboard comes when you go back
+}
+function dropHeld() { overHeld = false; $('menu').classList.remove('held'); $('pPause').hidden = true; }
+// leave the match without results
 $('exitMatch').addEventListener('click', () => {
   if (window.__mpLeave) window.__mpLeave();
   window.__mpMenu = false;
   cdClear(); musicStop(); applyMut(false); endT = 0; weather = 'clear';
-  setTeams(false); resetFlags(false); zoneR = 999; $('zw').hidden = true; $('spec').hidden = true; $('board').hidden = false; race.group.clear(); race.cps = []; ghostMesh.visible = false; trainClear();
-  restoreCust(); menuBots(); player.inMatch = false; player.alive = false;
+  clearMatch();
   state = 'menu'; showMenu('menu');
 });
 $('play').addEventListener('click', () => {
+  if (overHeld) { initAudio(); dropHeld(); return; }
   if ($('menu').classList.contains('over') && typeof endXpStop === 'function') endXpStop();
   initAudio();
   if (state === 'paused' || window.__mpMenu) resumeMatch();
+  else if ($('menu').classList.contains('over') && overOnline) { showMenu('menu'); panel('pMulti'); }
   else if ($('menu').classList.contains('over')) rematchNow();
   else if (modeOnMain()) { panel('pMain'); quickStart(mode); }
   else if (phoneUI()) { if (window.bcEnterFs) window.bcEnterFs(); quickGo(); }
@@ -11620,7 +11688,7 @@ function frame(now) {
 }
 
 // ---------- BeamCade neon arcade UI wiring (keeps existing gameplay, shop, weekly track, Firebase) ----------
-const SCREEN_LABEL = {pMain:'MAIN MENU',pMode:'QUICK PLAY',pShop:'SHOP',pWeek:'WEEKLY TRIALS',pProfile:'PROFILE',pSettings:'SETTINGS',pCustom:'CUSTOMIZE',pPause:'PAUSE',pMulti:'MULTIPLAYER',pScore:'SCOREBOARD'};
+const SCREEN_LABEL = {pMain:'MAIN MENU',pMode:'QUICK PLAY',pShop:'SHOP',pWeek:'WEEKLY TRIALS',pProfile:'PROFILE',pSettings:'SETTINGS',pCustom:'CUSTOMIZE',pPause:'MATCH MENU',pMulti:'MULTIPLAYER',pScore:'SCOREBOARD'};
 let shopCat = 'all', lastRound = null, medalSel = 'first', pwaDismissed = false;
 try { pwaDismissed = localStorage.getItem('beamcade-pwa-hide') === '1'; } catch (e) {}
 const SHOP_TABS = [['all','All'],['beam','Beams'],['trail','Trails'],['xhair','Crosshairs'],['gun','Gun'],['kfx','Kill FX'],['dfx','Dash FX'],['rfx','Respawn'],['title','Profile']];
@@ -11649,7 +11717,7 @@ function drawChrome() {
 }
 function drawDock(id) {
   for (const b of document.querySelectorAll('#bcDock [data-p], #navRail [data-p]')) b.classList.toggle('on', b.dataset.p === id || (id === 'pMode' && b.dataset.p === 'pMain'));
-  if ($('bcScreen')) $('bcScreen').textContent = id === 'pPause' ? pauseOverlayTitle(!!window.__mpOn) : (id === 'pMain' && phoneUI() ? 'BEAMCADE' : SCREEN_LABEL[id] || 'MENU');
+  if ($('bcScreen')) $('bcScreen').textContent = (id === 'pMain' && phoneUI() ? 'BEAMCADE' : SCREEN_LABEL[id] || 'MENU');
 }
 function drawQuickModes() {
   const el = $('quickModes'); if (!el) return;
@@ -11849,24 +11917,22 @@ function drawPauseRoom() {
   if ($('mpCodeShow') && code) $('mpCodeShow').textContent = roomKeyShown(code);
 }
 window.__mpDrawRoom = drawPauseRoom;
-function pauseOverlayTitle(online) { return online ? 'MATCH MENU' : 'PAUSE'; }
-function pauseBadgeText(online, modeId) {
-  if (online) return 'MATCH MENU';
-  return modeId === 6 ? 'PAUSED · TRAINING RANGE' : 'PAUSED · OFFLINE BOT PRACTICE';
-}
+// line above the title: is the game standing still or not?
+function pauseBadgeText(online, over) { return over ? 'Match over' : online ? 'The match keeps running' : 'Game is paused'; }
 function drawPause() {
   const acc = player.shots ? Math.round(player.hits / player.shots * 100) : 0;
   $('pauseStats').innerHTML = `<div><b style="color:var(--c)">${player.score} / ${player.deaths}</b><small>FRAGS / DEATHS</small></div><div><b style="color:var(--l)">${acc}%</b><small>ACCURACY</small></div><div><b style="color:var(--p)">${player.style}</b><small>STYLE PTS</small></div>`;
   for (const b of $('pdiff').children) b.classList.toggle('on', +b.dataset.d === diff);
   setTrainDiffUI();
   const online = !!window.__mpOn;
-  const badge = pauseBadgeText(online, mode);
-  const title = pauseOverlayTitle(online);
-  if ($('pauseBadge')) { $('pauseBadge').textContent = badge; $('pauseBadge').setAttribute('aria-label', title); }
-  if ($('pPause')) $('pPause').setAttribute('aria-label', title);
-  if ($('restart')) $('restart').hidden = online;
-  if ($('pdiff') && $('pdiff').parentElement) $('pdiff').parentElement.hidden = online;
-  if (online && $('pauseNote')) $('pauseNote').textContent = 'Match keeps running. Resume to play.'; // offline text: setTrainDiffUI
+  $('pauseBadge').textContent = pauseBadgeText(online, overHeld);
+  $('pauseBadge').dataset.on = overHeld ? 'over' : online ? 'live' : 'paused';
+  $('pauseResume').firstChild.textContent = overHeld ? 'See scoreboard ' : online ? 'Resume ' : 'Resume round ';
+  $('photo').hidden = $('pauseSet').hidden = overHeld;
+  $('exitMatch').hidden = false; // the scoreboard behind it hides this one
+  $('restart').hidden = online || overHeld;
+  if (online || overHeld) $('pdiff').parentElement.hidden = $('ptrainRow').hidden = true; // offline: setTrainDiffUI
+  $('pauseNote').hidden = online || overHeld;
   drawPauseRoom();
 }
 $('pauseRoomCopy') && $('pauseRoomCopy').addEventListener('click', async () => {
@@ -11994,6 +12060,7 @@ function drawTabBoard() {
 
 const _panel = panel;
 panel = function (id) {
+  if (overLater && (id === 'pPause' || id === 'pMain')) { const f = overLater; overLater = null; f(id === 'pPause'); return; }
   _panel(id);
   if (id !== 'pMain' && typeof endXpStop === 'function') endXpStop();
   document.querySelector('#menu .corner').hidden = true;
@@ -12012,6 +12079,7 @@ panel = function (id) {
 
 const _showMenu = showMenu;
 showMenu = function (modeName) {
+  overLater = null; overOnline = false; dropHeld();
   _showMenu(modeName);
   $('menu').classList.toggle('pause', modeName === 'pause');
   $('menu').classList.toggle('over', modeName === 'over');
@@ -12021,9 +12089,6 @@ showMenu = function (modeName) {
   if (modeName !== 'over' && typeof endXpStop === 'function') endXpStop();
   if (modeName === 'pause') {
     panel('pPause');
-    const online = !!window.__mpOn;
-    if ($('pauseBadge')) { $('pauseBadge').textContent = pauseBadgeText(online, mode); $('pauseBadge').setAttribute('aria-label', pauseOverlayTitle(online)); }
-    if ($('bcScreen')) $('bcScreen').textContent = pauseOverlayTitle(online);
   }
   if (modeName === 'menu') { drawQuickModes(); drawPwaPrompt(); drawChrome(); if ($('bcScreen')) $('bcScreen').textContent = phoneUI() ? 'BEAMCADE' : 'MAIN MENU'; }
   if (modeName === 'over') { drawLastScore(); if ($('bcScreen')) $('bcScreen').textContent = 'SCOREBOARD'; }
@@ -12058,7 +12123,7 @@ kill = function (v, k, dist, head) {
 };
 
 addEventListener('keydown', e => {
-  if (!$('menu').hidden && $('pMain') && !$('pMain').hidden && state === 'menu') {
+  if (!$('menu').hidden && $('pMain') && !$('pMain').hidden && state === 'menu' && !overHeld) {
     if (e.code === 'Space') { e.preventDefault(); $('play').click(); }
     const map = {Digit1: 'pMulti', Digit2: 'pWeek', Digit3: 'pShop', Digit4: 'pProfile', Digit5: 'pScore', Digit6: 'pSettings'};
     if (map[e.code]) panel(map[e.code]);
