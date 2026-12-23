@@ -468,7 +468,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 6 + .8 * i - .4; addBox(x, 0, .8, 4, 0, h); addBox(-x, 0, .8, 4, 0, h); }
     addFloat(-16, 16, 6, 6, 6); addFloat(16, -16, 6, 6, 6);
     addFloat(-30, 0, 5, 5, 3.5); addFloat(30, 0, 5, 5, 3.5);
-    layout({extra: (x, z, sx, sz) => { addBox(x, z, 6, 6, 0, 1.5); addBox(x - sx * 1.5, z - sz * 1.5, 1.5, 1.5, 1.5, 2); }});
+    layout({mesa: mode === 5 ? 10 : 11.5, extra: (x, z, sx, sz) => { addBox(x, z, 6, 6, 0, 1.5); addBox(x - sx * 1.5, z - sz * 1.5, 1.5, 1.5, 1.5, 2); }});
     const {walls, pillars} = shuffled();
     for (const [x, z] of pillars) addBox(x, z, 2.5, 2.5, 0, 9);
     for (const [x, z, w, d] of walls) addBox(x, z, w, d, 0, 1.6);
