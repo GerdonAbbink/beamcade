@@ -71,7 +71,7 @@ function testQuickRounds() {
   assert(host.welcomeFor(host.seats[0], {}).matchLen === 90, 'welcome carries matchLen');
   assert(/id="roundLen"/.test(html) && /data-r="90"/.test(html) && /data-r="180"/.test(html), 'round length control');
   assert(/id="qroundLen"/.test(html), 'Quick Play round length');
-  assert(/timeLeft = mode === 6 \? TRAIN : roundLen/.test(html), 'local timer uses roundLen');
+  assert(/timeLeft = mode === 6 \? TRAIN : mode === 7 \? PIXTIME : roundLen/.test(html), 'local timer uses roundLen');
 }
 
 function testAgainButton() {

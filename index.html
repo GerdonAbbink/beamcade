@@ -597,6 +597,7 @@ h1 span{color:var(--c)}
 .milegrid div.got{background:rgba(0,240,255,.15);border-color:var(--c);color:var(--l)}
 #trials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
 .trial{padding:12px;display:flex;flex-direction:column;gap:8px}
+#trials .trial:last-child:nth-child(odd){grid-column:1/-1} /* odd number of cards: the last one fills the row */
 .trialhd,.trialft{display:flex;justify-content:space-between;gap:8px}
 .trialft{align-items:center}
 .trial .prog{height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
@@ -767,7 +768,7 @@ h1 span{color:var(--c)}
 /* pixel range: you only look and shoot, so no walk, jump or dash controls */
 body.pixels #bJump,body.pixels #bDash,body.pixels #stick,body.pixels #dashbar,body.pixels #dashlbl,body.pixels #dring{display:none!important}
 body.pixels #sty{font-size:0}body.pixels #sty::after{content:' points';font-size:13px}
-body.pixels #ann{top:57%}body.pixels #ann .a.s{font-size:20px}
+body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
 .pixcard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
 .pixcard .pod b{display:block;font-size:clamp(24px,4vw,40px);line-height:1.15;font-variant-numeric:tabular-nums}
 .pixcard .pod .note{margin:2px 0 0}
@@ -1863,6 +1864,7 @@ body.pixels #ann{top:57%}body.pixels #ann .a.s{font-size:20px}
 }
 #pCustom #roomVis{grid-template-columns:repeat(2,minmax(0,1fr))}
 #pCustom #mode{grid-template-columns:repeat(8,minmax(0,1fr));width:100%}
+#pCustom #mode:has([hidden]){grid-template-columns:repeat(7,minmax(0,1fr))} /* hosting online: no pixel range */
 #pCustom #arena,#pCustom #theme,#pCustom #wxPick{grid-template-columns:repeat(4,minmax(0,1fr))}
 #pCustom #nightPick,#pCustom #tcount,#pCustom #trainDiff{grid-template-columns:repeat(3,minmax(0,1fr))}
 #pCustom #diff,#pCustom #maxScore{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -2227,7 +2229,7 @@ body.pixels #ann{top:57%}body.pixels #ann .a.s{font-size:20px}
         <div class="wkland" id="wkLand" hidden>
           <div class="seg" id="wkTabs" role="tablist" aria-label="Weekly Trials views">
             <button type="button" class="on" role="tab" id="wkTabTrack" data-wkview="track" aria-selected="true" aria-controls="wtrack" tabindex="0">Track (15)</button>
-            <button type="button" role="tab" id="wkTabTrials" data-wkview="trials" aria-selected="false" aria-controls="trials" tabindex="-1">Trials (6)</button>
+            <button type="button" role="tab" id="wkTabTrials" data-wkview="trials" aria-selected="false" aria-controls="trials" tabindex="-1">Trials (5)</button>
           </div>
           <div class="wklandsum">
             <span id="wkLandPts"></span>
@@ -2918,7 +2920,7 @@ function seedForWeather(pick) { let seed; do seed = Math.random() * 0xffffffff >
 // seed: only for online matches. Then the player's own Customize pick does not count
 function setWeather(preview, seed) {
   weather = 'clear'; wx = null;
-  if (pix.on || mapIndoor()) return;
+  if (mapIndoor()) return;
   const rnd = seed == null ? Math.random : seedWeatherRnd(seed), r = rnd();
   weather = seed != null ? rollWeather(r) : wxPick !== 'random' ? wxPick : preview ? 'clear' : rollWeather(r);
   if (weather === 'clear') return;
@@ -6606,15 +6608,13 @@ function seededRnd(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = M
 function buildModels() {
   if (arena === 1) arenaPlay(); else if (arena === 2) arenaWar(); else if (arena === 3) arenaRoof(); else if (arena === 4) arenaDock(); else if (arena === 5) arenaPark(); else if (arena === 6) arenaPin(); else if (arena === 7) arenaKitchen(); else if (arena === 8) arenaFactory(); else arenaNeon(THEMES[theme] || THEMES.neon);
 }
-// pixels = true builds the room with the big screen instead of a map (only while you play the pixel range; the menu always shows a map)
-function buildArena(pixels = false) {
+function buildArena() {
   disposeWorld();
   world.clear();
   [items, movers, towers, boxes, ramps, floaters, portals, pads, spawns, waypoints, rampEnds, towerTops, vents, jets, belts].forEach(a => { a.length = 0; }); ventFx = fanFx = jetFx = jetFan = null;
   hill = null; rareXZ = [0, 0]; rareLift = 0;
   boxes.push({min: [-42, -2, -42], max: [42, 0, 42]});
   ambient = null; signMeshes = [];
-  pix.on = pixels; if (pixels) { hills = []; pixRoom(); return; }
   const R0 = Math.random; if (mode === 5) Math.random = seededRnd(0x9e3779b9 ^ (arena * 7919 + 17));
   try {
   buildModels();
@@ -8972,7 +8972,12 @@ function pixHit(o, dir, lit, cell, edge) {
   for (const p of lit) { const d = Math.max(Math.abs(x - p.x), Math.abs(y - p.y)); if (d <= bd) { bd = d; best = p; } }
   return best;
 }
+// the room with the big screen: takes the place of the map while you play, clearMatch() brings a map back
 function pixRoom() {
+  disposeWorld(); world.clear();
+  [items, movers, towers, boxes, ramps, floaters, portals, pads, spawns, waypoints, rampEnds, towerTops, vents, jets, belts].forEach(a => { a.length = 0; }); ventFx = fanFx = jetFx = jetFan = null;
+  hill = ambient = wx = null; hills = []; signMeshes = []; weather = 'clear'; pix.on = true;
+  boxes.push({min: [-42, -2, -42], max: [42, 0, 42]});
   const {w, h, y0, z, stand, from} = PIX, BG = 0x070512, zMid = 4, dark = 0x17122e;
   scene.background.set(BG); scene.fog.color.set(BG); scene.fog.near = 60; scene.fog.far = 160;
   solidMat = new THREE.MeshLambertMaterial({color: 0x1d1738});
@@ -9916,7 +9921,7 @@ function menuBots() {
     else if (!e.alive) e.respT = Math.min(e.respT || .5, .5);
   });
 }
-function startMatch() { if (typeof endXpStop === 'function') endXpStop(); night = nightPick === 'random' ? Math.random() < NIGHTCHANCE : nightPick === 'night'; if (mode === 7) night = false; torchOn = true; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(mode !== 7); if (mode === 7) RECHARGE = PIXCHARGE; if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; buildArena(mode === 7); setWeather(); resetMatch(); state = 'play'; hideMenu(); syncViewport({resetFov: true}); capturePlay(); musicStart();
+function startMatch() { if (typeof endXpStop === 'function') endXpStop(); night = nightPick === 'random' ? Math.random() < NIGHTCHANCE : nightPick === 'night'; if (mode === 7) night = false; torchOn = true; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(mode !== 7); if (mode === 7) RECHARGE = PIXCHARGE; if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; if (mode === 7) pixRoom(); else { buildArena(); setWeather(); } resetMatch(); state = 'play'; hideMenu(); syncViewport({resetFov: true}); capturePlay(); musicStart();
   // the voice reads out today's mutator, night and weather as the match starts; Fight waits for GO
   if (mode !== 7) say([mutLive ? mut[0] : '', night ? 'Night battle' : '', {rain: 'Rain', fog: 'Thick fog', storm: 'Thunderstorm', snow: 'Snow', wind: 'Strong wind'}[weather] || ''].filter(Boolean).join('. '), true);
   cdStart(); }
@@ -10003,7 +10008,7 @@ function clearMatch() {
   setTeams(false); resetFlags(false); zoneR = 999; $('zw').hidden = true; $('spec').hidden = true; $('board').hidden = false; race.group.clear(); race.cps = []; ghostMesh.visible = false; trainClear();
   restoreCust();
   document.body.classList.remove('pixels');
-  if (pix.on) { night = nightPick === 'night'; buildArena(); setWeather(true); } // a real map behind the menu again
+  if (pix.on) { pix.on = false; night = nightPick === 'night'; buildArena(); setWeather(true); } // a real map behind the menu again
   menuBots(); player.inMatch = false; player.alive = false;
 }
 function endMatch() {
@@ -10178,17 +10183,18 @@ function drawMut() { $('mutName').classList.remove('loading'); $('mutName').inne
 // ---------- badges ----------
 const BADGES = [
   ['first', 'First beam', 'Get your first kill'], ['midair', 'Midair master', '35 midair kills'], ['air', 'Air ace', '80 air shot kills'],
-  ['long', 'Sharpshooter', '35 long shots'], ['speed', 'Speed demon', '35 speed kills'], ['streak', 'Untouchable', 'A 25 kill streak'],
+  ['long', 'Sharpshooter', '35 long shots'], ['speed', 'Speed demon', '35 speed kills'], ['streak', 'Untouchable', 'A 10 kill streak'],
   ['flawless', 'Flawless', 'Win 3 matches without dying'], ['hard', 'Hard boiled', 'Win 3 matches on Hard'], ['flags', 'Flag runner', 'Capture 18 flags'],
   ['survivor', 'Survivor', 'Win 3 last standing matches'], ['portal', 'Portal ninja', '18 kills right after a portal'], ['rail', 'Rail rider', '18 kills right after a rail jump'],
   ['play', 'Playtime', 'Win 3 matches in the playroom'], ['mut', 'Mutant', 'Win 3 matches with the mutator on'], ['head', 'Head hunter', '50 headshots']
 ];
-const NEED = {head: 50, midair: 35, air: 80, long: 35, speed: 35, streak: 25, flags: 18, portal: 18, rail: 18, flawless: 3, hard: 3, survivor: 3, play: 3, mut: 3};
+const NEED = {head: 50, midair: 35, air: 80, long: 35, speed: 35, streak: 10, flags: 18, portal: 18, rail: 18, flawless: 3, hard: 3, survivor: 3, play: 3, mut: 3};
 function loadBd() {
   let x = null;
   try { x = JSON.parse(localStorage.getItem('beamcade-badges') || 'null'); } catch (e) {}
   const stats = (x && x.stats && typeof x.stats === 'object' && !Array.isArray(x.stats)) ? x.stats : {};
   const got = (x && x.got && typeof x.got === 'object' && !Array.isArray(x.got)) ? x.got : {};
+  if (stats.streak >= NEED.streak) got.streak = true; // best streak from when the badge asked for 25
   return {stats, got};
 }
 let bd = loadBd();
@@ -12020,7 +12026,7 @@ function drawTrials() {
   cards.push({title: 'DAILY CHALLENGE', desc: ch.t, p: Math.min(chal.p, ch.n), g: ch.n, done: chal.done, reward: 'Daily progress'});
   const tr = wkTier(), next = Math.min(WK_TIERS, tr + 1);
   cards.push({title: 'WEEKLY TRACK', desc: tr >= WK_TIERS ? 'All 15 tiers unlocked this week.' : `Reach tier ${next} with match XP.`, p: tr >= WK_TIERS ? wkNeed(WK_TIERS) : wkInto(wk.p), g: tr >= WK_TIERS ? wkNeed(WK_TIERS) : wkSpan(wk.p), done: tr >= WK_TIERS, reward: 'Style or weekly-only look'});
-  for (const id of ['midair', 'head', 'rail', 'streak']) {
+  for (const id of ['midair', 'head', 'rail']) { // no kill streak here (G, 2026-12-23)
     const b = BADGES.find(x => x[0] === id), need = NEED[id] || 1, p = Math.min((bd.stats && bd.stats[id]) || 0, need);
     cards.push({title: b[1].toUpperCase(), desc: b[2], p, g: need, done: !!bd.got[id], reward: 'Badge'});
   }
