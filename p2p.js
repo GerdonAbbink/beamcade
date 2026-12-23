@@ -1,5 +1,5 @@
 // BeamCade player-hosted WebRTC P2P. Host runs sim.js; guests predict/reconcile.
-import {createMatch, MAX_PLAYERS, TICK_HZ, SNAP_HZ, TICK_DT, BOT_NAMES, MATCH, clampRoundLen} from './sim.js';
+import {createMatch, MAX_PLAYERS, TICK_HZ, SNAP_HZ, TICK_DT, BOT_NAMES, MATCH, clampRoundLen, clampMaxScore} from './sim.js';
 import {
   encodeSnapshotShared, patchSnapshotClient, encodeInput, decode, toArrayBuffer,
   C_INPUT, C_PING
@@ -280,7 +280,7 @@ function rtcOk() {
 }
 
 export class HostMatch {
-  constructor({seed, arena = 0, mode = 0, bots = true, maxBots, hostName = 'Host', matchLen} = {}) {
+  constructor({seed, arena = 0, mode = 0, bots = true, maxBots, hostName = 'Host', matchLen, maxScore} = {}) {
     this.seed = (seed == null ? (Math.random() * 0xffffffff) : seed) >>> 0;
     this.arena = arena | 0;
     this.mode = mode | 0;
@@ -288,7 +288,8 @@ export class HostMatch {
     this.maxBots = this.bots ? Math.max(0, Math.min(MAX_PLAYERS - 1, maxBots == null ? MAX_PLAYERS - 1 : maxBots | 0)) : 0;
     if (this.maxBots <= 0) this.bots = false;
     this.matchLen = clampRoundLen(matchLen == null ? MATCH : matchLen);
-    this.match = createMatch({seed: this.seed, arena: this.arena, mode: this.mode, matchLen: this.matchLen});
+    this.maxScore = clampMaxScore(this.mode, maxScore);
+    this.match = createMatch({seed: this.seed, arena: this.arena, mode: this.mode, matchLen: this.matchLen, maxScore: this.maxScore});
     this.seats = Array(MAX_PLAYERS).fill(null);
     this.snapEvery = Math.max(1, Math.round(TICK_HZ / SNAP_HZ));
     this.snapI = 0;
@@ -413,6 +414,7 @@ export class HostMatch {
       tickHz: TICK_HZ,
       snapHz: SNAP_HZ,
       matchLen: this.matchLen,
+      maxScore: this.maxScore,
       isPublic: extra.isPublic === true
     };
   }
@@ -446,7 +448,8 @@ export class P2PHost extends Emitter {
     if (this.maxBots <= 0) this.bots = false;
     this.seed = (opt.seed == null ? (Math.random() * 0xffffffff) : opt.seed) >>> 0;
     this.matchLen = clampRoundLen(opt.matchLen == null ? MATCH : opt.matchLen);
-    this.game = new HostMatch({seed: this.seed, arena: this.arena, mode: this.mode, bots: this.bots, maxBots: this.maxBots, hostName: this.name, matchLen: this.matchLen});
+    this.maxScore = clampMaxScore(this.mode, opt.maxScore);
+    this.game = new HostMatch({seed: this.seed, arena: this.arena, mode: this.mode, bots: this.bots, maxBots: this.maxBots, hostName: this.name, matchLen: this.matchLen, maxScore: this.maxScore});
     this.ws = null;
     this.ice = PUBLIC_STUN.slice();
     this.peers = new Map();

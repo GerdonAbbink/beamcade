@@ -16,10 +16,10 @@ export const MAX_REWIND_MS = 267; // 0.2 s of lag, plus the 4 ticks (67 ms) that
 
 export const G = 24, MAXS = 9.5, GACC = 11, RECHARGE = 1.1;
 export const JUMP = 8.2, FRIC = 6.5, STOP = 2.5, AACC = 12, AIRCAP = 1.0;
-export const DASH = 12, DASHCD = 2.2, TEAMFRAGS = 20, FRAGS = 15;
+export const DASH = 12, DASHCD = 2.2;
 export const SPAWNPROT = 3, SPAWNLOCK = 0.8, MATCH = 180, MATCH_SHORT = 90;
 export const RAD = 0.55, HGT = 1.8, EYE = 1.6;
-export const CAPS = 3, LIVES = 3, HILLWIN = 60, HILLCAP = 3, HILLH = HGT * 2, HILLMOVE = 20;
+export const LIVES = 3, HILLCAP = 3, HILLH = HGT * 2, HILLMOVE = 20;
 export const TRAIN = 60;
 export const MAX_SPEED = 30;
 export const HIT_RAD = 0.55;
@@ -78,6 +78,9 @@ export const ITEM_SPAWN_LABEL = {
   ghost: 'GHOST SPAWNED', over: 'OVERCHARGE SPAWNED', shield: 'SHIELD SPAWNED',
   speed: 'SPEED BOOST SPAWNED', style: 'DOUBLE STYLE SPAWNED'
 };
+// the score that ends a match, per mode: the default first, then the choices in Customize. Same table in index.html
+export const MAX_SCORES = {0: [15, 10, 15, 20, 30], 1: [20, 10, 20, 30, 50], 2: [3, 2, 3, 5, 10], 4: [60, 30, 60, 90, 120]};
+export function clampMaxScore(m, n) { const c = MAX_SCORES[m]; return !c ? 0 : c.indexOf(n | 0, 1) > 0 ? n | 0 : c[0]; }
 export function clampRoundLen(n) {
   return (n | 0) === MATCH_SHORT ? MATCH_SHORT : MATCH;
 }
@@ -980,6 +983,7 @@ export function createMatch(opts = {}) {
   const events = [];
   const history = [];
   const matchLen = mode === 6 ? TRAIN : clampRoundLen(opts.matchLen == null ? MATCH : opts.matchLen);
+  const maxScore = clampMaxScore(mode, opts.maxScore);
   let tick = 0, gt = 0, timeLeft = matchLen, ended = false, winner = null;
   let zoneR = 999, hill = map.hill, hillOwner = null, hillCap = 0, hillCapper = null, hillMoveT = HILLMOVE;
   const caps = [0, 0, 0];
@@ -1070,7 +1074,7 @@ export function createMatch(opts = {}) {
     // t tricks, p points, st style total, m multi kill, s streak
     emit(2, k.id, v.id, {score: k.score, t: bits, p: pts, st: k.style, m: k.multi, s: k.streak});
     lastOne();
-    if ((mode === 1 ? teamTotal(k.team) >= TEAMFRAGS : mode === 0 && k.score >= FRAGS) && !ended) {
+    if ((mode === 1 ? teamTotal(k.team) >= maxScore : mode === 0 && k.score >= maxScore) && !ended) {
       ended = true; winner = k.id; emit(5, k.id, 255, {mode, score: k.score});
     }
   }
@@ -1371,7 +1375,7 @@ export function createMatch(opts = {}) {
           else if (e.flag) {
             const g = e.flag; e.flag = null; g.carrier = null; g.pos = {...g.home};
             caps[t]++; addStyle(e, STYLE_FLAG_CAP, 2);
-            if (caps[t] >= CAPS && !ended) { ended = true; winner = e.id; emit(5, e.id, 255, {mode, caps: caps[t], w: t}); }
+            if (caps[t] >= maxScore && !ended) { ended = true; winner = e.id; emit(5, e.id, 255, {mode, caps: caps[t], w: t}); }
           }
         } else if (!e.flag) { f.carrier = e.id; e.flag = f; }
       }
@@ -1451,7 +1455,7 @@ export function createMatch(opts = {}) {
       if (owner) {
         owner.hillT = (owner.hillT || 0) + dt;
         if (owner.hillT >= 1) { owner.hillT -= 1; owner.score++; addStyle(owner, STYLE_HILL, 3); }
-        if (owner.score >= HILLWIN && !ended) { ended = true; winner = owner.id; emit(5, owner.id, 255, {mode}); }
+        if (owner.score >= maxScore && !ended) { ended = true; winner = owner.id; emit(5, owner.id, 255, {mode}); }
       }
     }
   }
