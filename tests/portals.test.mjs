@@ -64,7 +64,7 @@ function testTrip() {
   assert(!e.prtCd, 'a high portal must not catch players on the floor under it');
 }
 
-// from the back, from the side and backwards: always out of the front of the other one, looking the same way as you move
+// from the back, from the side and backwards: always out of the front of the other one, and you look straight out of it
 function testAnySide() {
   rounds(3, (map, label) => map.portals.forEach((p, i) => {
     const q = map.portals[i ^ 1], wall = Math.abs(p.x) > 39;
@@ -75,8 +75,7 @@ function testAnySide() {
       let n = 0; while (!e.prtCd && n++ < 30) physics(map, e, TICK_DT);
       assert(e.prtCd > 0 && Math.hypot(e.x - q.x - q.nx * 1.2, e.z - q.z - q.nz * 1.2) < .01, l + ' did not work');
       assert(e.vx * q.nx + e.vz * q.nz > 0, l + ' throws you back in');
-      const off = Math.atan2(-e.vx, -e.vz) + turn - e.yaw;
-      assert(Math.cos(off) > .99, l + ' turns your view the wrong way');
+      assert(-Math.sin(e.yaw) * q.nx - Math.cos(e.yaw) * q.nz > .999, l + ' does not make you look out of the front');
     }
   }));
 }

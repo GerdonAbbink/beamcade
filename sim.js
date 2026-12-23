@@ -725,12 +725,12 @@ export function physics(map, e, dt) {
   e.prtCd = Math.max(0, (e.prtCd || 0) - dt);
   if (e.prtCd <= 0) map.portals.forEach((p, i) => {
     const rx = e.x - p.x, rz = e.z - p.z, along = rx * p.nx + rz * p.nz, side = Math.abs(rx * p.nz - rz * p.nx);
-    // a box round the ring: in from any side, always out of the front of the other one, looking the same way as you move
+    // a box round the ring: in from any side, always out of the front of the other one, and you look straight out of it (G)
     if (Math.abs(along) < .6 && side < 1.3 && e.y < p.y + 1.6 && e.y > p.y - .5) {
       const into = e.vx * p.nx + e.vz * p.nz, w = into ? Math.sign(into) : along < 0 ? 1 : -1; // -1 = in from the front, 1 = from the back
       const q = map.portals[i ^ 1], rot = Math.atan2(q.nx, q.nz) - Math.atan2(w * p.nx, w * p.nz), c = Math.cos(rot), s = Math.sin(rot);
       const vx = e.vx * c + e.vz * s, vz = -e.vx * s + e.vz * c;
-      e.vx = vx; e.vz = vz; e.yaw += rot;
+      e.vx = vx; e.vz = vz; e.yaw += angDiff(Math.atan2(-q.nx, -q.nz), e.yaw);
       e.x = q.x + q.nx * 1.2; e.y = q.y + Math.max(e.y - p.y, 0); e.z = q.z + q.nz * 1.2;
       e.prtCd = .6;
     }
