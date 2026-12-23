@@ -971,9 +971,10 @@ export function fogSight(arena, seed) {
   return f ? f[0] + (f[1] - f[0]) * FOGSEE : Infinity;
 }
 
-// big events: once a round the map does one big thing. Everything follows from the match clock, so everyone online has it at the same moment,
+// big events: with some luck, and at most once a match, the map does one big thing. Everything follows from the match clock, so everyone online has it at the same moment,
 // also who joins late. A new event: add its map here, and in index.html what it looks like (EVFX). This block must be the same in index.html and sim.js (tests/big-events.test.mjs).
-const EVENTS = {1: 'dark'}, EVWARN = 5, EVLEN = 20; // map number: event. Seconds of warning, and how long it lasts
+const EVENTS = {1: 'lights'}, EVWARN = 5, EVLEN = 20; // map number: event. Seconds of warning, and how long it lasts
+const EVCHANCE = .5, EVSEED = 0x2b1e7e47; // about one match in two has its event. Online the match seed decides, so it is the same for everyone
 const DARKSEE = 61.6; // lights off: how far bots see, as in a night match
 const eventStart = len => len >= 150 ? 80 : 15; // between the rare power-ups and before the zone shrinks
 // null, or {k: which event, t: seconds since it began (below 0 = warning), on}
@@ -982,7 +983,7 @@ function bigEvent(arena, mode, len, timeLeft) {
   return k && mode < 5 && t >= -EVWARN && t < EVLEN ? {k, t, on: t >= 0} : null;
 }
 // end of big events
-export {bigEvent, eventStart, EVENTS, EVWARN, EVLEN, DARKSEE};
+export {bigEvent, eventStart, EVENTS, EVCHANCE, EVSEED, EVWARN, EVLEN, DARKSEE};
 
 function foe(a, b) { return !a.team || a.team !== b.team; }
 
@@ -1266,7 +1267,8 @@ export function createMatch(opts = {}) {
   // hunter sight looks through fog and walls, for bots up to HUNTSEE m
   const hunts = (e, b) => !!b.rare && b.rare.k === 'hunt' && Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) < HUNTSEE;
   // lights off: bots see as far as in a night match
-  const darkSight = () => { const ev = bigEvent(arena, mode, matchLen, timeLeft); return ev && ev.on && ev.k === 'dark' ? DARKSEE : Infinity; };
+  const evLive = mulberry32((seed ^ EVSEED) >>> 0)() < EVCHANCE;
+  const darkSight = () => { const ev = evLive && bigEvent(arena, mode, matchLen, timeLeft); return ev && ev.on && ev.k === 'lights' ? DARKSEE : Infinity; };
   const inFog = (e, b) => Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) > Math.min(sight, darkSight()) && !hunts(e, b);
 
   function botThink(b, dt) {
