@@ -93,11 +93,11 @@ function testOnlineView() {
   const cut = name => { const a = src.indexOf('function ' + name + '('); return src.slice(a, src.indexOf('\n}\n', a) + 3); };
   const bc = {player: {yaw: 1, prevYaw: 1}, netFx: {move() {}}};
   const moveFx = new Function('bc', 'moveEvents', cut('moveFx') + 'return moveFx;')(bc, moveEvents);
-  const map = buildMap({seed: 3, arena: 7, mode: 0}), p = map.portals[0], e = ent({alive: true, x: p.x + p.nx, y: 0, z: p.z + p.nz, vx: -p.nx * 8, vz: -p.nz * 8, yaw: 1});
+  const map = buildMap({seed: 3, arena: 7, mode: 0}), p = map.portals[0], e = ent({alive: true, x: p.x + p.nx, y: p.y, z: p.z + p.nz, vx: -p.nx * 8, vz: -p.nz * 8, yaw: 1});
   let a; do { a = moveState(e); physics(map, e, TICK_DT); moveFx(a, moveState(e), 1); } while (!e.prtCd);
   assert(bc.player.yaw === e.yaw && bc.player.prevYaw === e.yaw, 'the view does not turn with the portal');
   // replay: back to before the portal, then the same inputs again
-  const pending = [], live = ent({alive: true, x: p.x + p.nx * 1.5, y: 0, z: p.z + p.nz * 1.5, vx: -p.nx * 14, vz: -p.nz * 14, yaw: 1}), start = {...live};
+  const pending = [], live = ent({alive: true, x: p.x + p.nx * 1.5, y: p.y, z: p.z + p.nz * 1.5, vx: -p.nx * 14, vz: -p.nz * 14, yaw: 1}), start = {...live};
   for (let i = 0; i < 12; i++) { pending.push({prtCd: live.prtCd}); physics(map, live, TICK_DT); }
   const again = {...live, ...start, inp: live.inp, prtCd: live.prtCd};
   const part = src.slice(src.indexOf('    if (pending.length) e.prtCd'), src.indexOf('\n', src.indexOf('    for (const inp of pending)')));
@@ -153,8 +153,7 @@ const game = new Function(...Object.keys(env), `let mode = 0, gt = 0, ventFx, fa
 // the way through: nothing solid where a body walks, from 1 in front of the ring to 1 behind it (.3 for a hole in the wall). What lies up to knee height does not count
 function testOpen() {
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), t = new THREE.Triangle(a, b, c), box = new THREE.Box3(), inv = new THREE.Matrix4(), m = new THREE.Matrix4();
-  // Kitchen (7) has the two plain ends, no object round them yet
-  for (const arena of [0, 1, 2, 3, 4, 5, 6, 8]) for (const mode of [0, 5]) {
+  for (let arena = 0; arena < 9; arena++) for (const mode of [0, 5]) {
     game.build(arena, mode, 7919);
     game.world.updateMatrixWorld(true);
     let near = 0;
