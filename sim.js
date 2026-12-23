@@ -168,6 +168,51 @@ const PORTALS = [
 const portalSpots = (arena, race) => (!race || arena === 8) && PORTALS[arena] || PORTAL_ENDS; // a map without a row uses the two ends. The Factory has its main line there, also in a race
 // end of portals
 
+// own layouts: a map with a row here gets its own places to stand in place of the towers, mid blocks and decks of the shared layout(). The centre stays the map's own.
+// A plan is numbers only, so index.html and sim.js use the same text (tests/map-plans.test.mjs). Rail race never uses one, so saved ghosts fit.
+// boxes [x, z, w, d, y, h], ramps [axis, a0, a1, c0, c1, h], pads [x, z, dx, dz, vy, push, colour number], towers = the two flag bases and where bots camp (diag = their numbers i),
+// floaters [x, z, top] (lower than 4: an item lies there), jets = side vents, spawns [x, z, y], ends = two floor spots for an item and the hill, hills = more hill spots,
+// open [x, z, radius] = keep cover away, lane = the path of the moving platform (see COVER). Mirror everything through the middle, so both teams get the same.
+const PLANS = [];
+// Orbital Dock: one high ring to walk on round the centre, a ramp in the middle of each side, control rooms on two corners
+PLANS[4] = rnd => {
+  const H = 5, R = 20, W = 4, corners = [[1, 1], [-1, -1], [1, -1], [-1, 1]], diag = rnd() < .5 ? [0, 1] : [2, 3];
+  const p = {
+    boxes: [], ramps: [], pads: [], towers: [], floaters: [], jets: [], tanks: [], legs: [], spawns: [], open: [], diag,
+    ends: [[12, 29], [-12, -29]], hills: [[29, -12], [-29, 12]],
+    lane: {w: 5.4, d: 3.2, y: 4.35, at: a => [Math.sin(a) * 14.6, Math.cos(a) * 14.5]}
+  };
+  for (const s of [1, -1]) {
+    p.boxes.push([0, s * R, 2 * R - W, W, H - .5, .5], [s * R, 0, W, 2 * R - W, H - .5, .5]);
+    for (const t of [9, -9]) p.legs.push([t, s * R, 1.2], [s * R, t, 1.2]);
+    p.ramps.push(['z', s * 32, s * 22, -2, 2, H], ['x', s * 32, s * 22, -2, 2, H]);
+    p.pads.push([0, s * 11, 0, -s, 15, 7, 0]);
+    p.floaters.push([0, s * R, H], [s * R, 0, H], [s * 37.5, 0, 3.5]);
+    // freight modules against the side walls, their vents blow beside the ramp towards the middle
+    p.boxes.push([s * 37.5, 0, 5, 12, 0, 3.5]);
+    for (const z of [3.9, -3.9]) { p.jets.push({x: s * 35, y: 1.65, z, nx: -s, nz: 0}); for (const x of [33, 31, 29, 27]) p.open.push([s * x, z, 2.2]); }
+    p.spawns.push([s * 33.5, s * 9], [s * 9, s * -34], [s * 30, s * 20], [s * 7, s * 14], [s * 14, s * -7], [s * R, s * -10, H], [s * 10, s * R, H]);
+  }
+  corners.forEach(([sx, sz], i) => {
+    p.pads.push([12.75 * sx, 12.75 * sz, sx * .7071, sz * .7071, 18, 9, i + 1]); // up onto the ring
+    if (diag.includes(i)) {
+      const S = 8, c = R - W / 2 + S / 2;
+      p.boxes.push([c * sx, c * sz, S, S, 0, H], [(c + S / 2 - 1.5) * sx, (c + S / 2 - 1.5) * sz, 3, 3, H, 1.2]);
+      p.towers.push({x: c * sx, z: c * sz, h: H, S, i, sx, sz, look: true}); p.spawns.push([c * sx, c * sz, H]);
+    } else { p.boxes.push([R * sx, R * sz, W, W, H - .5, .5]); p.legs.push([R * sx, R * sz, 2.4]); }
+  });
+  for (const [x, z, w] of p.legs) p.boxes.push([x, z, w, w, 0, H - .5]);
+  // fuel tanks out in the corners: always one pair, often two, each pair at a new spot
+  const first = rnd() < .5 ? 0 : 2, both = rnd() < .6;
+  for (const k of [0, 2]) {
+    const a = 31.5 + rnd() * 2.5, b = 31.5 + rnd() * 2.5;
+    if (k === first || both) for (const i of [k, k + 1]) { const x = a * corners[i][0], z = b * corners[i][1]; p.tanks.push([x, z, i]); p.boxes.push([x, z, 5.2, 5.2, 0, 2.2]); }
+  }
+  return p;
+};
+const planOf = (arena, race, rnd) => !race && PLANS[arena] ? PLANS[arena](rnd) : null;
+// end of own layouts
+
 // shuffled cover: walls, pillars and crates get a new spot every round. Rail race keeps the old spots, so saved ghosts fit.
 // This block must be the same in index.html and sim.js (tests/shuffle.test.mjs): online, both draw from the match seed right after layout().
 // lane = the path of the moving platform (a runs one round), w and d its size, y its underside; keep = spots [x, z, radius] to leave open
@@ -241,37 +286,42 @@ const COVER = [
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], crates: [[6.5, 26.5, 2], [-6.5, -26.5, 2], [35, 12, 2], [-35, -12, 2]], racePillars: [[16, 0], [-16, 0], [4.5, 16], [-4.5, -16]], ends: [-6.5, 26], keep: [[11, 0, 3]], flat: FACTORY_BELTS, lane: {w: 4, d: 4, y: 5.5, at: a => [8 * Math.cos(a) ** 3 - 10.5 * Math.sin(a) ** 3, Math.sin(a) * 16]}}
 ];
 // the two floor spots near the ends of the map, for an item and for King of the hill: in the middle, or beside the main line of the Factory
-const floorEnds = arena => { const [x, z] = COVER[arena].ends || [0, 26]; return [[x, z], [-x, -z]]; };
-// map = {boxes, ramps, pads, portals, spawns} as layout() left them. Gives walls [x, z, w, d], pillars [x, z] and crates [x, z, size].
+const floorEnds = (arena, plan) => { if (plan) return plan.ends; const [x, z] = COVER[arena].ends || [0, 26]; return [[x, z], [-x, -z]]; };
+// every floor spot King of the hill may use; the map builder leaves out those that are not free
+const hillSpots = (arena, plan) => [...floorEnds(arena, plan), ...plan ? plan.hills : [[26, 0], [-26, 0], [22, 22], [-22, -22]]];
+// map = {boxes, ramps, pads, portals, spawns, plan} as layout() left them. Gives walls [x, z, w, d], pillars [x, z] and crates [x, z, size].
 function shuffleCover(arena, race, map, rnd) {
-  const o = COVER[arena], [long, thick, tall] = o.wall, GAP = 2.2;
+  const o = COVER[arena], plan = map.plan, lane = plan ? plan.lane : o.lane, [long, thick, tall] = o.wall, GAP = 2.2;
   const walls = COVER_WALLS.map(([x, z, turn]) => turn ? [x, z, thick, long] : [x, z, long, thick]), pillars = COVER_PILLARS.map(p => [...p]), crates = (o.crates || []).map(p => [...p]);
   if (race) return {walls, pillars: o.racePillars ? o.racePillars.map(p => [...p]) : pillars, crates};
   // what every map has at a fixed spot: centre with its steps, high decks, side decks. Then towers, ramps (with room to run up) and the rest.
-  const solids = [[o.mid[0], o.mid[1], -o.mid[2], o.mid[2]], [-19, -13, 13, 19], [13, 19, -19, -13], [-32.5, -27.5, -6, 6], [27.5, 32.5, -6, 6]];
-  for (const b of map.boxes) if (b.max[1] > .3) solids.push([b.min[0], b.max[0], b.min[2], b.max[2]]);
+  // A map with its own layout has only the centre there; its decks have a fifth number, the underside: low cover may stand below.
+  const solids = [[o.mid[0], o.mid[1], -o.mid[2], o.mid[2]]];
+  if (!plan) solids.push([-19, -13, 13, 19], [13, 19, -19, -13], [-32.5, -27.5, -6, 6], [27.5, 32.5, -6, 6]);
+  for (const b of map.boxes) if (b.max[1] > .3) solids.push([b.min[0], b.max[0], b.min[2], b.max[2], plan ? b.min[1] : 0]);
   for (const r of map.ramps) {
     const up = Math.sign(r.a1 - r.a0), lo = Math.min(r.a0 - up * 1.5, r.a1), hi = Math.max(r.a0 - up * 1.5, r.a1);
     solids.push(r.axis === 'x' ? [lo, hi, r.c0, r.c1] : [r.c0, r.c1, lo, hi]);
   }
   // open spots: portals and the way out of them, items, jump pads, floor spawns, and in front of the side vents of the dock
-  const open = [...floorEnds(arena).map(p => [...p, 3]), ...map.portals.filter(p => p.y < 1).flatMap(p => [5, 4, 3].map((r, i) => [p.x + p.nx * i * 5, p.z + p.nz * i * 5, r])), ...o.keep, ...map.pads.map(p => [p.x, p.z, 3]), ...map.spawns.filter(s => !s[2]).map(s => [s[0], s[1], 2])];
-  if (arena === 4) for (const x of [19, 21, 23, 25]) for (const z of [3.9, -3.9]) open.push([x, z, 2.2], [-x, z, 2.2]);
+  const open = [...floorEnds(arena, plan).map(p => [...p, 3]), ...map.portals.filter(p => p.y < 1).flatMap(p => [5, 4, 3].map((r, i) => [p.x + p.nx * i * 5, p.z + p.nz * i * 5, r])), ...o.keep, ...map.pads.map(p => [p.x, p.z, 3]), ...map.spawns.filter(s => !s[2]).map(s => [s[0], s[1], 2])];
+  if (plan) open.push(...plan.open);
+  else if (arena === 4) for (const x of [19, 21, 23, 25]) for (const z of [3.9, -3.9]) open.push([x, z, 2.2], [-x, z, 2.2]);
   const free = (x, z, w, d, h) => {
     const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2;
     const far = (px, pz) => Math.hypot(Math.max(x0 - px, 0, px - x1), Math.max(z0 - pz, 0, pz - z1));
     const hits = (cx, cz, hw, hd) => x0 < cx + hw && x1 > cx - hw && z0 < cz + hd && z1 > cz - hd;
     if (Math.max(-x0, x1, -z0, z1) > 36) return false;
-    if (solids.some(s => x0 < s[1] + GAP && x1 > s[0] - GAP && z0 < s[3] + GAP && z1 > s[2] - GAP)) return false;
+    if (solids.some(s => !(h + 2 <= s[4]) && x0 < s[1] + GAP && x1 > s[0] - GAP && z0 < s[3] + GAP && z1 > s[2] - GAP)) return false;
     if (open.some(([px, pz, r]) => far(px, pz) < r)) return false;
     // floor spots of King of the hill
-    if ([...floorEnds(arena), [26, 0], [-26, 0], [22, 22], [-22, -22]].some(([hx, hz]) => hits(hx, hz, 4.2, 3.2))) return false;
+    if (hillSpots(arena, plan).some(([hx, hz]) => hits(hx, hz, 4.2, 3.2))) return false;
     // jump pad flights (gravity 24): nothing to bump into on the way
     for (const p of map.pads) for (let t = .05; t < p.vy / 12; t += .05) if (p.vy * t - 12 * t * t < h + .3 && far(p.x + p.dx * p.push * t, p.z + p.dz * p.push * t) < .9) return false;
     // conveyor belts stay free, with a little room beside them
     if (o.flat && o.flat.some(([bx, bz, bw, bd]) => hits(bx, bz, bw / 2 + .8, bd / 2 + .8))) return false;
     // moving platform, with headroom for whoever stands under it
-    if (h + 2 > o.lane.y) for (let i = 0; i < 128; i++) { const [mx, mz] = o.lane.at(i / 128 * Math.PI * 2); if (hits(mx, mz, o.lane.w / 2 + 1.4, o.lane.d / 2 + 1.4)) return false; }
+    if (h + 2 > lane.y) for (let i = 0; i < 128; i++) { const [mx, mz] = lane.at(i / 128 * Math.PI * 2); if (hits(mx, mz, lane.w / 2 + 1.4, lane.d / 2 + 1.4)) return false; }
     return true;
   };
   // each group is spread over the four quarters of the map, so no side ends up empty
@@ -319,7 +369,18 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     movers.push({b, fn, w, d, h, last: {...cur}, cur: {...cur}});
   };
 
+  let plan = null; // the map's own layout, see PLANS
   const layout = (o = {}) => {
+    plan = planOf(arena, mode === 5, rng);
+    if (plan) {
+      for (const b of plan.boxes) addBox(...b);
+      for (const r of plan.ramps) addRamp(...r);
+      for (const p of plan.pads) addPad(...p);
+      for (const [x, z, top] of plan.floaters) floaters.push({x, z, top});
+      towers.push(...plan.towers); towers.diag = plan.diag; jets.push(...plan.jets); spawns.push(...plan.spawns);
+      for (const p of portalSpots(arena, false)) addPortal(...p);
+      return;
+    }
     const corners = [[1, 1, 'x'], [-1, -1, 'x'], [1, -1, 'z'], [-1, 1, 'z']];
     const diag = rng() < .5 ? [0, 1] : [2, 3], pick = new Set(diag), n = 2 + Math.floor(rng() * 3);
     const rest = [0, 1, 2, 3].filter(i => !pick.has(i)).sort(() => rng() - .5);
@@ -360,7 +421,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
 
   // walls, pillars and crates of this round; call right after layout()
   let cover;
-  const shuffled = () => cover = shuffleCover(arena, mode === 5, {boxes, ramps, pads, portals, spawns}, rng);
+  const shuffled = () => cover = shuffleCover(arena, mode === 5, {boxes, ramps, pads, portals, spawns, plan}, rng);
   let hill;
   let rareXZ = [0, 0], rareLift = 0;
   if (arena === 1) {
@@ -432,12 +493,15 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 6 + .8 * i - .4; addBox(x, 0, .8, 4, 0, h); addBox(-x, 0, .8, 4, 0, h); }
     for (const [x, z] of pillars) addBox(x, z, 2.2, 2.2, 0, 9);
     for (const [x, z, w, d] of walls) addBox(x, z, w, d, 0, 1.6);
-    for (const [x, z] of [[-16, 16], [16, -16]]) {
-      addFloat(x, z, 6, 6, 6);
-      for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .3, .3, 0, 5.5);
+    if (plan) addMover(5.4, 3.2, .7, t => ({x: Math.sin(t * .22) * 14.6, y: 5.4 + Math.sin(t * .7) * .35, z: Math.cos(t * .22) * 14.5})); // round the inside of the ring
+    else { // rail race: the shared layout, with its high decks and freight modules
+      for (const [x, z] of [[-16, 16], [16, -16]]) {
+        addFloat(x, z, 6, 6, 6);
+        for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .3, .3, 0, 5.5);
+      }
+      for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); for (const z of [-3.9, 3.9]) jets.push({x: x - Math.sign(x) * 2.5, y: 1.65, z, nx: -Math.sign(x), nz: 0}); }
+      addMover(5.4, 3.2, .7, t => ({x: Math.sin(t * .22) * 18, y: 5.4 + Math.sin(t * .7) * .35, z: Math.cos(t * .22) * 10}));
     }
-    for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); for (const z of [-3.9, 3.9]) jets.push({x: x - Math.sign(x) * 2.5, y: 1.65, z, nx: -Math.sign(x), nz: 0}); }
-    addMover(5.4, 3.2, .7, t => ({x: Math.sin(t * .22) * 18, y: 5.4 + Math.sin(t * .7) * .35, z: Math.cos(t * .22) * 10}));
     spawns.push([0, 0, 2.5]);
     hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: {x: 11, y: 0, z: 0}};
   } else if (arena === 5) {
@@ -581,14 +645,14 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   const rareSpot = {x: rareXZ[0], y: surfaceTop(boxes, ramps, rareXZ[0], rareXZ[1]) + rareLift, z: rareXZ[1]};
   waypoints.push({x: rareSpot.x, y: rareSpot.y, z: rareSpot.z});
   const mid = hill && hill.ap ? [hill.ap.x, hill.ap.z, hill.ap.y || 0] : spawns[spawns.length - 1];
-  [...floorEnds(arena), ...floaters.filter(f => f.top < 4).map(f => [f.x, f.z, f.top]), mid].forEach(([x, z, y]) => {
+  [...floorEnds(arena, plan), ...floaters.filter(f => f.top < 4).map(f => [f.x, f.z, f.top]), mid].forEach(([x, z, y]) => {
     if (Math.hypot(x - rareSpot.x, z - rareSpot.z) < RARE_EXCL) return;
     const iy = y || 0;
     items.push({x, z, y: iy, kind: ITEMKEYS[Math.floor(rng() * ITEMKEYS.length)], t: 0});
     waypoints.push({x, y: iy, z});
   });
   const hills = [hill];
-  for (const [x, z] of [...floorEnds(arena), [26, 0], [-26, 0], [22, 22], [-22, -22]]) {
+  for (const [x, z] of hillSpots(arena, plan)) {
     if (boxes.some(b => b.max[1] > .3 && b.min[1] < 3 && x + 4 > b.min[0] && x - 4 < b.max[0] && z + 3 > b.min[2] && z - 3 < b.max[2]) || ramps.some(r => onRamp(r, x, z, 4, 3))) continue;
     hills.push({x, z, w: 8, d: 6, top: 0, ap: {x, y: 0, z}});
   }

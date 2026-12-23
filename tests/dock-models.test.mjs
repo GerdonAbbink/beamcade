@@ -24,12 +24,12 @@ const env = {
   touch: true, state: 'menu', gt: 0, ents: [], flags: [null, flag(), flag()], RAD: .4, syncViewport() {}, makeVentFx() {}, makeJetFx() {}, ventFx: null, fanFx: null, jetFx: null, jetFan: null, SOLO: () => false, itemAnn: {boot: 0}
 };
 const game = new Function(...Object.keys(env), `let mode = 0;\n${html.slice(from, to)}
-  return {world, towers, boxes, models: () => ({pad: dockPad(), pylon: dockPylon(), barricade: dockBarricade(), freight: dockFreight(), catwalk: dockCatwalk(), lift: dockLift(), tank: dockTank(0xffffff), shuttle: dockShuttle()}), shell: () => ({shell: dockShell(), airlock: dockAirlock(), rib: dockRib(), vent: dockVent(0xffffff), gate: dockGate(0xffffff)}), pads, portals, tower: t => dockTower(t, 0xffffff), trim: dockTrim,
+  return {world, towers, boxes, models: () => ({pad: dockPad(), pylon: dockPylon(), barricade: dockBarricade(), freight: dockFreight(), catwalk: dockCatwalk(), lift: dockLift(), tank: dockTank(0xffffff), ringSide: dockRingSide(), ringCorner: dockRingCorner(), ramp: dockRamp(), shuttle: dockShuttle()}), shell: () => ({shell: dockShell(), airlock: dockAirlock(), rib: dockRib(), vent: dockVent(0xffffff), gate: dockGate(0xffffff)}), pads, portals, tower: t => dockTower(t, 0xffffff), trim: dockTrim,
     build(m) { arena = 4; mode = m; buildArena(); }};`)(...Object.values(env));
 
 function testModelBounds() {
   // hitbox of each model around its own centre: [min, max]
-  const BOX = {pad: [[-9.2, 0, -6], [9.2, 2.5, 6]], pylon: [[-1.1, 0, -1.1], [1.1, 9, 1.1]], barricade: [[-4, 0, -.6], [4, 1.6, .6]], freight: [[-2.5, 0, -6], [2.5, 3.5, 6]], catwalk: [[-3, 0, -3], [3, 6, 3]], lift: [[-3, 0, -5], [3, 2, 3]], tank: [[-2.6, 0, -2.6], [2.6, 2.2, 2.6]]};
+  const BOX = {pad: [[-9.2, 0, -6], [9.2, 2.5, 6]], pylon: [[-1.1, 0, -1.1], [1.1, 9, 1.1]], barricade: [[-4, 0, -.6], [4, 1.6, .6]], freight: [[-2.5, 0, -6], [2.5, 3.5, 6]], catwalk: [[-3, 0, -3], [3, 6, 3]], lift: [[-3, 0, -5], [3, 2, 3]], tank: [[-2.6, 0, -2.6], [2.6, 2.2, 2.6]], ringSide: [[-18, 0, -2], [18, 5, 2]], ringCorner: [[-2, 0, -2], [2, 5, 2]], ramp: [[0, 0, -2], [10, 5, 2]]};
   for (const [name, m] of Object.entries(game.models())) {
     if (!BOX[name]) continue; // the shuttle has its own test
     const [lo, hi] = BOX[name], all = new THREE.Box3();
