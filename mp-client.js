@@ -1,6 +1,6 @@
 // BeamCade multiplayer client: prediction, interpolation, UI wiring.
 import {NetTransport, httpJson, defaultServerUrl} from './net.js';
-import {createMatch, buildMap, physics, TICK_DT, dirOf, EYE, MATCH, RECHARGE, SPAWNLOCK, SPAWNPROT, HIT_RAD, LIVES, BOT_NAMES, trickNames, KILL_PORTAL, KILL_RAIL, rayWorld, rayEnt, clampRoundLen, botTauntOk, pickBotTaunt, ITEMS, RAIL_LEN} from './sim.js';
+import {matchEvent, createMatch, buildMap, physics, TICK_DT, dirOf, EYE, MATCH, RECHARGE, SPAWNLOCK, SPAWNPROT, HIT_RAD, LIVES, BOT_NAMES, trickNames, KILL_PORTAL, KILL_RAIL, rayWorld, rayEnt, clampRoundLen, botTauntOk, pickBotTaunt, ITEMS, RAIL_LEN} from './sim.js';
 import {BTN_JUMP, BTN_DASH, BTN_FIRE, BTN_TOUCH, FL_ALIVE, FL_PROT, FL_BOT, FL_OUT, FL_GHOST, FL_SHIELD, FL_STYLE, EV_SHOT, EV_KILL, EV_END, EV_JOIN, EV_LEAVE, EV_STYLE, EV_ITEM, EV_RARE} from './protocol.js';
 import {
   P2PHost, P2PGuest, defaultP2pUrl, makeRoomCode, normalizeRoomCode,
@@ -199,11 +199,14 @@ function bindTransport(t) {
     tickHz = w.tickHz || 60;
     snapHz = w.snapHz || 30;
     const map = buildMap({seed: w.seed, arena: w.arena, mode: w.mode});
-    bc.buildArenaFromSim(map);
+    const event = matchEvent(w.arena, w.mode, w.seed);
+    bc.buildArenaFromSim(map, event.night);
     if (bc.syncViewport) bc.syncViewport({resetFov: true});
     if (bc.applyMatchLook) bc.applyMatchLook(w.seed);
     mpMatch = createMatch({seed: w.seed, arena: w.arena, mode: w.mode, matchLen: clampRoundLen(w.matchLen == null ? MATCH : w.matchLen), maxScore: w.maxScore});
     bc.roomMax = w.maxScore;
+    bc.evLive = event.live;
+    bc.roomLen = clampRoundLen(w.matchLen == null ? MATCH : w.matchLen);
     pending = [];
     snaps = [];
     predAcc = 0;
@@ -413,6 +416,11 @@ function noteKiller(events) {
   for (const ev of events) {
     if (ev.kind !== EV_KILL || ev.b !== slot || seenEv.has('k' + ev.tick)) continue;
     seenEv.add('k' + ev.tick);
+    if (ev.extra && ev.extra.crush) {
+      lastKiller = {ent: null, name: '', by: 'Crushed by the press', at: performance.now()};
+      if (lifeAlive === false) bc.netFx.dieText(null, lastKiller.by + bc.netFx.livesLeft(bc.player));
+      continue;
+    }
     lastKiller = {ent: entOf(ev.a), name: nameOf(ev.a, !names[ev.a] || names[ev.a].bot), by: ev.extra && ev.extra.t & 1 ? 'Headshot by ' : 'Beamed by ', at: performance.now()};
     if (lifeAlive === false) bc.netFx.dieText(lastKiller.ent, lastKiller.by + lastKiller.name + bc.netFx.livesLeft(bc.player));
   }
@@ -619,6 +627,7 @@ function applyEvents(events) {
     }
     if (ev.kind === EV_KILL) {
       const k = entOf(ev.a), v = entOf(ev.b);
+      if (v && ev.extra && ev.extra.crush) bc.netFx.crushed(v);
       let taunt = '';
       if (k && v) {
         if (botTauntOk(!!k.bot, !v.bot, (mpRun.streak | 0) + 1, performance.now() / 1000, lastMpTauntAt)) {

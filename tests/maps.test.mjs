@@ -196,7 +196,7 @@ async function testBuild() {
       assert(built.bits.pads >= 6, NAMES[a] + ' jump pads');
       assert(built.bits.portals === (NAMES[a] === 'Pinball' ? 4 : 2), NAMES[a] + ' portal pairs');
       assert(built.bits.floaters >= 4, NAMES[a] + ' floating platforms');
-      assert(built.bits.movers === 1, NAMES[a] + ' moving platform');
+      assert(built.bits.movers === (NAMES[a] === 'Factory' ? 2 : 1), NAMES[a] + ' moving platform');
       assert(built.bits.items >= 3, NAMES[a] + ' item spots');
       assert(built.bits.spawns >= 12, NAMES[a] + ' spawns');
       assert(built.bits.waypoints >= 20, NAMES[a] + ' bot waypoints');
@@ -212,7 +212,7 @@ async function testBuild() {
         bc.arena = ${a}; bc.night = true; bc.mode = 0; bc.buildArena(); bc.setWeather(true);
         return {ok: true, bits: bc.mapBits(), weather: bc.weather};
       })()`);
-      assert(night.bits.towers >= 2 && night.bits.movers === 1, NAMES[a] + ' night build');
+      assert(night.bits.towers >= 2 && night.bits.movers === built.bits.movers, NAMES[a] + ' night build');
 
       const race = await evalJs(`(() => {
         const bc = window.__bc;

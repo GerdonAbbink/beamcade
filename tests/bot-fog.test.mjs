@@ -69,7 +69,7 @@ const tests = {
   'offline'() {
     const a = html.indexOf('const GHOSTNEAR = 3.5;'), b = html.indexOf('  if (mode === 2 && b.team) ctfMust(b, dt);', a);
     assert(a > 0 && b > a, 'offline bot code');
-    const run = new Function('ents', 'scene', `const skill = () => ({}), PERS = {}, foe = () => true, visible = () => true, mode = 0;\n${html.slice(a, b)}}\nreturn botThink;`);
+    const run = new Function('ents', 'scene', `const skill = () => ({}), PERS = {}, foe = () => true, visible = () => true, mode = 0, evPhase = '', EVENTS = {}, arena = 2;\n${html.slice(a, b)}}\nreturn botThink;`);
     const ent = z => ({alive: true, pw: {}, inp: {}, ai: {think: 0, tgt: null}, pos: {z, distanceTo(o) { return Math.abs(this.z - o.z); }}});
     const scene = {fog: {near: 4, far: 48}}, me = ent(0), foe = ent(38), think = run([me, foe], scene);
     const look = z => { foe.pos.z = z; me.ai.think = 0; think(me, .016); return me.ai.tgt === foe; };
