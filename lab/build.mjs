@@ -15,14 +15,26 @@ after('<script src="lowpoly.js"></script>', '\n<script src="lab-maps.js"></scrip
 swap('<script type="module" src="./mp-client.js"></script>', '', 'online script'); // the lab is offline only
 before('const ANAMES = MAPS.map(m => m.name);', 'const LAB0 = MAPS.length; MAPS.push(...LabMaps);\nconst labMap = () => LabMaps[arena - LAB0];\n', 'map names');
 before('const portalSpots = (arena, race) =>', 'LabMaps.forEach((m, i) => { PORTALS[LAB0 + i] = m.portals || PORTAL_ENDS; });\n', 'portal table');
-before('// map = {boxes, ramps, pads, portals, spawns} as layout() left them.', 'LabMaps.forEach((m, i) => { COVER[LAB0 + i] = m.cover; });\n', 'cover table');
-before('function buildModels() {', `// what a draft map may use
-const labKit = () => ({world, scene, solid, layout, shuffled, addMover, wallSign, towers, floaters, spawns, waypoints, portals, ramps, floor: floorPlane, clock: pwClock, rnd: () => (layoutRnd || Math.random)(),
+before('// map = {boxes, ramps, pads, portals, spawns} as layout() left them.', 'LabMaps.forEach((m, i) => { COVER[LAB0 + i] = m.cover || {}; });\n', 'cover table');
+before('function buildModels() {', `// slippery spots {x, z, r, y} or {ramp}, and turning floors {x, z, r, y, speed in radians per second}
+const labIce = [], labGears = [], ICE_FRIC = .07, ICE_GRIP = .16, ICE_PULL = 9;
+const labIceAt = e => labIce.find(i => i.ramp ? Math.abs((rampY(i.ramp, e.pos.x, e.pos.z) ?? 99) - e.pos.y) < .3 : Math.abs(e.pos.y - i.y) < .1 && (e.pos.x - i.x) ** 2 + (e.pos.z - i.z) ** 2 < i.r ** 2) || null;
+function labGearAt(e) { // same shape as a belt, so physics() can carry you
+  const g = labGears.find(g => Math.abs(e.pos.y - g.y) < .1 && (e.pos.x - g.x) ** 2 + (e.pos.z - g.z) ** 2 < g.r ** 2);
+  return g ? {dx: (e.pos.z - g.z) * g.speed / BELT_V, dz: -(e.pos.x - g.x) * g.speed / BELT_V} : null;
+}
+// what a draft map may use
+const labKit = () => ({world, scene, solid, layout, shuffled, addMover, wallSign, towers, floaters, spawns, waypoints, portals, ramps, movers, pads, ice: i => labIce.push(i), gear: g => labGears.push(g), floor: floorPlane, clock: pwClock, rnd: () => (layoutRnd || Math.random)(),
   ramp: (...a) => bareRamp(...a), portal: addPortal, rare: (x, z) => { rareXZ = [x, z]; }, hill: h => { hill = h; }, signs: fn => { signFn = fn; },
   pad: (x, z, dx, dz, vy, push, col, y) => { addPad(x, z, dx, dz, vy, push, col); const p = pads[pads.length - 1]; p.y = y; p.cone.parent.position.y = y + .03; }});
 `, 'buildModels');
 swap('function buildModels() {\n  if (arena === 1)', 'function buildModels() {\n  if (labMap()) { solidMat = new THREE.MeshLambertMaterial({color: 0xffffff}); labMap().build(labKit()); } else if (arena === 1)', 'map choice');
-after('function buildArena() {\n', '  if (labMap() && labMap().dark) night = true;\n', 'buildArena');
+after('function buildArena() {\n', '  labIce.length = labGears.length = 0;\n  if (labMap() && labMap().dark) night = true;\n', 'buildArena');
+// turning floors and ice
+swap('const belt = e.ground && !inp.jump && belts.length ? beltAt(belts, e.pos.x, e.pos.y, e.pos.z) : null;', 'const belt = !e.ground || inp.jump ? null : belts.length ? beltAt(belts, e.pos.x, e.pos.y, e.pos.z) : labGears.length ? labGearAt(e) : null;\n  const ice = e.ground && labIce.length ? labIceAt(e) : null;', 'belt rule');
+swap('Math.max(sp, STOP) * FRIC * dt', 'Math.max(sp, STOP) * FRIC * (ice ? ICE_FRIC : 1) * dt', 'friction');
+swap('  if (e.ground) accelerate(e, wx, wz, wish, GACC, wish, dt);', `  if (ice && ice.ramp) { const r = ice.ramp; e.vel[r.axis] += Math.sign(r.a0 - r.a1) * ICE_PULL * dt; }
+  if (e.ground) accelerate(e, wx, wz, wish, GACC * (ice ? ICE_GRIP : 1), wish, dt);`, 'grip');
 // pads can stand on a deck
 swap('  if (e.ground && e.pos.y < .1) for (const p of pads) {', '  if (e.ground) for (const p of pads) {\n    if (Math.abs(e.pos.y - (p.y || 0)) > .1) continue;', 'pad rule');
 before('<button type="button" class="phonly" data-a="r">Random</button>', '<!--lab-->', 'arena buttons');

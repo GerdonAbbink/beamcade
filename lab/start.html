@@ -16,13 +16,13 @@
 #lab .opt button.on{background:#22f0ff;color:#0a0818;border-color:#22f0ff}
 [data-p="pMulti"]{display:none!important} /* the lab has no online part */
 #labBack{position:fixed;z-index:59;left:50%;transform:translateX(-50%);top:max(6px,env(safe-area-inset-top));background:#ffc933;color:#1a1330}
-@media(max-height:519px){#lab .in{gap:8px}#lab h2{font-size:19px}#lab .cards img{aspect-ratio:auto;height:27vh}#lab .cards b{font-size:16px}}
+@media(max-height:519px){#lab .in{gap:8px}#lab h2{font-size:19px}#lab .cards{gap:8px}#lab .cards button{padding-bottom:6px}#lab .cards img{aspect-ratio:auto;height:21vh}#lab .cards b{font-size:15px}#lab .cards span{display:none}#lab .opts{gap:6px 14px}#lab .opt{gap:4px;font-size:13px}#lab .opt button{padding:0 8px;font-size:13px}}
 @media(max-width:600px){#lab .cards{grid-template-columns:1fr}}
 </style>
 <div id="lab"><div class="in">
   <div class="top"><h2>Test lab</h2><button type="button" id="labMenu">Normal menu</button></div>
-  <div class="cards" id="labCards"></div>
   <div class="opts" id="labOpts"></div>
+  <div class="cards" id="labCards"></div>
 </div></div>
 <button type="button" id="labBack" hidden>Test lab</button>
 <script>
