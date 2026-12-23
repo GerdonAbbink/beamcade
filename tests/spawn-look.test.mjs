@@ -48,10 +48,11 @@ assert(wide > 1.7 && mid < wide && mid > 1 && ticks === 1, 'crosshair closes, on
 for (let i = 0; i < 30; i++) close(el, .016);
 assert(sc === 1 && ticks === 1, 'crosshair back to its normal size');
 
+assert(!/reduced-motion/.test(look), 'the outside camera also shows when Windows has animation effects off');
 // out of body camera: back in your head before you can shoot, never inside a wall
 const num = k => +html.match(new RegExp('\\b' + k + ' = (\\.\\d+)'))[1];
 assert(num('SPBACK') < num('SPAWNLOCK') && num('SPHOLD') < num('SPIN') && num('SPIN') < num('SPBACK'), 'camera is back before you can shoot');
-const camSrc = part('const SPHOLD', 'function bodyFx(e, dt)'), pl = {yaw: 0, pitch: 0, sp: {t: 0, cine: true, side: null}};
+const camSrc = part('const SPHOLD', 'function bodyFx(e, dt)'), pl = {yaw: 0, pitch: 0, sp: {t: 0, side: null}};
 const mkCam = wall => { const camera = new THREE.PerspectiveCamera(), body = {mesh: new THREE.Group()}; camera.rotation.order = 'YXZ';
   const f = new Function('THREE', 'V', 'player', 'camera', 'selfBody', 'rayWorld', 'tiltEnt', 'EYE', camSrc + 'return spawnCam;')(THREE, THREE.Vector3, pl, camera, body, wall, () => {}, 1.6);
   return t => { pl.sp.t = t; camera.position.set(1, 1.6, 2); camera.rotation.set(0, pl.yaw, 0); f(pl); return {d: camera.position.distanceTo(new THREE.Vector3(1, 1.1, 2)), eye: camera.position.distanceTo(new THREE.Vector3(1, 1.6, 2)), p: camera.position.clone(), body: body.mesh.visible}; }; };
