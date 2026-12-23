@@ -20,7 +20,7 @@ function page(day, store = {}) {
     chalPop: (h, t, pay) => log.said.push(h), localStorage: {getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }}
   };
   const week = html.match(/const weekOf = .*\n/)[0], body = html.match(/\/\/ daily challenge: same one for everybody[\s\S]*?(?=\/\/ keep the match across a page reload)/)[0], draw = html.match(/function drawTrials\(\) \{[\s\S]*?\n\}\n/)[0];
-  const api = new Function(...Object.keys(env), 'let mode = 0, arena = 0;' + week + body + draw +
+  const api = new Function(...Object.keys(env), 'let mode = 0, arena = 0;' + html.match(/const TM = .*\n/)[0] + week + body + draw +
     'return {CH, TRIALS, chalAdd, chalMark, trialAdd, matchCount, drawTrials, cleanTrials, joinTrials, weekMap, bossOpen, set(m, a) { mode = m; arena = a; }, joinDaily, cleanDaily, pick(id) { dl.list = [{d: dl.last, id, p: 0, done: false, got: []}]; }, get chal() { return chalToday(); }, get ch() { return chOf(chalToday()); }, get wait() { return chalWait(); }, get dl() { return dl; }, get tr() { return tr; }};')(...Object.values(env));
   return Object.assign(Object.create(api), {el, tab, log, store});
 }
@@ -56,7 +56,7 @@ assert(p.cleanDaily({day: '2026-12-9', p: 2, done: true}).list.length === 0 && p
 
 // matches
 p = page('2026-12-23');
-p.set(6, 1); p.matchCount(true, 1, 1); assert(p.tr.n.maps === 0 && p.tr.n.wins === 0 && p.tr.n.style === 1000, 'training is not a match');
+for (const m of [6, 7]) { p.set(m, 1); p.pick('win'); p.matchCount(true, 1, 1); assert(Object.values(p.tr.n).every(n => n === 0) && !p.chal.done, 'training counts for nothing: ' + m); }
 p.set(0, 1); p.matchCount(true, 1, 1); assert(p.tr.n.wins === 0 && p.tr.n.maps === 1, 'no win all alone');
 p.matchCount(true, 1, 5); p.matchCount(false, 3, 5); assert(p.tr.n.wins === 1 && p.tr.n.maps === 1 && p.tr.n.modes === 1, 'same map counts once');
 p.set(5, p.weekMap()); p.matchCount(true, 1, 1); assert(p.tr.n.wins === 2 && p.tr.n.mapw >= 1, 'a finished rail race is a win');
