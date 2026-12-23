@@ -54,7 +54,7 @@ export const ITEMS = {
 };
 // rare power-ups, same numbers as RARE in index.html: t = seconds, n = kills or uses
 export const RARES = {rail: {t: 10}, hunt: {t: 12}, gold: {n: 3}, nuke: {n: 1}};
-export const RAREKEYS = Object.keys(RARES), RARELIFE = 30, NUKER = 12, RAIL_LEN = 120, HUNT_AIM = .05, GHOSTNEAR = 3.5;
+export const RAREKEYS = Object.keys(RARES), RARELIFE = 30, NUKER = 12, RAIL_LEN = 120, HUNT_AIM = .05, GHOSTNEAR = 3.5, HUNTSEE = 50;
 export const SK = [
   {react: 1.28, err: .105, turn: 1.65, cone: .13, move: .30, think: .50, hold: .55, strafe: .95},
   {react: .38, err: .022, turn: 4.2, cone: .06, move: .8, think: .18, hold: 0, strafe: .45},
@@ -1246,7 +1246,9 @@ export function createMatch(opts = {}) {
 
   // nor anyone deeper in the fog than a player can see
   const sight = fogSight(arena, seed);
-  const inFog = (e, b) => Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) > sight;
+  // hunter sight looks through fog and walls, for bots up to HUNTSEE m
+  const hunts = (e, b) => !!b.rare && b.rare.k === 'hunt' && Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) < HUNTSEE;
+  const inFog = (e, b) => Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) > sight && !hunts(e, b);
 
   function botThink(b, dt) {
     const inp = b.inp, ai = b.ai, pe = PERS[b.name] || {};
@@ -1259,7 +1261,7 @@ export function createMatch(opts = {}) {
         if (e === b || !e.alive || !foe(b, e) || e.out || ghosted(e, b) || inFog(e, b)) continue;
         let d = Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z);
         if (e === ai.tgt) d *= .7;
-        if (d < bd && d < 90 && (visible(b, e) || (b.rare && b.rare.k === 'hunt' && d < 50))) { bd = d; best = e; }
+        if (d < bd && d < 90 && (visible(b, e) || hunts(e, b))) { bd = d; best = e; }
       }
       if (best !== ai.tgt) { ai.tgt = best; ai.seen = 0; ai.holdT = 0; }
     }

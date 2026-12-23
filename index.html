@@ -8494,7 +8494,7 @@ function updZone(dt) {
 // ---------- rare power-up: once or twice a match, with an alert ----------
 const RARE = {
   rail: {name: 'Railstorm', dur: 10, info: 'Shots go through walls and players'},
-  hunt: {name: 'Hunter sight', dur: 12, info: 'See everyone through walls'},
+  hunt: {name: 'Hunter sight', dur: 12, info: 'See everyone through walls and fog'},
   gold: {name: 'Golden beam', n: 3, info: 'Next 3 kills give triple style'},
   nuke: {name: 'Nuke pulse', n: 1, info: 'Fire to blast everyone near you'}
 };
@@ -8507,7 +8507,7 @@ const rareGlow = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color:
 const rareRing = new THREE.Mesh(new THREE.RingGeometry(1.1, RARE_R, 40), new THREE.MeshBasicMaterial({color: 0xffc23d, transparent: true, opacity: .8, side: THREE.DoubleSide})); rareRing.rotation.x = -Math.PI / 2; rareRing.position.y = .05; rareGrp.add(rareRing);
 let rareIcon = null;
 const rareHalo = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: 0xffc23d, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: .9})); rareHalo.scale.set(4, 4, 1); rareHalo.visible = false; scene.add(rareHalo);
-// hunter sight: an outline of each enemy that shows through walls
+// hunter sight: an outline of each enemy that shows through walls and fog
 const huntTex = canvasTex(64, 128, (g) => { g.strokeStyle = '#ff3355'; g.lineWidth = 8; g.shadowColor = '#ff3355'; g.shadowBlur = 10; g.beginPath(); g.arc(32, 22, 14, 0, 7); g.stroke(); g.beginPath(); g.roundRect ? g.roundRect(12, 42, 40, 80, 14) : g.rect(12, 42, 40, 80); g.stroke(); });
 const huntMarks = [];
 function rareClear() {
@@ -8568,7 +8568,7 @@ function updRare(dt) {
 // the pillar, the glow on the holder, the outlines of Hunter sight and the marker on screen. Online uses it too
 function drawRare(dt) {
   if (rare.on) { rareRing.rotation.z += dt; if (rareIcon) { rareIcon.position.y = 1.3 + Math.sin(pwClock() * 2.5) * .15; if (!touch) rareIcon.lookAt(camera.position.x, rareGrp.position.y + rareIcon.position.y, camera.position.z); } }
-  // the holder glows gold; bots holding hunter sight track you through walls
+  // the holder glows gold; bots holding hunter sight track you through walls and fog
   const h = rare.holder && rare.holder.alive && rare.holder.rare ? rare.holder : null;
   if (rare.holder && !h) rare.holder = null;
   rareHalo.visible = !!h && h !== player; if (rareHalo.visible) { rareHalo.position.set(h.pos.x, h.pos.y + 1, h.pos.z); rareHalo.material.opacity = .6 + Math.sin(pwClock() * 6) * .3; }
@@ -8578,7 +8578,7 @@ function drawRare(dt) {
   let mi = 0;
   if (hunting) for (const e of ents) {
     if (e === player || !e.alive || !e.inMatch || !foe(player, e)) continue;
-    let m = huntMarks[mi]; if (!m) { m = new THREE.Sprite(new THREE.SpriteMaterial({map: huntTex, transparent: true, depthTest: false, depthWrite: false})); m.renderOrder = 9; m.scale.set(1.2, 2.4, 1); scene.add(m); huntMarks.push(m); }
+    let m = huntMarks[mi]; if (!m) { m = new THREE.Sprite(new THREE.SpriteMaterial({map: huntTex, transparent: true, depthTest: false, depthWrite: false, fog: false})); m.renderOrder = 9; m.scale.set(1.2, 2.4, 1); scene.add(m); huntMarks.push(m); }
     m.visible = true; m.position.set(e.pos.x, e.pos.y + .95, e.pos.z); mi++;
   }
   for (let i = mi; i < huntMarks.length; i++) huntMarks[i].visible = false;
@@ -9032,7 +9032,10 @@ const ghosted = (e, b) => e.pw && e.pw.ghost > 0 && e.pos.distanceTo(b.pos) > GH
 // bots see no further than the player: past this part of the way into the fog a body is as good as gone (same number in sim.js)
 const FOGSEE = .8;
 const fogSight = () => scene.fog.near + (scene.fog.far - scene.fog.near) * FOGSEE;
-const inFog = (e, b) => e.pos.distanceTo(b.pos) > fogSight();
+// hunter sight looks through fog and walls, for bots up to HUNTSEE m
+const HUNTSEE = 50;
+const hunts = (e, b) => !!b.rare && b.rare.k === 'hunt' && e.pos.distanceTo(b.pos) < HUNTSEE;
+const inFog = (e, b) => e.pos.distanceTo(b.pos) > fogSight() && !hunts(e, b);
 function botThink(b, dt) {
   const s = skill(), ai = b.ai, inp = b.inp, pe = PERS[b.name] || {};
   inp.fwd = 0; inp.side = 0; inp.jump = false;
@@ -9045,7 +9048,7 @@ function botThink(b, dt) {
       if (ghosted(e, b) || inFog(e, b)) continue;
       let d = e.pos.distanceTo(b.pos);
       if (e === ai.tgt) d *= .7;
-      if (d < bd && d < 90 && (visible(b, e) || (b.rare && b.rare.k === 'hunt' && d < 50))) { bd = d; best = e; }
+      if (d < bd && d < 90 && (visible(b, e) || hunts(e, b))) { bd = d; best = e; }
     }
     if (best !== ai.tgt) { ai.tgt = best; ai.seen = 0; ai.holdT = 0; }
   }

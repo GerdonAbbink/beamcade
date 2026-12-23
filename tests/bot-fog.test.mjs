@@ -46,6 +46,22 @@ const tests = {
       assert(c.far > 45, `map ${a}: clear weather sees far, ${c.far.toFixed(1)} m`);
     }
   },
+  'hunter-sight'() {
+    const huntSee = src => src.match(/HUNTSEE = (\d+)/)[1];
+    assert(huntSee(html) === huntSee(sim), 'HUNTSEE is the same');
+    assert(/map: huntTex[^}]*fog: false/.test(html), 'the outlines you see do not fade in fog');
+    // online: two bots in fog, 45 m apart in a fixed spot
+    const arena = 2, look = rare => {
+      const m = createMatch({seed: seedFor(arena, 'fog'), arena, mode: 0});
+      const b = m.addPlayer({id: 0, name: 'Nova', bot: true}), e = m.addPlayer({id: 1, name: 'Guest'});
+      m.step(); m.map.boxes.length = 1; m.map.ramps.length = 0;
+      Object.assign(b, {x: 0, y: 0, z: 0, rare: rare && {k: 'hunt', t: 9, dur: 12}}); Object.assign(e, {x: 32, y: 0, z: 32});
+      b.ai.think = 0; b.ai.tgt = null; m.step();
+      return b.ai.tgt === e;
+    };
+    assert(look(true), 'online: hunter sight finds a foe in the fog');
+    assert(!look(false), 'online: without it the fog hides that foe');
+  },
   // the offline bot code itself, with a fog of 4 to 48
   'offline'() {
     const a = html.indexOf('const GHOSTNEAR = 3.5;'), b = html.indexOf('  if (mode === 2 && b.team) ctfMust(b, dt);', a);
@@ -58,8 +74,12 @@ const tests = {
     foe.pos.z = 41; me.ai.think = 9; think(me, .016);
     assert(me.ai.tgt === null, 'loses someone who runs into the fog at once');
     assert(!look(41), 'does not see someone at 41 m');
-    foe.rare = null; me.rare = {k: 'hunt'};
-    assert(!look(41), 'hunter sight does not beat the fog, its outlines fade for the player too');
+    me.rare = {k: 'hunt'};
+    assert(look(41) && look(49), 'hunter sight sees through the fog');
+    foe.pos.z = 49; me.ai.think = 9; think(me, .016);
+    assert(me.ai.tgt === foe, 'and keeps that target');
+    assert(!look(51), 'up to 50 m');
+    me.rare = null;
     scene.fog.near = 35; scene.fog.far = 125;
     assert(look(80), 'clear weather: sees someone at 80 m');
   }
