@@ -41,7 +41,7 @@ function testGridStructure() {
   assert(/Players &amp; AI/.test(block), 'right card header');
   assert(/id="wxNote"/.test(block) && /INDOOR/.test(block), 'inline INDOOR badge');
   assert(/id="tsNote"/.test(block), 'live summary keeps #tsNote');
-  const ids = ['roomVis', 'arena', 'theme', 'mode', 'nightPick', 'wxPick', 'tcount', 'tsRow', 'botsRow', 'diff', 'trainDiff', 'roundLen', 'roundRow', 'maxScore', 'maxRow', 'custPlay', 'arenaRow', 'themeRow', 'nightRow', 'wxRow', 'tcRow', 'diffRow', 'trainDiffRow'];
+  const ids = ['roomVis', 'arena', 'theme', 'mode', 'nightPick', 'wxPick', 'tcount', 'tsRow', 'botsRow', 'diff', 'trainNote', 'roundLen', 'roundRow', 'maxScore', 'maxRow', 'custPlay', 'arenaRow', 'themeRow', 'nightRow', 'wxRow', 'tcRow', 'diffRow', 'trainNote'];
   for (const id of ids) assert(new RegExp('id="' + id + '"').test(block), 'preserve #' + id);
   assert(/\.cust-grid\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*1fr\)/.test(html), '.cust-grid 2-col');
   assert(/gap:\s*12px/.test(html) && /align-items:\s*start/.test(html), '.cust-grid gap/align');
@@ -53,7 +53,7 @@ function testUniformSegs() {
   assert(/#pCustom #tsRow,#pCustom #botsRow\{[^}]*grid-template-columns:\s*var\(--cust-lw,\s*108px\)\s+minmax\(0,\s*1fr\)\s+40px/.test(html), 'slider rows 3-col');
   assert(/#pCustom \.seg\{[^}]*display:\s*grid/.test(html) && /#pCustom \.seg\{[^}]*width:\s*100%/.test(html), 'pCustom .seg is full-width grid');
   const cols = {
-    roomVis: 2, mode: 8, arena: 4, theme: 4, wxPick: 4, nightPick: 3, tcount: 3, trainDiff: 3, diff: 4, maxScore: 4, roundLen: 2
+    roomVis: 2, mode: 7, arena: 4, theme: 4, wxPick: 4, nightPick: 3, tcount: 3, diff: 4, maxScore: 4, roundLen: 2
   };
   for (const [id, n] of Object.entries(cols)) {
     const re = new RegExp('#pCustom #' + id + '[^{]*\\{[^}]*grid-template-columns:\\s*repeat\\(' + n + ',\\s*minmax\\(0,\\s*1fr\\)\\)');

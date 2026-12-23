@@ -27,7 +27,8 @@ function game(phone, saved) {
   return new Function('phone', 'saved', `
     const nodes = {}, node = () => ({hidden: false, innerHTML: '', on: {}, children: [], addEventListener(t, f) { this.on[t] = f; }, closest() { return this; }});
     const $ = id => nodes[id] = nodes[id] || node(), started = [], window = {};
-    const matchMedia = () => ({matches: phone}), save = () => {}, initAudio = () => {}, panel = () => {}, quickStart = m => started.push(m);
+    const matchMedia = () => ({matches: phone}), save = () => {}, initAudio = () => {}, panel = () => {}, quickStart = m => started.push(m), trainAsk = go => { asked++; startTrain = go; };
+    let asked = 0, startTrain = null;
     const TRAIN_DIFFN = ['Easy', 'Medium', 'Hard'], DIFFN = ['Easy', 'Normal', 'Hard', 'Auto'], MATCH_SHORT = 90, clampRoundLen = v => v;
     let trainDiff = 1, qdiff = 1, qRoundLen = 180;
     ${cut("const MODES = [['Free-for-all'", '\n')}
@@ -35,20 +36,22 @@ function game(phone, saved) {
     if (saved !== undefined) qmode = okQmode(saved);
     drawModePick();
     const pick = m => nodes.modePick.on.click({target: {closest: () => ({dataset: {mode: String(m)}})}});
-    return {nodes, started, pick, go: () => nodes.modeGo.on.click(), quickGo, get qmode() { return qmode; }};
+    return {nodes, started, pick, go: () => nodes.modeGo.on.click(), quickGo, get asked() { return asked; }, train: t => startTrain(t), get qmode() { return qmode; }};
   `)(phone, saved);
 }
 let g = game(true);
-assert((g.nodes.modePick.innerHTML.match(/data-mode/g) || []).length === 9, 'phone: 8 modes and Surprise');
+assert((g.nodes.modePick.innerHTML.match(/data-mode/g) || []).length === 8, 'phone: 7 modes and Surprise');
 g.pick(2); assert(!g.started.length && g.qmode === 2 && /Capture flag/.test(g.nodes.homeMode.innerHTML), 'phone: a tile only picks');
 g.go(); assert(g.started[0] === 2, 'phone: Play starts the picked mode');
-g.pick(6); assert(g.nodes.qdiff.hidden && !g.nodes.qtrainRow.hidden, 'Training range shows its own level only');
-g.pick(5); assert(g.nodes.qdiff.hidden && g.nodes.qroundRow.hidden && g.nodes.qtrainRow.hidden, 'Rail race has no bot or round choice');
+g.pick(6); assert(g.nodes.qdiff.hidden && g.nodes.qroundRow.hidden, 'Training has no bot or round choice');
+g.go(); assert(g.asked === 1 && g.started.length === 1, 'Training: Play asks first');
+g.train(7); assert(g.started.pop() === 7, 'then it starts the picked training');
+g.pick(5); assert(g.nodes.qdiff.hidden && g.nodes.qroundRow.hidden, 'Rail race has no bot or round choice');
 g.pick(-1); for (let i = 0; i < 200; i++) g.quickGo();
-assert(g.started.slice(1).every(m => m >= 0 && m <= 5) && new Set(g.started).size === 6, 'Surprise starts any mode but training');
-g = game(false); assert((g.nodes.modePick.innerHTML.match(/data-mode/g) || []).length === 8, 'other screens: no Surprise');
+assert(g.started.slice(1).every(m => m >= 0 && m <= 5) && g.asked === 1 && new Set(g.started).size === 6, 'Surprise starts any mode but training');
+g = game(false); assert((g.nodes.modePick.innerHTML.match(/data-mode/g) || []).length === 7, 'other screens: no Surprise');
 g.pick(3); assert(g.started[0] === 3, 'other screens: a tile starts at once');
-for (const bad of [99, -5, 'x', 1.5]) assert(game(true, bad).qmode === 0, 'bad saved mode falls back');
+for (const bad of [99, -5, 'x', 1.5, 7]) assert(game(true, bad).qmode === 0, 'bad saved mode falls back');
 
 // shop: a category with more parts gets one tab and one group per part, the rest gets none; every merged part has a tab
 const shop = new Function(`
