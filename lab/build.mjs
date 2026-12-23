@@ -1,0 +1,42 @@
+// Makes the test lab: a copy of the game with the draft maps from lab-maps.js and its own start page. The real game is not changed.
+// node lab/build.mjs [out folder]   (default lab/out, not in git)
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..'), out = path.resolve(process.argv[2] || path.join(here, 'out'));
+let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+// every change must fit exactly once, so a change in the game that breaks the lab stops here and not on the page
+function swap(from, to, what) { const n = html.split(from).length - 1; if (n !== 1) throw new Error(`lab: "${what}" found ${n} times in index.html, expected 1`); html = html.replace(from, () => to); }
+const before = (mark, add, what) => swap(mark, add + mark, what), after = (mark, add, what) => swap(mark, mark + add, what);
+
+html = html.replace(/<title>[^<]*<\/title>/, '<title>BeamCade test lab</title>').replace(/<link rel="manifest"[^>]*>/, '');
+html = html.replace(/<meta name="claude:search" content="[^"]*">/, '<meta name="claude:search" content="Test page of the BeamCade arena shooter with draft maps: a theme park, a haunted house and two pirate ships. Pick a map, bots, mode and sky, then play it in first person with touch, or mouse and keyboard. Nothing here is final.">');
+after('<script src="lowpoly.js"></script>', '\n<script src="lab-maps.js"></script>', 'lowpoly script');
+swap('<script type="module" src="./mp-client.js"></script>', '', 'online script'); // the lab is offline only
+before('const ANAMES = MAPS.map(m => m.name);', 'const LAB0 = MAPS.length; MAPS.push(...LabMaps);\nconst labMap = () => LabMaps[arena - LAB0];\n', 'map names');
+before('const portalSpots = (arena, race) =>', 'LabMaps.forEach((m, i) => { PORTALS[LAB0 + i] = m.portals || PORTAL_ENDS; });\n', 'portal table');
+before('// map = {boxes, ramps, pads, portals, spawns} as layout() left them.', 'LabMaps.forEach((m, i) => { COVER[LAB0 + i] = m.cover; });\n', 'cover table');
+before('function buildModels() {', `// what a draft map may use
+const labKit = () => ({world, scene, solid, layout, shuffled, addMover, wallSign, towers, floaters, spawns, waypoints, portals, ramps, floor: floorPlane, clock: pwClock, rnd: () => (layoutRnd || Math.random)(),
+  ramp: (...a) => bareRamp(...a), portal: addPortal, rare: (x, z) => { rareXZ = [x, z]; }, hill: h => { hill = h; }, signs: fn => { signFn = fn; },
+  pad: (x, z, dx, dz, vy, push, col, y) => { addPad(x, z, dx, dz, vy, push, col); const p = pads[pads.length - 1]; p.y = y; p.cone.parent.position.y = y + .03; }});
+`, 'buildModels');
+swap('function buildModels() {\n  if (arena === 1)', 'function buildModels() {\n  if (labMap()) { solidMat = new THREE.MeshLambertMaterial({color: 0xffffff}); labMap().build(labKit()); } else if (arena === 1)', 'map choice');
+after('function buildArena() {\n', '  if (labMap() && labMap().dark) night = true;\n', 'buildArena');
+// pads can stand on a deck
+swap('  if (e.ground && e.pos.y < .1) for (const p of pads) {', '  if (e.ground) for (const p of pads) {\n    if (Math.abs(e.pos.y - (p.y || 0)) > .1) continue;', 'pad rule');
+before('<button type="button" class="phonly" data-a="r">Random</button>', '<!--lab-->', 'arena buttons');
+const LAB = fs.readFileSync(path.join(here, 'lab-maps.js'), 'utf8'), names = [...LAB.matchAll(/\{name: '([^']+)', indoor/g)].map(m => m[1]), first = (html.match(/const MAPS = \[([\s\S]*?)\];/)[1].match(/name:/g) || []).length;
+swap('<!--lab-->', names.map((n, i) => `<button data-a="${first + i}">${n}</button>`).join(''), 'arena buttons 2');
+before('window.__bc = {', `window.__lab = {maps: LabMaps, get state() { return state; }, get arena() { return arena; },
+  show(i) { arena = LAB0 + i; rebuild(); },
+  go(i, o) { mode = o.mode; arena = LAB0 + i; botCount = o.bots; nightPick = o.sky === 'night' ? 'night' : 'day'; wxPick = o.sky === 'storm' ? 'storm' : 'clear'; wasQuick = false; initAudio(); startMatch(); }};
+`, 'lab hook');
+before('</body>', fs.readFileSync(path.join(here, 'start.html'), 'utf8'), 'end of body');
+
+fs.rmSync(out, {recursive: true, force: true}); fs.mkdirSync(path.join(out, 'maps'), {recursive: true});
+fs.writeFileSync(path.join(out, 'index.html'), html);
+fs.copyFileSync(path.join(root, 'icon-192.png'), path.join(out, 'icon-192.png'));
+fs.copyFileSync(path.join(root, 'lowpoly.js'), path.join(out, 'lowpoly.js')); fs.copyFileSync(path.join(here, 'lab-maps.js'), path.join(out, 'lab-maps.js'));
+for (const dir of [path.join(root, 'maps'), path.join(here, 'maps')]) if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir)) fs.copyFileSync(path.join(dir, f), path.join(out, 'maps', f));
+console.log('test lab made in', out, 'with', names.join(', '));
