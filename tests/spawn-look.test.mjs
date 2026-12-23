@@ -37,8 +37,14 @@ for (const big of [false, true]) {
 }
 
 // the body stretches while it builds and always ends at its normal size
-const spawnShape = new Function(part('const SPFILL', 'spClock').replace(/,\s*$/, ';') + part('function spawnShape(m, t)', 'function spawnFx(e)') + 'return spawnShape;')();
-const shape = t => { const o = {}; spawnShape({scale: {set: (x, y, z) => Object.assign(o, {x, y, z})}}, t); return o; };
+const spawnCode = part('const SPFILL', 'spClock').replace(/,\s*$/, ';') + 'const selfBody = {mesh: own};' + part('const bodyScale', 'function spawnFx(e)') + 'return spawnShape;';
+const mesh = o => ({scale: {set: (x, y, z) => Object.assign(o, {x, y, z})}});
+const shape = t => { const o = {}; new Function('own', 'lefty', spawnCode)(null, true)(mesh(o), t); return o; };
+{ // left hand: only your own body is mirrored
+  const o = {}, own = mesh(o);
+  new Function('own', 'lefty', spawnCode)(own, true)(own, 9); assert(o.x === -1 && o.y === 1 && o.z === 1, 'left hand: own body mirrored');
+  new Function('own', 'lefty', spawnCode)(own, false)(own, 9); assert(o.x === 1, 'right hand: own body normal');
+}
 assert(shape(0).y > 1.1 && shape(0).x < .9 && shape(.66).y < .95, 'tall first, then a short squash');
 assert(shape(1).x === 1 && shape(1).y === 1 && shape(1).z === 1, 'normal size after the spawn');
 // the crosshair closes while you can not shoot yet

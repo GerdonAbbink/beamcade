@@ -6,9 +6,9 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const cut = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert(i >= 0 && j > i, 'found ' + a); return html.slice(i, j); };
 const code = cut('let lookId = null, lx', 'function look(') + cut('function lookStart(', "tl.addEventListener('touchstart'");
 
-function game() {
-  return new Function(`
-    let fireHeld = false, firePressed = false, jumpHeld = false, dashReq = false, state = 'play', turned = 0;
+function game(lefty = false) {
+  return new Function('lefty', `
+    let fireHeld = false, firePressed = false, jumpHeld = false, dashReq = false, state = 'play', turned = 0, mode = 0;
     const joy = {id: null}, player = {out: false}, innerWidth = 800, el = {classList: {add() {}, remove() {}}};
     const stick = {style: {}, firstChild: {style: {}}}, $ = () => el;
     const initAudio = () => {}, pause = () => {}, specNext = () => {}, look = dx => { turned += dx; };
@@ -17,8 +17,8 @@ function game() {
       const e = {type, timeStamp: at, preventDefault() {}, changedTouches: [{identifier: id, clientX: x, clientY: y, target: {id: target}}]};
       (type === 'touchstart' ? tStart : type === 'touchmove' ? tMove : tEnd)(e);
     };
-    return {ev, shot() { const f = firePressed; firePressed = false; return f; }, get turned() { return turned; }};
-  `)();
+    return {ev, joy, shot() { const f = firePressed; firePressed = false; return f; }, get turned() { return turned; }};
+  `)(lefty);
 }
 
 for (const on of ['touch', 'bFire']) {
@@ -51,4 +51,16 @@ g.ev('touchstart', 2, 700, 300, 60, 'bFire');
 assert(g.shot(), 'FIRE shoots at once while another finger aims');
 g.ev('touchend', 2, 700, 300, 120); g.ev('touchend', 1, 560, 200, 200);
 assert(!g.shot(), 'and only once');
+
+// left hand: stick on the right part, aim on the left part
+for (const lefty of [false, true]) {
+  const g = game(lefty), move = lefty ? 700 : 100, aim = lefty ? 200 : 600;
+  g.ev('touchstart', 1, move, 200, 0); g.ev('touchmove', 1, move, 145, 40);
+  assert(g.joy.id === 1 && g.joy.y === -1 && g.turned === 0, 'stick on the ' + (lefty ? 'right' : 'left'));
+  g.ev('touchstart', 2, aim, 200, 50); g.ev('touchend', 2, aim, 200, 120);
+  assert(g.shot(), 'quick press on the aim side shoots while moving');
+}
+const saves = html.match(/if \(s\.lefty != null\) lefty = !!s\.lefty/g) || [];
+assert(saves.length === 2 && /sens, vol, lefty,/.test(html), 'gun hand is saved, loaded at start and after profile sync');
+for (const b of ['bJump', 'bDash', 'bFire', 'bPause']) assert(new RegExp('body\\.lefty[^{]*#' + b + '[^{]*\\{').test(html), b + ' swaps side');
 console.log('touch-fire: all passed');
