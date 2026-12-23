@@ -153,7 +153,7 @@ function testLobbyUi() {
   assert(/saveMpStats/.test(mp) && /loadMpStats/.test(mp), 'stats wired');
   assert(/r\.isPublic === true/.test(html), 'lobby list hides private');
   assert(/isPublic: pub/.test(mp) && /isPublic === true/.test(mp), 'client sends public only when selected');
-  assert(/beamcade-v57/.test(sw), 'sw bumped');
+  assert(/beamcade-v58/.test(sw), 'sw bumped');
   assert(/class RoomDO/.test(worker) && /no host/.test(signal) && /\/lobbies/.test(worker), 'worker handshake + lobbies');
 }
 

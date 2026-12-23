@@ -211,6 +211,7 @@ input[type=range]{width:55%;accent-color:var(--c);height:44px}
 .cat .prev.big,#looks .cat .prev.big{aspect-ratio:3/1}@media (max-width:599px){.cat .prev.big,#looks .cat .prev.big{aspect-ratio:3.5/1}}
 .lh{margin:14px 0 6px;font-size:15px;text-align:left}
 #xh,#dot,#hit{scale:var(--xs,1)}
+#xh{scale:calc(var(--xs,1)*var(--sc,1))} /* --sc: wide after a spawn, closes until you can shoot */
 .shopl span{flex:1}.shopl small{opacity:.7}
 .shopl button{min-height:40px;min-width:92px;border:0;border-radius:8px;background:var(--p);color:#07040f;font-weight:700;cursor:pointer}
 .shopl button:disabled{background:#ffffff22;color:var(--ink);cursor:default}
@@ -7459,7 +7460,8 @@ const sfx = {
   cdGo() { tone(523, 1046, .16, 'square', .11); tone(784, 1568, .18, 'square', .08, .05); tone(1046, 2092, .14, 'triangle', .06, .1); },
   whiz() { noise(.2, .25, 5000); },
   crackle() { for (let i = 0; i < 5; i++) noise(.04 + Math.random() * .05, .22 - i * .03, 4000 + Math.random() * 3000, i * .045 + Math.random() * .02); tone(90, 50, .25, 'sawtooth', .08); },
-  spawn() { tone(300, 900, .25, 'triangle', .1); }
+  spawn() { tone(220, 880, .3, 'triangle', .09); tone(660, 1320, .16, 'sine', .04, .14); noise(.3, .05, 2600); },
+  armed() { tone(1250, 1250, .04, 'sine', .035); }
 };
 
 // ---------- footsteps and landings ----------
@@ -7525,11 +7527,15 @@ function stepSound(e, fell) {
   const set = fell ? stepBufs.land : stepBufs.step, buf = set[stepN++ % set.length], rate = .94 + Math.random() * .12;
   const size = fell ? Math.min(1.5, .9 + fell * .12) : 1;
   if (e === player) { playStepBuf(buf, (fell ? .15 : .07) * size, 0, rate); return; }
+  playFrom(e, buf, .8 * size, rate);
+}
+// play a clip from where someone else stands
+function playFrom(e, buf, loud, rate) {
   const m = camera.matrixWorld.elements, dx = e.pos.x - m[12], dy = e.pos.y + EYE - m[13], dz = e.pos.z - m[14], d = Math.hypot(dx, dy, dz);
   if (d >= STEPRANGE) return;
   const near = 1 - d / STEPRANGE, side = (dx * m[0] + dy * m[1] + dz * m[2]) / Math.max(d, 1.5), behind = dx * m[8] + dy * m[9] + dz * m[10] > 0;
   // behind you sounds a bit lower
-  playStepBuf(buf, .8 * near * near * size * (e.team && e.team === player.team ? .35 : 1), side * .85, rate * (behind ? .84 : 1));
+  playStepBuf(buf, loud * near * near * (e.team && e.team === player.team ? .35 : 1), side * .85, rate * (behind ? .84 : 1));
 }
 const moverStep = [];
 function updSteps(dt) {
@@ -7686,7 +7692,7 @@ const spHulls = [spawnHull(false), spawnHull(true)];
 // line: 0 = faint see-through body that also hides the far side of the outline, 1 = the outline, 2 = soft glow around it
 function spawnMat(line, col, tilt) {
   return new THREE.ShaderMaterial({
-    uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), {col: {value: col}, a: {value: 0}, grow: {value: 0}, t: spClock, tilt}), fog: true,
+    uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), {col: {value: col}, a: {value: 0}, grow: {value: 0}, cut: {value: 9}, t: spClock, tilt}), fog: true,
     side: line ? THREE.BackSide : THREE.FrontSide, transparent: true, depthWrite: !line, polygonOffset: !line, polygonOffsetFactor: -1, polygonOffsetUnits: -2, blending: line === 1 ? THREE.NormalBlending : THREE.AdditiveBlending,
     // the line gets wider with distance, so it stays readable across the map
     vertexShader: `attribute vec3 aOut; attribute float aGun; uniform float grow, tilt; varying float vY;
@@ -7697,13 +7703,13 @@ if (aGun > .5) { float c = cos(tilt), s = sin(tilt); p.yz = vec2(1.05 + (p.y - 1
 vec4 mvPosition = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mvPosition;
 #include <fog_vertex>
 }`,
-    fragmentShader: `uniform vec3 col; uniform float a, t; varying float vY;
+    fragmentShader: `uniform vec3 col; uniform float a, t, cut; varying float vY;
 #include <fog_pars_fragment>
-void main() { float k = a; ${line ? '' : 'k *= .55 + .45 * step(.5, fract(vY * 9. - t * 1.5));'}
+void main() { float k = a, hot = 0.; ${line ? '' : 'k *= .55 + .45 * step(.5, fract(vY * 9. - t * 1.5)); hot = exp(-abs(vY - cut) * 13.); k += hot;'} // hot = white edge where the body is being built
 #ifdef USE_FOG
 k *= 1. - smoothstep(fogNear, fogFar, fogDepth);
 #endif
-gl_FragColor = vec4(${line === 1 ? 'mix(col, vec3(1.), .25)' : 'col'}, k); }`
+gl_FragColor = vec4(${line === 1 ? 'mix(col, vec3(1.), .25)' : line ? 'col' : 'mix(col, vec3(1.), hot * .8)'}, k); }`
   });
 }
 bots.forEach(b => {
@@ -7715,19 +7721,47 @@ bots.forEach(b => {
   b.sp = {t: 9, pop: 9, clip, tilt, col, g, parts, scan, glow: k[4]};
 });
 player.sp = {t: 9, vig: 0};
-// a flat ring that opens on the floor where someone lands
-const spRings = Array.from({length: 8}, () => { const m = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 40), new THREE.MeshBasicMaterial({transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending})); m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); return {m, t: 9}; });
+// a flat ring that opens on the floor, once when someone comes in and once when the body is done
+const spRings = Array.from({length: 12}, () => { const m = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 40), new THREE.MeshBasicMaterial({transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending})); m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); return {m, t: 9}; });
 let spRingI = 0;
+function spawnRing(x, y, z, col) { const r = spRings[spRingI++ % spRings.length]; r.t = 0; r.m.position.set(x, y + .06, z); r.m.material.color.set(col); r.m.visible = true; }
+// a short beam of light that comes down where someone else spawns, gets thin and is gone
+const SPSHAFT = .42, SPSHAFT_H = 6, spShaftGeo = new THREE.CylinderGeometry(.5, .5, SPSHAFT_H, 14, 1, true).translate(0, SPSHAFT_H / 2, 0), spShaftTex = pillarTex();
+const spShafts = Array.from({length: 7}, () => { const m = new THREE.Mesh(spShaftGeo, new THREE.MeshBasicMaterial({map: spShaftTex, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending})); m.visible = false; scene.add(m); return {m, t: 9}; });
+let spShaftI = 0;
+// your own free respawn effect: two bands of light that scan up past your eyes
+const spBandGeo = new THREE.CylinderGeometry(1.1, 1.1, .045, 40, 1, true);
+const spBands = [0, .13].map(wait => { const m = new THREE.Mesh(spBandGeo, new THREE.MeshBasicMaterial({transparent: true, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false})); m.visible = false; scene.add(m); return {m, wait}; });
+const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
+// soft rising sound when someone else comes back near you
+let spawnBuf = null;
+function spawnSound(e) {
+  if (!ac || !vol) return;
+  if (!spawnBuf) {
+    const n = Math.ceil(ac.sampleRate * .34), d = (spawnBuf = ac.createBuffer(1, n, ac.sampleRate)).getChannelData(0);
+    for (let i = 0, ph = 0; i < n; i++) { const u = i / n; ph += 6.283 * (260 + 900 * u * u) / ac.sampleRate; d[i] = (Math.sin(ph) * .6 + Math.sin(ph * 2.01) * .25) * Math.min(1, u * 12) * (1 - u) * (1 - u); }
+  }
+  playFrom(e, spawnBuf, .45, .96 + Math.random() * .08);
+}
+// tall and thin while the body builds, a short squash when it lands, then normal
+function spawnShape(m, t) {
+  let y = 1, w = 1;
+  if (t < SPFILL) { const q = 1 - t / SPFILL; y = 1 + .2 * q * q; w = 1 - .22 * q * q; }
+  else if (t < SPFILL + .22) { const b = Math.sin((t - SPFILL) / .22 * Math.PI); y = 1 - .1 * b; w = 1 + .1 * b; }
+  m.scale.set(w, y, w);
+}
 function spawnFx(e) {
   const s = e.sp, x = e.pos.x, y = e.pos.y, z = e.pos.z;
   s.t = 0; s.on = true;
-  if (e === player) { respawnFx(e); sfx.spawn(); }
+  if (e === player) { respawnFx(e); sfx.spawn(); if (!calmMotion.matches) camera.fov += 14; } // the view opens wide and eases back
   else {
-    s.pop = 9; s.col.set(e.color); s.clip.constant = y;
+    if (e.deaths > 0) spawnSound(e); // not for everyone at once at the start of a match
+    const b = spShafts[spShaftI++ % spShafts.length]; b.t = 0; b.m.position.set(x, y, z); b.m.material.color.set(e.color); b.m.visible = true;
+    s.land = false; s.pop = 9; s.col.set(e.color); s.clip.constant = y;
     const h = spHulls[e.mesh.children[1].scale.x > 1 ? 1 : 0]; for (const m of s.parts) m.geometry = h;
     for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; spark(x + Math.cos(a) * .75, y + .1, z + Math.sin(a) * .75, 0, 2.6 + Math.random() * 1.6, 0, i % 3 ? e.color : 0xffffff, .5 + Math.random() * .2, 0); }
   }
-  const r = spRings[spRingI++ % spRings.length]; r.t = 0; r.m.position.set(x, y + .06, z); r.m.material.color.set(e === player ? player.base : e.color); r.m.visible = true;
+  spawnRing(x, y, z, e === player ? player.base : e.color);
 }
 function updSpawnFx(dt) {
   spClock.value += dt;
@@ -7739,20 +7773,40 @@ function updSpawnFx(dt) {
     }
     s.t += dt;
     const live = e.alive && e.prot > 0;
-    if (e === player) { const to = live && state !== 'menu' ? .34 + .1 * Math.sin(spClock.value * 7) : 0; s.vig += (to - s.vig) * Math.min(1, dt * (live ? 6 : 16)); if (s.vig < .005) s.vig = 0; const v = s.vig.toFixed(2); if (v !== s.shown) $('spawnVig').style.opacity = s.shown = v; continue; }
+    if (e === player) { const to = live && state !== 'menu' ? .34 + .1 * Math.sin(spClock.value * 7) : 0; s.vig += (to - s.vig) * Math.min(1, dt * (live ? 6 : 16)); if (s.vig < .005) s.vig = 0; const v = s.vig.toFixed(2); if (v !== s.shown) $('spawnVig').style.opacity = s.shown = v;
+      for (const b of spBands) { const q = (s.t - b.wait) / .45; b.m.visible = q > 0 && q < 1 && e.alive && state === 'play' && !lk.rfx; if (b.m.visible) { b.m.position.set(camera.position.x, e.pos.y + q * 2.5, camera.position.z); b.m.material.color.set(e.base); b.m.material.opacity = .75 * (1 - q * q); } }
+      continue;
+    }
     if (live) s.pop = 0; else s.pop += dt;
+    if (s.t < 1) spawnShape(e.mesh, s.t);
+    else if (e.mesh.scale.y !== 1) e.mesh.scale.set(1, 1, 1);
     const fill = Math.min(1, s.t / SPFILL), pop = Math.min(1, s.pop / SPPOP), show = e.alive && (live || pop < 1);
-    s.clip.constant = fill < 1 ? e.mesh.position.y + fill * SPTOP * (e.mesh.children[1].scale.x > 1 ? 1.2 : 1) : 1e5;
+    const cut = fill * SPTOP * (e.mesh.children[1].scale.x > 1 ? 1.2 : 1); // how high the body is built
+    s.clip.constant = fill < 1 ? e.mesh.position.y + cut * e.mesh.scale.y : 1e5;
+    if (fill >= 1 && !s.land) { // body done: a second ring and a kick of sparks
+      s.land = true;
+      if (e.alive) { const p = e.mesh.position; spawnRing(p.x, p.y, p.z, 0xffffff); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; spark(p.x + Math.cos(a) * .5, p.y + .12, p.z + Math.sin(a) * .5, Math.cos(a) * 5, .8, Math.sin(a) * 5, i % 2 ? e.color : 0xffffff, .28); } }
+    }
     s.glow.material.opacity = .5 * fill;
     s.g.visible = show; if (!show) continue;
     const beat = .82 + .18 * Math.sin(spClock.value * 7), A = 1 - pop;
-    for (const m of s.parts) { const u = m.material.uniforms, line = m.material.side === THREE.BackSide; u.grow.value = line ? pop * .3 : 0; u.a.value = !line ? A * (.1 + .4 * (1 - fill)) : m.material.blending === THREE.AdditiveBlending ? A * .3 * beat : A * beat; }
-    s.scan.visible = fill < 1; s.scan.position.y = s.clip.constant - e.mesh.position.y; s.scan.material.opacity = 1 - fill * .5;
+    for (const m of s.parts) { const u = m.material.uniforms, line = m.material.side === THREE.BackSide; u.grow.value = line ? pop * .3 : 0; u.cut.value = fill < 1 ? cut : 9; u.a.value = !line ? A * (.1 + .4 * (1 - fill)) : m.material.blending === THREE.AdditiveBlending ? A * .3 * beat : A * beat; }
+    s.scan.visible = fill < 1; s.scan.position.y = cut; s.scan.material.opacity = 1 - fill * .5;
   }
   for (const r of spRings) { if (!r.m.visible) continue; r.t += dt; const q = r.t / .6; if (q >= 1) { r.m.visible = false; continue; } r.m.scale.setScalar(.4 + 2.2 * (1 - (1 - q) * (1 - q))); r.m.material.opacity = .8 * (1 - q); }
+  for (const b of spShafts) { if (!b.m.visible) continue; b.t += dt; const q = b.t / SPSHAFT; if (q >= 1) { b.m.visible = false; continue; } const w = (1 - q) * (1 - q); b.m.scale.set(.15 + w * 1.1, 1 + q * .4, .15 + w * 1.1); b.m.material.opacity = .85 * (1 - q); }
 }
-// your own gun swings up into view after a spawn
-const gunRaise = () => { const q = Math.max(0, 1 - player.sp.t / .45); return q * q; };
+// your own gun swings up into view after a spawn, goes a little too far and settles
+const gunRaise = () => { const q = Math.min(1, player.sp.t / .5), u = q - 1; return -(2.7 * u * u * u + 1.7 * u * u); };
+// the crosshair starts wide after a spawn and closes until you can shoot, then gives a small pop
+let xhPop = 0, xhWas = false, xhSc = '1';
+function aimClose(xh, dt) {
+  const lock = player.alive ? Math.min(1, player.lock / SPAWNLOCK) : 0;
+  if (xhWas && !(lock > 0) && player.alive) { xhPop = 1; sfx.armed(); }
+  xhWas = lock > 0; xhPop = Math.max(0, xhPop - dt / .16);
+  const v = (1 + .9 * lock + .3 * Math.sin(xhPop * Math.PI)).toFixed(2);
+  if (v !== xhSc) xh.style.setProperty('--sc', xhSc = v);
+}
 
 // ---------- movement ----------
 function accelerate(e, wx, wz, wishspeed, acc, cap, dt) {
@@ -11122,7 +11176,7 @@ function drawPrev(cv, L, only, t, clear) {
     const dot = (px, py, r, c, al) => { g.globalAlpha = Math.max(0, Math.min(1, al)); g.fillStyle = c; g.beginPath(); g.arc(px, py, r * u, 0, 7); g.fill(); };
     const body = al => { g.globalAlpha = Math.max(0, Math.min(1, al)); g.fillStyle = '#e6e0ff'; g.fillRect(cx - 6 * u, fy - 30 * u, 12 * u, 22 * u); g.beginPath(); g.arc(cx, fy - 36 * u, 5 * u, 0, 7); g.fill(); g.fillStyle = base; g.fillRect(cx - 6 * u, fy - 22 * u, 12 * u, 2.5 * u); };
     g.strokeStyle = '#2c1b5e'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, fy); g.lineTo(w, fy); g.stroke();
-    if (k === 0) { body(q * 2); for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283, d = q * 26 * u; dot(cx + Math.cos(a) * d, fy - 18 * u + Math.sin(a) * d * .8, 1.8, i % 3 ? base : '#fff', 1 - q); } }
+    if (k === 0) { for (const d of [0, .13]) { const b = (ph - d) / .45; if (b > 0 && b < 1) { g.globalAlpha = 1 - b * b; g.strokeStyle = base; g.lineWidth = 2 * u; g.beginPath(); g.ellipse(cx, fy - b * 44 * u, 14 * u, 4 * u, 0, 0, 7); g.stroke(); } } body(q * 2); for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283, d = q * 26 * u; dot(cx + Math.cos(a) * d, fy - 18 * u + Math.sin(a) * d * .8, 1.8, i % 3 ? base : '#fff', 1 - q); } }
     if (k === 1) { const b = Math.max(0, 1 - ph / .45); g.globalAlpha = b; g.fillStyle = '#fff'; g.shadowColor = base; g.shadowBlur = 14; g.fillRect(cx - 4 * u * (1 - b * .4), 0, 8 * u * (1 - b * .4), fy); g.shadowBlur = 0; body((ph - .15) * 4); const r = Math.max(0, ph - .25) / .45; if (r < 1) { g.globalAlpha = 1 - r; g.strokeStyle = base; g.lineWidth = 2 * u; g.beginPath(); g.ellipse(cx, fy, 4 * u + r * 30 * u, 1.5 * u + r * 6 * u, 0, 0, 7); g.stroke(); } }
     if (k === 2) { const op = Math.min(1, ph / .2), cl = Math.max(0, (ph - .45) / .3), rr = 16 * u * op * (1 - Math.min(1, cl)); if (rr > .5) { g.globalAlpha = 1; g.strokeStyle = '#9b6bff'; g.lineWidth = 3 * u; g.shadowColor = '#9b6bff'; g.shadowBlur = 12; g.beginPath(); g.ellipse(cx, fy, rr, rr * .3, 0, 0, 7); g.stroke(); g.shadowBlur = 0; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + t * 8; dot(cx + Math.cos(a) * rr, fy + Math.sin(a) * rr * .3 - (i % 3) * 4 * u, 1.6, i % 2 ? base : '#9b6bff', 1); } }
       const rise = Math.min(1, Math.max(0, (ph - .1) / .35)); g.save(); g.beginPath(); g.rect(0, 0, w, fy); g.clip(); g.translate(0, (1 - rise) * 42 * u); body(1); g.restore(); }
@@ -11501,7 +11555,7 @@ function frame(now) {
     else if (gk === 'circuit') gunMat.emissiveIntensity = .3 + .9 * ch + (ch >= 1 ? .15 * Math.sin(gt * 10) : 0); // traces light up as the gun charges
     else if (GUNS[lk.gun][3] === 'beam') gunMat.emissiveIntensity = .6 + .4 * Math.sin(gt * 6);
     else if (GUNS[lk.gun][3] === 'rainbow') { gunMat.emissive.setHSL((gt * .25) % 1, 1, .5); gunMat.color.setHSL((gt * .25 + .5) % 1, .8, .6); }
-    const xh = $('xh'); xh.style.setProperty('--k', ch.toFixed(3)); xh.classList.toggle('full', ch >= 1); xh.classList.toggle('wait', player.lock > 0);
+    const xh = $('xh'); xh.style.setProperty('--k', ch.toFixed(3)); xh.classList.toggle('full', ch >= 1); xh.classList.toggle('wait', player.lock > 0); aimClose(xh, rdt);
     const dk = 1 - player.dashCd / DASHCD; $('dashb').style.width = (dk * 100).toFixed(0) + '%'; $('dring').style.setProperty('--d', dk.toFixed(3)); $('dring').classList.toggle('full', dk >= 1);
     if (mode !== 5) $('timer').textContent = fmt(timeLeft);
     else if (cdOn) $('timer').textContent = '0.0';

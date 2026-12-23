@@ -34,6 +34,20 @@ for (const big of [false, true]) {
   assert(big ? g.boundingBox.max.y > 2.2 : g.boundingBox.max.y < 1.9, 'big heads get a big outline');
 }
 
+// the body stretches while it builds and always ends at its normal size
+const spawnShape = new Function(part('const SPFILL', 'spClock').replace(/,\s*$/, ';') + part('function spawnShape(m, t)', 'function spawnFx(e)') + 'return spawnShape;')();
+const shape = t => { const o = {}; spawnShape({scale: {set: (x, y, z) => Object.assign(o, {x, y, z})}}, t); return o; };
+assert(shape(0).y > 1.1 && shape(0).x < .9 && shape(.66).y < .95, 'tall first, then a short squash');
+assert(shape(1).x === 1 && shape(1).y === 1 && shape(1).z === 1, 'normal size after the spawn');
+// the crosshair closes while you can not shoot yet
+const aim = new Function('player', 'SPAWNLOCK', 'sfx', part('let xhPop', '// ---------- movement ----------') + 'return aimClose;');
+const me = {alive: true, lock: .8}; let ticks = 0, sc = 1;
+const close = aim(me, .8, {armed: () => ticks++}), el = {style: {setProperty: (k, v) => { sc = +v; }}};
+close(el, .016); const wide = sc; me.lock = .4; close(el, .016); const mid = sc; me.lock = 0; close(el, .016);
+assert(wide > 1.7 && mid < wide && mid > 1 && ticks === 1, 'crosshair closes, one tick sound when you can shoot');
+for (let i = 0; i < 30; i++) close(el, .016);
+assert(sc === 1 && ticks === 1, 'crosshair back to its normal size');
+
 assert(/meshEnt\.prot = se\.flags & FL_PROT/.test(mp) && /meshEnt\.prot = se\.prot/.test(mp), 'guest and host both know who is protected');
 assert(/bc\.player\.prot = me\.flags & FL_PROT/.test(mp) && /bc\.player\.prot = me\.prot/.test(mp), 'your own shield shows online');
 console.log('ok  spawn-look');
