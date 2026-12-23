@@ -92,6 +92,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff;box-shadow:0 0 6px var(--beam)}
 /* no shooting yet after a spawn: dim crosshair, and it shakes when you try */
 #xh.wait,#xh.wait+#dot{opacity:.3}
+#xh.out,#xh.out+#dot{opacity:0} /* you see yourself spawn from outside: nothing to aim yet */
 #xh.no,#xh.no+#dot{animation:xhno .2s linear}
 @keyframes xhno{0%,100%{translate:0}25%,75%{translate:-5px}50%{translate:5px}}
 #hit{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;opacity:0}
@@ -211,6 +212,7 @@ input[type=range]{width:55%;accent-color:var(--c);height:44px}
 .cat .prev.big,#looks .cat .prev.big{aspect-ratio:3/1}@media (max-width:599px){.cat .prev.big,#looks .cat .prev.big{aspect-ratio:3.5/1}}
 .lh{margin:14px 0 6px;font-size:15px;text-align:left}
 #xh,#dot,#hit{scale:var(--xs,1)}
+#xh{scale:calc(var(--xs,1)*var(--sc,1))} /* --sc: wide after a spawn, closes until you can shoot */
 .shopl span{flex:1}.shopl small{opacity:.7}
 .shopl button{min-height:40px;min-width:92px;border:0;border-radius:8px;background:var(--p);color:#07040f;font-weight:700;cursor:pointer}
 .shopl button:disabled{background:#ffffff22;color:var(--ink);cursor:default}
@@ -6816,7 +6818,7 @@ function updAfter(dt) { for (let i = after.length - 1; i >= 0; i--) { const a = 
 // respawn effects from the shop (your own spawn only). Purely visual: spawn stays instant, grace and shield are untouched.
 function respawnFx(e) {
   const k = lk.rfx | 0, x = e.pos.x, y = e.pos.y, z = e.pos.z, col = player.base, o = $('rfxo');
-  if (o) { o.className = ''; if (k) { void o.offsetWidth; o.className = 'r' + k; } }
+  if (o) { o.className = ''; if (k && !e.sp.cine) { void o.offsetWidth; o.className = 'r' + k; } } // the full-screen flash would hide your body
   if (k === 1) { // Beam-in: a column of light drops onto you, then a ring on the floor
     for (let i = 0; i < 70; i++) { const hh = 2 + Math.random() * 16, a = (i % 7) / 7 * 6.283, r = i % 7 ? 1.8 : 0; spark(x + Math.cos(a) * r, y + hh, z + Math.sin(a) * r, 0, -hh / .35, 0, i % 3 ? 0xffffff : col, .35, 0); } // a center column and 6 around you, so you see it in first person
     fxq.push({t: .3, f: () => { for (let i = 0; i < 36; i++) { const a = i / 36 * 6.283; spark(x, y + .1, z, Math.cos(a) * 7, 0, Math.sin(a) * 7, i % 2 ? col : 0xffffff, .4, 0); } const fl = flashes[flashI++ % 4]; fl.color.set(0xffffff); fl.position.set(x, y + 2, z); fl.distance = 16; fl.intensity = 5; }});
@@ -7478,7 +7480,8 @@ const sfx = {
   cdGo() { tone(523, 1046, .16, 'square', .11); tone(784, 1568, .18, 'square', .08, .05); tone(1046, 2092, .14, 'triangle', .06, .1); },
   whiz() { noise(.2, .25, 5000); },
   crackle() { for (let i = 0; i < 5; i++) noise(.04 + Math.random() * .05, .22 - i * .03, 4000 + Math.random() * 3000, i * .045 + Math.random() * .02); tone(90, 50, .25, 'sawtooth', .08); },
-  spawn() { tone(300, 900, .25, 'triangle', .1); }
+  spawn() { tone(220, 880, .3, 'triangle', .09); tone(660, 1320, .16, 'sine', .04, .14); noise(.3, .05, 2600); },
+  armed() { tone(1250, 1250, .04, 'sine', .035); }
 };
 
 // ---------- footsteps and landings ----------
@@ -7544,11 +7547,15 @@ function stepSound(e, fell) {
   const set = fell ? stepBufs.land : stepBufs.step, buf = set[stepN++ % set.length], rate = .94 + Math.random() * .12;
   const size = fell ? Math.min(1.5, .9 + fell * .12) : 1;
   if (e === player) { playStepBuf(buf, (fell ? .15 : .07) * size, 0, rate); return; }
+  playFrom(e, buf, .8 * size, rate);
+}
+// play a clip from where someone else stands
+function playFrom(e, buf, loud, rate) {
   const m = camera.matrixWorld.elements, dx = e.pos.x - m[12], dy = e.pos.y + EYE - m[13], dz = e.pos.z - m[14], d = Math.hypot(dx, dy, dz);
   if (d >= STEPRANGE) return;
   const near = 1 - d / STEPRANGE, side = (dx * m[0] + dy * m[1] + dz * m[2]) / Math.max(d, 1.5), behind = dx * m[8] + dy * m[9] + dz * m[10] > 0;
   // behind you sounds a bit lower
-  playStepBuf(buf, .8 * near * near * size * (e.team && e.team === player.team ? .35 : 1), side * .85, rate * (behind ? .84 : 1));
+  playStepBuf(buf, loud * near * near * (e.team && e.team === player.team ? .35 : 1), side * .85, rate * (behind ? .84 : 1));
 }
 const moverStep = [];
 function updSteps(dt) {
@@ -7676,7 +7683,7 @@ function spawn(e) {
   e.pos.set(s[0], s[2] || 0, s[1]); e.vel.set(0, 0, 0); e.prevPos.copy(e.pos);
   e.yaw = Math.atan2(s[0], s[1]); e.pitch = 0; e.prevYaw = e.yaw; e.prevPitch = 0;
   e.pw = {};
-  e.alive = true; e.charge = 1; e.prot = SPAWNPROT; e.lock = SPAWNLOCK; e.dashCd = 0; e.ground = false; e.jumpT = e.railT = 0; e.ai.tgt = null; e.ai.wp = null; e.ai.goal = null; e.ai.ctfOn = false; e.ai.ctfR = mode === 2 ? ctfP().react : 0; e.ai.detourT = 0; e.ai.ctfD = null; e.ai.ctfStuck = 0;
+  e.alive = true; e.charge = 1; e.prot = SPAWNPROT; e.lock = e.still = SPAWNLOCK; e.dashCd = 0; e.ground = false; e.jumpT = e.railT = 0; e.ai.tgt = null; e.ai.wp = null; e.ai.goal = null; e.ai.ctfOn = false; e.ai.ctfR = mode === 2 ? ctfP().react : 0; e.ai.detourT = 0; e.ai.ctfD = null; e.ai.ctfStuck = 0;
   if (e.mesh) e.mesh.visible = true;
   if (e === player) { $('dead').hidden = true; stepCamReset(); }
   spawnFx(e);
@@ -7705,7 +7712,7 @@ const spHulls = [spawnHull(false), spawnHull(true)];
 // line: 0 = faint see-through body that also hides the far side of the outline, 1 = the outline, 2 = soft glow around it
 function spawnMat(line, col, tilt) {
   return new THREE.ShaderMaterial({
-    uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), {col: {value: col}, a: {value: 0}, grow: {value: 0}, t: spClock, tilt}), fog: true,
+    uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), {col: {value: col}, a: {value: 0}, grow: {value: 0}, cut: {value: 9}, t: spClock, tilt}), fog: true,
     side: line ? THREE.BackSide : THREE.FrontSide, transparent: true, depthWrite: !line, polygonOffset: !line, polygonOffsetFactor: -1, polygonOffsetUnits: -2, blending: line === 1 ? THREE.NormalBlending : THREE.AdditiveBlending,
     // the line gets wider with distance, so it stays readable across the map
     vertexShader: `attribute vec3 aOut; attribute float aGun; uniform float grow, tilt; varying float vY;
@@ -7716,16 +7723,19 @@ if (aGun > .5) { float c = cos(tilt), s = sin(tilt); p.yz = vec2(1.05 + (p.y - 1
 vec4 mvPosition = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mvPosition;
 #include <fog_vertex>
 }`,
-    fragmentShader: `uniform vec3 col; uniform float a, t; varying float vY;
+    fragmentShader: `uniform vec3 col; uniform float a, t, cut; varying float vY;
 #include <fog_pars_fragment>
-void main() { float k = a; ${line ? '' : 'k *= .55 + .45 * step(.5, fract(vY * 9. - t * 1.5));'}
+void main() { float k = a, hot = 0.; ${line ? '' : 'k *= .55 + .45 * step(.5, fract(vY * 9. - t * 1.5)); hot = exp(-abs(vY - cut) * 13.); k += hot;'} // hot = white edge where the body is being built
 #ifdef USE_FOG
 k *= 1. - smoothstep(fogNear, fogFar, fogDepth);
 #endif
-gl_FragColor = vec4(${line === 1 ? 'mix(col, vec3(1.), .25)' : 'col'}, k); }`
+gl_FragColor = vec4(${line === 1 ? 'mix(col, vec3(1.), .25)' : line ? 'col' : 'mix(col, vec3(1.), hot * .8)'}, k); }`
   });
 }
-bots.forEach(b => {
+// your own body, only shown while you see yourself spawn from outside. Not a player: no hits, no rules
+const selfBody = {name: 'You', color: player.color, mesh: botMesh('You', player.color), cone: {rotation: {x: 0}}, pos: player.pos, get alive() { return player.alive; }, get prot() { return player.prot; }};
+selfBody.mesh.visible = false; selfBody.mesh.children[5].visible = false;
+[...bots, selfBody].forEach(b => {
   const k = b.mesh.children, clip = new THREE.Plane(new V(0, -1, 0), 1e5), col = new THREE.Color(b.color), tilt = {value: 0}, g = new THREE.Group();
   for (const i of [0, 1, 2, 3]) k[i].material.clippingPlanes = [clip];
   const parts = (touch ? [0, 1] : [0, 2, 1]).map((line, i) => { const m = new THREE.Mesh(spHulls[0], spawnMat(line, col, tilt)); m.renderOrder = 2 + i; g.add(m); return m; }); // phones skip the soft glow
@@ -7734,19 +7744,93 @@ bots.forEach(b => {
   b.sp = {t: 9, pop: 9, clip, tilt, col, g, parts, scan, glow: k[4]};
 });
 player.sp = {t: 9, vig: 0};
-// a flat ring that opens on the floor where someone lands
-const spRings = Array.from({length: 8}, () => { const m = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 40), new THREE.MeshBasicMaterial({transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending})); m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); return {m, t: 9}; });
+// a flat ring that opens on the floor, once when someone comes in and once when the body is done
+const spRings = Array.from({length: 12}, () => { const m = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 40), new THREE.MeshBasicMaterial({transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending})); m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); return {m, t: 9}; });
 let spRingI = 0;
+function spawnRing(x, y, z, col) { const r = spRings[spRingI++ % spRings.length]; r.t = 0; r.m.position.set(x, y + .06, z); r.m.material.color.set(col); r.m.visible = true; }
+// a short beam of light that comes down where someone spawns, gets thin and is gone
+const SPSHAFT = .42, SPSHAFT_H = 6, spShaftGeo = new THREE.CylinderGeometry(.5, .5, SPSHAFT_H, 14, 1, true).translate(0, SPSHAFT_H / 2, 0), spShaftTex = pillarTex();
+const spShafts = Array.from({length: 8}, () => { const m = new THREE.Mesh(spShaftGeo, new THREE.MeshBasicMaterial({map: spShaftTex, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending})); m.visible = false; scene.add(m); return {m, t: 9}; });
+let spShaftI = 0;
+const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
+// soft rising sound when someone else comes back near you
+let spawnBuf = null;
+function spawnSound(e) {
+  if (!ac || !vol) return;
+  if (!spawnBuf) {
+    const n = Math.ceil(ac.sampleRate * .34), d = (spawnBuf = ac.createBuffer(1, n, ac.sampleRate)).getChannelData(0);
+    for (let i = 0, ph = 0; i < n; i++) { const u = i / n; ph += 6.283 * (260 + 900 * u * u) / ac.sampleRate; d[i] = (Math.sin(ph) * .6 + Math.sin(ph * 2.01) * .25) * Math.min(1, u * 12) * (1 - u) * (1 - u); }
+  }
+  playFrom(e, spawnBuf, .45, .96 + Math.random() * .08);
+}
+// tall and thin while the body builds, a short squash when it lands, then normal
+function spawnShape(m, t) {
+  let y = 1, w = 1;
+  if (t < SPFILL) { const q = 1 - t / SPFILL; y = 1 + .2 * q * q; w = 1 - .22 * q * q; }
+  else if (t < SPFILL + .22) { const b = Math.sin((t - SPFILL) / .22 * Math.PI); y = 1 - .1 * b; w = 1 + .1 * b; }
+  m.scale.set(w, y, w);
+}
 function spawnFx(e) {
   const s = e.sp, x = e.pos.x, y = e.pos.y, z = e.pos.z;
   s.t = 0; s.on = true;
-  if (e === player) { respawnFx(e); sfx.spawn(); }
-  else {
-    s.pop = 9; s.col.set(e.color); s.clip.constant = y;
-    const h = spHulls[e.mesh.children[1].scale.x > 1 ? 1 : 0]; for (const m of s.parts) m.geometry = h;
-    for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; spark(x + Math.cos(a) * .75, y + .1, z + Math.sin(a) * .75, 0, 2.6 + Math.random() * 1.6, 0, i % 3 ? e.color : 0xffffff, .5 + Math.random() * .2, 0); }
+  if (e === player) {
+    s.cine = !calmMotion.matches; s.side = null;
+    respawnFx(e); sfx.spawn();
+    if (s.cine) {
+      const h = selfBody.mesh.children[1]; h.scale.setScalar(HITMUL > 1 ? 1.8 : 1); h.position.y = HITMUL > 1 ? 1.75 : 1.52;
+      selfBody.color = e.color; selfBody.sp.t = 0; paintEnt(selfBody); bodyStart(selfBody, x, y, z, !lk.rfx); // effects from the shop bring their own light
+    }
+  } else { if (e.deaths > 0) spawnSound(e); bodyStart(e, x, y, z, true); } // no sound for everyone at once at the start of a match
+  spawnRing(x, y, z, e === player ? player.base : e.color);
+}
+function bodyStart(e, x, y, z, beam) {
+  const s = e.sp;
+  if (beam) { const b = spShafts[spShaftI++ % spShafts.length]; b.t = 0; b.m.position.set(x, y, z); b.m.material.color.set(e.color); b.m.visible = true; }
+  s.land = false; s.pop = 9; s.col.set(e.color); s.clip.constant = y;
+  const h = spHulls[e.mesh.children[1].scale.x > 1 ? 1 : 0]; for (const m of s.parts) m.geometry = h;
+  for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; spark(x + Math.cos(a) * .75, y + .1, z + Math.sin(a) * .75, 0, 2.6 + Math.random() * 1.6, 0, i % 3 ? e.color : 0xffffff, .5 + Math.random() * .2, 0); }
+}
+// online your own spawn starts right when the server says you live, or you would see one frame from your own eyes first
+function ownSpawnOnline() { const s = player.sp; if (window.__mpOn && player.alive && !s.on) { if (player.prot > 0) spawnFx(player); else s.on = true; } }
+// Out of body: the camera waits outside while your body builds up, then flies into your head. It is back before you can shoot (SPAWNLOCK).
+// It stands behind you and to the side, so turning already feels right. You can look around, but not walk yet (see physicsStill).
+const SPHOLD = .5, SPBACK = .78, SPIN = .68, SPVIEWS = [[3.2, 2.4, .7], [3.2, -2.4, .7], [2.2, 0, 2.8], [-3.2, 2.4, .7], [-3.2, -2.4, .7]]; // back, right, up
+const spEye = new V(), spMid = new V(), spDir = new V(), spQ = new THREE.Quaternion();
+const spawnOut = () => !!player.sp.cine && player.sp.t < SPIN;
+// how far the camera can go that way before it is in a wall; leaves the direction in spDir
+function spawnRoom(v, yaw) {
+  const S = Math.sin(yaw), C = Math.cos(yaw), L = Math.hypot(...v);
+  spDir.set(S * v[0] + C * v[1], v[2], C * v[0] - S * v[1]).divideScalar(L);
+  return Math.max(.3, Math.min(L, rayWorld(spMid, spDir, L + .4) - .35));
+}
+function spawnCam(p) {
+  const s = p.sp, m = selfBody.mesh;
+  if (!s.cine || s.t >= SPBACK) { m.visible = false; return; }
+  spEye.copy(camera.position); spQ.copy(camera.quaternion); spMid.copy(spEye); spMid.y -= .5;
+  m.position.set(spEye.x, spEye.y - EYE, spEye.z); m.rotation.y = p.yaw; tiltEnt(selfBody, p.pitch);
+  if (!s.side) { let best = 0; for (const v of SPVIEWS) { const d = spawnRoom(v, p.yaw); if (d > best + .4) { best = d; s.side = v; } } }
+  const d = spawnRoom(s.side, p.yaw), q = Math.max(0, (s.t - SPHOLD) / (SPBACK - SPHOLD)), k = q * q * (3 - 2 * q);
+  camera.position.copy(spMid).addScaledVector(spDir, d); camera.lookAt(spMid);
+  camera.position.lerp(spEye, k); camera.quaternion.slerp(spQ, k);
+  m.visible = spawnOut();
+}
+function bodyFx(e, dt) {
+  const s = e.sp, live = e.alive && e.prot > 0;
+  if (live) s.pop = 0; else s.pop += dt;
+  if (s.t < 1) spawnShape(e.mesh, s.t);
+  else if (e.mesh.scale.y !== 1) e.mesh.scale.set(1, 1, 1);
+  const fill = Math.min(1, s.t / SPFILL), pop = Math.min(1, s.pop / SPPOP), show = e.alive && (live || pop < 1);
+  const cut = fill * SPTOP * (e.mesh.children[1].scale.x > 1 ? 1.2 : 1); // how high the body is built
+  s.clip.constant = fill < 1 ? e.mesh.position.y + cut * e.mesh.scale.y : 1e5;
+  if (fill >= 1 && !s.land) { // body done: a second ring and a kick of sparks
+    s.land = true;
+    if (e.alive) { const p = e.mesh.position; spawnRing(p.x, p.y, p.z, 0xffffff); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; spark(p.x + Math.cos(a) * .5, p.y + .12, p.z + Math.sin(a) * .5, Math.cos(a) * 5, .8, Math.sin(a) * 5, i % 2 ? e.color : 0xffffff, .28); } }
   }
-  const r = spRings[spRingI++ % spRings.length]; r.t = 0; r.m.position.set(x, y + .06, z); r.m.material.color.set(e === player ? player.base : e.color); r.m.visible = true;
+  s.glow.material.opacity = .5 * fill;
+  s.g.visible = show; if (!show) return;
+  const beat = .82 + .18 * Math.sin(spClock.value * 7), A = 1 - pop;
+  for (const m of s.parts) { const u = m.material.uniforms, line = m.material.side === THREE.BackSide; u.grow.value = line ? pop * .3 : 0; u.cut.value = fill < 1 ? cut : 9; u.a.value = !line ? A * (.1 + .4 * (1 - fill)) : m.material.blending === THREE.AdditiveBlending ? A * .3 * beat : A * beat; }
+  s.scan.visible = fill < 1; s.scan.position.y = cut; s.scan.material.opacity = 1 - fill * .5;
 }
 function updSpawnFx(dt) {
   spClock.value += dt;
@@ -7754,24 +7838,29 @@ function updSpawnFx(dt) {
     const s = e.sp;
     if (window.__mpOn) { // online: spawns come from the server, so look for players that just came alive. The short wait lets the smoothed position arrive first
       if (!e.alive || !e.inMatch) s.on = false;
-      else if (!s.on) { s.wait = (s.wait || 0) + dt; if (s.wait > .12) { s.wait = 0; if (e.prot > 0) spawnFx(e); else s.on = true; } }
+      else if (!s.on && e !== player) { s.wait = (s.wait || 0) + dt; if (s.wait > .12) { s.wait = 0; if (e.prot > 0) spawnFx(e); else s.on = true; } }
     }
     s.t += dt;
-    const live = e.alive && e.prot > 0;
-    if (e === player) { const to = live && state !== 'menu' ? .34 + .1 * Math.sin(spClock.value * 7) : 0; s.vig += (to - s.vig) * Math.min(1, dt * (live ? 6 : 16)); if (s.vig < .005) s.vig = 0; const v = s.vig.toFixed(2); if (v !== s.shown) $('spawnVig').style.opacity = s.shown = v; continue; }
-    if (live) s.pop = 0; else s.pop += dt;
-    const fill = Math.min(1, s.t / SPFILL), pop = Math.min(1, s.pop / SPPOP), show = e.alive && (live || pop < 1);
-    s.clip.constant = fill < 1 ? e.mesh.position.y + fill * SPTOP * (e.mesh.children[1].scale.x > 1 ? 1.2 : 1) : 1e5;
-    s.glow.material.opacity = .5 * fill;
-    s.g.visible = show; if (!show) continue;
-    const beat = .82 + .18 * Math.sin(spClock.value * 7), A = 1 - pop;
-    for (const m of s.parts) { const u = m.material.uniforms, line = m.material.side === THREE.BackSide; u.grow.value = line ? pop * .3 : 0; u.a.value = !line ? A * (.1 + .4 * (1 - fill)) : m.material.blending === THREE.AdditiveBlending ? A * .3 * beat : A * beat; }
-    s.scan.visible = fill < 1; s.scan.position.y = s.clip.constant - e.mesh.position.y; s.scan.material.opacity = 1 - fill * .5;
+    if (e !== player) { bodyFx(e, dt); continue; }
+    const live = e.alive && e.prot > 0, to = live && state !== 'menu' ? .34 + .1 * Math.sin(spClock.value * 7) : 0; s.vig += (to - s.vig) * Math.min(1, dt * (live ? 6 : 16)); if (s.vig < .005) s.vig = 0; const v = s.vig.toFixed(2); if (v !== s.shown) $('spawnVig').style.opacity = s.shown = v;
+    if (!e.alive || state === 'menu') selfBody.mesh.visible = false;
+    else if (selfBody.mesh.visible) { selfBody.sp.t = s.t; bodyFx(selfBody, dt); }
   }
   for (const r of spRings) { if (!r.m.visible) continue; r.t += dt; const q = r.t / .6; if (q >= 1) { r.m.visible = false; continue; } r.m.scale.setScalar(.4 + 2.2 * (1 - (1 - q) * (1 - q))); r.m.material.opacity = .8 * (1 - q); }
+  for (const b of spShafts) { if (!b.m.visible) continue; b.t += dt; const q = b.t / SPSHAFT; if (q >= 1) { b.m.visible = false; continue; } const w = (1 - q) * (1 - q); b.m.scale.set(.15 + w * 1.1, 1 + q * .4, .15 + w * 1.1); b.m.material.opacity = .85 * (1 - q); }
 }
-// your own gun swings up into view after a spawn
-const gunRaise = () => { const q = Math.max(0, 1 - player.sp.t / .45); return q * q; };
+// your own gun swings up into view after a spawn, goes a little too far and settles
+const gunRaise = () => { const q = Math.min(1, player.sp.cine ? Math.max(0, player.sp.t - SPIN) / .32 : player.sp.t / .5), u = q - 1; return -(2.7 * u * u * u + 1.7 * u * u); };
+// the crosshair comes in wide when the camera is back in your head, closes until you can shoot, then gives a small pop
+const XHCLOSE = .3;
+let xhPop = 0, xhWas = false, xhSc = '1';
+function aimClose(xh, dt) {
+  const lock = player.alive ? Math.min(1, player.lock / XHCLOSE) : 0;
+  if (xhWas && !(lock > 0) && player.alive) { xhPop = 1; sfx.armed(); }
+  xhWas = lock > 0; xhPop = Math.max(0, xhPop - dt / .16);
+  const v = (1 + .9 * lock + .3 * Math.sin(xhPop * Math.PI)).toFixed(2);
+  if (v !== xhSc) xh.style.setProperty('--sc', xhSc = v);
+}
 
 // ---------- movement ----------
 function accelerate(e, wx, wz, wishspeed, acc, cap, dt) {
@@ -8000,6 +8089,9 @@ function physics(e, dt) {
   if (e.pos.z > LIM) { e.pos.z = LIM; e.vel.z = Math.min(0, e.vel.z); } else if (e.pos.z < -LIM) { e.pos.z = -LIM; e.vel.z = Math.max(0, e.vel.z); }
   if (e.pos.y < -10) { e.pos.set(0, 3, 0); e.vel.set(0, 0, 0); e.prevPos.copy(e.pos); }
 }
+// Right after a spawn you stand still until the spawn animation is done: gravity, belts and vents work, your keys do not. Keys you hold count from the first free tick.
+const STILL = {fwd: 0, side: 0, jump: false, dash: false};
+function physicsStill(e, dt) { const inp = e.inp; e.inp = STILL; physics(e, dt); e.inp = inp; inp.dash = false; }
 
 // ---------- combat ----------
 let vol = 80; // sound volume 0..100, 0 is off
@@ -9029,7 +9121,7 @@ function botThink(b, dt) {
     }
   }
   const sp = Math.hypot(b.vel.x, b.vel.z);
-  if ((inp.fwd || inp.side) && sp < 1.5 && b.ground) ai.stuck += dt; else ai.stuck = 0;
+  if ((inp.fwd || inp.side) && sp < 1.5 && b.ground && !(b.still > 0)) ai.stuck += dt; else ai.stuck = 0;
   if (ai.stuck > .3) inp.jump = true;
   if (ai.stuck > 1.2) { ai.wp = null; ai.goal = null; ai.sd *= -1; ai.stuck = 0; }
 }
@@ -9449,7 +9541,7 @@ function cdGo() {
   sfx.cdGo();
   announce(mutLive ? mut[0] + '. Fight' : 'Fight', '');
   sfx.ann();
-  for (const e of ents) if (e.alive) { e.prot = SPAWNPROT; e.lock = SPAWNLOCK; }
+  for (const e of ents) if (e.alive) { e.prot = SPAWNPROT; e.lock = SPAWNLOCK; e.still = 0; } // the spawn animation was during the countdown: run at GO
 }
 function cdTick(dt) {
   if (cdGoT > 0) { cdGoT -= dt; if (cdGoT <= 0) cdHide(); }
@@ -11141,7 +11233,7 @@ function drawPrev(cv, L, only, t, clear) {
     const dot = (px, py, r, c, al) => { g.globalAlpha = Math.max(0, Math.min(1, al)); g.fillStyle = c; g.beginPath(); g.arc(px, py, r * u, 0, 7); g.fill(); };
     const body = al => { g.globalAlpha = Math.max(0, Math.min(1, al)); g.fillStyle = '#e6e0ff'; g.fillRect(cx - 6 * u, fy - 30 * u, 12 * u, 22 * u); g.beginPath(); g.arc(cx, fy - 36 * u, 5 * u, 0, 7); g.fill(); g.fillStyle = base; g.fillRect(cx - 6 * u, fy - 22 * u, 12 * u, 2.5 * u); };
     g.strokeStyle = '#2c1b5e'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, fy); g.lineTo(w, fy); g.stroke();
-    if (k === 0) { body(q * 2); for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283, d = q * 26 * u; dot(cx + Math.cos(a) * d, fy - 18 * u + Math.sin(a) * d * .8, 1.8, i % 3 ? base : '#fff', 1 - q); } }
+    if (k === 0) { { const b = 1 - ph / .4; if (b > 0) { g.globalAlpha = b * .8; g.fillStyle = base; const bw = (2 + 12 * b * b) * u; g.fillRect(cx - bw / 2, 0, bw, fy); } } body(q * 2); for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283, d = q * 26 * u; dot(cx + Math.cos(a) * d, fy - 18 * u + Math.sin(a) * d * .8, 1.8, i % 3 ? base : '#fff', 1 - q); } }
     if (k === 1) { const b = Math.max(0, 1 - ph / .45); g.globalAlpha = b; g.fillStyle = '#fff'; g.shadowColor = base; g.shadowBlur = 14; g.fillRect(cx - 4 * u * (1 - b * .4), 0, 8 * u * (1 - b * .4), fy); g.shadowBlur = 0; body((ph - .15) * 4); const r = Math.max(0, ph - .25) / .45; if (r < 1) { g.globalAlpha = 1 - r; g.strokeStyle = base; g.lineWidth = 2 * u; g.beginPath(); g.ellipse(cx, fy, 4 * u + r * 30 * u, 1.5 * u + r * 6 * u, 0, 0, 7); g.stroke(); } }
     if (k === 2) { const op = Math.min(1, ph / .2), cl = Math.max(0, (ph - .45) / .3), rr = 16 * u * op * (1 - Math.min(1, cl)); if (rr > .5) { g.globalAlpha = 1; g.strokeStyle = '#9b6bff'; g.lineWidth = 3 * u; g.shadowColor = '#9b6bff'; g.shadowBlur = 12; g.beginPath(); g.ellipse(cx, fy, rr, rr * .3, 0, 0, 7); g.stroke(); g.shadowBlur = 0; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + t * 8; dot(cx + Math.cos(a) * rr, fy + Math.sin(a) * rr * .3 - (i % 3) * 4 * u, 1.6, i % 2 ? base : '#9b6bff', 1); } }
       const rise = Math.min(1, Math.max(0, (ph - .1) / .35)); g.save(); g.beginPath(); g.rect(0, 0, w, fy); g.clip(); g.translate(0, (1 - rise) * 42 * u); body(1); g.restore(); }
@@ -11381,7 +11473,7 @@ function sim(dt) {
   if (!hold) {
     updMovers();
     const n = Math.ceil(dt / FIXED_DT), h = dt / n;
-    for (let s = 0; s < n; s++) for (const e of ents) if (e.alive) physics(e, h);
+    for (let s = 0; s < n; s++) for (const e of ents) if (e.alive) { if (e.still > 0) physicsStill(e, h); else physics(e, h); }
     stepCam(player);
     if (wx && wx.wind && state === 'play') {
       wx.gust = .6 + .4 * Math.sin(gt * .7) + .25 * Math.sin(gt * 2.3);
@@ -11412,7 +11504,7 @@ function sim(dt) {
           }
         }
         if (e === player && was < 1 && e.charge >= 1) sfx.ready();
-        e.dashCd = Math.max(0, e.dashCd - dt); e.prot = Math.max(0, e.prot - dt); e.lock = Math.max(0, (e.lock || 0) - dt);
+        e.dashCd = Math.max(0, e.dashCd - dt); e.prot = Math.max(0, e.prot - dt); e.lock = Math.max(0, (e.lock || 0) - dt); e.still = Math.max(0, (e.still || 0) - dt);
       }
     } else if (!hold && e.inMatch && !e.out) { e.respT -= dt; if (e.respT <= 0) spawn(e); }
     if (e.mesh) {
@@ -11440,6 +11532,7 @@ function sim(dt) {
 }
 function updateCamera(dt, alpha) {
   const p = player, a = alpha == null ? 1 : alpha;
+  ownSpawnOnline();
   if (state === 'play' && p.alive) {
     const snap = p.prevPos.distanceToSquared(p.pos) > 16;
     if (snap) camera.position.set(p.pos.x, p.pos.y + EYE, p.pos.z);
@@ -11447,6 +11540,7 @@ function updateCamera(dt, alpha) {
     camera.position.y -= camStep.prev + (camStep.y - camStep.prev) * a;
     camera.rotation.set(p.pitch, p.yaw, 0);
     if (shake > 0) { camera.rotation.x += (Math.random() - .5) * shake * .1; camera.rotation.y += (Math.random() - .5) * shake * .1; }
+    spawnCam(p);
   } else if ((state === 'play' || state === 'paused') && p.out && specList().length) {
     const L = specList(), t = L[specI % L.length];
     $('specname').textContent = 'Watching ' + t.name + ' (' + t.lives + (t.lives === 1 ? ' life' : ' lives') + ')';
@@ -11508,7 +11602,7 @@ function frame(now) {
     if (player.ground) bob += sp * dt * 1.1;
     vm.position.set(vmBase.x + Math.cos(bob) * .008 * Math.min(1, sp / 9), vmBase.y + Math.abs(Math.sin(bob)) * .012 * Math.min(1, sp / 9) - kick * .02 - gunRaise() * .35, vmBase.z + kick * .09);
     vm.rotation.x = kick * .25 - gunRaise() * .9;
-    vm.visible = player.alive;
+    vm.visible = player.alive && !spawnOut();
     const ch = player.charge;
     updCharm(dt);
     coils.forEach((c, i) => c.material.color.copy(ch >= (i + 1) / 4 ? coilOn : coilDim));
@@ -11520,7 +11614,7 @@ function frame(now) {
     else if (gk === 'circuit') gunMat.emissiveIntensity = .3 + .9 * ch + (ch >= 1 ? .15 * Math.sin(gt * 10) : 0); // traces light up as the gun charges
     else if (GUNS[lk.gun][3] === 'beam') gunMat.emissiveIntensity = .6 + .4 * Math.sin(gt * 6);
     else if (GUNS[lk.gun][3] === 'rainbow') { gunMat.emissive.setHSL((gt * .25) % 1, 1, .5); gunMat.color.setHSL((gt * .25 + .5) % 1, .8, .6); }
-    const xh = $('xh'); xh.style.setProperty('--k', ch.toFixed(3)); xh.classList.toggle('full', ch >= 1); xh.classList.toggle('wait', player.lock > 0);
+    const xh = $('xh'); xh.style.setProperty('--k', ch.toFixed(3)); xh.classList.toggle('full', ch >= 1); xh.classList.toggle('wait', player.lock > 0); xh.classList.toggle('out', player.alive && !!player.sp.cine && player.sp.t < SPHOLD); aimClose(xh, rdt);
     const dk = 1 - player.dashCd / DASHCD; $('dashb').style.width = (dk * 100).toFixed(0) + '%'; $('dring').style.setProperty('--d', dk.toFixed(3)); $('dring').classList.toggle('full', dk >= 1);
     if (mode !== 5) $('timer').textContent = fmt(timeLeft);
     else if (cdOn) $('timer').textContent = '0.0';

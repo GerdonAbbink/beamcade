@@ -89,6 +89,7 @@ async function main() {
     const pong = await waitMsg(a, m => m.type === S_PONG, 2000);
     assert(pong.type === S_PONG, 'pong');
 
+    await sleep(1000); // nobody moves in the first 0.8 s after a spawn
     let snapA = await latestSnap(a);
     const me0 = snapA.ents.find(e => e.id === wa.slot);
     assert(me0, 'snapshot has local player');
