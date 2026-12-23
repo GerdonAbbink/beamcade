@@ -68,26 +68,57 @@ function testOnlineEscapeLive() {
   ctx.window.__mpOn = false;
   assert(ctx.pauseStopsSim() === true, 'offline escape still pauses');
   assert(/if \(mpEscLive\(\)\)/.test(html) && /window\.__mpMenu = true/.test(html), 'online pause keeps live flag');
-  assert(/function pauseOverlayTitle/.test(html) && /MATCH MENU/.test(html), 'online overlay title');
-  assert(/PAUSED · OFFLINE BOT PRACTICE/.test(html) && /PAUSED · TRAINING RANGE/.test(html), 'offline pause titles stay');
   assert(/window\.__mpMenu/.test(mp) && /fwd: 0, side: 0, buttons: 0/.test(mp), 'overlay drops move/fire input');
   assert(/if \(!window\.__mpOn \|\| bc\.state !== 'play'\) return;/.test(mp), 'net tick requires play state');
   assert(/state = 'paused'/.test(html), 'offline still sets paused');
   assert(/id="pauseRoom"/.test(html) && /pauseRoomCopy/.test(html) && /Copied!/.test(html), 'room key + copy');
-  assert(/beamcade-v68/.test(sw), 'sw bumped');
+  assert(/beamcade-v69/.test(sw), 'sw bumped');
 }
 
 function testPauseTitles() {
   const ctx = {console};
   vm.createContext(ctx);
-  vm.runInContext(sliceFn(html, 'function pauseOverlayTitle(', 'function drawPause('), ctx);
-  assert(ctx.pauseOverlayTitle(true) === 'MATCH MENU', 'online title');
-  assert(ctx.pauseOverlayTitle(false) === 'PAUSE', 'offline screen title');
-  assert(ctx.pauseBadgeText(true, 0) === 'MATCH MENU', 'online badge');
-  assert(!/PAUSE/.test(ctx.pauseBadgeText(true, 0)), 'online badge has no PAUSE');
-  assert(ctx.pauseBadgeText(false, 0) === 'PAUSED · OFFLINE BOT PRACTICE', 'offline badge');
-  assert(ctx.pauseBadgeText(false, 6) === 'PAUSED · TRAINING RANGE', 'training badge');
-  assert(/aria-label', title/.test(html) || /aria-label', pauseOverlayTitle/.test(html), 'aria uses overlay title');
+  vm.runInContext(sliceFn(html, 'function pauseBadgeText(', 'function drawPause('), ctx);
+  assert(/id="pauseTitle">Match menu</.test(html) && /pPause:'MATCH MENU'/.test(html), 'one title, offline and online');
+  assert(ctx.pauseBadgeText(false, false) === 'Game is paused', 'offline says the game is paused');
+  assert(ctx.pauseBadgeText(true, false) === 'The match keeps running', 'online does not');
+  assert(ctx.pauseBadgeText(false, true) === 'Match over', 'match ended with the menu open');
+  assert(/#menu\.pause #bcChrome\{display:none\}/.test(html), 'no top bar');
+}
+
+// The online match ends: scoreboard, and an open match menu stays on top of it
+function testOnlineEnd() {
+  const run = (o = {}) => {
+    const cls = new Set(), els = {}, log = [];
+    const $ = id => els[id] || (els[id] = {hidden: false, innerHTML: '', textContent: '', classList: {add: c => cls.add(c), remove: c => cls.delete(c)}});
+    const me = {name: 'You', score: 3, deaths: 1, inMatch: true, team: 0}, bot = {name: 'Hex', score: 5, deaths: 0, inMatch: true, team: 0};
+    const ctx = {console, $, log, player: me, ents: [me, bot], document: {}, window: {__mpMenu: !!o.menu, __mpLeave: () => { log.push('leave'); ctx.window.__mpMenu = false; }},
+      state: o.state || 'play', LS: () => false, TM: () => false, scoreCmp: (a, b) => b.score - a.score, placeText: n => n + '. place',
+      roundSnap: () => { log.push('snap'); return {rank: [], teams: []}; }, podiumHTML: () => '', scoreTable: () => 'TABLE', resultHTML: t => t,
+      say: () => {}, sfx: {win: () => log.push('win')}, cdClear: () => {}, musicStop: () => {}, applyMut: () => {}, clearMatch: () => log.push('clear'),
+      showMenu: m => { log.push('menu:' + m); $('pPause').hidden = true; }, drawPause: () => {}, playEndXp: () => log.push('xp'),
+      lastRound: null, lastRankGain: null, lastWkGain: null, lastEndPre: null, endT: 0, weather: ''};
+    $('pPause').hidden = !o.menu || !!o.settings;
+    vm.createContext(ctx);
+    vm.runInContext(sliceFn(html, 'let overHeld = false', '// leave the match without results').replace(/^let /, 'var '), ctx);
+    ctx.endOnline(!!o.won, false);
+    return {ctx, cls, els, log: log.join()};
+  };
+  let t = run();
+  assert(t.log === 'snap,leave,clear,menu:over,xp' && t.els.result.innerHTML === 'TABLE2. place', 'scoreboard: ' + t.log);
+  assert(!t.ctx.overHeld && t.els.pPause.hidden && t.ctx.state === 'menu', 'no menu was open');
+  t = run({menu: true});
+  assert(t.log === 'snap,leave,clear,menu:over,xp' && t.ctx.overHeld && t.cls.has('held') && !t.els.pPause.hidden, 'the open menu stays, scoreboard behind it');
+  t.ctx.dropHeld();
+  assert(!t.ctx.overHeld && !t.cls.has('held') && t.els.pPause.hidden && t.els.result.innerHTML, 'closing it leaves the scoreboard');
+  t = run({menu: true, settings: true});
+  assert(t.log === 'snap,leave,clear' && t.ctx.overLater, 'in Quick settings: wait until you go back');
+  t.ctx.overLater(true);
+  assert(t.ctx.overHeld && t.els.result.innerHTML === 'TABLE2. place', 'then the scoreboard is there');
+  t = run({state: 'photo'});
+  assert(t.log === '' && t.ctx.photoOver, 'photo mode: wait until it closes');
+  assert(/run === mpRun && window\.__mpOn\) bc\.netFx\.over\(won, draw\)/.test(mp), 'client asks for the scoreboard');
+  assert(/if \(!mpRun\.ended\) dropGuestToLobby/.test(mp), 'host leaving after the end does not take the scoreboard away');
 }
 
 function testFullscreenGate() {
@@ -118,6 +149,7 @@ const tests = [
   ['settings-defaults', testSettingsDefaults],
   ['online-escape-live', testOnlineEscapeLive],
   ['pause-titles', testPauseTitles],
+  ['online-end', testOnlineEnd],
   ['fullscreen-gate', testFullscreenGate]
 ];
 
