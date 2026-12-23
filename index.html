@@ -2470,6 +2470,12 @@ function coalesceItemSpawns(kinds, rare) {
 let lastTauntAt = -99, itemAnn = {boot: 0, kinds: [], last: -99};
 
 // ---------- renderer ----------
+// Fog on glows: an additive glow adds its color to what is behind it. Mixed with the fog color it adds that too and shines
+// through the fog, so a glow fades to black (adds nothing) instead. Markers that must show from far away use fog: false
+THREE.Material.prototype.onBeforeCompile = function (shader) {
+  if (this.blending === THREE.AdditiveBlending) shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', THREE.ShaderChunk.fog_fragment.replace('fogColor', 'vec3(0.)'));
+};
+THREE.Material.prototype.customProgramCacheKey = function () { return this.blending === THREE.AdditiveBlending ? 'glow' : ''; };
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 2 : 1.5));
