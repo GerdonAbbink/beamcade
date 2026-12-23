@@ -184,21 +184,48 @@ const PRESS = {w: 3.6, d: 4, h: 1.7, top: 7.5, low: 1.76}, PRESS_SLOW = 8, PRESS
 function pressTop(t, rush) {
   const slot = Math.floor(t / PRESS_SLOW) * PRESS_SLOW, P = rush && slot >= rush.from && slot < rush.to ? PRESS_FAST : PRESS_SLOW, q = (t - slot) % P / P;
   const k = q < .4 ? 0 : q < .65 ? (q - .4) / .25 : q < .72 ? 1 : (1 - q) / .28;
-  return PRESS.top - (PRESS.top - PRESS.low) * (q < .65 ? k * k : k * k * (3 - 2 * k));
+  const low = P === PRESS_FAST && slot >= rush.box ? PRESS.h + BOX.flat : PRESS.low; // on a box instead of on the belt
+  return PRESS.top - (PRESS.top - low) * (q < .65 ? k * k : k * k * (3 - 2 * k));
+}
+// the boxes of the big event: they come in through the big door on the main line, one per fast beat, each is under the head when that comes down, and they leave flat by the hatch.
+// All by the clock, so it is the same for everyone. A tall box pushes who stands in front of it, a flat one is low enough to step on
+const BOX = {w: 2, flat: .5, n: 8, hit: 1.37}; // width and height, height once flat, how many, and when in its beat a box is right under the head
+// start = when the event begins (match clock). The press goes fast at the next slow beat, and one slow beat later the first box is there
+function boxRush(start) {
+  const from = Math.ceil(start / PRESS_SLOW) * PRESS_SLOW, box = from + PRESS_SLOW;
+  return {from, to: box + BOX.n * PRESS_FAST, box};
+}
+// box i at time t: {z, top}, or null when it is not in the hall
+function boxAt(t, rush, i) {
+  if (!rush || rush.box === undefined) return null;
+  const beat = t - rush.box - i * PRESS_FAST, z = (beat - BOX.hit) * BELT_V;
+  if (z < -43.9 || z > 41.5) return null;
+  return {z, top: beat < 0 ? BOX.w : beat >= PRESS_FAST * .65 ? BOX.flat : Math.min(BOX.w, pressTop(t, rush) - PRESS.h)};
+}
+// the front of a tall box b against someone at x, y, z (feet): the z it pushes them to, or null
+function boxPush(b, x, y, z) {
+  const deep = b.max[2] + RAD - z;
+  return deep > 0 && deep < .5 && Math.abs(x - (b.min[0] + b.max[0]) / 2) < BOX.w / 2 + RAD && b.max[1] - y > .6 && y + HGT > b.min[1] ? b.max[2] + RAD + .001 : null;
+}
+// height of the box someone at x, y, z stands on or hangs over, else the belt: 0
+function boxUnder(movers, x, y, z) {
+  for (const {box, b} of movers) if (box && y > b.max[1] - .3 && x > b.min[0] - RAD && x < b.max[0] + RAD && z > b.min[2] - RAD && z < b.max[2] + RAD) return Math.max(0, b.max[1]);
+  return 0;
 }
 // someone at x, y, z (feet) and the head b. Beside it or on top: null, the normal walls and floors do the rest. Under it: dead = pressed onto the belt,
-// else where to go: down with the head while in the air, or out from under its edge when only a shoulder is caught
-function pressOn(b, x, y, z) {
+// else where to go: down with the head while in the air, or out from under its edge when only a shoulder is caught. floor = the belt, or the top of a box
+function pressOn(b, x, y, z, floor = 0) {
   const sx = x - (b.min[0] + b.max[0]) / 2, sz = z - (b.min[2] + b.max[2]) / 2, ox = Math.abs(sx) - PRESS.w / 2, oz = Math.abs(sz) - PRESS.d / 2;
   if (ox >= RAD || oz >= RAD || y >= b.min[1] || y + HGT <= b.min[1]) return null;
   if (ox > 0 || oz > 0) return ox > oz ? {x: x + Math.sign(sx) * (RAD - ox + .001), y, z} : {x, y, z: z + Math.sign(sz) * (RAD - oz + .001)};
   const ny = b.min[1] - HGT - .001;
-  return ny < 0 ? {dead: true} : {x, y: ny, z};
+  return ny < floor ? {dead: true} : {x, y: ny, z};
 }
 // bots stay out when the head is low or comes down within 1.2 s: which way to run along the belt, 0 = no need
 function pressShy(t, rush, x, y, z) {
-  if (y > .8 || Math.abs(x) > 1.9 || z > 2.9 || z < -4.5) return 0;
-  for (let k = 0; k <= 1.2; k += .2) if (pressTop(t + k, rush) - PRESS.h < 2.2) return z > -.6 ? 1 : -1;
+  const onBox = Math.abs(y - BOX.w) < .1;
+  if (y > .8 && !onBox || Math.abs(x) > 1.9 || z > 2.9 || z < -4.5) return 0;
+  for (let k = 0; k <= 1.2; k += .2) if (pressTop(t + k, rush) - PRESS.h < (onBox ? BOX.w : 0) + 2.2) return z > -.6 ? 1 : -1;
   return 0;
 }
 const COVER_WALLS = [[-14, 24, 0], [14, -24, 0], [24, 14, 1], [-24, -14, 1]], COVER_PILLARS = [[16, 0], [-16, 0], [0, 16], [0, -16]];
@@ -283,7 +310,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   const addPad = (x, z, dx, dz, vy, push) => { pads.push({x, z, dx, dz, vy, push}); };
   const addPortal = (x, z, nx, nz, y) => { portals.push({x, y, z, nx, nz}); };
   const addFloat = (x, z, w, d, top) => { addBox(x, z, w, d, top - .5, .5); floaters.push({x, z, top}); };
-  const line = {rush: null}; // the Factory: {from, to} on the match clock makes the press fast
+  const line = {rush: null}; // the Factory: {from, to} on the match clock makes the press fast, with box also boxes, see boxRush()
   const addMover = (w, d, h, fn) => {
     const cur = fn(0);
     const b = {min: [cur.x - w / 2, cur.y - h, cur.z - d / 2], max: [cur.x + w / 2, cur.y, cur.z + d / 2]};
@@ -506,6 +533,11 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     }
     for (const x of [-30, 30]) { solid(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
     addMover(4, 4, .5, t => ({x: 8 * Math.cos(t * .25) ** 3 - 10.5 * Math.sin(t * .25) ** 3, y: 6, z: Math.sin(t * .25) * 16}));
+    // the boxes of the big event wait far below the floor
+    if (mode < 5) for (let i = 0; i < BOX.n; i++) {
+      addMover(BOX.w, BOX.w, BOX.w, t => { const q = boxAt(t, line.rush, i); return {x: 0, y: q ? q.top : -50, z: q ? q.z : 0}; });
+      movers[movers.length - 1].box = true;
+    }
     // in a rail race the head stays up: a checkpoint hangs under it
     addMover(PRESS.w, PRESS.d, PRESS.h, t => ({x: 0, y: mode >= 5 ? PRESS.top : pressTop(t, line.rush), z: 0}));
     movers[movers.length - 1].press = true;
@@ -1009,7 +1041,7 @@ export function fogSight(arena, seed) {
 
 // big events: with some luck, and at most once a match, the map does one big thing. Everything follows from the match clock, so everyone online has it at the same moment,
 // also who joins late. A new event: add its map here, and in index.html what it looks like (EVFX). This block must be the same in index.html and sim.js (tests/big-events.test.mjs).
-const EVENTS = {1: 'lights'}, EVWARN = 5, EVLEN = {lights: Infinity}; // map number: event. Seconds of warning, and how long each event lasts (Infinity = till the match ends)
+const EVENTS = {1: 'lights', 8: 'boxes'}, EVWARN = 5, EVLEN = {lights: Infinity, boxes: 25}; // map number: event. Seconds of warning, and how long each event lasts (Infinity = till the match ends)
 const EVCHANCE = .5; // about one match in two has its event
 const DARKSEE = 61.6; // lights off: how far bots see, as in a night match
 const eventStart = len => len >= 150 ? 80 : 15; // between the rare power-ups and before the zone shrinks
@@ -1310,6 +1342,7 @@ export function createMatch(opts = {}) {
   const hunts = (e, b) => !!b.rare && b.rare.k === 'hunt' && Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) < HUNTSEE;
   // lights off, by the event or because the match started at night: bots see as far as in an offline night match
   const event = matchEvent(arena, mode, seed);
+  if (event.live && EVENTS[arena] === 'boxes') map.line.rush = boxRush(eventStart(matchLen));
   const darkSight = () => { const ev = event.live && bigEvent(arena, mode, matchLen, timeLeft), flip = !!ev && ev.on && ev.k === 'lights'; return event.night !== flip ? DARKSEE : Infinity; };
   const inFog = (e, b) => Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) > Math.min(sight, darkSight()) && !hunts(e, b);
 
@@ -1418,8 +1451,9 @@ export function createMatch(opts = {}) {
       }
       m.b.min[0] = p.x - m.w / 2; m.b.max[0] = p.x + m.w / 2; m.b.min[2] = p.z - m.d / 2; m.b.max[2] = p.z + m.d / 2; m.b.min[1] = p.y - m.h; m.b.max[1] = p.y;
       m.last.x = p.x; m.last.y = p.y; m.last.z = p.z;
+      if (m.box && p.y > 0) for (const e of ents) if (e.alive) { const z = boxPush(m.b, e.x, e.y, e.z); if (z !== null) e.z = z; }
       if (m.press) for (const e of ents) if (e.alive) {
-        const q = pressOn(m.b, e.x, e.y, e.z); e.pressed = !!(q && q.dead);
+        const q = pressOn(m.b, e.x, e.y, e.z, boxUnder(map.movers, e.x, e.y, e.z)); e.pressed = !!(q && q.dead);
         if (!q) continue;
         if (!q.dead) { e.x = q.x; e.z = q.z; if (q.y !== e.y) { e.y = q.y; e.vy = Math.min(e.vy, 0); } }
         else if (!guess && e.inMatch) { down(e); emit(2, 255, e.id, {crush: true}); lastOne(); }
