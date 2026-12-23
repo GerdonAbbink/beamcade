@@ -26,19 +26,20 @@ function run({jump = null, pitch = -1.5, boxes = [], ramps = [], hold = 4, yaw =
 }
 const near = (a, b, part) => Math.abs(a - b) <= b * part;
 
-// 1. a jump adds nothing: shot alone, jump after the shot, or jump just before it (feet leave the ground, under 0.1 s) all go equally high
+// 1. a jump adds its full speed, like in Quake 3, in any order: jump up to 0.18 s after the shot, or just before it (under 0.1 s)
 for (const pitch of [-1.5, -1.3, -1.1]) {
-  const alone = run({pitch}).peak;
+  const both = run({pitch, jump: 0}).peak, want = (8.2 + 15.2 * Math.sin(-pitch)) ** 2 / 48;
+  assert(near(both, want, .03), `jump and shot, look down ${-pitch}: ${both.toFixed(2)} high, not ${want.toFixed(2)}`);
   for (let j = -5; j <= 11; j++) {
     const r = run({jump: j, pitch});
-    assert(near(r.peak, alone, .03), `jump ${Math.round(j * TICK_DT * 1000)} ms from the shot, look down ${-pitch}: ${r.peak.toFixed(2)} high, not ${alone.toFixed(2)}`);
+    assert(near(r.peak, both, .04), `jump ${Math.round(j * TICK_DT * 1000)} ms from the shot, look down ${-pitch}: ${r.peak.toFixed(2)} high, not ${both.toFixed(2)}`);
   }
 }
-assert(near(run().peak, 5.7, .03), 'a rail jump is about 5.7 high, got ' + run().peak.toFixed(2));
+assert(near(run().peak, 4.7, .03), 'a shot alone is about 4.7 high, got ' + run().peak.toFixed(2));
 assert(run({jump: -2, pitch: -.55}).peak > 1.3, 'a flat shot does not take your jump away');
 
 // 2. from the ground: always the same push, exactly opposite to the aim, down to 45 degrees
-const straight = run(), PUSH = 16.7;
+const straight = run(), PUSH = 15.2;
 for (let deg = 45; deg <= 85; deg += 5) for (const yaw of [0, 1, 2.5, 4]) {
   const p = deg * Math.PI / 180, r = run({pitch: -p, yaw});
   assert(near(r.up, PUSH * Math.sin(p), .01) && near(r.flat, PUSH * Math.cos(p), .03), `look down ${deg}: up ${r.up.toFixed(2)}, sideways ${r.flat.toFixed(2)}`);
