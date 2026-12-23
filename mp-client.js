@@ -101,7 +101,7 @@ let lockTick = 0;       // server tick from which you may shoot after a spawn
 let lifeAlive = null;   // null = not known yet
 let lastKiller = null;  // {ent, name, by, at}
 let gunReady = true;
-let hostMove = null;
+let hostMove = null, hostYaw = 0;
 let lastCtf = null;     // the flags as last heard from the server
 let lastPower = null;   // the power-ups as last heard from the server
 let pwEnd = {};         // server tick at which each of your power-ups runs out
@@ -364,8 +364,10 @@ function showOwnShot(e) {
   predShots.push(performance.now());
 }
 
-function moveFx(a, b) {
+// sent = the way you looked when this move started. A portal turns you: turn the view too, or you would run straight back
+function moveFx(a, b, sent) {
   for (const kind of moveEvents(a, b)) {
+    if (kind === 'portal') { bc.player.yaw += b.yaw - sent; bc.player.prevYaw = bc.player.yaw; }
     const dx = b.vx - a.vx, dz = b.vz - a.vz, len = Math.hypot(dx, dz) || 1;
     bc.netFx.move(kind, dx / len, dz / len);
   }
@@ -453,7 +455,7 @@ function applyLocalPredict(inp) {
   const before = moveState(e);
   const fired = applyPredictInput(e, inp);
   presentLocal(e);
-  moveFx(before, moveState(e));
+  moveFx(before, moveState(e), inp.yaw);
   if (fired) showOwnShot(e);
 }
 
@@ -504,7 +506,9 @@ function reconcile(snap) {
     localLife(e.alive, !!(me.flags & FL_OUT), me.x, me.z, snap.tick);
     mpMatch.syncToTick(snap.tick);
     pending = pending.filter(p => p.seq > snap.lastProcessedSeq);
-    for (const inp of pending) applyPredictInput(e, inp);
+    // the portal wait is not in a snapshot: go back to what it was, or the replay walks past the portal you just took
+    if (pending.length) e.prtCd = pending[0].prtCd || 0;
+    for (const inp of pending) { inp.prtCd = e.prtCd; applyPredictInput(e, inp); }
     e.stepUp = 0; // these steps were already shown when you took them
     const dist = reconDist(prev.x, prev.y, prev.z, e.x, e.y, e.z);
     if (shouldHardSnap(dist) || !e.alive) {
@@ -636,7 +640,7 @@ function applyEvents(events) {
 // The host runs the real game, so compare your state tick by tick
 function noteHostMove(me) {
   const now = moveState(me);
-  moveFx(hostMove, now);
+  moveFx(hostMove, now, hostYaw);
   hostMove = now;
 }
 
@@ -688,6 +692,7 @@ window.__mpSim = function (dt) {
       const inp = localInput(me, me ? me.lock : 0);
       bc.player.inp.fwd = inp.fwd; bc.player.inp.side = inp.side;
       edgeButtons = 0;
+      hostYaw = inp.yaw;
       return inp;
     });
     presentHost();
@@ -709,7 +714,7 @@ window.__mpSim = function (dt) {
     if (viewTick != null && mpMatch) inp.lag = aimLagMs(mpMatch.tick, viewTick, tickHz);
     bc.player.inp.fwd = inp.fwd; bc.player.inp.side = inp.side;
     const seq = transport.sendInput(inp);
-    if (seq) pending.push({...inp, seq});
+    if (seq) pending.push({...inp, seq, prtCd: localSimEnt ? localSimEnt.prtCd : 0});
     edgeButtons = 0;
     applyLocalPredict(inp);
   }

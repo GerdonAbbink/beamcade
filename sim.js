@@ -725,8 +725,10 @@ export function physics(map, e, dt) {
   e.prtCd = Math.max(0, (e.prtCd || 0) - dt);
   if (e.prtCd <= 0) map.portals.forEach((p, i) => {
     const rx = e.x - p.x, rz = e.z - p.z, along = rx * p.nx + rz * p.nz, side = Math.abs(rx * p.nz - rz * p.nx);
-    if (along < .4 && along > -.6 && side < 1.3 && e.y < p.y + 1.6 && e.y > p.y - .5 && e.vx * p.nx + e.vz * p.nz < 0) {
-      const q = map.portals[i ^ 1], rot = Math.atan2(q.nx, q.nz) - Math.atan2(-p.nx, -p.nz), c = Math.cos(rot), s = Math.sin(rot);
+    // a box round the ring: in from any side, always out of the front of the other one, looking the same way as you move
+    if (Math.abs(along) < .6 && side < 1.3 && e.y < p.y + 1.6 && e.y > p.y - .5) {
+      const into = e.vx * p.nx + e.vz * p.nz, w = into ? Math.sign(into) : along < 0 ? 1 : -1; // -1 = in from the front, 1 = from the back
+      const q = map.portals[i ^ 1], rot = Math.atan2(q.nx, q.nz) - Math.atan2(w * p.nx, w * p.nz), c = Math.cos(rot), s = Math.sin(rot);
       const vx = e.vx * c + e.vz * s, vz = -e.vx * s + e.vz * c;
       e.vx = vx; e.vz = vz; e.yaw += rot;
       e.x = q.x + q.nx * 1.2; e.y = q.y + Math.max(e.y - p.y, 0); e.z = q.z + q.nz * 1.2;
@@ -823,10 +825,18 @@ export function buildNav(map) {
       if (sure) { n.fly = land; n.pad = p; link(n, land, e.t * MAXS); }
     }
   }
-  // portals: walk into one, come out of the other
+  // portals: walk into one from the front or the back, come out of the other
   map.portals.forEach((p, i) => {
-    const q = map.portals[i ^ 1], a = nodeAt(p.x + p.nx * .8, p.y, p.z + p.nz * .8), b = q && nodeAt(q.x + q.nx * 1.5, q.y, q.z + q.nz * 1.5);
-    if (a && b) { a.portal = {to: b, x: p.x - p.nx, z: p.z - p.nz}; link(a, b, NAV_PORTAL); }
+    const q = map.portals[i ^ 1], b = q && nodeAt(q.x + q.nx * 1.5, q.y, q.z + q.nz * 1.5);
+    if (!b) return;
+    const inBox = n => Math.abs((n.x - p.x) * p.nx + (n.z - p.z) * p.nz) < .6 && Math.abs((n.x - p.x) * p.nz - (n.z - p.z) * p.nx) < 1.3 && Math.abs(n.y - p.y) < .5;
+    // nobody can walk straight across a portal: a way over its spots costs extra
+    for (const n of nodes) if (inBox(n)) for (let k = 1; k < n.from.length; k += 2) n.from[k] += NAV_PORTAL;
+    for (const s of [1, -1]) {
+      const a = nodeAt(p.x + p.nx * .8 * s, p.y, p.z + p.nz * .8 * s);
+      if (!a || a === b || a.portal || Math.abs(a.y - p.y) > .5) continue;
+      a.portal = {to: b, x: p.x - p.nx * s, z: p.z - p.nz * s}; link(a, b, inBox(a) ? .1 : NAV_PORTAL);
+    }
   });
   // field: shortest way to one spot from everywhere (Dijkstra, with a bucket for every half metre)
   function field(goal) {

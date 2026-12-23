@@ -133,7 +133,7 @@ export function stepPitch(pitch, lag, far) {
 }
 
 export function moveState(e) {
-  return {alive: e.alive, ground: e.ground, dashCd: e.dashCd, x: e.x, y: e.y, z: e.z, vx: e.vx, vy: e.vy, vz: e.vz};
+  return {alive: e.alive, ground: e.ground, dashCd: e.dashCd, x: e.x, y: e.y, z: e.z, vx: e.vx, vy: e.vy, vz: e.vz, yaw: e.yaw};
 }
 
 // What you did in one tick, from the state before and after it. Used for sounds.
