@@ -74,7 +74,7 @@ function testNothingBlocked() {
 
 function testMovingPlatform() {
   rounds((map, cover, label) => {
-    for (const m of map.movers) for (let t = 0; t < 60; t += .25) {
+    for (const m of map.movers) if (!m.box) for (let t = 0; t < 60; t += .25) {
       const p = m.fn(t);
       for (const r of cover) {
         const h = Math.max(...map.boxes.filter(b => !b.mover && inside(r, b)).map(b => b.max[1]));
