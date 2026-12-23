@@ -1926,7 +1926,7 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
 .advtop button:disabled{opacity:.4;cursor:default}
 #roundRows .advtop{margin-top:12px}
 .row.changed > span{color:var(--l);font-weight:700}
-#ruleCard{margin:8px auto 0;width:max-content;max-width:min(80vw,460px);padding:5px 14px;border:1px solid var(--l);border-radius:12px;background:#0b0618cc;color:var(--l);font-size:13px;font-weight:700;text-align:center}
+#ruleCard{position:absolute;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(46vw,460px);padding:5px 14px;border:1px solid var(--l);border-radius:12px;background:#0b0618cc;color:var(--l);font-size:13px;font-weight:700;text-align:center}
 #pauseRules{margin:0;text-align:center;color:var(--l)}
 /* phone layout (G, 2026-12-22): sideways phones. Side bar on the left, every page clear of the camera hole, home starts with one tap, Customize in 3 steps.
    One block at the end so it wins from the older phone rules above. The same query is PHONE in the script. */
@@ -2170,7 +2170,8 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
 
 <div id="chalPop" role="status" hidden></div>
 <div id="hud" hidden>
-  <div id="top"><div id="timer">3:00</div><div id="goal">First to 15 frags</div><div id="hillHud" hidden><div id="hillRing"></div><div id="hillLbl"></div></div><div id="ruleCard" role="status" hidden></div><div id="mpHud" hidden></div></div>
+  <div id="top"><div id="timer">3:00</div><div id="goal">First to 15 frags</div><div id="hillHud" hidden><div id="hillRing"></div><div id="hillLbl"></div></div><div id="mpHud" hidden></div></div>
+  <div id="ruleCard" role="status" hidden></div>
   <div id="fpsHud">-- FPS</div>
   <ol id="board"></ol>
   <ul id="feed"></ul>
