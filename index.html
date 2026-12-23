@@ -7880,11 +7880,11 @@ function beltAt(belts, x, y, z) {
   }
   return null;
 }
-// rail jump: a beam that hits the world close to you pushes you away. (ax, ay, az) = from the hit to your middle, dir = where you shoot.
+// rail jump: with your feet on the ground, a beam that hits the world close to you pushes you away. (ax, ay, az) = from the hit to your middle, dir = where you shoot.
 // Off a wall: away from the hit, the closer the harder. Off a floor: exactly opposite to your aim. Only your height counts for the strength,
 // so from the ground it is always the same push, down to 45 degrees; flatter shots fade out. ay = .9 is feet on that floor.
 // Returns [x, y, z] or null. Same in index.html and sim.js.
-const RAIL_R = 3.5, RAIL_PUSH = 12, COMBO_T = .2, COMBO_LOSS = .4;
+const RAIL_R = 3.5, RAIL_PUSH = 12, COMBO_T = .2, COMBO_AIR = .1, COMBO_LOSS = .4, RECOIL = 1.5;
 function railPush(ax, ay, az, floor, dir) {
   const d = Math.max(Math.hypot(ax, ay, az), .01);
   if (d >= RAIL_R) return null;
@@ -7893,7 +7893,13 @@ function railPush(ax, ay, az, floor, dir) {
   const k = -RAIL_PUSH * (1 - Math.max(ay, .9) / RAIL_R) * Math.min(1, (room - side) / (room * .52));
   return [dir.x * k, dir.y * k, dir.z * k];
 }
-// Jump and floor shot within COMBO_T of each other are one move, in any order: the speed that is left at height h of one full jump plus one full push.
+// A shot never stops you: the faster you move against the push, the less it takes, down to the small nudge of a recoil. Standing still you get all of it.
+function railSide(vx, vz, x, z) {
+  const q = Math.hypot(x, z), run = q > 0 ? -(vx * x + vz * z) / q : 0;
+  const k = run > 0 && q > RECOIL ? 1 + (RECOIL / q - 1) * Math.min(1, run / 5) : 1;
+  return [x * k, z * k];
+}
+// A jump right after a floor shot (COMBO_T), or a floor shot while your feet just leave the ground (COMBO_AIR), is one move: the speed that is left at height h of one full jump plus one full push.
 const comboUp = (up, h, g) => Math.sqrt(Math.max(0, (JUMP - COMBO_LOSS + up) ** 2 - 2 * g * Math.max(0, h)));
 function physics(e, dt) {
   const inp = e.inp, sy = Math.sin(e.yaw), cy = Math.cos(e.yaw);
@@ -7907,7 +7913,7 @@ function physics(e, dt) {
   const belt = e.ground && !inp.jump && belts.length ? beltAt(belts, e.pos.x, e.pos.y, e.pos.z) : null;
   if (belt) { e.vel.x -= belt.dx * BELT_V; e.vel.z -= belt.dz * BELT_V; }
   if (e.ground) {
-    if (inp.jump) { e.vel.y = JUMP; e.ground = false; e.jumpT = COMBO_T; e.comboY = e.pos.y; if (e === player) sfx.jump(); }
+    if (inp.jump) { e.vel.y = JUMP; e.ground = false; e.jumpT = COMBO_AIR; e.comboY = e.pos.y; if (e === player) sfx.jump(); }
     else {
       const sp = Math.hypot(e.vel.x, e.vel.z);
       if (sp < .05) { e.vel.x = e.vel.z = 0; }
@@ -7920,7 +7926,7 @@ function physics(e, dt) {
   if (inp.dash && e.dashCd <= 0) {
     let dx = wx, dz = wz;
     if (!wl) { dx = -sy; dz = -cy; }
-    e.vel.x += dx * DASH; e.vel.z += dz * DASH; e.vel.y = Math.max(e.vel.y, 2.5);
+    e.vel.x += dx * DASH; e.vel.z += dz * DASH; e.vel.y = Math.max(e.vel.y, 2.5); e.jumpT = 0;
     e.dashCd = DASHCD; e.ground = false;
     if (e === player) { sfx.dash(); fovKick = 10; }
     if (e === player && lk.dfx) dashFx(e, dx, dz);
@@ -7979,18 +7985,22 @@ let vol = 80; // sound volume 0..100, 0 is off
 let state = 'menu', diff = 1, sens = 1, timeLeft = MATCH, gt = 0, endT = 0, fovKick = 0, shake = 0, kick = 0, lastMatch = null;
 let cdOn = false, cdLeft = 0, cdShown = 0, cdGoT = 0;
 const muzzle = new V();
-function railJump(sh, end, dir) {
+// in the air a shot is only a small nudge, opposite to the aim
+function recoil(sh, dir) { sh.vel.addScaledVector(dir, -RECOIL); }
+function railJump(sh, end, dir, hit) {
   // a floor or ramp: just before the hit there is ground right below the beam. Next to a wall there is not
-  const floor = end.y < sh.pos.y + .9 && rayWorld(scRailP.copy(end).addScaledVector(dir, -.05), scRailDn, 1) < .06;
-  const was = sh.ground, combo = floor && !was && sh.jumpT > 0;
+  const floor = !hit && end.y < sh.pos.y + .9 && rayWorld(scRailP.copy(end).addScaledVector(dir, -.05), scRailDn, 1) < .06;
+  const was = sh.ground, combo = floor && !was && sh.jumpT > 0 && Math.abs(end.y - sh.comboY) < .8;
+  if (!was && !combo) return recoil(sh, dir);
+  if (hit) return;
   let ax = sh.pos.x - end.x, ay = sh.pos.y + .9 - end.y, az = sh.pos.z - end.z;
-  if ((combo || floor && was) && Math.abs(end.y - (was ? sh.pos.y : sh.comboY)) < .8) { const k = EYE / (ay - .9 + EYE); ax *= k; az *= k; ay = .9; } // same aim, as seen with your feet on that floor
+  if (combo || floor && Math.abs(end.y - sh.pos.y) < .8) { const k = EYE / (ay - .9 + EYE); ax *= k; az *= k; ay = .9; } // same aim, as seen with your feet on that floor
   const p = railPush(ax, ay, az, floor, dir);
   if (!p) return;
-  const [x, y, z] = p.map(v => v * RAILMUL);
+  const y = p[1] * RAILMUL, [x, z] = railSide(sh.vel.x, sh.vel.z, p[0] * RAILMUL, p[2] * RAILMUL);
   sh.vel.x += x; sh.vel.z += z;
-  if (combo && ay === .9) { sh.vel.y = comboUp(y, sh.pos.y - sh.comboY, G); sh.jumpT = 0; }
-  else sh.vel.y = (floor ? Math.max(0, sh.vel.y) : sh.vel.y) + y; // a floor shot first stops your fall
+  if (combo) { sh.vel.y = comboUp(y, sh.pos.y - sh.comboY, G); sh.jumpT = 0; }
+  else sh.vel.y += y;
   if (y > .5) { sh.ground = false; if (was && floor) { sh.railT = COMBO_T; sh.railUp = y; sh.comboY = sh.pos.y; } }
   burst(end, 0xffffff, 24, 7);
   if (sh === player) { tone(160, 700, .3, 'triangle', .16); fovKick = 9; player.lastRail = gt; }
@@ -8008,7 +8018,7 @@ function fire(sh, dir) {
   const o = eyeOf(sh, scFireO), rk = sh.rare && sh.rare.k;
   if (rk === 'nuke') { nukePulse(sh); return; }
   if (rk === 'hunt' && sh === player) dir = huntSnap(o, dir);
-  if (rk === 'rail') { railShot(sh, o, dir); return; }
+  if (rk === 'rail') { if (!sh.ground) recoil(sh, dir); railShot(sh, o, dir); return; }
   let hs = rayWorld(o, dir, 250), hit = null;
   const rad = (sh === player ? (touch ? .75 : .62) : .55) * HITMUL;
   for (const e of ents) {
@@ -8019,7 +8029,7 @@ function fire(sh, dir) {
   if (mode === 6 && sh === player && state === 'play') { const th = trainShot(o, dir, hs); if (th < hs) { hs = th; hit = null; } }
   const end = scFireEnd.copy(o).addScaledVector(dir, hs);
   shotFx(sh, o, dir, end, hs, hit);
-  if (!hit) railJump(sh, end, dir);
+  railJump(sh, end, dir, hit);
   if (hit) hitOne(sh, hit, o, dir, hs, end);
 }
 // how a shot looks and sounds: beam from the gun, sparks at the end, sound and gun kick. Online shots use it too.
@@ -8975,7 +8985,7 @@ function botThink(b, dt) {
   // Volt's rail jump: hop, then beam the floor
   if (pe.rail) {
     if (ai.railT > 0) { ai.railT -= dt; if (ai.railT <= 0 && b.charge >= 1) fire(b, dirOf(b.yaw, -1.35)); }
-    else if (b.ground && b.charge >= 1 && Math.random() < dt * (tg ? .12 : .4)) { inp.jump = true; ai.railT = .12; }
+    else if (b.ground && b.charge >= 1 && Math.random() < dt * (tg ? .12 : .4)) { inp.jump = true; ai.railT = .05; }
   }
   // CTF objective, carrying the flag, or outside the zone: run there whatever you are aiming at
   const ctf = mode === 2 && b.team ? (b.flag || b.ai.ctfOn ? ctfGoal(b) : null) : null;

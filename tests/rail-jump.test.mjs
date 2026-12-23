@@ -1,12 +1,12 @@
-// Rail jumps from the ground: jump and shot close together always go equally high, whichever comes first (vault: Rail jump plan).
+// Rail jumps from the ground always push equally hard; in the air a shot is only a small recoil (vault: Rail jump plan).
 import {readFileSync} from 'node:fs';
-import {createMatch, TICK_DT, BTN_JUMP, BTN_FIRE} from '../sim.js';
+import {createMatch, TICK_DT, BTN_JUMP, BTN_FIRE, BTN_DASH} from '../sim.js';
 
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
 
 const FLOOR = {min: [-50, -1, -50], max: [50, 0, 50]};
 // jump = tick of the jump key (null = no jump), the shot is at tick 0. Returns the speed right after the shot and the top height
-function run({jump = null, pitch = -1.5, boxes = [], ramps = [], hold = 4, yaw = 0} = {}) {
+function run({jump = null, pitch = -1.5, boxes = [], ramps = [], hold = 4, yaw = 0, fwd = 0, dash = null} = {}) {
   const m = createMatch({seed: 7, arena: 0, mode: 0});
   m.addPlayer({id: 0, name: 'A', bot: false});
   const e = m.ents[0], map = m.map;
@@ -15,20 +15,21 @@ function run({jump = null, pitch = -1.5, boxes = [], ramps = [], hold = 4, yaw =
   Object.assign(e, {x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, lock: 0, charge: 1, ground: true});
   let peak = 0, shot = null;
   for (let i = -60; i < 90; i++) {
-    const buttons = (jump !== null && i >= jump && i < jump + hold ? BTN_JUMP : 0) | (i === 0 ? BTN_FIRE : 0);
-    m.applyInput(0, {seq: i + 61, fwd: 0, side: 0, buttons, yaw, pitch, ping: 0});
+    const buttons = (jump !== null && i >= jump && i < jump + hold ? BTN_JUMP : 0) | (i === 0 ? BTN_FIRE : 0) | (i === dash ? BTN_DASH : 0);
+    m.applyInput(0, {seq: i + 61, fwd, side: 0, buttons, yaw, pitch, ping: 0});
+    const was = {x: e.vx, y: e.vy, z: e.vz};
     m.step();
-    if (i === 0) shot = {up: e.vy, flat: Math.hypot(e.vx, e.vz), speed: Math.hypot(e.vx, e.vy, e.vz)};
+    if (i === 0) shot = {up: e.vy, flat: Math.hypot(e.vx, e.vz), speed: Math.hypot(e.vx, e.vy, e.vz), ahead: -e.vz, before: -was.z, dy: e.vy - was.y};
     if (i >= 0) peak = Math.max(peak, e.y);
   }
   return {...shot, peak};
 }
 const near = (a, b, part) => Math.abs(a - b) <= b * part;
 
-// 1. one move, in any order, up to 0.18 s apart
+// 1. one move: shot, then jump within 0.18 s, or jump and shoot while your feet just leave the ground (under 0.1 s)
 for (const pitch of [-1.5, -1.3, -1.1]) {
   const same = run({jump: 0, pitch}).peak;
-  for (let j = -11; j <= 11; j++) {
+  for (let j = -5; j <= 11; j++) {
     const r = run({jump: j, pitch});
     assert(near(r.peak, same, .05), `jump ${Math.round(j * TICK_DT * 1000)} ms from the shot, look down ${-pitch}: ${r.peak.toFixed(2)} high, not ${same.toFixed(2)}`);
   }
@@ -45,11 +46,17 @@ for (let deg = 45; deg <= 85; deg += 5) for (const yaw of [0, 1, 2.5, 4]) {
 assert(run({pitch: -.5}).speed < straight.speed * .6, 'a flat shot far away still pushes less');
 assert(near(straight.peak, 1.55, .05), 'shot without a jump stays a small hop, got ' + straight.peak.toFixed(2));
 
-// 3. falling does not eat the push (the jump lands after 41 ticks)
-const fall = run({jump: -39, hold: 2});
-assert(near(fall.up, straight.up, .05), 'shot just before landing pushes as hard, got ' + fall.up.toFixed(1));
-// ... and a landing in between ends the first jump: no free full jump
-assert(near(run({jump: -45, hold: 2}).peak, straight.peak, .05), 'old jump does not count after landing');
+// 3. in the air: a small nudge opposite to the aim, however near the floor is
+const G = 24 * TICK_DT;
+for (const j of [-8, -12, -25, -37]) {
+  const r = run({jump: j, hold: 2});
+  assert(Math.abs(r.dy + G - 1.5) < .05 && r.flat < .2, `shot ${-j} ticks after the jump is only recoil, got ${(r.dy + G).toFixed(2)}`);
+}
+assert(near(run({jump: -45, hold: 2}).peak, straight.peak, .05), 'back on the ground: a full push again, no old jump added');
+// moving fast: a shot ahead takes a nudge and never stops you
+const fast = run({jump: -14, dash: -10, fwd: 1, pitch: -.3}), soon = run({jump: -3, dash: -2, fwd: 1, pitch: -.9}), feet = run({fwd: 1, pitch: -.9});
+for (const [name, r] of [['jump and dash', fast], ['jump, dash and shot at once', soon], ['running', feet]]) assert(r.before > 5 && r.ahead > r.before - 1.8, `${name}: ${r.before.toFixed(1)} ahead, ${r.ahead.toFixed(1)} after the shot`);
+assert(near(feet.up, PUSH * Math.sin(.9), .01), 'running does not change the push up');
 
 // 4. walls push as before: the closer, the harder
 const wall = {min: [-5, 0, -3], max: [5, 6, -2]}; // hit 2 m away, .7 above your middle
@@ -61,6 +68,6 @@ const part = (src, a, b) => { const i = src.indexOf(a); assert(i > 0, 'found ' +
 const [page, sim] = ['../index.html', '../sim.js'].map(f => readFileSync(new URL(f, import.meta.url), 'utf8'));
 assert(part(page, 'const RAIL_R =', 'function physics(') === part(sim, 'const RAIL_R =', 'export function physics('), 'rail jump rule is the same offline and online');
 assert(/railPush\(ax, ay, az, floor, dir\)/.test(page) && /railPush\(ax, ay, az, floor, dir\)/.test(sim), 'both use it');
-assert(/p\.map\(v => v \* RAILMUL\)/.test(page), 'the Mega rail jumps mutator still works');
+assert(/y = p\[1\] \* RAILMUL, .*p\[0\] \* RAILMUL, p\[2\] \* RAILMUL/.test(page), 'the Mega rail jumps mutator still works');
 
 console.log('rail-jump: all tests passed');

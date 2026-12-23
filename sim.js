@@ -683,11 +683,11 @@ function beltAt(belts, x, y, z) {
   }
   return null;
 }
-// rail jump: a beam that hits the world close to you pushes you away. (ax, ay, az) = from the hit to your middle, dir = where you shoot.
+// rail jump: with your feet on the ground, a beam that hits the world close to you pushes you away. (ax, ay, az) = from the hit to your middle, dir = where you shoot.
 // Off a wall: away from the hit, the closer the harder. Off a floor: exactly opposite to your aim. Only your height counts for the strength,
 // so from the ground it is always the same push, down to 45 degrees; flatter shots fade out. ay = .9 is feet on that floor.
 // Returns [x, y, z] or null. Same in index.html and sim.js.
-const RAIL_R = 3.5, RAIL_PUSH = 12, COMBO_T = .2, COMBO_LOSS = .4;
+const RAIL_R = 3.5, RAIL_PUSH = 12, COMBO_T = .2, COMBO_AIR = .1, COMBO_LOSS = .4, RECOIL = 1.5;
 function railPush(ax, ay, az, floor, dir) {
   const d = Math.max(Math.hypot(ax, ay, az), .01);
   if (d >= RAIL_R) return null;
@@ -696,7 +696,13 @@ function railPush(ax, ay, az, floor, dir) {
   const k = -RAIL_PUSH * (1 - Math.max(ay, .9) / RAIL_R) * Math.min(1, (room - side) / (room * .52));
   return [dir.x * k, dir.y * k, dir.z * k];
 }
-// Jump and floor shot within COMBO_T of each other are one move, in any order: the speed that is left at height h of one full jump plus one full push.
+// A shot never stops you: the faster you move against the push, the less it takes, down to the small nudge of a recoil. Standing still you get all of it.
+function railSide(vx, vz, x, z) {
+  const q = Math.hypot(x, z), run = q > 0 ? -(vx * x + vz * z) / q : 0;
+  const k = run > 0 && q > RECOIL ? 1 + (RECOIL / q - 1) * Math.min(1, run / 5) : 1;
+  return [x * k, z * k];
+}
+// A jump right after a floor shot (COMBO_T), or a floor shot while your feet just leave the ground (COMBO_AIR), is one move: the speed that is left at height h of one full jump plus one full push.
 const comboUp = (up, h, g) => Math.sqrt(Math.max(0, (JUMP - COMBO_LOSS + up) ** 2 - 2 * g * Math.max(0, h)));
 export function physics(map, e, dt) {
   const inp = e.inp, sy = Math.sin(e.yaw), cy = Math.cos(e.yaw);
@@ -710,7 +716,7 @@ export function physics(map, e, dt) {
   const belt = e.ground && !inp.jump && map.belts && map.belts.length ? beltAt(map.belts, e.x, e.y, e.z) : null;
   if (belt) { e.vx -= belt.dx * BELT_V; e.vz -= belt.dz * BELT_V; }
   if (e.ground) {
-    if (inp.jump) { e.vy = JUMP; e.ground = false; e.jumpT = COMBO_T; e.comboY = e.y; }
+    if (inp.jump) { e.vy = JUMP; e.ground = false; e.jumpT = COMBO_AIR; e.comboY = e.y; }
     else {
       const sp = Math.hypot(e.vx, e.vz);
       if (sp < .05) { e.vx = e.vz = 0; }
@@ -723,7 +729,7 @@ export function physics(map, e, dt) {
   if (inp.dash && e.dashCd <= 0) {
     let dx = wx, dz = wz;
     if (!wl) { dx = -sy; dz = -cy; }
-    e.vx += dx * DASH; e.vz += dz * DASH; e.vy = Math.max(e.vy, 2.5);
+    e.vx += dx * DASH; e.vz += dz * DASH; e.vy = Math.max(e.vy, 2.5); e.jumpT = 0;
     e.dashCd = DASHCD; e.ground = false;
   }
   inp.dash = false;
@@ -1042,18 +1048,22 @@ export function createMatch(opts = {}) {
   }
   function teamTotal(t) { return ents.reduce((n, e) => n + (e.inMatch && e.team === t ? e.score : 0), 0); }
 
-  function railJump(sh, end, dir) {
+  // in the air a shot is only a small nudge, opposite to the aim
+  function recoil(sh, dir) { sh.vx -= dir.x * RECOIL; sh.vy -= dir.y * RECOIL; sh.vz -= dir.z * RECOIL; }
+  function railJump(sh, end, dir, hit) {
     // a floor or ramp: just before the hit there is ground right below the beam. Next to a wall there is not
-    const floor = end.y < sh.y + .9 && rayWorld(map, {x: end.x - dir.x * .05, y: end.y - dir.y * .05, z: end.z - dir.z * .05}, {x: 0, y: -1, z: 0}, 1) < .06;
-    const was = sh.ground, combo = floor && !was && sh.jumpT > 0;
+    const floor = !hit && end.y < sh.y + .9 && rayWorld(map, {x: end.x - dir.x * .05, y: end.y - dir.y * .05, z: end.z - dir.z * .05}, {x: 0, y: -1, z: 0}, 1) < .06;
+    const was = sh.ground, combo = floor && !was && sh.jumpT > 0 && Math.abs(end.y - sh.comboY) < .8;
+    if (!was && !combo) return recoil(sh, dir);
+    if (hit) return;
     let ax = sh.x - end.x, ay = sh.y + .9 - end.y, az = sh.z - end.z;
-    if ((combo || floor && was) && Math.abs(end.y - (was ? sh.y : sh.comboY)) < .8) { const k = EYE / (ay - .9 + EYE); ax *= k; az *= k; ay = .9; } // same aim, as seen with your feet on that floor
+    if (combo || floor && Math.abs(end.y - sh.y) < .8) { const k = EYE / (ay - .9 + EYE); ax *= k; az *= k; ay = .9; } // same aim, as seen with your feet on that floor
     const p = railPush(ax, ay, az, floor, dir);
     if (!p) return;
-    const [x, y, z] = p;
+    const y = p[1], [x, z] = railSide(sh.vx, sh.vz, p[0], p[2]);
     sh.vx += x; sh.vz += z;
-    if (combo && ay === .9) { sh.vy = comboUp(y, sh.y - sh.comboY, G); sh.jumpT = 0; }
-    else sh.vy = (floor ? Math.max(0, sh.vy) : sh.vy) + y; // a floor shot first stops your fall
+    if (combo) { sh.vy = comboUp(y, sh.y - sh.comboY, G); sh.jumpT = 0; }
+    else sh.vy += y;
     if (y > .5) { sh.ground = false; if (was && floor) { sh.railT = COMBO_T; sh.railUp = y; sh.comboY = sh.y; } }
     sh.lastRail = gt;
   }
@@ -1065,7 +1075,7 @@ export function createMatch(opts = {}) {
     if (rk === 'nuke') return nuke(sh);
     let hs = rayWorld(map, o, dir, 250), hit = null;
     const targets = rewind || ents;
-    if (rk === 'rail') return railShot(sh, o, dir, targets);
+    if (rk === 'rail') { if (!sh.ground) recoil(sh, dir); return railShot(sh, o, dir, targets); }
     for (const e of targets) {
       const live = rewind ? e : e;
       if ((live.id ?? e.id) === sh.id || !(rewind ? e.alive : e.alive) || !foe(sh, e)) continue;
@@ -1085,7 +1095,7 @@ export function createMatch(opts = {}) {
       while (train.tg.length < 6) trainAdd();
     }
     const end = {x: o.x + dir.x * hs, y: o.y + dir.y * hs, z: o.z + dir.z * hs};
-    if (!hit) railJump(sh, end, dir);
+    railJump(sh, end, dir, hit);
     emit(1, sh.id, hit ? hit.id : 255, {ex: end.x, ey: end.y, ez: end.z, ...(rk === 'gold' ? {r: 'gold'} : {})});
     if (hit) strike(sh, hit, o, dir, hs);
     return {hit: hit ? hit.id : null, end};
