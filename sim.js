@@ -958,6 +958,16 @@ function applyQueuedInput(e, input) {
   e._ping = input.ping || 0;
 }
 
+// The weather of an online match and how far bots see in it, same rules as rollWeather, setWeather and fogSight in index.html
+// (tests/bot-fog.test.mjs). Only weather with fog closer than the 90 m bots can see at all is listed.
+const OUTDOOR = [2, 3, 5], WXFOG = {fog: [4, 48], rain: [18, 95], storm: [18, 95]}, FOGSEE = .8;
+function rollWeather(r) { return r < .3 ? 'clear' : r < .46 ? 'rain' : r < .6 ? 'fog' : r < .72 ? 'storm' : r < .86 ? 'snow' : 'wind'; }
+export function matchWeather(arena, seed) { return OUTDOOR.includes(arena) ? rollWeather(mulberry32((seed ^ 0x57ea7e12) >>> 0)()) : 'clear'; }
+export function fogSight(arena, seed) {
+  const f = WXFOG[matchWeather(arena, seed)];
+  return f ? f[0] + (f[1] - f[0]) * FOGSEE : Infinity;
+}
+
 function foe(a, b) { return !a.team || a.team !== b.team; }
 
 export function createMatch(opts = {}) {
@@ -1234,6 +1244,10 @@ export function createMatch(opts = {}) {
     return rampY(re.r, b.x, b.z) !== null ? re.hi : re.lo;
   }
 
+  // nor anyone deeper in the fog than a player can see
+  const sight = fogSight(arena, seed);
+  const inFog = (e, b) => Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) > sight;
+
   function botThink(b, dt) {
     const inp = b.inp, ai = b.ai, pe = PERS[b.name] || {};
     inp.fwd = 0; inp.side = 0; inp.jump = false; inp.fire = false;
@@ -1242,14 +1256,14 @@ export function createMatch(opts = {}) {
       ai.think = (skill.think || .15) + rng() * .1;
       let best = null, bd = 1e9;
       for (const e of ents) {
-        if (e === b || !e.alive || !foe(b, e) || e.out || ghosted(e, b)) continue;
+        if (e === b || !e.alive || !foe(b, e) || e.out || ghosted(e, b) || inFog(e, b)) continue;
         let d = Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z);
         if (e === ai.tgt) d *= .7;
         if (d < bd && d < 90 && (visible(b, e) || (b.rare && b.rare.k === 'hunt' && d < 50))) { bd = d; best = e; }
       }
       if (best !== ai.tgt) { ai.tgt = best; ai.seen = 0; ai.holdT = 0; }
     }
-    if (ai.tgt && ghosted(ai.tgt, b)) ai.tgt = null; // a ghost drops out of sight at once
+    if (ai.tgt && (ghosted(ai.tgt, b) || inFog(ai.tgt, b))) ai.tgt = null; // a ghost, or someone who runs into the fog, drops out of sight at once
     const tg = ai.tgt, nuker = b.rare && b.rare.k === 'nuke';
     if (tg && tg.alive) {
       ai.seen += dt;

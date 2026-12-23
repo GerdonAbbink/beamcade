@@ -9029,6 +9029,10 @@ function botGoal(b) {
 // bots can't see a ghost unless they are right next to it
 const GHOSTNEAR = 3.5;
 const ghosted = (e, b) => e.pw && e.pw.ghost > 0 && e.pos.distanceTo(b.pos) > GHOSTNEAR;
+// bots see no further than the player: past this part of the way into the fog a body is as good as gone (same number in sim.js)
+const FOGSEE = .8;
+const fogSight = () => scene.fog.near + (scene.fog.far - scene.fog.near) * FOGSEE;
+const inFog = (e, b) => e.pos.distanceTo(b.pos) > fogSight();
 function botThink(b, dt) {
   const s = skill(), ai = b.ai, inp = b.inp, pe = PERS[b.name] || {};
   inp.fwd = 0; inp.side = 0; inp.jump = false;
@@ -9038,14 +9042,14 @@ function botThink(b, dt) {
     let best = null, bd = 1e9;
     for (const e of ents) {
       if (e === b || !e.alive || !foe(b, e)) continue;
-      if (ghosted(e, b)) continue;
+      if (ghosted(e, b) || inFog(e, b)) continue;
       let d = e.pos.distanceTo(b.pos);
       if (e === ai.tgt) d *= .7;
       if (d < bd && d < 90 && (visible(b, e) || (b.rare && b.rare.k === 'hunt' && d < 50))) { bd = d; best = e; }
     }
     if (best !== ai.tgt) { ai.tgt = best; ai.seen = 0; ai.holdT = 0; }
   }
-  if (ai.tgt && ghosted(ai.tgt, b)) ai.tgt = null; // a ghost drops out of sight at once
+  if (ai.tgt && (ghosted(ai.tgt, b) || inFog(ai.tgt, b))) ai.tgt = null; // a ghost, or someone who runs into the fog, drops out of sight at once
   if (mode === 2 && b.team) ctfMust(b, dt);
   const tg = ai.tgt;
   if (tg && tg.alive) {
