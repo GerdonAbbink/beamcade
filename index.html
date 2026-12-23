@@ -2641,7 +2641,7 @@ const THEMES = {
   lava: {bg: 0x1a0503, floor: 0x240806, solid: 0x2c0c08, g1: 0xff4a1c, g2: 0x5a1408, sky: 0xff6a3c, gnd: 0x1a0503, stars: 0xff9a6a, cols: [0xff7a2e, 0xff3355, 0xffc23d, 0xff5a1c, 0xff2b6e], s1: '#ff4a1c', s2: '#ffc23d', amb: 'embers'}
 };
 let hill = null, hillMesh = null, hillRingMesh = null, hillPillar = null, night = false, hills = [], hillMoveT = 0;
-// lights event: a day match goes dark for a while, a night match gets light.
+// lights event: a day match turns to night, a night match to day, and it stays that way.
 // evLive = this match has its event, evFlip = how far the light has changed (0 as built, 1 the other way), evBase = the light as built, dayLook = a night arena before it was made dark, flipOnly = what only shows while changed
 let evLive = false, evFlip = 0, evBase = null, evPhase = '', dayLook = null, flipOnly = null;
 const isDark = () => night !== evFlip > .5;
@@ -6669,6 +6669,12 @@ function seededRnd(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = M
 function buildModels() {
   if (arena === 1) arenaPlay(); else if (arena === 2) arenaWar(); else if (arena === 3) arenaRoof(); else if (arena === 4) arenaDock(); else if (arena === 5) arenaPark(); else if (arena === 6) arenaPin(); else if (arena === 7) arenaKitchen(); else if (arena === 8) arenaFactory(); else arenaNeon(THEMES[theme] || THEMES.neon);
 }
+// night: the arena's own lights drop to almost nothing, so beams and glows light it
+function nightLook() {
+  dayLook = {bg: scene.background.clone(), fog: [scene.fog.near, scene.fog.far]};
+  world.traverse(o => { if (o.isLight) o.intensity *= o.isHemisphereLight ? NIGHTHEMI : NIGHTLIGHT; });
+  scene.background.multiplyScalar(NIGHTSKY); scene.fog.color.copy(scene.background); [scene.fog.near, scene.fog.far] = NIGHTFOG;
+}
 function buildArena() {
   disposeWorld(); evReset();
   world.clear();
@@ -6717,25 +6723,20 @@ function buildArena() {
   const pCore = new THREE.Mesh(new THREE.CylinderGeometry(.3, .38, PILLAR_H, 12, 1, true), pMat(.9));
   pOuter.position.y = pCore.position.y = PILLAR_H / 2;
   hillPillar.add(pOuter, pCore); hillPillar.userData = {outer: pOuter, core: pCore}; world.add(hillPillar); placeHill(hill);
-  if (night) {
-    // night: the arena's own lights drop to almost nothing, so beams and glows light it
-    dayLook = {bg: scene.background.clone(), fog: [scene.fog.near, scene.fog.far]};
-    world.traverse(o => { if (o.isLight) o.intensity *= o.isHemisphereLight ? NIGHTHEMI : NIGHTLIGHT; });
-    scene.background.multiplyScalar(NIGHTSKY); scene.fog.color.copy(scene.background); [scene.fog.near, scene.fog.far] = NIGHTFOG;
-  }
+  if (night) nightLook();
   // flag bases go on the diagonal pair of towers
   const [ta, tb] = towers.diag.map(i => towers.find(t => t.i === i));
   flags[1].home.set(ta.x, ta.h, ta.z); flags[2].home.set(tb.x, tb.h, tb.z);
   for (const t of [1, 2]) { flags[t].base.position.copy(flags[t].home); flags[t].base.position.y += .03; flags[t].pos.copy(flags[t].home); }
 }
 // multiplayer: draw the same arena models as offline, then take every hitbox and spot from the shared sim map so collision matches the server
-function buildArenaFromSim(map) {
+function buildArenaFromSim(map, dark) {
   disposeWorld(); evReset();
   world.clear();
   [items, movers, towers, boxes, ramps, floaters, portals, pads, spawns, waypoints, rampEnds, towerTops, vents, jets, belts].forEach(a => { a.length = 0; }); ventFx = fanFx = jetFx = jetFan = null;
   hill = null; ambient = null; signMeshes = []; rareXZ = [0, 0]; rareLift = 0;
   if (typeof syncViewport === 'function') syncViewport({resetFov: true});
-  night = false; // online arenas are always lit
+  night = !!dark; // online arenas are lit, only a match with the lights event can start at night
   layoutRnd = seededRnd(map.seed);
   try { buildModels(); } finally { layoutRnd = null; }
   makeSigns();
@@ -6766,6 +6767,7 @@ function buildArenaFromSim(map) {
   const pCore = new THREE.Mesh(new THREE.CylinderGeometry(.3, .38, PILLAR_H, 12, 1, true), pMat(.9));
   pOuter.position.y = pCore.position.y = PILLAR_H / 2;
   hillPillar.add(pOuter, pCore); hillPillar.userData = {outer: pOuter, core: pCore}; world.add(hillPillar); if (hill) placeHill(hill);
+  if (night) nightLook();
   if (map.flags && map.flags[1] && map.flags[2]) {
     flags[1].home.set(map.flags[1].home.x, map.flags[1].home.y, map.flags[1].home.z);
     flags[2].home.set(map.flags[2].home.x, map.flags[2].home.y, map.flags[2].home.z);
@@ -9075,7 +9077,7 @@ function pixHit(o, dir, lit, cell, edge) {
 }
 // the room with the big screen: takes the place of the map while you play, clearMatch() brings a map back
 function pixRoom() {
-  disposeWorld(); world.clear();
+  disposeWorld(); evReset(); world.clear();
   [items, movers, towers, boxes, ramps, floaters, portals, pads, spawns, waypoints, rampEnds, towerTops, vents, jets, belts].forEach(a => { a.length = 0; }); ventFx = fanFx = jetFx = jetFan = null;
   hill = ambient = wx = null; hills = []; signMeshes = []; weather = 'clear'; pix.on = true;
   boxes.push({min: [-42, -2, -42], max: [42, 0, 42]});
@@ -9248,24 +9250,24 @@ const NIGHTCHANCE = .33;
 // ---------- big events ----------
 // big events: with some luck, and at most once a match, the map does one big thing. Everything follows from the match clock, so everyone online has it at the same moment,
 // also who joins late. A new event: add its map here, and in index.html what it looks like (EVFX). This block must be the same in index.html and sim.js (tests/big-events.test.mjs).
-const EVENTS = {1: 'lights'}, EVWARN = 5, EVLEN = 20; // map number: event. Seconds of warning, and how long it lasts
-const EVCHANCE = .5, EVSEED = 0x2b1e7e47; // about one match in two has its event. Online the match seed decides, so it is the same for everyone
+const EVENTS = {1: 'lights'}, EVWARN = 5, EVLEN = {lights: Infinity}; // map number: event. Seconds of warning, and how long each event lasts (Infinity = till the match ends)
+const EVCHANCE = .5; // about one match in two has its event
 const DARKSEE = 61.6; // lights off: how far bots see, as in a night match
 const eventStart = len => len >= 150 ? 80 : 15; // between the rare power-ups and before the zone shrinks
 // null, or {k: which event, t: seconds since it began (below 0 = warning), on}
 function bigEvent(arena, mode, len, timeLeft) {
   const k = EVENTS[arena], t = len - timeLeft - eventStart(len);
-  return k && mode < 5 && t >= -EVWARN && t < EVLEN ? {k, t, on: t >= 0} : null;
+  return k && mode < 5 && t >= -EVWARN && t < EVLEN[k] ? {k, t, on: t >= 0} : null;
 }
 // end of big events
-// what the page shows for each event. warn, on and off are banners, say is the voice line (needs a clip in VO_DATA)
+// what the page shows for each event. warn, on and off (when it ends before the match does) are banners, say is the voice line (needs a clip in VO_DATA)
 const evClick = () => { noise(.05, .4, 2600); tone(120, 50, .22, 'square', .1); };
 const EVFX = {
   lights: {
-    text: () => night ? {warn: 'Lights on in 5', say: 'Lights on', on: 'Lights on', off: 'Lights out'} : {warn: 'Lights out in 5', say: 'Lights out', on: 'Lights out', off: 'Lights on'},
+    text: () => night ? {warn: 'Lights on in 5', say: 'Lights on', on: 'Lights on'} : {warn: 'Lights out in 5', say: 'Lights out', on: 'Lights out'},
     sound: evClick,
-    // two short dips as a warning (never fast flashing), then the other light, then back
-    flip: t => t < 0 ? [-5, -2.5].reduce((n, a) => n + (t > a && t < a + .5 ? .5 * Math.sin((t - a) / .5 * Math.PI) : 0), 0) : t > EVLEN - .4 ? 0 : 1
+    // two short dips as a warning (never fast flashing), then the other light, for good
+    flip: t => t < 0 ? [-5, -2.5].reduce((n, a) => n + (t > a && t < a + .5 ? .5 * Math.sin((t - a) / .5 * Math.PI) : 0), 0) : 1
   }
 };
 let roomLen = MATCH; // online: length of the round in this room
@@ -9284,12 +9286,13 @@ function setFlip(k) {
   if (flipOnly) flipOnly.visible = k > .5;
 }
 function updEvent(rdt) {
-  const ev = state === 'menu' || !evLive ? null : bigEvent(arena, mode, window.__mpOn ? roomLen : roundLen, timeLeft);
+  if (state === 'menu') { if (evFlip % 1) setFlip(Math.round(evFlip)); return; } // behind the menu the arena stays as the match left it
+  const ev = !evLive ? null : bigEvent(arena, mode, window.__mpOn ? roomLen : roundLen, timeLeft);
   const phase = !ev ? '' : ev.on ? 'on' : 'warn', F = EVFX[ev ? ev.k : EVENTS[arena]], T = F && F.text();
   if (phase !== evPhase) {
     if (state === 'play' && endT <= 0) {
       if (phase === 'warn' && ev.t < 2 - EVWARN) { announce(T.warn, 'r'); say(T.say, true, true); tone(700, 350, .5, 'triangle', .14); }
-      if (phase === 'on') { announce(T.on, 'r'); F.sound(); }
+      if (phase === 'on' && ev.t < 2) { announce(T.on, 'r'); F.sound(); }
       if (evPhase === 'on' && !phase) { announce(T.off, 'g'); F.sound(); }
     }
     evPhase = phase;
@@ -12757,9 +12760,9 @@ resetSimClock();
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
-// online matches: always day. The arena is lit for everyone, so a night roll per player would only add a flashlight that washes out bright maps
-function applyMatchLook(seed) { night = false; evLive = seededRnd((seed ^ EVSEED) >>> 0)() < EVCHANCE; setWeather(false, seed); }
-window.__bc = {pix, ents, player, updSteps, stepCam, stepLag, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, set roomMax(v) { roomMax = v; }, set roomLen(v) { roomLen = v; }, get evFlip() { return evFlip; }, get evPhase() { return evPhase; }, get maxScore() { return maxScore(); }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, addFeed, netFx, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
+// online matches: day, but a match with the lights event can start at night (matchEvent in sim.js, from the match seed). The arena is lit for everyone, so a night roll per player would only add a flashlight that washes out bright maps
+function applyMatchLook(seed) { setWeather(false, seed); if (night) setTimeout(() => { if (state === 'play' && isDark()) { announce('Night battle', 'g'); say('Night battle', true); } }, 1200); } // not for who joins after it turned to day
+window.__bc = {pix, ents, player, updSteps, stepCam, stepLag, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, set roomMax(v) { roomMax = v; }, set roomLen(v) { roomLen = v; }, set evLive(v) { evLive = v; }, get evFlip() { return evFlip; }, get evPhase() { return evPhase; }, get maxScore() { return maxScore(); }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, addFeed, netFx, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
 }
 </script>
 <script type="module" src="./mp-client.js"></script>
