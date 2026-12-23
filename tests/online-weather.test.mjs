@@ -64,7 +64,8 @@ const tests = {
     assert(/bc\.applyMatchLook\(w\.seed\)/.test(mp), 'welcome must pass the match seed');
     assert(/function applyMatchLook\(seed\) \{[^}]*setWeather\(false, seed\)/.test(html), 'applyMatchLook must use the seed');
     assert(/new P2PHost\(\{[\s\S]{0,200}seed: opt\.seed/.test(mp), 'host options must carry the seed');
-    assert(/function hostCustOpts\(\)[^\n]*seedForWeather\(wxPick\)/.test(html), 'Host Match must use the weather pick');
+    assert(/function hostCustOpts\(\)[^\n]*roomSeed\(wxPick, arena\)/.test(html) && /function roomSeed\([^\n]*seedForWeather\(wx\)/.test(html), 'Host Match must use the weather pick');
+    assert(/__mpNext\(\{[^\n]*roomSeed\(rnd\.wx, rnd\.arena\)/.test(html), 'and the next round too');
   }
 };
 
