@@ -63,7 +63,7 @@ function testPlatformAndPortal() {
   assert(stepTick(s, -40, 0, 10, true, () => true, 0, 0, 1 / 60) === 0, 'a portal is no step');
 }
 function testWired() {
-  assert(/if \(state === 'play'\) updSteps\(FIXED_DT\)/.test(html), 'runs in every match, offline and online');
+  assert(/updSteps\(FIXED_DT, state !== 'play'\)/.test(html) && /if \(r && !quiet\) stepSound/.test(html), 'runs in every match, offline and online, and silent behind the menu');
   assert((client.match(/meshEnt\.ground = /g) || []).length === 2, 'host and guest both know who is on the floor');
   const m = createMatch({seed: 1, arena: 0, mode: 0}); m.addPlayer({id: 0, name: 'A'}); m.step();
   assert('ground' in m.ents[0], 'sim tells who is on the floor');
