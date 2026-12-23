@@ -10,7 +10,6 @@ export const BTN_JUMP = 1;
 export const BTN_DASH = 2;
 export const BTN_FIRE = 4;
 export const BTN_TOUCH = 8;
-export const BTN_LIGHT = 16; // flashlight on, only counts in the dark
 export const BTN_EDGE = BTN_DASH | BTN_FIRE;
 export const LAG_TICKS = 18;
 export const MAX_REWIND_MS = 267; // 0.2 s of lag, plus the 4 ticks (67 ms) that other players are drawn late to look smooth
@@ -959,7 +958,6 @@ function applyQueuedInput(e, input) {
   if (input.buttons & BTN_DASH) e.inp.dash = true;
   e.inp.fire = !!(input.buttons & BTN_FIRE);
   e.touch = !!(input.buttons & BTN_TOUCH);
-  e.light = !!(input.buttons & BTN_LIGHT);
   e._ping = input.ping || 0;
 }
 
@@ -976,7 +974,7 @@ export function fogSight(arena, seed) {
 // big events: once a round the map does one big thing. Everything follows from the match clock, so everyone online has it at the same moment,
 // also who joins late. A new event: add its map here, and in index.html what it looks like (EVFX). This block must be the same in index.html and sim.js (tests/big-events.test.mjs).
 const EVENTS = {1: 'dark'}, EVWARN = 5, EVLEN = 20; // map number: event. Seconds of warning, and how long it lasts
-const DARKSEE = 61.6, DARKHIDE = 30; // lights off: how far bots see someone with the flashlight on (as in a night match), and with it off
+const DARKSEE = 61.6; // lights off: how far bots see, as in a night match
 const eventStart = len => len >= 150 ? 80 : 15; // between the rare power-ups and before the zone shrinks
 // null, or {k: which event, t: seconds since it began (below 0 = warning), on}
 function bigEvent(arena, mode, len, timeLeft) {
@@ -984,7 +982,7 @@ function bigEvent(arena, mode, len, timeLeft) {
   return k && mode < 5 && t >= -EVWARN && t < EVLEN ? {k, t, on: t >= 0} : null;
 }
 // end of big events
-export {bigEvent, eventStart, EVENTS, EVWARN, EVLEN, DARKSEE, DARKHIDE};
+export {bigEvent, eventStart, EVENTS, EVWARN, EVLEN, DARKSEE};
 
 function foe(a, b) { return !a.team || a.team !== b.team; }
 
@@ -1267,10 +1265,9 @@ export function createMatch(opts = {}) {
   const sight = fogSight(arena, seed);
   // hunter sight looks through fog and walls, for bots up to HUNTSEE m
   const hunts = (e, b) => !!b.rare && b.rare.k === 'hunt' && Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) < HUNTSEE;
-  // lights off: with your flashlight off, bots only see you up close
-  const lightsOff = () => { const ev = bigEvent(arena, mode, matchLen, timeLeft); return !!ev && ev.on && ev.k === 'dark'; };
-  const darkSight = e => !lightsOff() ? Infinity : e.bot || e.light ? DARKSEE : DARKHIDE;
-  const inFog = (e, b) => Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) > Math.min(sight, darkSight(e)) && !hunts(e, b);
+  // lights off: bots see as far as in a night match
+  const darkSight = () => { const ev = bigEvent(arena, mode, matchLen, timeLeft); return ev && ev.on && ev.k === 'dark' ? DARKSEE : Infinity; };
+  const inFog = (e, b) => Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) > Math.min(sight, darkSight()) && !hunts(e, b);
 
   function botThink(b, dt) {
     const inp = b.inp, ai = b.ai, pe = PERS[b.name] || {};
@@ -1660,8 +1657,7 @@ export function createMatch(opts = {}) {
       })),
       events: events.splice(0, events.length),
       ctf: flagState(),
-      power: powerState(),
-      lights: lightsOff() ? ents.filter(e => e.bot || e.light).map(e => e.id) : null // whose flashlight is on
+      power: powerState()
     };
   }
 
