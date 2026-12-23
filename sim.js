@@ -683,20 +683,18 @@ function beltAt(belts, x, y, z) {
   }
   return null;
 }
-// rail jump: a beam that hits the world close to you pushes you away from the hit. (ax, ay, az) = from the hit to your middle.
-// Off a wall: the closer, the harder. Off a floor: only your height counts, so aim picks the direction and not the strength, up to about
-// 45 degrees down. After that it fades out. ay = .9 is feet on that floor. Returns [x, y, z] or null. Same in index.html and sim.js.
+// rail jump: a beam that hits the world close to you pushes you away. (ax, ay, az) = from the hit to your middle, dir = where you shoot.
+// Off a wall: away from the hit, the closer the harder. Off a floor: exactly opposite to your aim. Only your height counts for the strength,
+// so from the ground it is always the same push, down to 45 degrees; flatter shots fade out. ay = .9 is feet on that floor.
+// Returns [x, y, z] or null. Same in index.html and sim.js.
 const RAIL_R = 3.5, RAIL_PUSH = 12, COMBO_T = .2, COMBO_LOSS = .4;
-function railPush(ax, ay, az, floor) {
+function railPush(ax, ay, az, floor, dir) {
   const d = Math.max(Math.hypot(ax, ay, az), .01);
   if (d >= RAIL_R) return null;
-  let k = 1 - d / RAIL_R;
-  if (floor) {
-    const side = Math.hypot(ax, az), room = Math.sqrt(RAIL_R * RAIL_R - ay * ay);
-    k = (1 - Math.max(ay, .9) / RAIL_R) * Math.min(1, (room - side) / (room * .53));
-  }
-  k *= RAIL_PUSH / d;
-  return [ax * k, ay * k, az * k];
+  if (!floor) { const k = RAIL_PUSH * (1 - d / RAIL_R) / d; return [ax * k, ay * k, az * k]; }
+  const side = Math.hypot(ax, az), room = Math.sqrt(RAIL_R * RAIL_R - ay * ay);
+  const k = -RAIL_PUSH * (1 - Math.max(ay, .9) / RAIL_R) * Math.min(1, (room - side) / (room * .52));
+  return [dir.x * k, dir.y * k, dir.z * k];
 }
 // Jump and floor shot within COMBO_T of each other are one move, in any order: the speed that is left at height h of one full jump plus one full push.
 const comboUp = (up, h, g) => Math.sqrt(Math.max(0, (JUMP - COMBO_LOSS + up) ** 2 - 2 * g * Math.max(0, h)));
@@ -1040,7 +1038,7 @@ export function createMatch(opts = {}) {
     const was = sh.ground, combo = floor && !was && sh.jumpT > 0;
     let ax = sh.x - end.x, ay = sh.y + .9 - end.y, az = sh.z - end.z;
     if ((combo || floor && was) && Math.abs(end.y - (was ? sh.y : sh.comboY)) < .8) { const k = EYE / (ay - .9 + EYE); ax *= k; az *= k; ay = .9; } // same aim, as seen with your feet on that floor
-    const p = railPush(ax, ay, az, floor);
+    const p = railPush(ax, ay, az, floor, dir);
     if (!p) return;
     const [x, y, z] = p;
     sh.vx += x; sh.vz += z;

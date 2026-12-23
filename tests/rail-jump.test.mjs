@@ -36,9 +36,12 @@ for (const pitch of [-1.5, -1.3, -1.1]) {
 const best = run({jump: 0}).peak;
 assert(near(best, 5.7, .05), 'full rail jump is about 5.7 high, got ' + best.toFixed(2));
 
-// 2. aim picks the direction, not the strength
-const straight = run();
-for (const pitch of [-1.4, -1.2, -1, -.85]) assert(near(run({pitch}).speed, straight.speed, .06), 'same push when looking down ' + -pitch + ': ' + run({pitch}).speed.toFixed(1));
+// 2. from the ground: always the same push, exactly opposite to the aim, down to 45 degrees
+const straight = run(), PUSH = 12 * (1 - .9 / 3.5);
+for (let deg = 45; deg <= 85; deg += 5) for (const yaw of [0, 1, 2.5, 4]) {
+  const p = deg * Math.PI / 180, r = run({pitch: -p, yaw});
+  assert(near(r.up, PUSH * Math.sin(p), .01) && near(r.flat, PUSH * Math.cos(p), .03), `look down ${deg}: up ${r.up.toFixed(2)}, sideways ${r.flat.toFixed(2)}`);
+}
 assert(run({pitch: -.5}).speed < straight.speed * .6, 'a flat shot far away still pushes less');
 assert(near(straight.peak, 1.55, .05), 'shot without a jump stays a small hop, got ' + straight.peak.toFixed(2));
 
@@ -57,7 +60,7 @@ assert(w.up <= 0 && near(w.flat, want * 2 / Math.hypot(2, .7), .02), 'wall push 
 const part = (src, a, b) => { const i = src.indexOf(a); assert(i > 0, 'found ' + a); return src.slice(i, src.indexOf(b, i)); };
 const [page, sim] = ['../index.html', '../sim.js'].map(f => readFileSync(new URL(f, import.meta.url), 'utf8'));
 assert(part(page, 'const RAIL_R =', 'function physics(') === part(sim, 'const RAIL_R =', 'export function physics('), 'rail jump rule is the same offline and online');
-assert(/railPush\(ax, ay, az, floor\)/.test(page) && /railPush\(ax, ay, az, floor\)/.test(sim), 'both use it');
+assert(/railPush\(ax, ay, az, floor, dir\)/.test(page) && /railPush\(ax, ay, az, floor, dir\)/.test(sim), 'both use it');
 assert(/p\.map\(v => v \* RAILMUL\)/.test(page), 'the Mega rail jumps mutator still works');
 
 console.log('rail-jump: all tests passed');
