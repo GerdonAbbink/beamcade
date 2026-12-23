@@ -53,11 +53,7 @@ function testWire() {
   const lpAt = html.indexOf('src="lowpoly.js"');
   assert(threeAt >= 0 && lpAt > threeAt, 'lowpoly.js must load after three.js r128');
   assert(/\.\/lowpoly\.js/.test(sw), 'sw.js must precache lowpoly.js');
-<<<<<<< HEAD
   assert(/beamcade-v71/.test(sw), 'sw.js cache version must bump to v71');
-=======
-  assert(/beamcade-v71/.test(sw), 'sw.js cache version must bump to v69');
->>>>>>> aad544d5e4e29050d866c7ef0a113d0de183e2c0
   assert(LP && typeof LP.toFlatFaceted === 'function', 'window/global LowPoly API');
 }
 
