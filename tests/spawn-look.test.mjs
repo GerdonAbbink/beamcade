@@ -40,13 +40,27 @@ const shape = t => { const o = {}; spawnShape({scale: {set: (x, y, z) => Object.
 assert(shape(0).y > 1.1 && shape(0).x < .9 && shape(.66).y < .95, 'tall first, then a short squash');
 assert(shape(1).x === 1 && shape(1).y === 1 && shape(1).z === 1, 'normal size after the spawn');
 // the crosshair closes while you can not shoot yet
-const aim = new Function('player', 'SPAWNLOCK', 'sfx', part('let xhPop', '// ---------- movement ----------') + 'return aimClose;');
+const aim = new Function('player', 'sfx', part('const XHCLOSE', '// ---------- movement ----------') + 'return aimClose;');
 const me = {alive: true, lock: .8}; let ticks = 0, sc = 1;
-const close = aim(me, .8, {armed: () => ticks++}), el = {style: {setProperty: (k, v) => { sc = +v; }}};
-close(el, .016); const wide = sc; me.lock = .4; close(el, .016); const mid = sc; me.lock = 0; close(el, .016);
+const close = aim(me, {armed: () => ticks++}), el = {style: {setProperty: (k, v) => { sc = +v; }}};
+close(el, .016); const wide = sc; me.lock = .15; close(el, .016); const mid = sc; me.lock = 0; close(el, .016);
 assert(wide > 1.7 && mid < wide && mid > 1 && ticks === 1, 'crosshair closes, one tick sound when you can shoot');
 for (let i = 0; i < 30; i++) close(el, .016);
 assert(sc === 1 && ticks === 1, 'crosshair back to its normal size');
+
+// out of body camera: back in your head before you can shoot, never inside a wall
+const num = k => +html.match(new RegExp('\\b' + k + ' = (\\.\\d+)'))[1];
+assert(num('SPBACK') < num('SPAWNLOCK') && num('SPHOLD') < num('SPIN') && num('SPIN') < num('SPBACK'), 'camera is back before you can shoot');
+const camSrc = part('const SPHOLD', 'function bodyFx(e, dt)'), pl = {yaw: 0, pitch: 0, sp: {t: 0, cine: true, side: null}};
+const mkCam = wall => { const camera = new THREE.PerspectiveCamera(), body = {mesh: new THREE.Group()}; camera.rotation.order = 'YXZ';
+  const f = new Function('THREE', 'V', 'player', 'camera', 'selfBody', 'rayWorld', 'tiltEnt', 'EYE', camSrc + 'return spawnCam;')(THREE, THREE.Vector3, pl, camera, body, wall, () => {}, 1.6);
+  return t => { pl.sp.t = t; camera.position.set(1, 1.6, 2); camera.rotation.set(0, pl.yaw, 0); f(pl); return {d: camera.position.distanceTo(new THREE.Vector3(1, 1.1, 2)), eye: camera.position.distanceTo(new THREE.Vector3(1, 1.6, 2)), p: camera.position.clone(), body: body.mesh.visible}; }; };
+const open = mkCam((o, d, m) => m);
+assert(open(0).d > 3.5 && open(0).body && open(0).p.z > 2, 'you see yourself from behind');
+assert(open(.77).eye < .1 && !open(.77).body && open(.9).eye === 0, 'the camera ends in your head and the body is gone');
+pl.sp.side = null;
+const tight = mkCam((o, d, m) => Math.min(m, d.z > 0 ? 1 / d.z : m)); // wall 1 m behind you
+const w = tight(0); assert(w.p.z < 3 && w.d > 2, 'a wall behind you: the camera takes another side');
 
 assert(/meshEnt\.prot = se\.flags & FL_PROT/.test(mp) && /meshEnt\.prot = se\.prot/.test(mp), 'guest and host both know who is protected');
 assert(/bc\.player\.prot = me\.flags & FL_PROT/.test(mp) && /bc\.player\.prot = me\.prot/.test(mp), 'your own shield shows online');
