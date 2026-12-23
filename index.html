@@ -2987,7 +2987,8 @@ function layout(o) {
     box(tx, tz, S, S, 0, h, o.edge ?? c, o.tow[i]);
     // the ramp climbs to the tower's inner face, at a random place along that face
     const fa = ax === 'x' ? Math.abs(tx) - q : Math.abs(tz) - q, fc = ax === 'x' ? Math.abs(tz) - q : Math.abs(tx) - q;
-    const off = .5 + rnd() * (S - 5), sc = ax === 'x' ? sz : sx, sg = ax === 'x' ? sx : sz;
+    // a tower against the outer wall: its ramp stays 2 off that wall, so you can walk past (rail race keeps the old spots for saved ghosts)
+    const off = Math.min(.5 + rnd() * (S - 5), mode === 5 ? S : 34 - fc), sc = ax === 'x' ? sz : sx, sg = ax === 'x' ? sx : sz;
     const k0 = Math.min((fc + off) * sc, (fc + off + 4) * sc), k1 = Math.max((fc + off) * sc, (fc + off + 4) * sc);
     ramp(ax, sg * (fa - Lr), sg * fa, k0, k1, h, o.edge ?? c, o.ramp);
     addPad(20 * sx, 20 * sz, sx * .7071, sz * .7071, 18, 9, c, o.tramp);
