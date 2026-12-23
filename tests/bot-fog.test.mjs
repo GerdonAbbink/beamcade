@@ -33,8 +33,11 @@ const tests = {
       let far = 0, kills = 0;
       ['Hex', 'Volt', 'Nova', 'Rook', 'Zap'].forEach((name, id) => m.addPlayer({id, name, bot: true}));
       for (let i = 0; i < 90 / TICK_DT; i++) {
+        const was = m.ents.map(e => [e.x, e.y, e.z]);
         m.step(); // everyone may have moved a little since the bots looked
-        for (const b of m.ents) if (b.alive && b.ai.tgt && b.ai.tgt.alive) far = Math.max(far, Math.hypot(b.x - b.ai.tgt.x, b.y - b.ai.tgt.y, b.z - b.ai.tgt.z));
+        // someone who just went through a portal is far away at once: the bots only see that in the next tick
+        const hop = m.ents.filter((e, i) => Math.hypot(e.x - was[i][0], e.y - was[i][1], e.z - was[i][2]) > 5);
+        for (const b of m.ents) if (b.alive && b.ai.tgt && b.ai.tgt.alive && !hop.includes(b) && !hop.includes(b.ai.tgt)) far = Math.max(far, Math.hypot(b.x - b.ai.tgt.x, b.y - b.ai.tgt.y, b.z - b.ai.tgt.z));
         kills += m.snapshotFor(-1).events.filter(e => e.kind === 1 && e.b !== 255).length;
       }
       return {far, kills};
