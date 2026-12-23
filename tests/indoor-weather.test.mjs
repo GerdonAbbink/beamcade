@@ -142,7 +142,7 @@ function testMapFlags() {
   assert(maps[4].name === 'Orbital Dock' && maps[4].indoor === true, 'Orbital Dock must be indoor');
   assert(maps[5].name === 'Skatepark' && maps[5].indoor === false, 'Skatepark must be outdoor');
   assert(maps[6].name === 'Pinball' && maps[6].indoor === true, 'Pinball must be indoor');
-  assert(ctx.mapIndoor(0) && ctx.mapIndoor(1) && ctx.mapIndoor(4) && ctx.mapIndoor(6), 'indoor flag must lock Neon, Playroom, Orbital Dock, Pinball');
+  assert(ctx.mapIndoor(0) && ctx.mapIndoor(1) && ctx.mapIndoor(4) && ctx.mapIndoor(6) && ctx.mapIndoor(maps.findIndex(m => m.name === 'Factory')), 'indoor flag must lock Neon, Playroom, Orbital Dock, Pinball, Factory');
   assert(!ctx.mapIndoor(2) && !ctx.mapIndoor(3) && !ctx.mapIndoor(5), 'outdoor flag must leave Battlefield, Rooftops, Skatepark open');
   assert(maps[7].name === 'Kitchen' && maps[7].indoor === true && ctx.mapIndoor(7), 'Kitchen must be indoor');
   const next = maps.length;

@@ -5,7 +5,7 @@ function assert(cond, msg) { if (!cond) throw new Error(msg); }
 
 // from every spawn a runner who follows the route map reaches both flags, on every map
 function testRoutes() {
-  for (let arena = 0; arena < 8; arena++) for (const seed of [3, 11]) {
+  for (let arena = 0; arena < 9; arena++) for (const seed of [3, 11]) {
     const map = buildMap({seed, arena, mode: 2}), nav = buildNav(map);
     for (const t of [1, 2]) {
       const f = map.flags[t].home, route = nav.field(f);
@@ -26,7 +26,7 @@ function testRoutes() {
 // full matches with only bots: before this fix 1 capture in 10 matches
 function testCaptures() {
   let caps = 0;
-  for (let arena = 0; arena < 8; arena++) {
+  for (let arena = 0; arena < 9; arena++) {
     const m = createMatch({seed: 100 + arena, arena, mode: 2});
     for (let i = 0; i < 8; i++) m.addPlayer({id: i, name: BOT_NAMES[i % 7], bot: true});
     while (!m.ended) { m.step(); m.snapshotFor(-1); }

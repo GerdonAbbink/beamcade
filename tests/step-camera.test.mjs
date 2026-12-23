@@ -29,7 +29,7 @@ function testJumpAndLandingNotCounted() {
 function testRampsNotCounted() {
   // running, dashing and landing on a slope is smooth by itself
   let n = 0;
-  for (let arena = 0; arena < 8; arena++) {
+  for (let arena = 0; arena < 9; arena++) {
     const map = buildMap({seed: 1, arena, mode: 0});
     for (const r of map.ramps) for (const btn of [null, 'dash', 'jump']) {
       const up = Math.sign(r.a1 - r.a0), a = r.a0 + (r.a1 - r.a0) * .1, c = (r.c0 + r.c1) / 2, onX = r.axis === 'x';

@@ -2227,7 +2227,7 @@ h1 span{color:var(--c)}
         </div>
         <div class="cust-card" id="custWorld">
           <div class="cust-hd"><span>Arena &amp; Environment</span><span class="cust-badge" id="wxNote" hidden>INDOOR</span></div>
-          <div class="row" id="arenaRow"><span>Arena</span><div class="seg" id="arena"><button data-a="0" class="on">Neon</button><button data-a="1">Playroom</button><button data-a="2">Battlefield</button><button data-a="3">Rooftops</button><button data-a="4">Orbital Dock</button><button data-a="5">Skatepark</button><button data-a="6">Pinball</button><button data-a="7">Kitchen</button><button type="button" class="phonly" data-a="r">Random</button></div></div>
+          <div class="row" id="arenaRow"><span>Arena</span><div class="seg" id="arena"><button data-a="0" class="on">Neon</button><button data-a="1">Playroom</button><button data-a="2">Battlefield</button><button data-a="3">Rooftops</button><button data-a="4">Orbital Dock</button><button data-a="5">Skatepark</button><button data-a="6">Pinball</button><button data-a="7">Kitchen</button><button data-a="8">Factory</button><button type="button" class="phonly" data-a="r">Random</button></div></div>
           <div class="row" id="themeRow"><span>Theme</span><div class="seg" id="theme"><button data-t="neon" class="on">Neon</button><button data-t="sunset">Sunset</button><button data-t="ice">Ice</button><button data-t="lava">Lava</button></div></div>
           <div class="row" id="nightRow"><span>Night</span><div class="seg" id="nightPick"><button data-v="random">Random</button><button data-v="day">Day</button><button data-v="night">Night</button></div></div>
           <div class="row" id="wxRow"><span>Weather</span><div class="seg" id="wxPick"><button data-v="random">Random</button><button data-v="clear">Clear</button><button data-v="rain">Rain</button><button data-v="fog">Fog</button><button data-v="storm">Storm</button><button data-v="snow">Snow</button><button data-v="wind">Wind</button></div></div>
@@ -2308,7 +2308,7 @@ h1 span{color:var(--c)}
         </div>
         <div class="row"><span>Bot skill</span><div class="seg" id="pdiff"><button data-d="0">Easy</button><button data-d="1">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
         <div class="row" id="ptrainRow" hidden><span>Training</span><div class="seg trainDiffSeg" id="ptrainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div></div>
-        <div class="row"><span>Arena</span><div class="seg" id="parena"><button data-a="0">Neon</button><button data-a="1">Playroom</button><button data-a="2">Battlefield</button><button data-a="3">Rooftops</button><button data-a="4">Orbital Dock</button><button data-a="5">Skatepark</button><button data-a="6">Pinball</button><button data-a="7">Kitchen</button></div></div>
+        <div class="row"><span>Arena</span><div class="seg" id="parena"><button data-a="0">Neon</button><button data-a="1">Playroom</button><button data-a="2">Battlefield</button><button data-a="3">Rooftops</button><button data-a="4">Orbital Dock</button><button data-a="5">Skatepark</button><button data-a="6">Pinball</button><button data-a="7">Kitchen</button><button data-a="8">Factory</button></div></div>
         <p class="note" id="pauseNote" style="margin:0">Arena and bot skill apply when you restart the round.</p>
       </div>
     </div>
@@ -2519,7 +2519,7 @@ const hex = n => '#' + n.toString(16).padStart(6, '0');
 // ---------- world ----------
 // everything that belongs to the arena lives in `world`, so a different arena or theme can be built in its place
 const world = new THREE.Group(); scene.add(world);
-const items = [], movers = [], towers = [], boxes = [], ramps = [], floaters = [], portals = [], pads = [], spawns = [], waypoints = [], rampEnds = [], towerTops = [], vents = [], jets = [];
+const items = [], movers = [], towers = [], boxes = [], ramps = [], floaters = [], portals = [], pads = [], spawns = [], waypoints = [], rampEnds = [], towerTops = [], vents = [], jets = [], belts = [];
 const RARE_EXCL = 4;
 const ITEM_R = 1.25, RARE_R = 1.45; // floor rings of the power-ups (outer edge); ITEM_R is also in sim.js
 // pick-up area: a cylinder as wide as the floor ring and as tall as a player; touching it with any part of the body counts (same rule in sim.js)
@@ -2839,7 +2839,8 @@ const MAPS = [
   {name: 'Orbital Dock', indoor: true},
   {name: 'Skatepark', indoor: false},
   {name: 'Pinball', indoor: true},
-  {name: 'Kitchen', indoor: true}
+  {name: 'Kitchen', indoor: true},
+  {name: 'Factory', indoor: true}
 ];
 const ANAMES = MAPS.map(m => m.name);
 function mapIndoor(a) { a = a == null ? arena : a; const m = MAPS[a]; return !m || m.indoor !== false; }
@@ -2987,7 +2988,9 @@ const PORTALS = [
   [[30, -4.5, 0, 1, 3.5], [-30, 4.5, 0, -1, 3.5]], // on the shed roofs
   PORTAL_ENDS,
   [[0, 18, 0, -1, 0], [0, -18, 0, 1, 0]], // you run out onto the middle jump pad
-  [[39.2, 12, -1, 0, 0], [-18.4, 16, 1, 0, 6], [-39.2, -12, 1, 0, 0], [18.4, -16, -1, 0, 6]] // hole in the wall, out on a high deck
+  [[39.2, 12, -1, 0, 0], [-18.4, 16, 1, 0, 6], [-39.2, -12, 1, 0, 0], [18.4, -16, -1, 0, 6]], // hole in the wall, out on a high deck
+  PORTAL_ENDS,
+  [[36, 0, 0, -1, 0], [-36, 0, 0, 1, 0]] // behind the side decks
 ];
 const portalSpots = (arena, race) => !race && PORTALS[arena] || PORTAL_ENDS; // a map without a row uses the two ends
 // end of portals
@@ -2995,6 +2998,8 @@ const portalSpots = (arena, race) => !race && PORTALS[arena] || PORTAL_ENDS; // 
 // shuffled cover: walls, pillars and crates get a new spot every round. Rail race keeps the old spots, so saved ghosts fit.
 // This block must be the same in index.html and sim.js (tests/shuffle.test.mjs): online, both draw from the match seed right after layout().
 // lane = the path of the moving platform (a runs one round), w and d its size, y its underside; keep = spots [x, z, radius] to leave open
+// floor belts of the Factory: a ring past the four corner pads. [x, z, w, d, dx, dz], dx and dz = the way it runs
+const FACTORY_BELTS = [[21, 0, 3, 30, 0, 1], [0, 21, 30, 3, -1, 0], [-21, 0, 3, 30, 0, -1], [0, -21, 30, 3, 1, 0]];
 const COVER_WALLS = [[-14, 24, 0], [14, -24, 0], [24, 14, 1], [-24, -14, 1]], COVER_PILLARS = [[16, 0], [-16, 0], [0, 16], [0, -16]];
 const COVER = [
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.5, 9], keep: [[11, 0, 3]], lane: {w: 6, d: 6, y: 5.5, at: a => [-8, Math.sin(a) * 28]}},
@@ -3004,7 +3009,8 @@ const COVER = [
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], keep: [[11, 0, 3]], lane: {w: 5.4, d: 3.2, y: 4.35, at: a => [Math.sin(a) * 18, Math.cos(a) * 10]}},
   {mid: [-8.2, 8.2, 3], wall: [8, 1.1, 1.15], pillar: [1.2, 8], keep: [[9.5, -1.5, 3]], lane: {w: 4.2, d: 3.2, y: 5.7, at: a => [Math.sin(a) * 20, -8 + Math.cos(a) * 6]}},
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], keep: [[11, 0, 3], [-19.5, 9.5, 2.5], [-15, 9.5, 4], [19.5, -9.5, 2.5], [15, -9.5, 4]], lane: {w: 5.6, d: 1.2, y: 4.1, at: a => [Math.sin(a) * 16, 14]}},
-  {mid: [-9.2, 9.2, 6], wall: [7, 1.6, 1.6], pillar: [2.5, 9], crates: [[8, 24, 2], [-8, -24, 2], [24, -8, 2], [-24, 8, 2]], keep: [[11, 0, 3]], lane: {w: 5, d: 5, y: 5.7, at: a => [Math.sin(a) * 12, 0]}}
+  {mid: [-9.2, 9.2, 6], wall: [7, 1.6, 1.6], pillar: [2.5, 9], crates: [[8, 24, 2], [-8, -24, 2], [24, -8, 2], [-24, 8, 2]], keep: [[11, 0, 3]], lane: {w: 5, d: 5, y: 5.7, at: a => [Math.sin(a) * 12, 0]}},
+  {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], crates: [[6.5, 26.5, 2], [-6.5, -26.5, 2], [35, 12, 2], [-35, -12, 2]], keep: [[11, 0, 3]], flat: FACTORY_BELTS, lane: {w: 4, d: 4, y: 5.5, at: a => [Math.sin(a) * -10.5, Math.sin(a) * 16]}}
 ];
 // map = {boxes, ramps, pads, portals, spawns} as layout() left them. Gives walls [x, z, w, d], pillars [x, z] and crates [x, z, size].
 function shuffleCover(arena, race, map, rnd) {
@@ -3032,6 +3038,8 @@ function shuffleCover(arena, race, map, rnd) {
     if ([[0, 26], [0, -26], [26, 0], [-26, 0], [22, 22], [-22, -22]].some(([hx, hz]) => hits(hx, hz, 4.2, 3.2))) return false;
     // jump pad flights (gravity 24): nothing to bump into on the way
     for (const p of map.pads) for (let t = .05; t < p.vy / 12; t += .05) if (p.vy * t - 12 * t * t < h + .3 && far(p.x + p.dx * p.push * t, p.z + p.dz * p.push * t) < .9) return false;
+    // conveyor belts stay free, with a little room beside them
+    if (o.flat && o.flat.some(([bx, bz, bw, bd]) => hits(bx, bz, bw / 2 + .8, bd / 2 + .8))) return false;
     // moving platform, with headroom for whoever stands under it
     if (h + 2 > o.lane.y) for (let i = 0; i < 128; i++) { const [mx, mz] = o.lane.at(i / 128 * Math.PI * 2); if (hits(mx, mz, o.lane.w / 2 + 1.4, o.lane.d / 2 + 1.4)) return false; }
     return true;
@@ -6178,6 +6186,333 @@ function arenaKitchen() {
   hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: new V(11, 0, 0)};
   signFn = () => [wallSign('KITCHEN', -39.8, 0, '#fff', false, 19, 24), wallSign('BEAMCADE', 39.8, Math.PI, '#fff', false, 19, 24)];
 }
+// Factory low-poly models (vault: Maps/Factory). Looks only: the hitboxes come from arenaFactory() and layout(), the same as in sim.js.
+// Each model gives {hull, glow}, lists of [geometry, colour] around its own centre, standing on y 0. Everything fixed ends up in one lit and one glowing mesh.
+const FAC = {dark: 0x1c2026, iron: 0x39424c, steel: 0x56636f, light: 0x8b99a5, brick: 0x6b3f33, wood: 0x9a6a3c, plank: 0xb98650, haz: 0xffc21a, hot: 0xff7a1a, cy: 0x35e0d0, glass: 0x9fd4ee};
+// row of slanted hazard stripes on an upright face looking at +z: w wide, h high, middle at (0, y, z)
+function facStripes(w, h, y, z, turn = 0) {
+  const n = Math.max(1, Math.round(w / (h * 1.6))), step = w / n, pts = [];
+  for (let i = 0; i < n; i++) { const x = -w / 2 + i * step, a = [x, y - h / 2, z], b = [x + step * .5, y - h / 2, z], c = [x + step, y + h / 2, z], d = [x + step * .5, y + h / 2, z]; pts.push(...a, ...b, ...c, ...a, ...c, ...d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  return turn ? g.rotateY(turn) : g;
+}
+// centre 12x12x2.5: the main engine, with open sides for the turning gears and four steps on both x sides
+function facEngine() {
+  const hull = [[dockSlab(12, 12, 0, .4, .5), FAC.dark], [dockSlab(11.6, 11.6, .4, 2.1, .5), FAC.iron], [dockSlab(12, 12, 2.05, 2.5, .5), FAC.steel], [dockTop(10, 10, 0, 2.515, 0), FAC.iron], [dockTop(6.4, 6.4, 0, 2.53, 0), FAC.dark]], glow = [[dockRing(5.6, .5, .12, 2.53), FAC.haz], [dockRing(3.3, 1, .16, 2.545), FAC.hot]];
+  for (let i = -4; i <= 4; i++) hull.push([dockTop(.16, 6, i * .7, 2.545, 0), FAC.steel]); // floor grate
+  for (let k = 0; k < 4; k++) {
+    hull.push([dockTurn(dockSlab(1.5, 1.5, 0, 2.42, .3, 5.25, 5.25, 0), k), FAC.steel], [dockTurn(dockTop(1.1, 1.1, 5.2, 2.53, 5.2), k), FAC.light]);
+    glow.push([dockTurn(dockFace(8.6, .1, 0, 1.94, 5.83), k), FAC.haz]);
+  }
+  for (const k of [0, 2]) {
+    for (const x of [-4.2, 4.2]) hull.push([dockTurn(dockBox(.5, 1.6, .3, x, 1.2, 5.8), k), FAC.steel]);
+    glow.push([dockTurn(dockFace(.5, 1, 0, 1.2, 5.83), k), FAC.hot]); // furnace slit between the gears
+    for (const z of [-1.92, 1.92]) hull.push([dockTurn(dockSide([[6, 0], [9.2, 0], [9.2, .35], [6, 2.35]], .16, z), k), FAC.haz]);
+    for (let i = 1; i <= 4; i++) {
+      const h = 2.5 - .5 * i, x = 6 + .8 * i - .4;
+      hull.push([dockTurn(dockBox(.8, h, 3.7, x, h / 2, 0), k), i % 2 ? FAC.iron : FAC.steel]);
+      glow.push([dockTurn(dockBox(.05, .08, 3.5, x + .39, h - .07, 0), k), FAC.haz]);
+    }
+  }
+  return {hull, glow};
+}
+// gear wheel, flat on z 0 looking at +z
+function facGear(r, n) {
+  const sh = new THREE.Shape(), at = (a, q) => [Math.cos(a) * q, Math.sin(a) * q];
+  for (let i = 0; i < n; i++) for (const [o, q] of [[0, .82], [.22, 1], [.5, 1], [.72, .82]]) { const p = at((i + o) / n * Math.PI * 2, r * q); if (i || o) sh.lineTo(...p); else sh.moveTo(...p); }
+  const hole = new THREE.Path(); for (let i = 0; i < 6; i++) { const p = at(i * Math.PI / 3, r * .28); if (i) hole.lineTo(...p); else hole.moveTo(...p); }
+  sh.holes.push(hole);
+  return [{geo: new THREE.ExtrudeGeometry(sh, {depth: .14, bevelEnabled: false}), color: FAC.light}, {geo: new THREE.BoxGeometry(r * 1.3, .1, .06).translate(0, 0, .16), color: FAC.hot}];
+}
+// steel column 2.2x2.2x9
+function facColumn() {
+  const hull = [[dockSlab(2.2, 2.2, 0, 1.1, .25), FAC.dark], [dockBox(.9, 7.2, 1.9, 0, 4.7, 0), FAC.iron], [dockSlab(2.2, 2.2, 8.3, 9, .25), FAC.steel], [dockBox(2.16, .4, 2.16, 0, 4.6, 0), FAC.steel]], glow = [];
+  for (const s of [-1, 1]) {
+    hull.push([dockBox(.3, 7.2, 2.1, s * .9, 4.7, 0), FAC.steel]);
+    glow.push([dockFace(.12, 6.6, s * 1.06, 4.7, 0, s * Math.PI / 2), FAC.cy]);
+  }
+  for (let k = 0; k < 4; k++) glow.push([facStripes(1.6, .4, .6, 1.115, k * Math.PI / 2), FAC.haz]);
+  return {hull, glow};
+}
+// low cover 8x1.2x1.6: a rack of pipes between two plates
+function facPipes() {
+  const hull = [[dockBox(7.6, .16, 1.16, 0, .08, 0), FAC.dark]], glow = [], tube = (r, y, z, c) => hull.push([new THREE.CylinderGeometry(r, r, 7.6, 7, 1, true).rotateZ(Math.PI / 2).translate(0, y, z), c]);
+  hull.push([dockBox(7.4, 1.3, .7, 0, .8, 0), FAC.dark]);
+  for (const [z, c] of [[-.3, FAC.light], [.3, FAC.steel]]) { tube(.29, .45, z, c); tube(.29, 1.0, z, c === FAC.light ? FAC.steel : FAC.light); }
+  hull.push([dockSlab(7.7, 1.1, 1.34, 1.6, .1), FAC.haz]);
+  for (const s of [-1, 0, 1]) hull.push([dockBox(.3, 1.6, 1.2, s * 3.85, .8, 0), FAC.iron]);
+  for (const s of [-1, 1]) { glow.push([dockFace(7.3, .08, 0, 1.47, s * .56, s > 0 ? 0 : Math.PI), 0xfff0b0]); glow.push([facStripes(1, .5, .9, 4.02, s * Math.PI / 2), FAC.haz]); }
+  return {hull, glow};
+}
+// wooden crate, 2x2x2
+function facCrate() {
+  const hull = [[dockBox(1.88, 1.88, 1.88, 0, .97, 0), FAC.wood]], glow = [];
+  for (let k = 0; k < 4; k++) {
+    for (const y of [.14, 1.86]) hull.push([dockTurn(dockBox(2, .28, .12, 0, y, .94), k), FAC.plank]);
+    for (const s of [-1, 1]) hull.push([dockTurn(dockBox(.24, 1.5, .1, s * .84, 1, .94), k), FAC.plank]);
+    hull.push([dockTurn(dockFace(.2, 1.9, 0, 0, 0).rotateZ(.82).translate(0, 1, .955), k), FAC.plank]);
+    glow.push([dockTurn(dockFace(1.4, .06, 0, 1.86, 1.005), k), FAC.haz]);
+  }
+  hull.push([dockTop(1.7, 1.7, 0, 1.99, 0), FAC.plank]);
+  return {hull, glow};
+}
+// stamping machine over a belt, 4 long (x) and 3.9 wide: legs beside the belt, body from 3.2 to 3.9. The stamp under the roof stays above every head
+function facStamp() {
+  const hull = [[dockSlab(4, 3.9, 3.2, 3.9, .3), FAC.haz], [dockSlab(2.6, 2.6, 3.89, 3.93, .4, 0, 0, 0), FAC.dark], [dockBox(2.4, .4, 2.4, 0, 3, 0), FAC.steel]], glow = [];
+  for (const s of [-1, 1]) {
+    hull.push([dockBox(4, 3.2, .4, 0, 1.6, s * 1.75), FAC.iron], [dockBox(3.96, .5, .5, 0, .25, s * 1.75), FAC.dark]);
+    for (const x of [-1.2, 0, 1.2]) hull.push([dockBox(.24, 2.5, .5, x, 1.75, s * 1.75), FAC.steel]);
+    glow.push([facStripes(3.4, .36, 3.55, 2, s > 0 ? Math.PI / 2 : -Math.PI / 2).translate(s * .01, 0, 0), FAC.dark]);
+    glow.push([dockFace(3.6, .1, 0, 3.08, s * 1.96, s > 0 ? 0 : Math.PI), FAC.cy], [dockFace(3, .1, 0, 2.6, s * 1.54, s > 0 ? Math.PI : 0), FAC.hot]);
+    hull.push([dockFace(3, .5, s * 1.9, 2.96, 0, s * Math.PI / 2), FAC.dark]); // short rubber curtain
+  }
+  return {hull, glow};
+}
+// high deck 6x6, top at 6, on four legs; the braces stay above head height
+function facDeck(c) {
+  const hull = [[dockSlab(6, 6, 5.5, 6, .3), FAC.steel], [dockTop(5.2, 5.2, 0, 6.01, 0), FAC.dark]], glow = [[dockRing(2.85, .3, .12, 6.02), c]];
+  for (let i = -4; i <= 4; i++) hull.push([dockTop(.14, 5, i * .58, 6.02, 0), FAC.light]);
+  for (let k = 0; k < 4; k++) {
+    hull.push([dockTurn(dockBox(.35, 5.5, .35, 2.6, 2.75, 2.6), k), FAC.iron], [dockTurn(dockBeam([2.6, 3.7, 2.6], [.9, 5.5, 2.6], .16), k), FAC.iron], [dockTurn(dockBeam([-2.6, 3.7, 2.6], [-.9, 5.5, 2.6], .16), k), FAC.iron]);
+    glow.push([dockTurn(dockFace(5, .14, 0, 5.75, 3.025), k), c], [dockTurn(dockBox(.4, .4, .4, 2.6, .8, 2.6), k), FAC.haz]);
+  }
+  return {hull, glow};
+}
+// side deck 5x12x3.5: a loading dock with two roller doors on the outer side. The inner side (-x) takes the belt
+function facDock(c) {
+  const hull = [[dockSlab(5, 12, 0, .5, .3), FAC.dark], [dockBox(4.8, 2.6, 11.8, 0, 1.8, 0), FAC.iron], [dockSlab(5, 12, 3.05, 3.5, .3), FAC.steel], [dockTop(4, 11, 0, 3.515, 0), FAC.iron]], glow = [[dockFace(11.2, .12, 2.52, 3.28, 0, Math.PI / 2), c]];
+  for (const s of [-1, 1]) {
+    hull.push([dockFace(3.8, 2.3, 2.42, 1.7, s * 2.9, Math.PI / 2), FAC.light]);
+    for (let i = 0; i < 4; i++) hull.push([dockBox(.05, .1, 3.8, 2.42, .85 + i * .55, s * 2.9), FAC.steel]);
+    hull.push([dockBox(.14, 2.6, .3, 2.43, 1.8, s * .7), FAC.haz], [dockBox(.14, 2.6, .3, 2.43, 1.8, s * 5.1), FAC.haz]);
+    glow.push([facStripes(4, .3, .25, 6.02, s > 0 ? 0 : Math.PI), FAC.haz], [dockFace(4.2, .12, 0, 3.28, s * 6.02, s > 0 ? 0 : Math.PI), c]);
+    glow.push([dockTop(.12, 10.6, s * 2.1, 3.53, 0), c]);
+    hull.push([dockFace(2.4, 1.4, 0, 1.9, s * 5.92, s > 0 ? 0 : Math.PI), FAC.steel]);
+  }
+  return {hull, glow};
+}
+// belt ramp along +x, L long, h high, W wide, with a landing of len F behind it. The belt itself is drawn by facBelts()
+function facClimb(L, h, W, F) {
+  const hull = [[dockSide([[0, 0], [L, 0], [L, h]], W), FAC.iron], [dockBox(F, h, W, L + F / 2, h / 2, 0), FAC.iron], [dockTop(F - .1, W - .1, L + F / 2, h + .012, 0), FAC.steel]], glow = [], tilt = Math.atan2(h, L), len = Math.hypot(L, h);
+  for (const s of [-1, 1]) {
+    hull.push([dockBox(len, .1, .14, len / 2, .05, s * (W / 2 - .07)).rotateZ(tilt), FAC.haz]);
+    glow.push([dockFace(len - .3, .09, len / 2, -.25, s * (W / 2 + .015), s > 0 ? 0 : Math.PI).rotateZ(tilt), FAC.haz], [dockFace(F - .4, .1, L + F / 2, h - .25, s * (W / 2 + .015), s > 0 ? 0 : Math.PI), FAC.haz]);
+    for (let x = 2; x < L; x += 2) hull.push([dockBox(.24, h * x / L - .3, .06, x, (h * x / L - .3) / 2, s * (W / 2 + .01)), FAC.steel]);
+  }
+  hull.push([dockFace(W, .5, L + F + .012, h - .25, 0, Math.PI / 2), FAC.haz]);
+  return {hull, glow};
+}
+// corner tower S x S x h: ribbed steel hall with a band of windows and a grated roof
+function facTower(c, S, h) {
+  const q = S / 2, hull = [[dockSlab(S, S, 0, .6, .3), FAC.brick], [dockBox(S - .3, h - .9, S - .3, 0, .5 + (h - .9) / 2, 0), FAC.iron], [dockSlab(S, S, h - .5, h, .3), FAC.steel], [dockTop(S - 1.6, S - 1.6, 0, h + .012, 0), FAC.dark]], glow = [[dockRing(q - .3, .3, .14, h + .02), c]];
+  const n = Math.round(S / 1.6), step = (S - .5) / n;
+  for (let k = 0; k < 4; k++) {
+    for (let i = 0; i <= n; i++) hull.push([dockTurn(dockBox(.22, h - 1, .2, -S / 2 + .25 + i * step, .5 + (h - 1) / 2, q - .1), k), FAC.steel]);
+    for (let i = 0; i < n; i++) glow.push([dockTurn(dockFace(step - .5, .5, -S / 2 + .25 + (i + .5) * step, h * .62, q - .13), k), i % 3 === k % 3 ? 0xffe2a0 : 0x4a6a78]);
+    glow.push([dockTurn(dockFace(S - .8, .13, 0, h - .25, q + .02), k), c]);
+  }
+  for (let i = 1 - Math.floor(q); i < q - .8; i += 1) hull.push([dockTop(.1, S - 1.7, i, h + .022, 0), FAC.iron]);
+  return {hull, glow};
+}
+// lookout 3x3x1.2 on a tower: air unit you can stand on
+function facCabin(c) {
+  const hull = [[dockSlab(3, 3, 0, .2, .2), FAC.dark], [dockBox(2.8, .8, 2.8, 0, .6, 0), FAC.haz], [dockSlab(3, 3, .95, 1.2, .2), FAC.steel]], glow = [[dockRing(1.3, .2, .1, 1.21), c]];
+  for (let k = 0; k < 4; k++) for (const y of [.42, .6, .78]) hull.push([dockTurn(dockBox(2, .08, .1, 0, y, 1.4), k), FAC.dark]);
+  return {hull, glow};
+}
+// plain ramp along +x: chequer plate with yellow edges
+function facRamp(c, L, h, W) {
+  const tilt = Math.atan2(h, L), len = Math.hypot(L, h), lay = (g, up) => g.translate(len / 2, up, 0).rotateZ(tilt);
+  const hull = [[dockSide([[0, 0], [L, 0], [L, h]], W), FAC.iron], [lay(dockTop(len - .2, W - .7, 0, 0, 0), .012), FAC.steel]], glow = [];
+  for (const s of [-1, 1]) glow.push([lay(dockTop(len - .1, .16, 0, 0, s * (W / 2 - .14)), .02), FAC.haz], [lay(dockFace(len * .7, .1, len * .12, -.4, s * (W / 2 + .02), s > 0 ? 0 : Math.PI), 0), c]);
+  for (let x = .8; x < len - .3; x += .8) hull.push([lay(dockTop(.12, W - 1, x - len / 2, 0, 0), .025), FAC.light]);
+  return {hull, glow};
+}
+// corner without a tower: pallet 5.2x5.2x1.2 with a melting pot on it, flat lid at 2.4
+function facPot(c) {
+  const hull = [[dockSlab(5.2, 5.2, 0, .3, .3), FAC.dark], [dockBox(4.9, .7, 4.9, 0, .6, 0), FAC.brick], [dockSlab(5.2, 5.2, .9, 1.2, .3), FAC.steel], [dockSlab(3.2, 3.2, 1.2, 2.4, .9), FAC.iron], [dockSlab(3.2, 3.2, 1.2, 1.45, .7), FAC.dark], [dockRing(1, .4, 1, 2.415), FAC.steel]], glow = [[dockRing(1.35, .55, .22, 2.415), FAC.hot], [dockRing(2.5, .3, .1, 1.215), c]];
+  for (let k = 0; k < 4; k++) {
+    glow.push([dockTurn(dockFace(1.1, .3, 0, 1.9, 1.62), k), FAC.hot], [dockTurn(facStripes(4.4, .3, .6, 2.47), k), FAC.haz]);
+    hull.push([dockTurn(dockBox(.5, .75, .5, 2.3, .6, 2.3), k), FAC.steel]);
+  }
+  return {hull, glow};
+}
+// mid block 6x6x2, a transformer, with the 2x2x1.2 jump step on its -z side
+function facBlock(c) {
+  const hull = [[dockSlab(6, 6, 0, .35, .3), FAC.dark], [dockBox(5.7, 1.4, 5.7, 0, 1, 0), FAC.brick], [dockSlab(6, 6, 1.6, 2, .3), FAC.steel], [dockTop(4.6, 4.6, 0, 2.012, 0), FAC.iron], [dockSlab(2, 2, 0, 1.2, .12, 0, -4), FAC.haz], [dockTop(1.5, 1.5, 0, 1.212, -4), FAC.dark]], glow = [[dockRing(2.7, .3, .12, 2.02), c]];
+  for (let k = 0; k < 4; k++) {
+    for (const x of [-1.8, -1.2, -.6, 0, .6, 1.2, 1.8]) hull.push([dockTurn(dockBox(.18, 1, .2, x, 1, 2.87), k), FAC.steel]);
+    hull.push([dockTurn(dockBox(.6, 1.4, .6, 2.68, 1, 2.68), k), FAC.iron]); glow.push([dockTurn(dockFace(4.6, .1, 0, 1.8, 3.02), k), c]);
+  }
+  return {hull, glow};
+}
+// scanner gate round a portal ring, facing +z: two machine posts and a head with warning lamps, all outside the ring you walk through
+function facGate(c) {
+  const hull = [[dockSlab(4.9, 1.1, 3.4, 4.15, .2), FAC.haz], [dockBox(4.4, .2, .8, 0, 4.24, 0), FAC.dark]], glow = [];
+  for (const s of [-1, 1]) {
+    hull.push([dockSlab(.8, 1.3, 0, .5, .15, s * 2.12), FAC.dark], [dockBox(.55, 3, .8, s * 2.05, 1.9, 0), FAC.iron], [dockBox(.2, 2.6, 1, s * 2.3, 1.9, 0), FAC.steel], [dockBeam([s * 1.95, 2.85, 0], [s * 1.35, 3.45, 0], .22), FAC.steel]);
+    hull.push([dockSlab(.4, .4, 4.3, 4.45, .1, s * 1.7), FAC.steel]); glow.push([dockSlab(.32, .32, 4.45, 4.75, .1, s * 1.7), FAC.hot]);
+    for (const z of [-1, 1]) {
+      glow.push([facStripes(.5, .34, .95, .41, z > 0 ? 0 : Math.PI).translate(s * 2.05, 0, 0), FAC.haz], [dockFace(.12, 1.5, s * 1.95, 2.1, z * .415, z > 0 ? 0 : Math.PI), c]);
+      if (s > 0) glow.push([facStripes(4.3, .3, 3.62, .56, z > 0 ? 0 : Math.PI), FAC.dark], [dockFace(3.6, .14, 0, 3.95, z * .56, z > 0 ? 0 : Math.PI), c]);
+    }
+  }
+  return {hull, glow};
+}
+// hall wall: len wide, 14 high, inner face on z 0 looking at +z. Below 5 it sticks out less than a body, so nobody bumps into it
+function facWall(len, windows) {
+  const hull = [[dockFace(len, 14, 0, 7, 0), FAC.iron], [dockBox(len, 2.4, .2, 0, 1.2, .1), FAC.brick], [dockBox(len, .3, .3, 0, 2.5, .15), FAC.dark], [dockBox(len, .5, .5, 0, 13.7, .25), FAC.dark]], glow = [[dockFace(len, .1, 0, 2.5, .32), FAC.haz]];
+  for (let x = -36; x <= 36; x += 8) hull.push([dockBox(.7, 11.2, .3, x, 8, .15), FAC.steel]);
+  for (const x of windows) {
+    hull.push([dockFace(5.6, 4.6, x, 8.6, .03), FAC.dark]);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) glow.push([dockFace(1.2, 1.3, x - 2.01 + i * 1.34, 7.1 + j * 1.46, .06), (i * 5 + j * 3 + x) % 7 ? night ? 0x24405a : FAC.glass : night ? 0xffb14a : 0xd4eefa]);
+  }
+  for (const [y, r, c] of [[4.4, .22, FAC.light], [5.1, .14, FAC.hot]]) hull.push([new THREE.CylinderGeometry(r, r, len - 1, 6, 1, true).rotateZ(Math.PI / 2).translate(0, y, .3), c]);
+  return {hull, glow};
+}
+// wall press at the ends of the hall, bottom at 5.4 so it hangs over every head on the floor: frame here, the moving head in facPressHead()
+function facPress() {
+  const hull = [[dockBox(4.6, .5, 1.6, 0, 5.65, .8), FAC.steel], [dockBox(4.6, 1.2, 1.8, 0, 11.4, .9), FAC.haz]], glow = [[dockFace(3, .14, 0, 5.98, 1.62), FAC.hot]];
+  for (const s of [-1, 1]) hull.push([dockBox(.5, 5.2, 1.4, s * 2.05, 8.4, .7), FAC.iron]);
+  glow.push([facStripes(4.2, .5, 11.4, 1.82), FAC.dark]);
+  return {hull, glow};
+}
+// all belts in one mesh: u across, v along the way it runs. One picture of 3 m that slides along with the clock of the game
+function facBelts() {
+  const pos = [], uv = [], quad = (b, side, run, y0, y1, a) => { // a = half width, run = half length
+    const at = (s, t) => [b.x + side[0] * s * a + b.dx * t * run, t > 0 ? y1 : y0, b.z + side[1] * s * a + b.dz * t * run], P = [at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)], v = run * 2 / 3;
+    for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(...P[i]); uv.push(...[[0, 0], [1, 0], [1, v], [0, v]][i]); }
+  };
+  for (const b of belts) quad(b, [-b.dz, b.dx], (b.dx ? b.w : b.d) / 2, b.r ? .06 : .05, b.r ? b.r.h + .06 : .05, (b.dx ? b.d : b.w) / 2 - (b.r ? .15 : 0));
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+  const map = canvasTex(128, 128, (c, w, h) => {
+    c.fillStyle = '#2b3037'; c.fillRect(0, 0, w, h); c.fillStyle = '#1b1f24'; for (let y = 0; y < h; y += 16) c.fillRect(0, y, w, 3);
+    c.strokeStyle = '#ffc21a'; c.lineWidth = 11; c.beginPath(); c.moveTo(w * .28, h * .66); c.lineTo(w * .5, h * .4); c.lineTo(w * .72, h * .66); c.stroke();
+  });
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: night ? .45 : .12, side: THREE.DoubleSide}));
+  m.onBeforeRender = () => { map.offset.y = -(pwClock() * BELT_V / 3 % 1); };
+  return m;
+}
+// rails beside a floor belt that runs along x, L long and 3 wide, with a hazard plate at both ends
+function facRails(L) {
+  const hull = [], glow = [];
+  for (const s of [-1, 1]) {
+    hull.push([dockBox(L, .14, .24, 0, .07, s * 1.62), FAC.steel], [dockBox(.5, .1, 3.4, s * (L / 2 + .2), .05, 0), FAC.dark]);
+    glow.push([dockTop(L, .08, 0, .15, s * 1.62), FAC.haz], [dockTop(.2, 3, s * (L / 2 + .2), .11, 0), FAC.haz]);
+  }
+  return {hull, glow};
+}
+function factoryModels(walls, pillars, crates, pots, cols) {
+  const LP = window.LowPoly, lit = [], lamps = [], glowMat = () => LP.nightTrimMat(0xffffff, {vertexColors: true}), both = {side: THREE.DoubleSide};
+  const put = (m, x, y, z, ry = 0) => { const matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z); for (const [from, to] of [[m.hull, lit], [m.glow, lamps]]) for (const [geo, color] of from) to.push({geo, color, matrix}); };
+  put(dockOnce(facEngine), 0, 0, 0);
+  for (const [x, z] of pillars) put(dockOnce(facColumn), x, 0, z, Math.abs(x) >= Math.abs(z) ? 0 : Math.PI / 2);
+  for (const [x, z, w, d] of walls) put(dockOnce(facPipes), x, 0, z, w > d ? 0 : Math.PI / 2);
+  for (const [x, z] of crates) put(dockOnce(facCrate), x, 0, z);
+  for (const [x, z, w, d] of FACTORY_BELTS) { const along = d > w; put(facRails(30), x, 0, z, along ? Math.PI / 2 : 0); put(dockOnce(facStamp), x, 0, along ? Math.sign(x) * 5 : z, along ? Math.PI / 2 : 0); }
+  for (const s of [1, -1]) {
+    put(dockTrimmed(facDeck(s > 0 ? cols[3] : cols[4])), s * 16, 0, s * -16);
+    put(dockTrimmed(facDock(cols[0])), s * 30, 0, 0, s > 0 ? 0 : Math.PI);
+    put(dockTrimmed(facClimb(8, 3.5, 3, 4)), s * 26, 0, s * -6, -s * Math.PI / 2);
+    put(dockTrimmed(facBlock(cols[0])), s * 11, 0, s * 11, s > 0 ? 0 : Math.PI);
+  }
+  for (const t of towers) {
+    const c = cols[t.i + 1]; put(dockTrimmed(facTower(c, t.S, t.h)), t.x, 0, t.z);
+    if (t.look) put(dockTrimmed(facCabin(c)), t.x + t.sx * (t.S / 2 - 1.5), t.h, t.z + t.sz * (t.S / 2 - 1.5));
+  }
+  for (const [x, z, c] of pots) put(dockTrimmed(facPot(c)), x, 0, z);
+  // layout() makes one ramp per tower, in the order of towers, then the two of the mid blocks. The belt ramps come after those
+  ramps.slice(0, towers.length + 2).forEach((r, i) => {
+    const mid = (r.c0 + r.c1) / 2, up = Math.sign(r.a1 - r.a0), m = dockTrimmed(facRamp(i < towers.length ? cols[towers[i].i + 1] : cols[0], Math.abs(r.a1 - r.a0), r.h, r.c1 - r.c0));
+    if (r.axis === 'x') put(m, r.a0, 0, mid, up > 0 ? 0 : Math.PI); else put(m, mid, 0, r.a0, -up * Math.PI / 2);
+  });
+  for (const p of portals) put(dockTrimmed(facGate(p.col)), p.x, p.y, p.z, Math.atan2(p.nx, p.nz));
+  // hall: the long sides have windows, the ends have two presses each beside the sign
+  const heads = [];
+  for (const [x, z, ry, ends] of [[0, -40, 0, 1], [0, 40, Math.PI, 1], [-40, 0, Math.PI / 2], [40, 0, -Math.PI / 2]]) {
+    put(facWall(ends ? 84 : 80, ends ? [-32, 32] : [-32, -16, 0, 16, 32]), x, 0, z, ry);
+    if (ends) for (const s of [-1, 1]) { put(facPress(), x + s * 17, 0, z, ry); heads.push([x + s * 17, z, ry, heads.length]); }
+  }
+  // roof: trusses high above every jump
+  const roof = {hull: [], glow: []};
+  for (const z of [-30, -15, 0, 15, 30]) {
+    roof.hull.push([dockBox(80, .4, .5, 0, 16.6, z), FAC.dark], [dockBox(80, .3, .4, 0, 14.6, z), FAC.dark]);
+    for (let x = -36; x <= 36; x += 8) roof.hull.push([dockBeam([x - 4, 14.6, z], [x, 16.6, z], .2), FAC.iron], [dockBeam([x, 16.6, z], [x + 4, 14.6, z], .2), FAC.iron]);
+  }
+  put(roof, 0, 0, 0);
+  // floor paint: darker slabs, and walking lanes to both ends and both side decks
+  const floor = {hull: [], glow: []};
+  for (const [w, d, x, z] of [[14, 80, 0, 0], [80, 14, 0, 0]]) floor.hull.push([dockTop(w, d, x, .012 + (w > d) * .004, z), 0x3f454d]);
+  for (const s of [-1, 1]) for (const u of [-1, 1]) {
+    floor.glow.push([dockTop(.16, 33, s * 7, .02, u * 23.5), 0xb08a20], [dockTop(20.4, .16, u * 17.2, .02, s * 7), 0xb08a20]);
+  }
+  for (const p of portals) for (let i = -2; i <= 2; i++) floor.hull.push([dockTop(.6, 1.6, p.x + i * 1.1, .022, p.z + p.nz * 3.8), 0xc9ced4]); // crossing in front of each portal
+  put(floor, 0, 0, 0);
+  // crane rail over the path of the pallet
+  const way = Math.atan2(10.5, 16) * -1, rail = {hull: [[dockBox(.6, .5, 44, 0, 13.6, 0), FAC.haz]], glow: [[dockBox(.62, .08, 44, 0, 13.4, 0), FAC.dark]]};
+  put(rail, 0, 0, 0, way);
+  world.add(new THREE.Mesh(LP.mergeGeos(lit), LP.flatVertexMat(both)), new THREE.Mesh(LP.mergeGeos(lamps), LP.nightTrimMat(0xffffff, {vertexColors: true, ...both})), facBelts());
+  // turning gears in the engine, and the heads of the wall presses: slow up, quick down
+  const spots = [1, -1].flatMap(s => [[-1.75, 1.2, 1], [1.75, 1.2, -1]].map(([x, y, w]) => [s * x, y, s * 5.86, s > 0 ? 0 : Math.PI, w])), o = new THREE.Object3D();
+  const gears = LP.makeInstanced(LP.mergeGeos(facGear(.92, 10)), LP.flatVertexMat(), spots.map(() => ({})));
+  gears.onBeforeRender = () => { spots.forEach(([x, y, z, ry, w], i) => { o.position.set(x, y, z); o.rotation.set(0, ry, w * pwClock() * 1.2 + (w < 0 ? .31 : 0), 'YXZ'); o.updateMatrix(); gears.setMatrixAt(i, o.matrix); }); gears.instanceMatrix.needsUpdate = true; };
+  const press = LP.makeInstanced(LP.mergeGeos([{geo: dockBox(3.4, .9, 1.3, 0, .45, .75), color: FAC.light}, {geo: dockBox(3.5, .3, 1.4, 0, .15, .75), color: FAC.hot}, {geo: dockBox(.8, 4, .7, 0, 2.6, .7), color: FAC.steel}]), LP.flatVertexMat(), heads.map(() => ({}))), p = new THREE.Object3D();
+  press.onBeforeRender = () => { heads.forEach(([x, z, ry, n], i) => { const t = (pwClock() / 3 + n * .25) % 1; p.position.set(x, 6 + 2.6 * (t < .75 ? t / .75 : Math.max(0, 1 - ((t - .75) / .12) ** 2)), z); p.rotation.set(0, ry, 0); p.updateMatrix(); press.setMatrixAt(i, p.matrix); }); press.instanceMatrix.needsUpdate = true; };
+  world.add(gears, press);
+  // pallet on the crane: movers turn their model to where they go but the hitbox does not turn, so it is kept square with it
+  const rig = new THREE.Group(), body = [[dockSlab(4, 4, .28, .5, .15), FAC.plank], [dockBox(4, .2, .5, 0, .1, -1.6), FAC.wood], [dockBox(4, .2, .5, 0, .1, 0), FAC.wood], [dockBox(4, .2, .5, 0, .1, 1.6), FAC.wood], [dockBox(1.6, .5, 1.6, 0, 7.7, 0), FAC.dark], [dockBox(.7, .5, .7, 0, 7.2, 0), FAC.haz]];
+  for (const x of [-1.8, 1.8]) for (const z of [-1.8, 1.8]) body.push([dockBeam([x, .5, z], [x * .15, 7.2, z * .15], .06), FAC.light]);
+  const trim = [...[0, 1, 2, 3].map(k => [dockTurn(dockFace(3.6, .1, 0, .4, 2.02), k), FAC.haz]), [dockRing(1.8, .2, .12, .515), FAC.haz]];
+  for (const [list, mat] of [[body, LP.flatVertexMat(both)], [trim, glowMat()]]) {
+    const m = new THREE.Mesh(LP.mergeGeos(list.map(([geo, color]) => ({geo, color}))), mat);
+    m.onBeforeRender = () => m.matrixWorld.makeTranslation(rig.position.x, rig.position.y, rig.position.z); m.frustumCulled = false; rig.add(m);
+  }
+  return rig;
+}
+// factory: a big hall with a ring of conveyor belts, stamping machines and a turning engine in the middle (indoor)
+function arenaFactory() {
+  const BG = 0x12161c, ED = FAC.dark;
+  scene.background.set(BG); scene.fog.color.set(BG); scene.fog.near = 40; scene.fog.far = 150;
+  solidMat = new THREE.MeshLambertMaterial({color: FAC.iron, side: THREE.DoubleSide});
+  world.add(new THREE.HemisphereLight(0xe6f0ff, 0x4a3a30, .95));
+  const key = new THREE.DirectionalLight(0xfff0d8, .5); key.position.set(-20, 30, 14); world.add(key);
+  [[0, 9, 0, FAC.hot], [28, 9, 28, FAC.haz], [-28, 9, -28, FAC.cy], [28, 9, -28, 0xff5e78], [-28, 9, 28, 0x9be04a]].forEach(([x, y, z, c]) => { const l = new THREE.PointLight(c, .7, 44); l.position.set(x, y, z); world.add(l); });
+  floorPlane(0x4a5058);
+  for (const s of [-1, 1]) { solid(0, 41 * s, 84, 2, 0, 14); solid(41 * s, 0, 2, 80, 0, 14); }
+  const cols = [FAC.hot, FAC.haz, FAC.cy, 0xff5e78, 0x9be04a], pots = [];
+  layout({cols, tow: [], edge: ED, mesa: 11, p1: FAC.cy, p2: FAC.hot, towerModel: true, rampModel: true, mesaModel: true, extra: (x, z, c) => { solid(x, z, 5.2, 5.2, 0, 1.2); solid(x, z, 3.2, 3.2, 1.2, 1.2); pots.push([x, z, c]); }});
+  // floor belts, each with a stamping machine over it that you can run through
+  for (const [x, z, w, d, dx, dz] of FACTORY_BELTS) {
+    belts.push({x, z, w, d, dx, dz});
+    const along = d > w, mz = along ? Math.sign(x) * 5 : z;
+    for (const o of [-1.75, 1.75]) solid(x + (along ? o : 0), mz + (along ? 0 : o), along ? .4 : 4, along ? 4 : .4, 0, 3.2);
+    solid(x, mz, along ? 3.9 : 4, along ? 4 : 3.9, 3.2, .7);
+  }
+  // belts that carry you up to the side decks, with a landing at the top
+  for (const s of [1, -1]) {
+    const x = s * 26;
+    bareRamp('z', s * -6, s * 2, x - 1.5, x + 1.5, 3.5);
+    solid(x, s * 4, 3, 4, 0, 3.5);
+    belts.push({x, z: s * -2, w: 3, d: 8, dx: 0, dz: s, r: ramps[ramps.length - 1]});
+  }
+  const {walls, pillars, crates} = shuffled();
+  solid(0, 0, 12, 12, 0, 2.5);
+  for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 6 + .8 * i - .4; solid(x, 0, .8, 4, 0, h); solid(-x, 0, .8, 4, 0, h); }
+  for (const [x, z] of pillars) solid(x, z, 2.2, 2.2, 0, 9);
+  for (const [x, z, w, d] of walls) solid(x, z, w, d, 0, 1.6);
+  for (const [x, z] of crates) solid(x, z, 2, 2, 0, 2);
+  for (const [x, z] of [[-16, 16], [16, -16]]) {
+    solid(x, z, 6, 6, 5.5, .5); floaters.push({x, z, top: 6});
+    for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) solid(x + dx, z + dz, .35, .35, 0, 5.5);
+  }
+  for (const x of [-30, 30]) { solid(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
+  const pallet = factoryModels(walls, pillars, crates, pots, cols); neonLighten();
+  addMover(4, 4, .5, (t, o) => o.set(Math.sin(t * .25) * -10.5, 6, Math.sin(t * .25) * 16), ED, null, pallet);
+  spawns.push([0, 0, 2.5]);
+  hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: new V(11, 0, 0)};
+  signFn = () => [wallSign('FACTORY', -39.6, 0, '#ffc21a', true, 9.4, 24), wallSign('BEAMCADE', 39.6, Math.PI, '#35e0d0', true, 9.4, 24)];
+}
 let signMeshes = [];
 function makeSigns() { signMeshes.forEach(m => world.remove(m)); signMeshes = signFn ? signFn() : []; }
 if (document.fonts) document.fonts.ready.then(makeSigns);
@@ -6185,12 +6520,12 @@ if (document.fonts) document.fonts.ready.then(makeSigns);
 // same generator as mulberry32 in sim.js
 function seededRnd(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function buildModels() {
-  if (arena === 1) arenaPlay(); else if (arena === 2) arenaWar(); else if (arena === 3) arenaRoof(); else if (arena === 4) arenaDock(); else if (arena === 5) arenaPark(); else if (arena === 6) arenaPin(); else if (arena === 7) arenaKitchen(); else arenaNeon(THEMES[theme] || THEMES.neon);
+  if (arena === 1) arenaPlay(); else if (arena === 2) arenaWar(); else if (arena === 3) arenaRoof(); else if (arena === 4) arenaDock(); else if (arena === 5) arenaPark(); else if (arena === 6) arenaPin(); else if (arena === 7) arenaKitchen(); else if (arena === 8) arenaFactory(); else arenaNeon(THEMES[theme] || THEMES.neon);
 }
 function buildArena() {
   disposeWorld();
   world.clear();
-  [items, movers, towers, boxes, ramps, floaters, portals, pads, spawns, waypoints, rampEnds, towerTops, vents, jets].forEach(a => { a.length = 0; }); ventFx = fanFx = jetFx = jetFan = null;
+  [items, movers, towers, boxes, ramps, floaters, portals, pads, spawns, waypoints, rampEnds, towerTops, vents, jets, belts].forEach(a => { a.length = 0; }); ventFx = fanFx = jetFx = jetFan = null;
   hill = null; rareXZ = [0, 0]; rareLift = 0;
   boxes.push({min: [-42, -2, -42], max: [42, 0, 42]});
   ambient = null; signMeshes = [];
@@ -6249,7 +6584,7 @@ function buildArena() {
 function buildArenaFromSim(map) {
   disposeWorld();
   world.clear();
-  [items, movers, towers, boxes, ramps, floaters, portals, pads, spawns, waypoints, rampEnds, towerTops, vents, jets].forEach(a => { a.length = 0; }); ventFx = fanFx = jetFx = jetFan = null;
+  [items, movers, towers, boxes, ramps, floaters, portals, pads, spawns, waypoints, rampEnds, towerTops, vents, jets, belts].forEach(a => { a.length = 0; }); ventFx = fanFx = jetFx = jetFan = null;
   hill = null; ambient = null; signMeshes = []; rareXZ = [0, 0]; rareLift = 0;
   if (typeof syncViewport === 'function') syncViewport({resetFov: true});
   night = false; // online arenas are always lit
@@ -7175,6 +7510,10 @@ function updSteps(dt) {
       const b = movers[i].b;
       if (Math.abs(e.pos.y - b.max[1]) < .35 && e.pos.x > b.min[0] - 1 && e.pos.x < b.max[0] + 1 && e.pos.z > b.min[2] - 1 && e.pos.z < b.max[2] + 1) { mx = moverStep[i].dx; mz = moverStep[i].dz; break; }
     }
+    // nor is riding a belt
+    const belt = belts.length && e.ground ? beltAt(belts, e.pos.x, e.pos.y, e.pos.z) : null;
+    if (belt) { mx += belt.dx * BELT_V * dt; mz += belt.dz * BELT_V * dt; }
+    if (belt && e === player && (s.hum = (s.hum || 0) - dt) <= 0) { s.hum = .5; noise(.7, .05, 170); } // soft motor hum
     const r = stepTick(s, e.pos.x, e.pos.y, e.pos.z, e.ground, () => heightAbove(e) < .6, mx, mz, dt);
     if (r) stepSound(e, r - 1);
   }
@@ -7495,12 +7834,24 @@ function jetAcc(jets, x, y, z, vx, vz, ground) {
   }
   return null;
 }
+// conveyor belt: the floor itself moves along (dx, dz) at BELT_V. b.r = the ramp it lies on, else it lies flat on the floor.
+// physics() works out friction and running as seen from the belt: stand still and you ride along, run along and you go faster, jump and you keep the speed.
+const BELT_V = 5;
+function beltAt(belts, x, y, z) {
+  for (const b of belts) {
+    if (Math.abs(x - b.x) > b.w / 2 || Math.abs(z - b.z) > b.d / 2) continue;
+    if (Math.abs(y - (b.r ? rampY(b.r, x, z) || 0 : 0)) < .4) return b;
+  }
+  return null;
+}
 function physics(e, dt) {
   const inp = e.inp, sy = Math.sin(e.yaw), cy = Math.cos(e.yaw);
   let wx = -sy * inp.fwd + cy * inp.side, wz = -cy * inp.fwd - sy * inp.side;
   let wl = Math.hypot(wx, wz);
   if (wl > 1e-3) { wx /= wl; wz /= wl; } else { wx = wz = 0; }
   const wish = MAXS * (e.pw && e.pw.speed > 0 ? 1.4 : 1) * Math.min(1, wl);
+  const belt = e.ground && !inp.jump && belts.length ? beltAt(belts, e.pos.x, e.pos.y, e.pos.z) : null;
+  if (belt) { e.vel.x -= belt.dx * BELT_V; e.vel.z -= belt.dz * BELT_V; }
   if (e.ground) {
     if (inp.jump) { e.vel.y = JUMP; e.ground = false; if (e === player) sfx.jump(); }
     else {
@@ -7511,6 +7862,7 @@ function physics(e, dt) {
   }
   if (e.ground) accelerate(e, wx, wz, wish, GACC, wish, dt);
   else accelerate(e, wx, wz, wish, AACC, AIRCAP, dt);
+  if (belt) { e.vel.x += belt.dx * BELT_V; e.vel.z += belt.dz * BELT_V; }
   if (inp.dash && e.dashCd <= 0) {
     let dx = wx, dz = wz;
     if (!wl) { dx = -sy; dz = -cy; }

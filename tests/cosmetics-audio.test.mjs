@@ -88,7 +88,7 @@ function testLobbyCard() {
 }
 
 function testSw() {
-  assert(/beamcade-v51/.test(sw), 'sw v51');
+  assert(/beamcade-v52/.test(sw), 'sw v52');
 }
 
 const tests = [

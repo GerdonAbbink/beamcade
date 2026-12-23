@@ -17,7 +17,7 @@ function testMapSeed() {
   assert(JSON.stringify(m1.towers) === JSON.stringify(m2.towers), 'same seed same towers');
   assert(JSON.stringify(m1.items.map(i => i.kind)) === JSON.stringify(m2.items.map(i => i.kind)), 'same seed same pickups');
   assert(JSON.stringify(m1.towers) !== JSON.stringify(m3.towers) || m1.boxes.length !== m3.boxes.length, 'different seed changes map');
-  for (const arena of [0, 1, 2, 3, 4, 5, 6, 7]) {
+  for (const arena of [0, 1, 2, 3, 4, 5, 6, 7, 8]) {
     const m = buildMap({seed: 7, arena, mode: 0});
     assert(m.boxes.length > 5 && m.spawns.length > 4 && m.pads.length >= 4, 'arena ' + arena + ' has geometry');
     assert(m.movers.length === 1, 'arena ' + arena + ' has a mover');
