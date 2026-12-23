@@ -1,5 +1,6 @@
 // Capture the flag online: grab, carry, drop, return and capture for every seat, seat 0 (the host) too, and what players hear about it.
-import {createMatch, CAPS} from '../sim.js';
+import {createMatch, MAX_SCORES} from '../sim.js';
+const CAPS = MAX_SCORES[2][0];
 import {encodeSnapshotShared, patchSnapshotClient, decode} from '../protocol.js';
 import {flagNews} from '../mp-sync.js';
 

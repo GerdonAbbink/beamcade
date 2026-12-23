@@ -201,7 +201,8 @@ function bindTransport(t) {
     bc.buildArenaFromSim(map);
     if (bc.syncViewport) bc.syncViewport({resetFov: true});
     if (bc.applyMatchLook) bc.applyMatchLook(w.seed);
-    mpMatch = createMatch({seed: w.seed, arena: w.arena, mode: w.mode, matchLen: clampRoundLen(w.matchLen == null ? MATCH : w.matchLen)});
+    mpMatch = createMatch({seed: w.seed, arena: w.arena, mode: w.mode, matchLen: clampRoundLen(w.matchLen == null ? MATCH : w.matchLen), maxScore: w.maxScore});
+    bc.roomMax = w.maxScore;
     pending = [];
     snaps = [];
     predAcc = 0;
@@ -811,7 +812,7 @@ async function hostP2p(opt = {}) {
   hostSess = new P2PHost({
     workerUrl: base, code, name: playerName(), mode, arena, bots, maxBots: botCount, seed: opt.seed,
     deferWelcome: !!opt.deferWelcome, isPublic: opt.isPublic === true, map: opt.map || mapNameOf(arena),
-    matchLen: clampRoundLen(opt.matchLen == null ? MATCH : opt.matchLen)
+    matchLen: clampRoundLen(opt.matchLen == null ? MATCH : opt.matchLen), maxScore: opt.maxScore
   });
   bindTransport(hostSess);
   hostSess.on('snapshot-host', snap => {
