@@ -80,6 +80,20 @@ function testStepsUp() {
     if (s < 0) go(-out, () => Math.abs(e.x) < 27 && e.y < 2.5, 'out of the sink');
   }
 }
+// between the stove and the waffles you walk through on the floor, both ways, also when you don't aim well
+function testWaysPast() {
+  for (const seed of seeds) {
+    const map = buildMap({seed, arena: 7});
+    place(map, 0);
+    for (const s of [1, -1]) for (const back of [false, true]) for (const off of [-.5, 0, .5]) {
+      const a = [s * (9 + off), s * (5.5 + off)], b = [s * (5.5 + off), s * (9 + off)], [from, to] = back ? [b, a] : [a, b], e = ent(from[0], 0, from[1]);
+      e.yaw = Math.atan2(from[0] - to[0], from[1] - to[1]); e.inp.fwd = 1;
+      let near = 99;
+      for (let i = 0; i < 90 && near >= .5; i++) { physics(map, e, TICK_DT); near = Math.min(near, Math.hypot(e.x - to[0], e.z - to[1])); assert(e.y < .1, `seed ${seed}: left the floor`); }
+      assert(near < .5, `seed ${seed}: stuck between stove and waffle at ${from}, ${near.toFixed(1)} short`);
+    }
+  }
+}
 function testPadRings() {
   const {meshes, pads} = build(1), halo = meshes.find(o => o.isInstancedMesh && o.geometry.type === 'TorusGeometry'), m = new THREE.Matrix4(), at = new THREE.Vector3();
   assert(halo && halo.count === pads.length, 'every jump pad needs its ring');
@@ -96,7 +110,7 @@ function testBudget() {
 }
 
 let failed = 0;
-for (const [name, fn] of [['no-empty-air', testNoEmptyAir], ['vents', testVentsMatch], ['steam-to-pan', testSteamToPan], ['steps-up', testStepsUp], ['pad-rings', testPadRings], ['budget', testBudget]]) {
+for (const [name, fn] of [['no-empty-air', testNoEmptyAir], ['vents', testVentsMatch], ['steam-to-pan', testSteamToPan], ['steps-up', testStepsUp], ['ways-past', testWaysPast], ['pad-rings', testPadRings], ['budget', testBudget]]) {
   try { fn(); console.log('ok', name); } catch (e) { failed++; console.error('FAIL', name, e.message); }
 }
 if (failed) { console.error(failed + ' failed'); process.exit(1); }

@@ -6160,7 +6160,7 @@ function arenaKitchen() {
   const dl = new THREE.DirectionalLight(0xfff2dc, .5); dl.position.set(20, 40, 14); world.add(dl);
   const shell = [[0, -41, 84, 2], [0, 41, 84, 2], [-41, 0, 2, 80], [41, 0, 2, 80]], things = [], pots = [];
   for (const [x, z, w, d] of shell) solid(x, z, w, d, 0, 24);
-  layout({cols, tow: cols, edge: ED, ramp: KIT.wood, mesa: 10, towerModel: true, rampModel: true, mesaModel: true, p1: KIT.red, p2: KIT.teal, extra: (x, z, c) => { solid(x, z, 5, 5, 0, 2.5); pots.push([x, z, c]); }});
+  layout({cols, tow: cols, edge: ED, ramp: KIT.wood, mesa: 11.5, towerModel: true, rampModel: true, mesaModel: true, p1: KIT.red, p2: KIT.teal, extra: (x, z, c) => { solid(x, z, 5, 5, 0, 2.5); pots.push([x, z, c]); }});
   // stove with cookbook steps, and two boiling pots: their steam lifts you to the pan that slides over the stove
   solid(0, 0, 12, 12, 0, 2.5); things.push([kitStove(), 0, 0]);
   for (let i = 1; i <= 4; i++) for (const s of [1, -1]) solid(s * (6 + .8 * i - .4), 0, .8, 4, 0, 2.5 - .5 * i);
@@ -6183,7 +6183,7 @@ function arenaKitchen() {
   walls.forEach(([x, z, w, d], i) => { solid(x, z, w, d, 0, 1.6); things.push([kitCover(i), x, z, w > d ? 0 : turn]); });
   for (const [x, z] of crates) { solid(x, z, 2, 2, 0, 2); things.push([kitSugar(), x, z]); }
   for (const [x, z, c] of pots) things.push([kitPot(c), x, z]);
-  for (const s of [1, -1]) things.push([kitWaffle(), s * 10, s * 10, s > 0 ? 0 : Math.PI]);
+  for (const s of [1, -1]) things.push([kitWaffle(), s * 11.5, s * 11.5, s > 0 ? 0 : Math.PI]);
   const lists = {matte: [], metal: [], glow: []};
   const put = (model, x, y, z, ry = 0) => { const m = kitLean(model), matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z); for (const k in lists) for (const [geo, color] of m[k]) lists[k].push({geo, color, matrix}); };
   for (const t of towers) {
