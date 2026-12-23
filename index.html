@@ -1900,6 +1900,7 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
 #pCustom #arena,#pCustom #theme,#pCustom #wxPick{grid-template-columns:repeat(4,minmax(0,1fr))}
 #pCustom #nightPick,#pCustom #tcount{grid-template-columns:repeat(3,minmax(0,1fr))}
 #pCustom #diff,#pCustom #maxScore{grid-template-columns:repeat(4,minmax(0,1fr))}
+#pCustom #diff:has([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
 #pCustom #roundLen,#qroundLen{grid-template-columns:repeat(2,minmax(0,1fr))}
 #pCustom #tsNote{
   flex:none;margin:0;padding:6px 10px;border:1px solid #ffffff1a;border-radius:8px;
@@ -6773,8 +6774,8 @@ if (document.fonts) document.fonts.ready.then(makeSigns);
 
 // same generator as mulberry32 in sim.js
 function seededRnd(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-function buildModels() {
-  if (arena === 1) arenaPlay(); else if (arena === 2) arenaWar(); else if (arena === 3) arenaRoof(); else if (arena === 4) arenaDock(); else if (arena === 5) arenaPark(); else if (arena === 6) arenaPin(); else if (arena === 7) arenaKitchen(); else if (arena === 8) arenaFactory(); else arenaNeon(THEMES[theme] || THEMES.neon);
+function buildModels(th) { // th: the Neon theme of the room, else your own pick
+  if (arena === 1) arenaPlay(); else if (arena === 2) arenaWar(); else if (arena === 3) arenaRoof(); else if (arena === 4) arenaDock(); else if (arena === 5) arenaPark(); else if (arena === 6) arenaPin(); else if (arena === 7) arenaKitchen(); else if (arena === 8) arenaFactory(); else arenaNeon(THEMES[th || theme] || THEMES.neon);
 }
 // night: the arena's own lights drop to almost nothing, so beams and glows light it
 function nightLook() {
@@ -6837,15 +6838,15 @@ function buildArena() {
   for (const t of [1, 2]) { flags[t].base.position.copy(flags[t].home); flags[t].base.position.y += .03; flags[t].pos.copy(flags[t].home); }
 }
 // multiplayer: draw the same arena models as offline, then take every hitbox and spot from the shared sim map so collision matches the server
-function buildArenaFromSim(map, dark) {
+function buildArenaFromSim(map, dark, th) {
   disposeWorld(); evReset();
   world.clear();
   [items, movers, towers, boxes, ramps, floaters, portals, pads, spawns, waypoints, rampEnds, towerTops, vents, jets, belts].forEach(a => { a.length = 0; }); ventFx = fanFx = jetFx = jetFan = null;
   hill = null; ambient = null; signMeshes = []; rareXZ = [0, 0]; rareLift = 0;
   if (typeof syncViewport === 'function') syncViewport({resetFov: true});
-  night = !!dark; // online arenas are lit, only a match with the lights event can start at night
+  night = !!dark; // the host's pick, or the lights event (matchEvent in sim.js)
   layoutRnd = seededRnd(map.seed);
-  try { buildModels(); } finally { layoutRnd = null; }
+  try { buildModels(th); } finally { layoutRnd = null; }
   makeSigns();
   // the models are only looks from here on
   [towers, boxes, ramps, floaters, spawns, towerTops].forEach(a => { a.length = 0; });
@@ -7828,7 +7829,8 @@ const ents = [player];
 [['Hex', 0xff2bd6], ['Volt', 0xc6ff3d], ['Nova', 0xff9a2e], ['Rook', 0x9b6bff], ['Zap', 0x3dffb0], ['Ion', 0xff5e78], ['Flux', 0xffd166]].forEach(([n, c], i) => { const b = ent(n, c, true); b.slot = i; b.ownName = n; b.mesh = botMesh(n, c); ents.push(b); });
 let botCount = 4; // how many bots join a match, 0 to 7
 let tcount = 2, tsize = 3; // team modes: number of teams and players per team; bots fill every seat but yours
-const NT = () => mode === 2 ? 2 : tcount, tseats = () => Math.min(8, NT() * tsize);
+let roomRules = null; // online: the rules of this room, from cleanRules in sim.js
+const NT = () => mode === 2 ? 2 : window.__mpOn && roomRules ? roomRules.teams : tcount, tseats = () => Math.min(8, NT() * tsize);
 const activeBot = b => (mode === 1 || mode === 2) ? b.slot < tseats() - 1 : b.slot < botCount;
 const bots = ents.filter(e => e.bot);
 // bots carry a flashlight at night too: a soft see-through cone from the head, so you can spot them in the dark
@@ -7856,8 +7858,8 @@ function setTeams(on) {
     for (let j = 0; j < T; j++) { k = k % T + 1; if (n[k] < tsize) { t[b.name] = k; n[k]++; break; } }
   });
   if (on) {
-    // fresh team colors every match, all different
-    const p = PALETTE.slice().sort(() => Math.random() - .5);
+    // fresh team colors every match, all different. Online they come from the match seed, so everyone sees the same ones
+    const rnd = window.__mpOn && roomRules ? seededRnd(roomRules.seed ^ 0x7ea3) : Math.random, p = PALETTE.map(c => [rnd(), c]).sort((a, b) => a[0] - b[0]).map(c => c[1]);
     for (let i = 1; i <= 4; i++) [TEAMC[i], TEAMN[i]] = p[i - 1];
   }
   ents.forEach(e => {
@@ -8625,17 +8627,18 @@ const netFx = {
     drawFlags(performance.now() * .0015);
   },
   // match over: the match goes in your history, your style goes to the shop, XP counts for your rank and the weekly track,
-  // a win counts for badges and the daily challenge. Same rules as endMatch(). Online has no Hard bots and no mutator, so those two badges stay offline
-  pay(xp, won, deaths, kills, draw) {
+  // a win counts for badges and the daily challenge. Same rules as endMatch(). Online has no mutator, so that badge stays offline. diff = bot skill
+  pay(xp, won, deaths, kills, draw, diff) {
     addMatch({r: won ? 1 : draw ? 2 : 0, k: kills, d: deaths, o: 1});
     addBank(player.style); addXP(xp); weekAdd(lastXP);
     announce('+' + player.style + ' style for the shop', 'g'); announce('+' + xp + ' XP', 's');
     // last standing: the place you went out on. Not out = the time ran out, the last to die = second
     const others = ents.filter(e => e !== player && e.inMatch);
     const place = won ? 1 : player.outPlace || (deaths >= LIVES ? 2 : 1 + others.filter(e => (e.deaths || 0) < deaths || (e.deaths || 0) === deaths && e.score > kills).length);
-    matchCount(won, place, others.length + 1);
+    matchCount(won, place, others.length + 1, diff >= 1);
     if (!won) return;
     if (deaths === 0) stat('flawless');
+    if (diff === 2) stat('hard');
     if (mode === 3) stat('survivor');
     if (arena === 1) stat('play');
   },
@@ -9163,10 +9166,11 @@ function setTrainDiff(d) {
   setTrainDiffUI(); save();
   if (mode === 6) for (const t of train.tg) { t.dashWait = .35 + Math.random() * (trainTune().gap || 3); t.wind = 0; t.dashLeft = 0; }
 }
+const noDiff = () => TRAINING() || !TM() && botCount === 0; // team modes always have bots for the empty seats
 function setTrainDiffUI() {
   for (const seg of document.querySelectorAll('.trainDiffSeg')) for (const b of seg.children) b.classList.toggle('on', +b.dataset.td === trainDiff);
   if ($('trainNote')) $('trainNote').hidden = !TRAINING() || hostCust;
-  if ($('diffRow')) $('diffRow').hidden = TRAINING() || botCount === 0;
+  if ($('diffRow')) $('diffRow').hidden = noDiff();
   if ($('roundRow')) $('roundRow').hidden = SOLO();
   if ($('ptrainRow')) $('ptrainRow').hidden = mode !== 6;
   const pdiffRow = $('pdiff') && $('pdiff').closest('.row'); if (pdiffRow) pdiffRow.hidden = TRAINING();
@@ -9372,6 +9376,7 @@ $('specskip').addEventListener('click', () => { if (endT <= 0) endT = .01; });
 // ---------- night mode ----------
 // night is not a setting: each match rolls it, about one match in three
 const NIGHTCHANCE = .33;
+const rollNight = pick => pick === 'random' ? Math.random() < NIGHTCHANCE : pick === 'night';
 
 // ---------- big events ----------
 // big events: with some luck, and at most once a match, the map does one big thing. Everything follows from the match clock, so everyone online has it at the same moment,
@@ -10166,13 +10171,15 @@ $('trainBack').addEventListener('click', () => $('trainDlg').close());
 $('trainDlg').addEventListener('close', () => { trainGo = null; });
 let hostCust = false;
 let hostPublic = false;
-function hostCustOpts() { return {arena, mode, botCount, bots: botCount > 0, isPublic: !!hostPublic, matchLen: clampRoundLen(roundLen), maxScore: clampMaxScore(mode, maxPick[mode]), seed: roomSeed(wxPick, arena)}; }
+function hostCustOpts() { return {arena, mode, botCount, bots: botCount > 0, isPublic: !!hostPublic, matchLen: clampRoundLen(roundLen), maxScore: clampMaxScore(mode, maxPick[mode]), seed: roomSeed(wxPick, arena), rules: {night: rollNight(nightPick), diff: roomDiff(), theme, teams: tcount, size: tsize}}; }
+// Auto follows how one player plays, and a room has more of them: there it is Normal
+const roomDiff = () => diff === 3 ? 1 : diff;
 // everyone in the room gets the weather from the match seed, so a picked weather is a seed that gives it
 function roomSeed(wx, a) { return wx === 'random' || mapIndoor(a) ? null : seedForWeather(wx); }
 function drawHostCustUI() {
   if ($('custPlay')) $('custPlay').textContent = hostCust ? 'Host Match' : 'Play';
   if ($('custHostNote')) $('custHostNote').hidden = !hostCust;
-  setTrainDiffUI();
+  setTrainDiffUI(); setDiffUI();
   if ($('roomVisRow')) $('roomVisRow').hidden = !hostCust;
   if ($('roomVis')) for (const b of $('roomVis').children) b.classList.toggle('on', (b.dataset.v === 'public') === !!hostPublic);
 }
@@ -10190,7 +10197,7 @@ function drawCustSum() {
   if (mode === 6) tail = '60s';
   else if (mode === 5) tail = 'Solo';
   else if (mode === 1 || mode === 2) tail = NT() + ' teams of ' + tsize;
-  else tail = (botCount === 0 ? '0 bots' : botCount + (botCount === 1 ? ' bot' : ' bots')) + ' (' + (DIFFN[diff] || 'Normal') + ')';
+  else tail = (botCount === 0 ? '0 bots' : botCount + (botCount === 1 ? ' bot' : ' bots')) + ' (' + (DIFFN[hostCust ? roomDiff() : diff] || 'Normal') + ')';
   const rd = SOLO() ? '' : (clampRoundLen(roundLen) === MATCH_SHORT ? '90s' : '3:00');
   el.textContent = [map, md, nt, wx, tail, rd, MAX_SCORES[mode] ? 'First to ' + clampMaxScore(mode, maxPick[mode]) : ''].filter(Boolean).join(' · ');
   if ($('custSum')) $('custSum').textContent = el.textContent;
@@ -10204,7 +10211,7 @@ $('custPlay').addEventListener('click', () => {
   initAudio();
   if (hostCust) {
     hostCust = false; drawHostCustUI();
-    const opt = hostCustOpts(); roomWx = wxPick;
+    const opt = hostCustOpts(); roomWx = wxPick; roomNight = nightPick;
     panel('pMulti');
     if (window.__mpHost) window.__mpHost(opt);
     else { $('mpNote').hidden = false; $('mpNote').textContent = 'Multiplayer client still loading…'; }
@@ -10236,7 +10243,7 @@ function menuBots() {
     else if (!e.alive) e.respT = Math.min(e.respT || .5, .5);
   });
 }
-function startMatch() { if (window.__mpWait) window.__mpLeave(); /* your own game: out of the room */ if (typeof endXpStop === 'function') endXpStop(); night = nightPick === 'random' ? Math.random() < NIGHTCHANCE : nightPick === 'night'; if (mode === 7) night = false; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(mode !== 7); if (mode === 7) RECHARGE = PIXCHARGE; if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; if (mode === 7) pixRoom(); else { buildArena(); setWeather(); } evLive = Math.random() < EVCHANCE; resetMatch(); state = 'play'; hideMenu(); syncViewport({resetFov: true}); capturePlay(); musicStart();
+function startMatch() { if (window.__mpWait) window.__mpLeave(); /* your own game: out of the room */ if (typeof endXpStop === 'function') endXpStop(); night = rollNight(nightPick); if (mode === 7) night = false; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(mode !== 7); if (mode === 7) RECHARGE = PIXCHARGE; if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; if (mode === 7) pixRoom(); else { buildArena(); setWeather(); } evLive = Math.random() < EVCHANCE; resetMatch(); state = 'play'; hideMenu(); syncViewport({resetFov: true}); capturePlay(); musicStart();
   // the voice reads out today's mutator, night and weather as the match starts; Fight waits for GO
   if (mode !== 7) say([mutLive ? mut[0] : '', night ? 'Night battle' : '', {rain: 'Rain', fog: 'Thick fog', storm: 'Thunderstorm', snow: 'Snow', wind: 'Strong wind'}[weather] || ''].filter(Boolean).join('. '), true);
   cdStart(); }
@@ -10420,34 +10427,38 @@ function againOnline() {
 }
 // ---------- next round dialog ----------
 // Only for the host. It starts with the settings of the last round and leaves your own Customize picks alone.
-let rnd = null, roomWx = 'random';
+let rnd = null, roomWx = 'random', roomNight = 'random';
 function roundAsk() {
   const r = window.__mpRoom && window.__mpRoom(); if (!r) return;
-  rnd = {mode: r.mode, arena: r.arena, bots: r.botCount, len: r.matchLen, wx: roomWx, max: {[r.mode]: r.maxScore}};
+  rnd = {mode: r.mode, arena: r.arena, bots: r.botCount, len: r.matchLen, wx: roomWx, night: roomNight, diff: r.rules.diff, theme: r.rules.theme || theme, teams: r.rules.teams, size: r.rules.size || tsize, max: {[r.mode]: r.maxScore}};
   $('roundWho').textContent = r.guests ? r.guests + (r.guests === 1 ? ' player is' : ' players are') + ' waiting for you' : 'Nobody else is in the room now';
   drawRound();
   if (!$('roundDlg').open) $('roundDlg').showModal();
   $('roundStart').focus();
 }
 function drawRound() {
-  const solo = rnd.mode >= 5, caps = MAX_SCORES[rnd.mode];
+  const solo = rnd.mode >= 5, tm = rnd.mode === 1 || rnd.mode === 2, caps = MAX_SCORES[rnd.mode], big = Math.floor(8 / (rnd.mode === 1 ? rnd.teams : 2));
+  rnd.size = Math.min(rnd.size, big);
   const row = (key, name, list, on, w) => `<div class="row"><span>${name}</span><div class="seg" role="group" aria-label="${name}" style="--w:${w}px">${list.map(([v, n]) => `<button type="button" data-k="${key}" data-v="${v}" aria-pressed="${v === on}"${v === on ? ' class="on"' : ''}>${n}</button>`).join('')}</div></div>`;
   $('roundRows').innerHTML = row('mode', 'Mode', PICKS.map(([i, n]) => [i, n]), rnd.mode, 118) + row('arena', 'Map', ANAMES.map((n, i) => [i, n]), rnd.arena, 96)
+    + (rnd.arena ? '' : row('theme', 'Theme', Object.keys(THEMES).map(k => [k, k[0].toUpperCase() + k.slice(1)]), rnd.theme, 80))
+    + row('night', 'Night', Object.entries(NIGHTN), rnd.night, 80)
     + (mapIndoor(rnd.arena) ? '' : row('wx', 'Weather', Object.entries(WXN), rnd.wx, 58))
-    + (solo ? '' : row('bots', 'Bots', [0, 1, 2, 3, 4, 5, 6, 7].map(n => [n, n || 'None']), rnd.bots, 44) + row('len', 'Round', [[MATCH_SHORT, '90s'], [MATCH, '3:00']], rnd.len, 90))
+    + (rnd.mode === 1 ? row('teams', 'Teams', [2, 3, 4].map(n => [n, n]), rnd.teams, 60) : '') + (tm ? row('size', 'Per team', [1, 2, 3, 4].slice(0, big).map(n => [n, n]), rnd.size, 60) : '')
+    + (solo ? '' : (tm ? '' : row('bots', 'Bots', [0, 1, 2, 3, 4, 5, 6, 7].map(n => [n, n || 'None']), rnd.bots, 44)) + (tm || rnd.bots ? row('diff', 'Bot skill', DIFFN.slice(0, 3).map((n, i) => [i, n]), rnd.diff, 90) : '') + row('len', 'Round', [[MATCH_SHORT, '90s'], [MATCH, '3:00']], rnd.len, 90))
     + (caps ? row('max', 'Max score', caps.slice(1).map(n => [n, n]), clampMaxScore(rnd.mode, rnd.max[rnd.mode]), 60) : '');
 }
 $('roundRows').addEventListener('click', e => {
   const b = e.target.closest('[data-k]'); if (!b) return;
   const {k, v} = b.dataset;
-  if (k === 'max') rnd.max[rnd.mode] = +v; else rnd[k] = k === 'wx' ? v : +v;
+  if (k === 'max') rnd.max[rnd.mode] = +v; else rnd[k] = ['wx', 'night', 'theme'].includes(k) ? v : +v;
   drawRound();
   $('roundRows').querySelector(`[data-k="${k}"][data-v="${v}"]`).focus();
 });
 $('roundBack').addEventListener('click', () => $('roundDlg').close());
 $('roundStart').addEventListener('click', () => {
-  $('roundDlg').close(); initAudio(); roomWx = rnd.wx;
-  window.__mpNext({mode: rnd.mode, arena: rnd.arena, botCount: rnd.bots, bots: rnd.bots > 0, matchLen: rnd.len, maxScore: clampMaxScore(rnd.mode, rnd.max[rnd.mode]), seed: roomSeed(rnd.wx, rnd.arena)});
+  $('roundDlg').close(); initAudio(); roomWx = rnd.wx; roomNight = rnd.night;
+  window.__mpNext({mode: rnd.mode, arena: rnd.arena, botCount: rnd.bots, bots: rnd.bots > 0, matchLen: rnd.len, maxScore: clampMaxScore(rnd.mode, rnd.max[rnd.mode]), seed: roomSeed(rnd.wx, rnd.arena), rules: {night: rollNight(rnd.night), diff: rnd.diff, theme: rnd.theme, teams: rnd.teams, size: rnd.size}});
 });
 function dropHeld() { overHeld = false; $('menu').classList.remove('held'); $('pPause').hidden = true; }
 // leave the match without results
@@ -10493,7 +10504,7 @@ $('diff').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   diff = +b.dataset.d; setDiffUI(); save();
 });
-function setDiffUI() { [...$('diff').children].forEach(b => b.classList.toggle('on', +b.dataset.d === diff)); if (typeof drawCustSum === 'function') drawCustSum(); }
+function setDiffUI() { const d = hostCust ? roomDiff() : diff; [...$('diff').children].forEach(b => { b.classList.toggle('on', +b.dataset.d === d); b.hidden = hostCust && b.dataset.d === '3'; }); if (typeof drawCustSum === 'function') drawCustSum(); }
 $('sens').addEventListener('input', e => { sens = +e.target.value; $('sensv').textContent = sens.toFixed(1); save(); });
 let dashRing = false;
 function save() { try { localStorage.setItem('beamcade', JSON.stringify({...(cust || custVals()), sens, vol, dashRing, qdiff, qmode, trainDiff, trainType, roundLen, qRoundLen})); } catch (e) {} }
@@ -12853,7 +12864,7 @@ $('menu').addEventListener('click', e => {
 drawQuickModes(); drawDock('pMain'); drawChrome(); drawPwaPrompt(); applyXs();
 
 drawMut(); drawSnd(); drawArena(); drawBadges(); setDiffUI(); setModeUI();
-function drawBots() { $('bots').value = botCount; $('botsv').textContent = botCount === 0 ? 'None' : botCount; if ($('diffRow') && !$('botsRow').hidden) $('diffRow').hidden = TRAINING() || botCount === 0; if ($('roundRow')) $('roundRow').hidden = SOLO(); if (typeof drawCustSum === 'function') drawCustSum(); }
+function drawBots() { $('bots').value = botCount; $('botsv').textContent = botCount === 0 ? 'None' : botCount; if ($('diffRow')) $('diffRow').hidden = noDiff(); if ($('roundRow')) $('roundRow').hidden = SOLO(); if (typeof drawCustSum === 'function') drawCustSum(); }
 $('tcount').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tcount = +b.dataset.v; drawTeams(); save(); if (state === 'menu') menuBots(); });
 $('tsize').addEventListener('input', e => { tsize = +e.target.value; drawTeams(); save(); if (state === 'menu') menuBots(); });
 $('bots').addEventListener('input', e => { botCount = +e.target.value; drawBots(); save(); if (state === 'menu') menuBots(); });
@@ -12891,9 +12902,9 @@ resetSimClock();
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
-// online matches: day, but a match with the lights event can start at night (matchEvent in sim.js, from the match seed). The arena is lit for everyone, so a night roll per player would only add a flashlight that washes out bright maps
+// online the host picks day or night for the whole room (Random is rolled once, by the host). Rooms made by Quick play are day, but the lights event can start one at night (matchEvent in sim.js)
 function applyMatchLook(seed) { setWeather(false, seed); if (night) setTimeout(() => { if (state === 'play' && isDark()) { announce('Night battle', 'g'); say('Night battle', true); } }, 1200); } // not for who joins after it turned to day
-window.__bc = {facLine, pix, ents, player, updSteps, stepCam, stepLag, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, set roomMax(v) { roomMax = v; }, set roomLen(v) { roomLen = v; }, set evLive(v) { evLive = v; }, get evFlip() { return evFlip; }, get evPhase() { return evPhase; }, get maxScore() { return maxScore(); }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, addFeed, netFx, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
+window.__bc = {facLine, pix, ents, player, updSteps, stepCam, stepLag, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, set roomMax(v) { roomMax = v; }, set roomLen(v) { roomLen = v; }, set roomRules(v) { roomRules = v; }, set evLive(v) { evLive = v; }, get evFlip() { return evFlip; }, get evPhase() { return evPhase; }, get maxScore() { return maxScore(); }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, addFeed, netFx, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
 }
 </script>
 <script type="module" src="./mp-client.js"></script>

@@ -70,8 +70,8 @@ export const PERS = {
   Ion: {kind: 'sniper', near: 20, far: 44, aim: .7, move: .8, dash: .6},
   Flux: {kind: 'rail jumper', rail: true}
 };
-// Capture the flag, same numbers as Normal in index.html: how often a bot goes for the flag, and how near it notices its own
-export const CTF_BOT = {commit: .66, grab: .8, near: 18, react: .45};
+// Capture the flag, same numbers as CTF in index.html, per bot skill: how often a bot goes for the flag, and how near it notices its own
+export const CTF_BOTS = [{commit: .34, grab: .5, near: 10, react: 1.2}, {commit: .66, grab: .8, near: 18, react: .45}, {commit: .96, grab: .98, near: 32, react: .1}];
 export const BOT_TAUNTS = ['Too slow!', 'Beam cleaned!', 'Sit down.', 'Next!', 'Outplayed.', 'Stay down.', 'Gotcha!', 'Nice try.', 'Arcade rules.', 'Keep up!'];
 export const TAUNT_GAP = 8;
 export const ITEM_SPAWN_LABEL = {
@@ -81,6 +81,18 @@ export const ITEM_SPAWN_LABEL = {
 // the score that ends a match, per mode: the default first, then the choices in Customize. Same table in index.html
 export const MAX_SCORES = {0: [15, 10, 15, 20, 30], 1: [20, 10, 20, 30, 50], 2: [3, 2, 3, 5, 10], 4: [60, 30, 60, 90, 120]};
 export function clampMaxScore(m, n) { const c = MAX_SCORES[m]; return !c ? 0 : c.indexOf(n | 0, 1) > 0 ? n | 0 : c[0]; }
+// The rules of an online room. The host picks them, the welcome message carries them to every guest, and whatever comes in goes through here,
+// so an old version or a wrong value simply gives the normal game. A new rule: add it here, and use it below in createMatch or in the page.
+// night: true, false, or null = day, unless the lights event starts at night. size: players per team, 0 = the number of bots counts. theme: null = your own pick
+export const ROOM_THEMES = ['neon', 'sunset', 'ice', 'lava'];
+export function cleanRules(mode, r) {
+  const x = r && typeof r === 'object' ? r : {}, pick = (v, list, normal) => list.includes(v) ? v : normal;
+  const teams = mode === 1 ? pick(x.teams, [2, 3, 4], 2) : 2;
+  return {
+    night: pick(x.night, [true, false], null), diff: pick(x.diff, [0, 1, 2], 1), theme: pick(x.theme, ROOM_THEMES, null),
+    teams, size: mode === 1 || mode === 2 ? Math.min(pick(x.size, [1, 2, 3, 4], 0), Math.floor(MAX_PLAYERS / teams)) : 0
+  };
+}
 export function clampRoundLen(n) {
   return (n | 0) === MATCH_SHORT ? MATCH_SHORT : MATCH;
 }
@@ -1020,9 +1032,10 @@ function bigEvent(arena, mode, len, timeLeft) {
 }
 // end of big events
 // online the match seed decides, so it is the same for everyone: live = this match has its event, night = it starts at night and turns to day (online matches are day otherwise)
-export function matchEvent(arena, mode, seed) {
+// pick = the host chose day (false) or night (true), and that wins
+export function matchEvent(arena, mode, seed, pick) {
   const rnd = mulberry32((seed ^ 0x2b1e7e47) >>> 0), live = !!EVENTS[arena] && mode < 5 && rnd() < EVCHANCE;
-  return {live, night: live && EVENTS[arena] === 'lights' && rnd() < .5};
+  return {live, night: pick == null ? live && EVENTS[arena] === 'lights' && rnd() < .5 : pick};
 }
 export {bigEvent, eventStart, EVENTS, EVCHANCE, EVWARN, EVLEN, DARKSEE};
 
@@ -1049,7 +1062,7 @@ export function createMatch(opts = {}) {
   const rareRnd = mulberry32(seed ^ 0x5a4e);
   const rare = {next: [], state: 0, kind: null, life: 0, bag: []}; // state: 0 none, 1 coming, 2 there to take
   const TM = mode === 1 || mode === 2, LS = mode === 3, SOLO = mode === 5 || mode === 6;
-  const skill = SK[Math.max(0, Math.min(2, opts.diff == null ? 1 : opts.diff))];
+  const rules = cleanRules(mode, opts.rules), skill = SK[rules.diff], ctfBot = CTF_BOTS[rules.diff];
 
   if (!SOLO) rare.next = [40 + rareRnd() * 30, 110 + rareRnd() * 30].filter(t => t < matchLen - 20);
 
@@ -1252,8 +1265,8 @@ export function createMatch(opts = {}) {
     const base = k => ({p: flags[k].home, r: routeTo('base' + k, flags[k].home)}), lying = f => atHome(f) ? base(f.team) : {p: f.pos, r: routeTo('drop' + f.team, f.pos)};
     if (b.flag) return base(t);
     const thief = mine.carrier == null ? null : ents.find(e => e.id === mine.carrier);
-    if (thief && near2(b, thief) < CTF_BOT.near && Math.abs(thief.y - b.y) < 2) return {p: thief, r: null};
-    if (mine.carrier == null && !atHome(mine) && (near2(b, mine.pos) < CTF_BOT.near || theirs.carrier != null)) return lying(mine);
+    if (thief && near2(b, thief) < ctfBot.near && Math.abs(thief.y - b.y) < 2) return {p: thief, r: null};
+    if (mine.carrier == null && !atHome(mine) && (near2(b, mine.pos) < ctfBot.near || theirs.carrier != null)) return lying(mine);
     if (thief && theirs.carrier != null) return base(3 - t); // the thief must come home some time: wait for him there
     if (theirs.carrier != null) return base(t);
     return lying(theirs);
@@ -1264,8 +1277,8 @@ export function createMatch(opts = {}) {
     ai.ctfR = (ai.ctfR || 0) - dt;
     if (ai.ctfR <= 0) {
       const urgent = !atHome(mine) || (theirs.carrier == null && !atHome(theirs));
-      ai.ctfR = urgent ? CTF_BOT.react : .9 + rng() * .8;
-      ai.ctfOn = rng() < (urgent ? CTF_BOT.commit + .08 : CTF_BOT.grab);
+      ai.ctfR = urgent ? ctfBot.react : .9 + rng() * .8;
+      ai.ctfOn = rng() < (urgent ? ctfBot.commit + .08 : ctfBot.grab);
     }
     if (!b.flag && !ai.ctfOn) { ai.fly = null; return null; }
     const way = ai.way ||= {x: 0, z: 0};
@@ -1309,7 +1322,7 @@ export function createMatch(opts = {}) {
   // hunter sight looks through fog and walls, for bots up to HUNTSEE m
   const hunts = (e, b) => !!b.rare && b.rare.k === 'hunt' && Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) < HUNTSEE;
   // lights off, by the event or because the match started at night: bots see as far as in an offline night match
-  const event = matchEvent(arena, mode, seed);
+  const event = matchEvent(arena, mode, seed, rules.night);
   const darkSight = () => { const ev = event.live && bigEvent(arena, mode, matchLen, timeLeft), flip = !!ev && ev.on && ev.k === 'lights'; return event.night !== flip ? DARKSEE : Infinity; };
   const inFog = (e, b) => Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) > Math.min(sight, darkSight()) && !hunts(e, b);
 
@@ -1559,7 +1572,7 @@ export function createMatch(opts = {}) {
     if (ents.some(e => e.id === slot)) return null;
     const e = mkEnt(slot, name || (bot ? BOT_NAMES[slot % BOT_NAMES.length] : 'Player'), bot);
     e.uid = uid || null;
-    if (TM) e.team = (slot % 2) + 1;
+    if (TM) e.team = (slot % rules.teams) + 1;
     ents.push(e);
     if (bot && mode === 2) for (const t of [1, 2]) routeTo('base' + t, flags[t].home); // now, not in the middle of the match
     spawn(e);
@@ -1729,7 +1742,7 @@ export function createMatch(opts = {}) {
   recordHistory();
 
   return {
-    map, ents, flags, caps, rare, mode, arena, seed,
+    map, ents, flags, caps, rare, mode, arena, seed, rules,
     get tick() { return tick; },
     get gt() { return gt; },
     get timeLeft() { return timeLeft; },
