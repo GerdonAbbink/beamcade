@@ -72,6 +72,7 @@ function hud(text, show) {
 }
 
 const bc = await waitBc();
+const matchMode = () => bc.mode === 7 ? 0 : bc.mode; // the pixel range is offline only
 const net = new NetTransport();
 try { net.playerId = localStorage.getItem('beamcade-mp-id') || ''; } catch (e) {}
 
@@ -784,7 +785,7 @@ async function connectWith(hello) {
   note('Connecting to ' + base + '…');
   const token = await idToken();
   net.playerId = net.playerId || '';
-  net.connect(base, {...hello, name: playerName(), token, playerId: net.playerId, mode: bc.mode});
+  net.connect(base, {...hello, name: playerName(), token, playerId: net.playerId, mode: matchMode()});
 }
 
 async function joinP2p(code) {
@@ -808,7 +809,7 @@ async function hostP2p(opt = {}) {
   const botCount = opt.botCount != null ? Math.max(0, opt.botCount | 0) : 4;
   const bots = botCount > 0;
   const arena = opt.arena != null ? opt.arena | 0 : hostArena();
-  const mode = opt.mode != null ? opt.mode | 0 : (bc.mode | 0);
+  const mode = opt.mode != null ? opt.mode | 0 : matchMode();
   hostSess = new P2PHost({
     workerUrl: base, code, name: playerName(), mode, arena, bots, maxBots: botCount, seed: opt.seed,
     deferWelcome: !!opt.deferWelcome, isPublic: opt.isPublic === true, map: opt.map || mapNameOf(arena),
@@ -886,8 +887,8 @@ window.__mpQuick = async function () {
   }
   try {
     const base = serverUrl();
-    const mm = await httpJson(base, '/matchmake', {method: 'POST', body: {mode: bc.mode}});
-    await connectWith({room: '', mode: bc.mode, roomId: mm.room});
+    const mm = await httpJson(base, '/matchmake', {method: 'POST', body: {mode: matchMode()}});
+    await connectWith({room: '', mode: matchMode(), roomId: mm.room});
   } catch (e) { note('Quick Play failed: ' + e.message); }
 };
 
@@ -897,10 +898,10 @@ window.__mpPrivate = async function (opt = {}) {
     const base = serverUrl();
     const botCount = opt.botCount != null ? Math.max(0, opt.botCount | 0) : 4;
     const bots = botCount > 0;
-    const rm = await httpJson(base, '/rooms', {method: 'POST', body: {mode: bc.mode, bots, botFill: bots, maxBots: bots ? botCount : 0}});
+    const rm = await httpJson(base, '/rooms', {method: 'POST', body: {mode: matchMode(), bots, botFill: bots, maxBots: bots ? botCount : 0}});
     showRoomCode(rm.code, 'host', {isPublic: false});
     note('Private room ' + rm.code + (bots ? '' : ' · no bots') + ' — share this code');
-    await connectWith({room: rm.code, mode: bc.mode, bots});
+    await connectWith({room: rm.code, mode: matchMode(), bots});
   } catch (e) { note('Create room failed: ' + e.message); }
 };
 
@@ -922,7 +923,7 @@ window.__mpJoinCode = async function (raw) {
     return;
   }
   try {
-    await connectWith({room: code, mode: bc.mode});
+    await connectWith({room: code, mode: matchMode()});
   } catch (e) { note('Join failed: ' + e.message); }
 };
 
