@@ -589,7 +589,7 @@ h1 span{color:var(--c)}
 .buy button{background:var(--p);color:var(--bg)}
 .buy button:disabled{background:rgba(255,255,255,.08);color:var(--muted)}
 #looks .chip,#shop .chip{border-radius:999px;min-height:38px;padding:6px 12px}
-#shop .shoppicks{display:contents}
+#shop .shoppicks,#shop .grp{display:contents}
 @media (pointer:coarse){#looks .chip,#shop .chip{min-height:48px;padding:8px 12px}}
 .wkhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
 #wkReset{
@@ -1916,8 +1916,6 @@ h1 span{color:var(--c)}
   #menu #pSettings .settabs{padding:0;margin:0}
   #menu #pSettings .setpane{overflow-y:auto}
   #menu #pSettings .setpane .seg button{font-size:14px;padding:0 10px}
-  #menu #pShop #shop .cat{grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr)}
-  #menu #pShop #shop .cat .shoppicks{overflow-y:auto}
 
   /* home: today's cards on the left, mode, Customize and a big Play under the right thumb */
   #menu:not(.over) #pMain{overflow:hidden}
@@ -2019,6 +2017,42 @@ h1 span{color:var(--c)}
   #menu #pCustom > .backrow{grid-auto-flow:row;grid-template-columns:minmax(0,1fr) minmax(0,220px);align-items:center;margin:4px 4px 0;gap:10px}
   #menu #pCustom #custSum{display:block!important;font-size:14px;line-height:1.2;color:#b9b9d6}
   #menu #pCustom #custPlay{min-height:0;height:46px;font-size:20px;padding:0 8px}
+
+  /* shop: categories in one row that scrolls sideways. Below it a wide preview with the buy button, and the items as big tiles that scroll up and down */
+  #menu #pShop .pbody{padding:0 4px 4px}
+  #menu #pShop .shoplayout{grid-template-columns:minmax(0,1fr);grid-template-rows:42px minmax(0,1fr);gap:8px}
+  #menu #pShop #shopTabs{
+    flex-direction:row;gap:6px;width:100%;height:42px;padding:0 28px 0 0;margin:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x;
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)
+  }
+  #menu #pShop #shopTabs::-webkit-scrollbar{display:none}
+  #menu #pShop #shopTabs .chip{flex:none;width:auto;height:42px;min-height:0;max-height:none;padding:0 14px;justify-content:center;font-size:14px;letter-spacing:.02em;text-transform:none;white-space:nowrap}
+  #menu #pShop :is(#shopFeat,#shop){grid-column:1;grid-row:2}
+  #menu #pShop #shop .cat{
+    grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) 44px;grid-template-areas:"prev tabs" "prev picks" "buy picks";gap:6px 10px;padding:8px
+  }
+  #menu #pShop #shop .cat .prev{aspect-ratio:auto}
+  #menu #pShop #shop .subtabs{grid-area:tabs;display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none;width:100%;height:38px;margin:0}
+  #menu #pShop #shop .subtabs button{min-height:0;height:100%;padding:0 4px;font-size:14px}
+  #menu #pShop #shop .shoppicks{display:block;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+  #menu #pShop #shop .grp{display:none}
+  #menu #pShop #shop .grp.on{display:block}
+  #menu #pShop #shop h4{display:none}
+  #menu #pShop #shop .chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:48px;gap:6px;padding:2px 4px 12px 2px;overflow:visible}
+  #menu #pShop #shop .cat .chip{
+    display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-content:center;align-items:center;justify-items:start;text-align:left;
+    min-height:0;height:48px;width:100%;margin:0;padding:0 10px;border-radius:10px;font-size:14px;line-height:1.05;letter-spacing:0;text-transform:none;white-space:normal
+  }
+  #menu #pShop #shop .chip i{grid-row:1 / span 2;margin:0}
+  #menu #pShop #shop .cat .chip:not(:has(i)){grid-template-columns:minmax(0,1fr)}
+  #menu #pShop #shop .chip small{margin:0;font-size:12px;letter-spacing:0;text-transform:none}
+  #menu #pShop #shop .chip:has(i) small{grid-column:2}
+  #menu #pShop #shop .chip.on small{color:#04222a}
+  #menu #pShop #shop .buy{grid-area:buy;height:44px;min-height:0;align-self:stretch;align-items:center;font-size:15px}
+  #menu #pShop #shop .buy button{min-height:0;height:44px;font-size:15px}
+  #menu #pShop #shop .buy button:disabled{opacity:1;color:#b9b9d6}
+  #menu #pShop[data-shop="feat"] #shopFeat{padding:8px 14px 8px 8px}
+  #menu #pShop #shopFeat canvas{flex:0 0 46%;width:46%;height:100%;aspect-ratio:auto}
 
   /* pause: maps as tiles in two rows */
   #menu.pause #pPause .pausebox{width:min(760px,100%)}
@@ -10029,26 +10063,39 @@ let shopSel = {};
 const selOf = (k, shop) => shop && shopSel[k] != null ? shopSel[k] : lk[k];
 function chipsHTML(k, list, ids, shop) {
   const sel = selOf(k, shop);
-  return `<div class="chips">${ids.map(i => `<button class="chip${i === sel ? ' on' : ''}${shop && owned[k].includes(i) ? ' own' : ''}" data-ck="${k}" data-ci="${i}">${swatch(k, i, list[i][2])}${shortN(list[i][0])}${shop ? `<small>${owned[k].includes(i) ? (lk[k] === i ? 'In use' : 'Owned') : list[i][1]}</small>` : ''}</button>`).join('')}</div>`;
+  return `<div class="chips">${ids.map(i => `<button class="chip${i === sel ? ' on' : ''}${shop && owned[k].includes(i) ? ' own' : ''}" data-ck="${k}" data-ci="${i}">${swatch(k, i, list[i][2])}${shortN(list[i][0])}${shop ? `<small>${owned[k].includes(i) ? (lk[k] === i ? 'In use' : 'Owned') : price(list[i][1])}</small>` : ''}</button>`).join('')}</div>`;
 }
 // crosshair and trail: style and color share one section (one preview, two rows of buttons)
 const MERGE = {charm: 'gun', xcol: 'xhair', tcol: 'trail', bfx: 'beam', hfx: 'beam', ncol: 'title'}, SUB3 = {beam: ['hfx', 'Hit']}, SUB = {gun: ['charm', 'Gun', 'Skin', 'Charm'], xhair: ['xcol', 'Crosshair'], trail: ['tcol', 'Speed trail'], beam: ['bfx', 'Beam', 'Color', 'Effect'], title: ['ncol', 'Profile', 'Title', 'Name color']};
+// phone shop: a category with more than one part (color, effect, hit) shows one part at a time. shopSub = the open part per category
+const shopSub = {}, subOf = k => shopSub[k] || k, price = c => c.toLocaleString('en-US');
+function setShopSub(k, sub) {
+  shopSub[k] = sub;
+  const cat = document.querySelector(`#shop .cat[data-cat="${k}"]`); if (!cat) return;
+  for (const b of cat.querySelectorAll('[data-sub]')) b.classList.toggle('on', b.dataset.sub === sub);
+  for (const g of cat.querySelectorAll('.grp')) g.classList.toggle('on', g.dataset.g === sub);
+  cat.querySelector('.shoppicks').scrollTop = 0; showPick(cat); drawBuy(sub);
+}
+// scroll the list so the picked item is in view
+function showPick(cat) { const box = cat.querySelector('.shoppicks'), on = cat.querySelector('.grp.on .chip.on'); if (box && on && box.scrollHeight > box.clientHeight) { const d = on.getBoundingClientRect(), b = box.getBoundingClientRect(); if (d.bottom > b.bottom) box.scrollTop += d.bottom - b.bottom + 24; } }
 function catHTML(k, title, list, ids, shop, idsOf) {
   if (MERGE[k]) return '';
-  let body = chipsHTML(k, list, ids, shop);
-  if (SUB[k]) { const [k2, t2] = SUB[k], cl = CATS.find(c => c[0] === k2)[2]; title = t2; body = `<h4>${SUB[k][2] || 'Style'}</h4>${body}<h4>${SUB[k][3] || 'Color'}</h4>${chipsHTML(k2, cl, idsOf(k2, cl), shop)}`; }
-  if (SUB3[k]) { const [k3, t3] = SUB3[k], cl3 = CATS.find(c => c[0] === k3)[2]; body += `<h4>${t3}</h4>${chipsHTML(k3, cl3, idsOf(k3, cl3), shop)}`; }
-  const picks = shop ? `<div class="shoppicks">${body}</div>` : body;
+  const parts = [[k, SUB[k] ? SUB[k][2] || 'Style' : '', list]];
+  if (SUB[k]) { const [k2, t2, , n2] = SUB[k]; title = t2; parts.push([k2, n2 || 'Color', CATS.find(c => c[0] === k2)[2]]); }
+  if (SUB3[k]) { const [k3, n3] = SUB3[k]; parts.push([k3, n3, CATS.find(c => c[0] === k3)[2]]); }
+  const sub = subOf(k), body = parts.map(([kk, n, l]) => { const h = (n ? `<h4>${n}</h4>` : '') + chipsHTML(kk, l, kk === k ? ids : idsOf(kk, l), shop); return shop ? `<div class="grp${kk === sub ? ' on' : ''}" data-g="${kk}">${h}</div>` : h; }).join('');
+  const tabs = shop && parts.length > 1 ? `<div class="seg subtabs phonly">${parts.map(([kk, n]) => `<button type="button" data-sub="${kk}" class="${kk === sub ? 'on' : ''}">${n}</button>`).join('')}</div>` : '';
+  const picks = shop ? `${tabs}<div class="shoppicks">${body}</div>` : body;
   return `<section class="cat" data-cat="${k}"><h3>${title}</h3><canvas class="prev${k === 'beam' || k === 'xhair' ? '' : ' big'}" width="600" height="100" data-k="${k}"></canvas>` + (shop ? `<div class="buy"></div>` : '') + picks + `</section>`;
 }
 function drawBuy(k) {
   const list = CATS.find(c => c[0] === k)[2], sel = selOf(k, true), [n, cost] = list[sel], el = document.querySelector(`#shop .cat[data-cat="${MERGE[k] || k}"] .buy`);
   if (!el) return;
-  el.innerHTML = `<span>${n}</span>` + (owned[k].includes(sel) ? (lk[k] === sel ? '<em>In use</em>' : `<button data-use="${k}" data-i="${sel}">Use</button>`) : `<button data-k="${k}" data-i="${sel}" ${cost > bank ? 'disabled' : ''}>${cost > bank ? 'Need ' + cost : 'Buy for ' + cost}</button>`);
+  el.innerHTML = `<span>${n}</span>` + (owned[k].includes(sel) ? (lk[k] === sel ? '<em>In use</em>' : `<button data-use="${k}" data-i="${sel}">Use</button>`) : `<button data-k="${k}" data-i="${sel}" ${cost > bank ? 'disabled' : ''}>${cost > bank ? 'Need ' + price(cost) : 'Buy for ' + price(cost)}</button>`);
 }
 function catL(k, shop) { const L = Object.assign({}, lk, {xs}); L[k] = selOf(k, shop); if (SUB[k]) L[SUB[k][0]] = selOf(SUB[k][0], shop); if (SUB3[k]) L[SUB3[k][0]] = selOf(SUB3[k][0], shop); return L; }
 // draw previews at the size they are shown, so nothing looks stretched
-function fitCv(cv) { const cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return; const h = 160, w = Math.round(h * cw / ch); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }
+function fitCv(cv) { const cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return; const q = cv.closest('#pShop') && shopLandscape() ? 2 : 1, h = 160 * q, w = Math.round(160 * cw / ch) * q; cv.q = q; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } } // q 2: sharp on phones, where one preview is big
 function showOn(root) { for (const row of root.querySelectorAll('.chips')) { const on = row.querySelector('.chip.on'); if (on && row.scrollWidth > row.clientWidth) row.scrollLeft = Math.max(0, on.offsetLeft - row.offsetLeft - 8); } }
 function drawShop() {
   const all = (k, list) => list.map((x, i) => i).filter(i => list[i][1] >= 0).sort((a, b) => list[a][1] - list[b][1]); // weekly track items are never for sale
@@ -10056,9 +10103,11 @@ function drawShop() {
   CATS.forEach(([k]) => { if (!MERGE[k]) drawBuy(k); }); requestAnimationFrame(() => showOn($('shop')));
 }
 function chipState(root, k, sel, shop) {
-  for (const c of root.querySelectorAll(`.chip[data-ck="${k}"]`)) { const i = +c.dataset.ci; c.classList.toggle('on', i === sel); if (shop) { c.classList.toggle('own', owned[k].includes(i)); const sm = c.querySelector('small'); if (sm) sm.textContent = owned[k].includes(i) ? (lk[k] === i ? 'In use' : 'Owned') : CATS.find(x => x[0] === k)[2][i][1]; } }
+  for (const c of root.querySelectorAll(`.chip[data-ck="${k}"]`)) { const i = +c.dataset.ci; c.classList.toggle('on', i === sel); if (shop) { c.classList.toggle('own', owned[k].includes(i)); const sm = c.querySelector('small'); if (sm) sm.textContent = owned[k].includes(i) ? (lk[k] === i ? 'In use' : 'Owned') : price(CATS.find(x => x[0] === k)[2][i][1]); } }
 }
 $('shop').addEventListener('click', e => {
+  const st = e.target.closest('[data-sub]');
+  if (st) { setShopSub(st.closest('.cat').dataset.cat, st.dataset.sub); return; }
   const ch = e.target.closest('.chip');
   if (ch) { const k = ch.dataset.ck; shopSel[k] = +ch.dataset.ci; chipState($('shop'), k, shopSel[k], true); drawBuy(k); return; }
   const u = e.target.closest('button[data-use]');
@@ -10857,8 +10906,11 @@ function drawCharm2(g, n, col, t) {
 }
 function drawPrev(cv, L, only, t, clear) {
   t = t || 0;
-  const g = cv.getContext('2d'), w = cv.width, h = cv.height, css = c => '#' + c.toString(16).padStart(6, '0');
-  g.clearRect(0, 0, w, h); if (!clear) { g.fillStyle = '#0b0618'; g.fillRect(0, 0, w, h); } // clear = no dark box (weekly track cards)
+  const g = cv.getContext('2d'), q0 = cv.q || 1, w = cv.width / q0, css = c => '#' + c.toString(16).padStart(6, '0');
+  let h = cv.height / q0;
+  g.setTransform(q0, 0, 0, q0, 0, 0); g.clearRect(0, 0, w, h); if (!clear) { g.fillStyle = '#0b0618'; g.fillRect(0, 0, w, h); } // clear = no dark box (weekly track cards)
+  // long things (beam, trail, dash) need a wide strip: in a tall box draw them in a strip in the middle, so they stay long and thin
+  const wide = !clear && {beam: 3, trail: 2.4, dfx: 2.2}[only]; if (wide && w / h < wide) { const H = w / wide; g.translate(0, (h - H) / 2); h = H; }
   if (!only) { g.strokeStyle = '#2c1b5e'; g.lineWidth = 1; for (let x = -((t * 60) % 30); x < w + 300; x += 30) { g.beginPath(); g.moveTo(x, h * .55); g.lineTo(x - (x - w / 2) * .6, h); g.stroke(); } for (let y = h * .55; y < h; y += 14) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } }
   const bcol = (BEAMS[L.beam] || BEAMS[0])[1], rb = L.beam === RB_I, bgd = (BEAMS[L.beam] || BEAMS[0])[3];
   const cyc = 1.6, ph = (t % cyc) / cyc, shot = Math.max(0, 1 - ph / .4); // the beam fires at the start of every cycle and fades
@@ -10994,7 +11046,7 @@ function drawPrev(cv, L, only, t, clear) {
   }
   if (!only || only === 'gun') {
     // the gun, seen from the side, at the start of the beam
-    const gs = GUNS[L.gun || 0], sc = only ? h / 70 : h / 110, gx = only ? w * .2 : w * .015, gy = only ? h * .5 : h * .3;
+    const gs = GUNS[L.gun || 0], zoom = L.focus === 'charm' && L.charm, tight = only && !clear && w / h < 2.4, sc = zoom ? h / 28 : tight ? Math.min(h / 48, w / 80) : only ? h / 70 : h / 110, gx = zoom ? w / 2 - 26 * sc : tight ? (w - 66 * sc) / 2 : only ? w * .2 : w * .015, gy = zoom ? h * .56 - 20 * sc : tight ? h * .5 - 7 * sc : only ? h * .5 : h * .3; // zoom: the charm big in the middle. tight: whole gun and charm fit in a narrow box
     const rbg = gs[3] === 'rainbow', em = gs[3] === 'beam' ? bcol : rbg ? 0xff2bd6 : gs[3], pulse = gs[3] === 'beam' ? .55 + .45 * Math.sin(t * 6) : 1;
     const gk = gs[4], T = gk && gk !== 'glass' ? gunTex(gk) : null, pat = (c, ox, oy) => { const p = g.createPattern(c, 'repeat'); if (p.setTransform && window.DOMMatrix) p.setTransform(new DOMMatrix([.3, 0, 0, .3, ox || 0, oy || 0])); return p; };
     const shape = () => { g.fillRect(0, -6, 40, 12); g.fillRect(40, -5, 3, 10); g.fillRect(43, -2.5, 16, 5); g.beginPath(); g.moveTo(59, -4); g.lineTo(66, -5.5); g.lineTo(66, 5.5); g.lineTo(59, 4); g.fill(); g.save(); g.translate(8, 6); g.rotate(.3); g.fillRect(0, 0, 8, 16); g.restore(); };
@@ -11084,9 +11136,10 @@ function drawPrev(cv, L, only, t, clear) {
     const tname = ((TITLES[L.title] || TITLES[0])[0]);
     const ncol = (NCOLS[L.ncol] || NCOLS[0])[2];
     g.fillStyle = ncol == null ? '#fff' : css(ncol);
-    g.font = '700 22px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const big = !clear && w / h < 2.4 ? 1.5 : 1;
+    g.font = `700 ${22 * big}px "Chakra Petch", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('PLAYER', w / 2, h * .42);
-    g.font = '700 13px "Chakra Petch", sans-serif'; g.fillStyle = '#22f0ff';
+    g.font = `700 ${13 * big}px "Chakra Petch", sans-serif`; g.fillStyle = '#22f0ff';
     g.fillText(tname === 'None' ? 'NO TITLE' : tname.toUpperCase(), w / 2, h * .68);
   }
 }
@@ -11095,7 +11148,8 @@ function prevLoop() {
   requestAnimationFrame(prevLoop);
   if ($('menu').hidden) return;
   const t = performance.now() / 1000;
-  if (!$('pShop').hidden) for (const cv of $('shop').querySelectorAll('canvas.prev')) { const k = cv.dataset.k; fitCv(cv); drawPrev(cv, catL(k, true), ONLY[k], t); }
+  if (!$('pShop').hidden) for (const cv of $('shop').querySelectorAll('canvas.prev')) { const k = cv.dataset.k; fitCv(cv); const L = catL(k, true); if (shopLandscape()) L.focus = subOf(k); drawPrev(cv, L, ONLY[k], t); }
+  if (!$('pShop').hidden && shopLandscape() && shopCat === 'feat') for (const cv of $('shopFeat').querySelectorAll('canvas')) { const k = cv.dataset.k, L = Object.assign({}, lk, {xs, focus: k}); L[k] = +cv.dataset.i; fitCv(cv); drawPrev(cv, L, ONLY[k], t); }
   if (!$('pWeek').hidden) for (const cv of $('wtrack').querySelectorAll('canvas')) { const k = cv.dataset.k, i = +cv.dataset.i, L = Object.assign({}, lk, {xs: 1}); L[k] = i; fitCv(cv); drawPrev(cv, L, ONLY[k], t, true); }
   if (!$('pProfile').hidden) for (const cv of $('looks').querySelectorAll('canvas.prev')) { const k = cv.dataset.k; fitCv(cv); drawPrev(cv, catL(k, false), ONLY[k], t); }
 }
@@ -11479,6 +11533,8 @@ function drawShopTabs() {
   const el = $('shopTabs'); if (!el) return;
   syncShopCatForView();
   el.innerHTML = shopTabsForView().map(([id, n]) => `<button type="button" class="chip${shopCat === id ? ' on' : ''}" data-sc="${id}">${n}</button>`).join('');
+  const on = el.querySelector('.on'); // phone: the row scrolls sideways, keep the open category and a bit of the next one in view
+  if (on && el.scrollWidth > el.clientWidth + 2) { const a = el.getBoundingClientRect(), b = on.getBoundingClientRect(); el.scrollLeft += b.left + b.width / 2 - a.left - a.width / 2; }
 }
 $('shopTabs') && $('shopTabs').addEventListener('click', e => {
   const b = e.target.closest('[data-sc]'); if (!b) return;
@@ -11497,15 +11553,15 @@ function drawShopFeat() {
   const f = featuredItem();
   if (!f) { el.innerHTML = '<div><div class="eye">SHOP COMPLETE</div><b>Every listed look is already yours.</b></div>'; return; }
   const [rar, col] = rarityOf(f.cost);
-  el.innerHTML = `<div><div class="eye">FEATURED · ${rar.toUpperCase()}</div><div style="font-size:22px;font-weight:900;margin-top:4px">${esc(f.name)}</div><div class="note" style="margin:2px 0 0">Highest-style look you do not own yet. Paid with banked style from matches.</div></div>` +
+  el.innerHTML = `<canvas class="prev phonly" width="600" height="160" data-k="${f.k}" data-i="${f.i}"></canvas><div><div class="eye">FEATURED · ${rar.toUpperCase()}</div><div style="font-size:22px;font-weight:900;margin-top:4px">${esc(f.name)}</div><div class="note" style="margin:2px 0 0">Highest-style look you do not own yet. Paid with banked style from matches.</div></div>` +
     `<button type="button" class="btn volt" data-feat="${f.k}:${f.i}">${f.cost.toLocaleString()} STYLE</button>`;
   el.querySelector('button').style.borderColor = col;
 }
 $('shopFeat') && $('shopFeat').addEventListener('click', e => {
   const b = e.target.closest('[data-feat]'); if (!b) return;
-  const [k, i] = b.dataset.feat.split(':'); shopSel[k] = +i; if (SUB[k]) {}
+  const [k, i] = b.dataset.feat.split(':'); shopSel[k] = +i; shopSub[MERGE[k] || k] = k;
   shopCat = MERGE[k] || k; if (shopCat === 'bfx' || shopCat === 'hfx') shopCat = 'beam'; if (shopCat === 'tcol') shopCat = 'trail'; if (shopCat === 'xcol') shopCat = 'xhair'; if (shopCat === 'charm') shopCat = 'gun'; if (shopCat === 'ncol') shopCat = 'title';
-  drawShop();
+  drawShop(); drawBuy(k);
 });
 
 const _drawShop = drawShop;
@@ -11523,8 +11579,8 @@ drawShop = function () {
     const sel = selOf(k, true), cost = list[sel] ? list[sel][1] : 0, [rar, col] = rarityOf(cost);
     return html.replace('<section class="cat"', `<section class="cat bc-hover-card" style="border-color:${col}" data-rar="${rar}"`);
   }).join('');
-  CATS.forEach(([k]) => { if (!MERGE[k]) drawBuy(k); });
-  requestAnimationFrame(() => showOn($('shop')));
+  CATS.forEach(([k]) => { if (!MERGE[k]) drawBuy(land ? subOf(k) : k); });
+  requestAnimationFrame(() => { showOn($('shop')); if (land) for (const c of $('shop').querySelectorAll('.cat')) showPick(c); });
   drawChrome();
 };
 PHONE.addEventListener('change', () => { drawModePick(); drawArena(); if (!$('pMain').hidden) drawDock('pMain'); });
