@@ -30,7 +30,7 @@ export function makeRoomCode() {
 export function roomCodeAlphabet() { return CODE_ALPH; }
 
 export const PUBLIC_ROOM_CODE = 'PUBLIC-1';
-export const MAP_NAMES = ['Neon', 'Playroom', 'Battlefield', 'Rooftops', 'Orbital Dock', 'Skatepark', 'Pinball', 'Factory'];
+export const MAP_NAMES = ['Neon', 'Playroom', 'Battlefield', 'Rooftops', 'Orbital Dock', 'Skatepark', 'Pinball', 'Kitchen', 'Factory'];
 export const RECENT_ROOMS_KEY = 'beamcade-recent-rooms';
 export const MP_STATS_KEY = 'beamcade-mp-stats';
 export const RECENT_ROOMS_MAX = 3;

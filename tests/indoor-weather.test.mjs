@@ -144,9 +144,11 @@ function testMapFlags() {
   assert(maps[6].name === 'Pinball' && maps[6].indoor === true, 'Pinball must be indoor');
   assert(ctx.mapIndoor(0) && ctx.mapIndoor(1) && ctx.mapIndoor(4) && ctx.mapIndoor(6) && ctx.mapIndoor(maps.findIndex(m => m.name === 'Factory')), 'indoor flag must lock Neon, Playroom, Orbital Dock, Pinball, Factory');
   assert(!ctx.mapIndoor(2) && !ctx.mapIndoor(3) && !ctx.mapIndoor(5), 'outdoor flag must leave Battlefield, Rooftops, Skatepark open');
+  assert(maps[7].name === 'Kitchen' && maps[7].indoor === true && ctx.mapIndoor(7), 'Kitchen must be indoor');
+  const next = maps.length;
   maps.push({name: 'Future Indoor', indoor: true});
   maps.push({name: 'Future Outdoor', indoor: false});
-  assert(ctx.mapIndoor(maps.length - 2) && !ctx.mapIndoor(maps.length - 1), 'future maps must inherit the indoor/outdoor weather lock');
+  assert(ctx.mapIndoor(next) && !ctx.mapIndoor(next + 1), 'future maps must inherit the indoor/outdoor weather lock');
   assert(ctx.mapIndoor(99), 'unknown maps default indoor so weather stays locked');
   assert(/id="wxNote"[^>]*>INDOOR</.test(html), 'Customize must show INDOOR badge when weather is locked');
   assert(/#wxRow\.locked #wxPick button:disabled/.test(html), 'disabled weather buttons need locked styling');

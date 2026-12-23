@@ -15,7 +15,7 @@ const shoot = (r, from, to, max = 1e3) => {
 };
 function everyRamp(fn) {
   let n = 0;
-  for (let arena = 0; arena < 8; arena++) for (let seed = 1; seed <= 4; seed++) for (const r of buildMap({seed, arena, mode: 0}).ramps) { fn(r, `arena ${arena} seed ${seed}`); n++; }
+  for (let arena = 0; arena < 9; arena++) for (let seed = 1; seed <= 4; seed++) for (const r of buildMap({seed, arena, mode: 0}).ramps) { fn(r, `arena ${arena} seed ${seed}`); n++; }
   assert(n > 100, 'too few ramps tried: ' + n);
 }
 
@@ -66,7 +66,7 @@ function testAgainstSteps() {
 }
 // a real shot in an online match: enemy behind the ramp lives, enemy seen over it dies
 function testOnlineShot() {
-  for (let arena = 0; arena < 8; arena++) {
+  for (let arena = 0; arena < 9; arena++) {
     const m = createMatch({seed: 3, arena, mode: 0});
     for (const id of [0, 1]) m.addPlayer({id, name: 'P' + id, bot: false});
     m.map.boxes.length = 0; // only the ramps count here

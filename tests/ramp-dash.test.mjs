@@ -23,7 +23,7 @@ function climb(map, r, v, off, btn) {
 }
 function onEveryRamp(btn, v, min) {
   let n = 0;
-  for (let arena = 0; arena < 8; arena++) for (let seed = 1; seed <= 4; seed++) {
+  for (let arena = 0; arena < 9; arena++) for (let seed = 1; seed <= 4; seed++) {
     const map = buildMap({seed, arena, mode: 0});
     for (const r of map.ramps) for (const off of [0, .4, -.4]) {
       if (climb(map, r, v, off, null) < 1) continue; // something else stands on this ramp: you can't even run up it
@@ -35,7 +35,7 @@ function onEveryRamp(btn, v, min) {
 }
 // run straight at every ramp from the floor: you must reach the top, with nothing standing in the way
 function testReachTop() {
-  for (let arena = 0; arena < 8; arena++) for (let seed = 1; seed <= 12; seed++) {
+  for (let arena = 0; arena < 9; arena++) for (let seed = 1; seed <= 12; seed++) {
     const map = buildMap({seed, arena, mode: 0});
     for (const r of map.ramps) for (const side of [.2, .5, .8]) {
       const up = Math.sign(r.a1 - r.a0), a = r.a0 - up, c = r.c0 + (r.c1 - r.c0) * side, onX = r.axis === 'x';

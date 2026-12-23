@@ -39,7 +39,7 @@ for (const [out, got] of [[ITEM_R + RAD - .1, true], [ITEM_R + RAD + .1, false]]
 }
 
 // no item can be taken from the floor beside the deck it sits on
-for (let arena = 0; arena < 8; arena++) for (let seed = 1; seed <= 20; seed++) {
+for (let arena = 0; arena < 9; arena++) for (let seed = 1; seed <= 20; seed++) {
   const map = buildMap({seed, arena, mode: 0});
   for (const i of map.items) if (i.y > .5) for (const b of map.boxes) {
     if (Math.abs(b.max[1] - i.y) > .05 || i.x < b.min[0] || i.x > b.max[0] || i.z < b.min[2] || i.z > b.max[2]) continue;

@@ -11,7 +11,7 @@ const run = (map, e, secs, each) => { for (let i = 0; i < secs * 60; i++) { phys
 const dock = seed => buildMap({seed, arena: 4, mode: 0});
 
 function testOnlyDock() {
-  for (let a = 0; a < 8; a++) assert(buildMap({seed: 1, arena: a}).jets.length === (a === 4 ? 4 : 0), 'side vent count on arena ' + a);
+  for (let a = 0; a < 9; a++) assert(buildMap({seed: 1, arena: a}).jets.length === (a === 4 ? 4 : 0), 'side vent count on arena ' + a);
 }
 function testPushesOut() {
   const map = dock(5);

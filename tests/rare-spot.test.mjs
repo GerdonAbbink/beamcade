@@ -8,7 +8,7 @@ import {buildMap, surfaceTop, RARE_EXCL, JUMP, G} from '../sim.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const NAMES = ['Neon', 'Playroom', 'Battlefield', 'Rooftops', 'Orbital Dock', 'Skatepark', 'Pinball', 'Factory'];
+const NAMES = ['Neon', 'Playroom', 'Battlefield', 'Rooftops', 'Orbital Dock', 'Skatepark', 'Pinball', 'Kitchen', 'Factory'];
 const MODES = [0, 1, 2, 3, 4, 5, 6];
 
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
@@ -42,7 +42,7 @@ function testHelpers() {
 }
 
 function testSimArenas() {
-  for (const arena of [0, 1, 2, 3, 4, 5, 6, 7]) {
+  for (const arena of [0, 1, 2, 3, 4, 5, 6, 7, 8]) {
     for (const mode of MODES) {
       const map = buildMap({seed: 11, arena, mode});
       const p = map.rareSpot;
@@ -168,7 +168,7 @@ async function testHtmlParity() {
     }
     assert(ready, 'game did not boot in headless Chrome');
 
-    for (const arena of [0, 1, 2, 3, 4, 5, 6, 7]) {
+    for (const arena of [0, 1, 2, 3, 4, 5, 6, 7, 8]) {
       for (const mode of [0, 3, 4]) {
         const sim = buildMap({seed: 11, arena, mode});
         const got = await evalJs(`(() => {
