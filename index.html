@@ -7665,7 +7665,7 @@ function spawn(e) {
   e.pos.set(s[0], s[2] || 0, s[1]); e.vel.set(0, 0, 0); e.prevPos.copy(e.pos);
   e.yaw = Math.atan2(s[0], s[1]); e.pitch = 0; e.prevYaw = e.yaw; e.prevPitch = 0;
   e.pw = {};
-  e.alive = true; e.charge = 1; e.prot = SPAWNPROT; e.lock = SPAWNLOCK; e.dashCd = 0; e.ground = false; e.jumpT = e.railT = 0; e.ai.tgt = null; e.ai.wp = null; e.ai.goal = null; e.ai.ctfOn = false; e.ai.ctfR = mode === 2 ? ctfP().react : 0; e.ai.detourT = 0; e.ai.ctfD = null; e.ai.ctfStuck = 0;
+  e.alive = true; e.charge = 1; e.prot = SPAWNPROT; e.lock = e.still = SPAWNLOCK; e.dashCd = 0; e.ground = false; e.jumpT = e.railT = 0; e.ai.tgt = null; e.ai.wp = null; e.ai.goal = null; e.ai.ctfOn = false; e.ai.ctfR = mode === 2 ? ctfP().react : 0; e.ai.detourT = 0; e.ai.ctfD = null; e.ai.ctfStuck = 0;
   if (e.mesh) e.mesh.visible = true;
   if (e === player) { $('dead').hidden = true; stepCamReset(); }
   spawnFx(e);
@@ -7775,7 +7775,7 @@ function bodyStart(e, x, y, z, beam) {
 // online your own spawn starts right when the server says you live, or you would see one frame from your own eyes first
 function ownSpawnOnline() { const s = player.sp; if (window.__mpOn && player.alive && !s.on) { if (player.prot > 0) spawnFx(player); else s.on = true; } }
 // Out of body: the camera waits outside while your body builds up, then flies into your head. It is back before you can shoot (SPAWNLOCK).
-// It stands behind you and to the side, so steering already feels right. Only the view: you can walk and turn all the time.
+// It stands behind you and to the side, so turning already feels right. You can look around, but not walk yet (see physicsStill).
 const SPHOLD = .5, SPBACK = .78, SPIN = .68, SPVIEWS = [[3.2, 2.4, .7], [3.2, -2.4, .7], [2.2, 0, 2.8], [-3.2, 2.4, .7], [-3.2, -2.4, .7]]; // back, right, up
 const spEye = new V(), spMid = new V(), spDir = new V(), spQ = new THREE.Quaternion();
 const spawnOut = () => !!player.sp.cine && player.sp.t < SPIN;
@@ -8071,6 +8071,9 @@ function physics(e, dt) {
   if (e.pos.z > LIM) { e.pos.z = LIM; e.vel.z = Math.min(0, e.vel.z); } else if (e.pos.z < -LIM) { e.pos.z = -LIM; e.vel.z = Math.max(0, e.vel.z); }
   if (e.pos.y < -10) { e.pos.set(0, 3, 0); e.vel.set(0, 0, 0); e.prevPos.copy(e.pos); }
 }
+// Right after a spawn you stand still until the spawn animation is done: gravity, belts and vents work, your keys do not. Keys you hold count from the first free tick.
+const STILL = {fwd: 0, side: 0, jump: false, dash: false};
+function physicsStill(e, dt) { const inp = e.inp; e.inp = STILL; physics(e, dt); e.inp = inp; inp.dash = false; }
 
 // ---------- combat ----------
 let vol = 80; // sound volume 0..100, 0 is off
@@ -9100,7 +9103,7 @@ function botThink(b, dt) {
     }
   }
   const sp = Math.hypot(b.vel.x, b.vel.z);
-  if ((inp.fwd || inp.side) && sp < 1.5 && b.ground) ai.stuck += dt; else ai.stuck = 0;
+  if ((inp.fwd || inp.side) && sp < 1.5 && b.ground && !(b.still > 0)) ai.stuck += dt; else ai.stuck = 0;
   if (ai.stuck > .3) inp.jump = true;
   if (ai.stuck > 1.2) { ai.wp = null; ai.goal = null; ai.sd *= -1; ai.stuck = 0; }
 }
@@ -9520,7 +9523,7 @@ function cdGo() {
   sfx.cdGo();
   announce(mutLive ? mut[0] + '. Fight' : 'Fight', '');
   sfx.ann();
-  for (const e of ents) if (e.alive) { e.prot = SPAWNPROT; e.lock = SPAWNLOCK; }
+  for (const e of ents) if (e.alive) { e.prot = SPAWNPROT; e.lock = SPAWNLOCK; e.still = 0; } // the spawn animation was during the countdown: run at GO
 }
 function cdTick(dt) {
   if (cdGoT > 0) { cdGoT -= dt; if (cdGoT <= 0) cdHide(); }
@@ -11452,7 +11455,7 @@ function sim(dt) {
   if (!hold) {
     updMovers();
     const n = Math.ceil(dt / FIXED_DT), h = dt / n;
-    for (let s = 0; s < n; s++) for (const e of ents) if (e.alive) physics(e, h);
+    for (let s = 0; s < n; s++) for (const e of ents) if (e.alive) { if (e.still > 0) physicsStill(e, h); else physics(e, h); }
     stepCam(player);
     if (wx && wx.wind && state === 'play') {
       wx.gust = .6 + .4 * Math.sin(gt * .7) + .25 * Math.sin(gt * 2.3);
@@ -11483,7 +11486,7 @@ function sim(dt) {
           }
         }
         if (e === player && was < 1 && e.charge >= 1) sfx.ready();
-        e.dashCd = Math.max(0, e.dashCd - dt); e.prot = Math.max(0, e.prot - dt); e.lock = Math.max(0, (e.lock || 0) - dt);
+        e.dashCd = Math.max(0, e.dashCd - dt); e.prot = Math.max(0, e.prot - dt); e.lock = Math.max(0, (e.lock || 0) - dt); e.still = Math.max(0, (e.still || 0) - dt);
       }
     } else if (!hold && e.inMatch && !e.out) { e.respT -= dt; if (e.respT <= 0) spawn(e); }
     if (e.mesh) {

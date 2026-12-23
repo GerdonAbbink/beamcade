@@ -767,6 +767,11 @@ export function physics(map, e, dt) {
   if (e.z > LIM) { e.z = LIM; e.vz = Math.min(0, e.vz); } else if (e.z < -LIM) { e.z = -LIM; e.vz = Math.max(0, e.vz); }
   if (e.y < -10) { e.x = 0; e.y = 3; e.z = 0; e.vx = e.vy = e.vz = 0; }
 }
+// Right after a spawn you stand still, as long as you can not shoot: gravity, belts and vents work, your keys do not. Keys you hold count from the first free tick.
+const STILL = {fwd: 0, side: 0, jump: false, dash: false};
+function physicsStill(map, e, dt) {
+  const inp = e.inp; e.inp = STILL; physics(map, e, dt); e.inp = inp; inp.dash = false;
+}
 
 // ---------- bot routes ----------
 // A grid of spots a player can stand on (floor, ramps, steps, decks, tower tops), used by bots in Capture the flag.
@@ -1288,7 +1293,7 @@ export function createMatch(opts = {}) {
       inp.fwd = 1;
     }
     const sp = Math.hypot(b.vx, b.vz);
-    if ((inp.fwd || inp.side) && sp < 1.5 && b.ground) ai.stuck += dt; else ai.stuck = 0;
+    if ((inp.fwd || inp.side) && sp < 1.5 && b.ground && !(b.lock > 0)) ai.stuck += dt; else ai.stuck = 0;
     if (ai.stuck > .3) inp.jump = true;
     if (ai.stuck > 1.2) { ai.wp = null; ai.stuck = 0; }
   }
@@ -1524,7 +1529,7 @@ export function createMatch(opts = {}) {
     updMovers();
     for (const e of ents) if (e.alive) {
       const cd = e.prtCd || 0;
-      physics(map, e, dt);
+      if (e.lock > 0) physicsStill(map, e, dt); else physics(map, e, dt);
       if (e.prtCd > cd) e.lastPortal = gt; // just went through a portal
     }
     updFlags(dt); updZone(dt); updItems(); updRare(dt); updHill(dt); updRace();

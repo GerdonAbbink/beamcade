@@ -96,7 +96,7 @@ assert(createMatch({seed: 1, matchLen: 90}).rare.next.length === 1 && !createMat
   assert(look(false) && !look(true), 'ghost');
   for (let arena = 0; arena < 9; arena++) {
     const m = createMatch({seed: 5, arena}); for (let i = 0; i < 4; i++) m.addPlayer({id: i, bot: true});
-    m.ents.forEach(e => { e.ai.wantRare = true; }); Object.assign(m.rare, {state: 2, kind: 'rail', life: 30, next: [0]});
+    m.ents.forEach(e => { e.ai.wantRare = true; e.lock = 0; }); Object.assign(m.rare, {state: 2, kind: 'rail', life: 30, next: [0]});
     let who = null; for (let i = 0; i < 30 * 60 && who == null; i++) { m.step(); who = m.snapshotFor(-1).power.holder; }
     assert(who != null, 'a bot takes it on map ' + arena);
   }

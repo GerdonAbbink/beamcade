@@ -31,7 +31,7 @@ function testSpeedBoost() {
   // you run with a speed boost, your screen is 6 ticks ahead of the last snapshot
   const srv = createMatch({seed: 3, arena: 0, mode: 0}), cl = createMatch({seed: 3, arena: 0, mode: 0});
   const s = srv.addPlayer({id: 0, name: 'A'}), c = cl.addPlayer({id: 0, name: 'A'});
-  s.x = -30; s.y = 0; s.z = 0; s.pw = {speed: 8};
+  s.x = -30; s.y = 0; s.z = 0; s.pw = {speed: 8}; s.lock = 0; // the wait after a spawn is over, you can move
   const inp = {fwd: 1, side: 0, buttons: 0, yaw: Math.PI, pitch: 0};
   let seq = 1;
   const run = n => { for (let i = 0; i < n; i++) { srv.queueInput(0, {...inp, seq: seq++}); srv.step(); } };

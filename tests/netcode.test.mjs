@@ -82,6 +82,7 @@ function testSnapshotLocalAndRestore() {
 function testReplayAfterRestore() {
   const match = createMatch({seed: 5, arena: 0, mode: 0});
   const p = match.addPlayer({id: 0, name: 'A', bot: false});
+  p.lock = 0; // the wait after a spawn is over, you can move
   const inputs = [];
   for (let i = 1; i <= 8; i++) {
     const inp = {seq: i, fwd: 1, side: 0, buttons: i === 3 ? BTN_JUMP : 0, yaw: 0.1, pitch: 0, ping: 0};

@@ -292,6 +292,8 @@ function localInput(e, lock) {
   }
   buttons |= edgeButtons;
   if (bc.touch) buttons |= BTN_TOUCH;
+  // no walking, jumping or dashing right after a spawn. The server holds you too; sending nothing keeps both on the same spot
+  if (lock > 0) { fwd = side = 0; buttons &= ~(BTN_JUMP | BTN_DASH); }
   const inp = {fwd, side, buttons, yaw, pitch, tick: mpMatch ? mpMatch.tick : 0};
   if (buttons & BTN_FIRE) aimShot(inp);
   return inp;
