@@ -12073,6 +12073,7 @@ const _prevLoopDraw = true;
     requestAnimationFrame(tick);
     if ($('menu').hidden || !$('pSettings') || $('pSettings').hidden) return;
     const cv = $('xhPrevCv'); if (!cv) return;
+    fitCv(cv); // same shape as the box on every screen, so the crosshair is never stretched
     drawPrev(cv, Object.assign({}, lk, {xs}), 'xhair', performance.now() / 1000);
   };
   requestAnimationFrame(tick);
