@@ -152,7 +152,7 @@ input[type=range]{width:55%;accent-color:var(--c);height:44px}
 .wcard b{font-size:20px;color:var(--p)}.wcard.item{border-color:#ffb02e88;background:#ffb02e12}
 .wt.got .wcard{opacity:.55}.wt.got .wcard::after{content:'\2713';position:absolute;top:4px;right:8px;color:var(--g,#c6ff3d);font-weight:700}
 .wbar{height:10px;background:#ffffff1a;margin-top:12px;position:relative}.wt:first-child .wbar{border-radius:6px 0 0 6px}.wt:last-child .wbar{border-radius:0 6px 6px 0}
-.wbar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--c),var(--p))}.wt:first-child .wbar i{border-radius:6px 0 0 6px}
+.wbar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--c),var(--p)) no-repeat}.wt:first-child .wbar i{border-radius:6px 0 0 6px}
 .wnum{text-align:center;font-size:12px;opacity:.7;margin-top:5px}.wt.next .wnum{opacity:1;color:var(--c);font-weight:700}
 .nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.nav .btn{margin:0}
 #hist ol{list-style:none;margin:0;padding:0;text-align:left}#hist li{display:grid;grid-template-columns:30px 1fr;align-items:center;column-gap:8px;padding:7px 10px;border-radius:8px;background:#ffffff0a;margin-bottom:4px}
@@ -10910,11 +10910,14 @@ function drawWeek(scroll) {
   wkCheck(); const rws = wkRewards(wk.w), tr = wkTier();
   $('wkHead').textContent = `Tier ${tr} of ${WK_TIERS} · ${wk.p.toLocaleString()} points`;
   $('wkInfo').textContent = tr >= WK_TIERS ? `Track done! New one in ${wkDaysLeft()} days` : `${Math.max(0, wkNeed(tr + 1) - wkInto(wk.p)).toLocaleString()} to tier ${tr + 1} · ${wkDaysLeft()} days left`;
+  const fillOf = j => Math.max(0, Math.min(1, (wk.p - wkCum(j)) / wkNeed(j + 1))), filled = rws.reduce((s, _, j) => s + fillOf(j), 0);
+  // every tier paints its own slice of one gradient that runs over the whole filled part
+  const slice = (j, f) => f > 0 ? `;background-size:${filled / f * 100}% 100%;background-position:${filled > f ? j / (filled - f) * 100 : 0}% 0` : '';
   $('wtrack').innerHTML = rws.map((rw, j) => {
-    const t = j + 1, span = wkNeed(t), fill = Math.max(0, Math.min(1, (wk.p - wkCum(j)) / span)), cls = wk.got.includes(t) ? 'got' : t === tr + 1 ? 'next' : '';
+    const t = j + 1, fill = fillOf(j), cls = wk.got.includes(t) ? 'got' : t === tr + 1 ? 'next' : '';
     const own = rw.item && (owned[rw.k] || []).includes(rw.i) && !wk.got.includes(t);
     const body = rw.item ? `<canvas data-k="${rw.k}" data-i="${rw.i}"></canvas><span>${esc(rw.name)}</span><small>${own ? 'Owned: gives style' : 'Weekly only'}</small>` : `<b>+${rw.style.toLocaleString()}</b><span>style</span>`;
-    return `<div class="wt ${cls}"><div class="wcard${rw.item ? ' item' : ''}">${body}</div><div class="wbar"><i style="width:${fill * 100}%"></i></div><div class="wnum">Tier ${t}</div></div>`;
+    return `<div class="wt ${cls}"><div class="wcard${rw.item ? ' item' : ''}">${body}</div><div class="wbar"><i style="width:${fill * 100}%${slice(j, fill)}"></i></div><div class="wnum">Tier ${t}</div></div>`;
   }).join('');
   if (scroll) requestAnimationFrame(() => { const el = $('wtrack'), c = el.children[Math.max(0, tr - 1)]; if (c) el.scrollLeft = c.offsetLeft - el.offsetLeft; });
 }
