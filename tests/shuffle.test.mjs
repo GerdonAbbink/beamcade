@@ -38,7 +38,7 @@ function testMoves() {
 function testRaceFixed() {
   for (let arena = 0; arena < 9; arena++) for (const seed of [1, 99]) {
     const c = buildMap({seed, arena, mode: 5}).cover;
-    assert(JSON.stringify(c.pillars) === '[[16,0],[-16,0],[0,16],[0,-16]]' && c.walls.map(w => w.slice(0, 2).join()).join(' ') === '-14,24 14,-24 24,14 -24,-14', NAMES[arena] + ': rail race cover must not move');
+    assert(JSON.stringify(c.pillars) === (arena === 8 ? '[[16,0],[-16,0],[4.5,16],[-4.5,-16]]' : '[[16,0],[-16,0],[0,16],[0,-16]]') && c.walls.map(w => w.slice(0, 2).join()).join(' ') === '-14,24 14,-24 24,14 -24,-14', NAMES[arena] + ': rail race cover must not move');
   }
 }
 
@@ -65,7 +65,7 @@ function testNothingBlocked() {
     }
     // same floor spots for King of the hill as without shuffled cover
     const bare = map.boxes.filter(b => !cover.some(r => inside(r, b)));
-    for (const [x, z] of [[0, 26], [0, -26], [26, 0], [-26, 0], [22, 22], [-22, -22]]) {
+    for (const [x, z] of [...arena === 8 ? [[-6.5, 26], [6.5, -26]] : [[0, 26], [0, -26]], [26, 0], [-26, 0], [22, 22], [-22, -22]]) {
       const hit = l => l.some(b => b.max[1] > .3 && b.min[1] < 3 && x + 4 > b.min[0] && x - 4 < b.max[0] && z + 3 > b.min[2] && z - 3 < b.max[2]);
       assert(hit(bare) === hit(map.boxes), label + ': cover on a hill spot');
     }

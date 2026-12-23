@@ -114,7 +114,7 @@ function testUiAndSw() {
   assert(/id="lobbyCode"/.test(html) && /Join Room/.test(html), 'join room');
   assert(/get\('p2p'\)/.test(mp) && /get\('server'\)/.test(mp), 'query overrides stay under the hood');
   assert(/return 'p2p'/.test(mp), 'default net mode is p2p');
-  assert(/beamcade-v77/.test(sw) && /p2p\.js/.test(sw) && /mp-client\.js/.test(sw) && /lowpoly\.js/.test(sw), 'sw cache includes p2p.js');
+  assert(/beamcade-v79/.test(sw) && /p2p\.js/.test(sw) && /mp-client\.js/.test(sw) && /lowpoly\.js/.test(sw), 'sw cache includes p2p.js');
   assert(/Host left — room closed/.test(p2p) && /Host left — room closed/.test(mp), 'guest host-left notice');
   assert(/pagehide/.test(mp) && /beforeunload/.test(mp), 'host unload leaves');
   assert(/t: 'leave'/.test(p2p), 'clean leave signal');

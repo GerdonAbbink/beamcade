@@ -1,4 +1,4 @@
-// Portals: every map has its own spots, in mirrored pairs, the same offline and online. Rail race keeps the old ends.
+// Portals: every map has its own spots, in mirrored pairs, the same offline and online. Rail race keeps the old ends, but for the Factory with its main line there.
 // You walk in one and come out of the other on its own floor height, and the model round a portal leaves the way through open.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,7 +28,7 @@ function testSpots() {
     assert(l.length % 2 === 0 && l.length >= 2, NAMES[arena] + ': portals come in pairs');
     for (const p of l) assert(keys.includes(at({x: 0 - p.x, y: p.y, z: 0 - p.z, nx: 0 - p.nx, nz: 0 - p.nz})), NAMES[arena] + ': no mirrored spot for ' + at(p));
     seen.add(keys.join(' '));
-    assert(buildMap({seed: 3, arena, mode: 5}).portals.map(at).join(' ') === '0,0,36,0,-1 0,0,-36,0,1', NAMES[arena] + ': rail race must keep the old ends');
+    assert(arena === 8 || buildMap({seed: 3, arena, mode: 5}).portals.map(at).join(' ') === '0,0,36,0,-1 0,0,-36,0,1', NAMES[arena] + ': rail race must keep the old ends');
   }
   assert(buildMap({seed: 3, arena: 4, mode: 0}).portals.map(at).join(' ') === '0,0,36,0,-1 0,0,-36,0,1', 'Orbital Dock portals stay where they are (G)');
   assert(seen.size >= 6, 'maps share portal spots');

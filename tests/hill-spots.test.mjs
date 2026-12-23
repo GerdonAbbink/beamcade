@@ -37,7 +37,7 @@ function testSameRule() {
   const cut = (s, from, to) => { const a = s.indexOf(from); assert(a >= 0, 'missing: ' + from); return s.slice(a, s.indexOf(to, a)); };
   const page = read('index.html'), sim = read('sim.js');
   assert(cut(page, 'function onRamp(', '\n}') === cut(sim, 'function onRamp(', '\n}'), 'onRamp must be the same in index.html and sim.js');
-  const rule = s => cut(s, 'for (const [x, z] of [[0, 26], [0, -26], [26, 0]', 'hills.push(');
+  const rule = s => cut(s, 'for (const [x, z] of [...floorEnds(arena), [26, 0]', 'hills.push(');
   assert(rule(page) === rule(sim), 'the hill spot rule must be the same in index.html and sim.js');
 }
 
