@@ -32,7 +32,7 @@ for (let s = 1; s <= 2000; s++) { const e = matchEvent(1, 0, s); n += e.live; ni
 assert(Math.abs(n / 2000 - EVCHANCE) < .05 && Math.abs(nights / n - .5) < .07, 'half and half: ' + n + ' ' + nights);
 for (let s = 1; s <= 50; s++) assert(!matchEvent(0, 0, s).live && !matchEvent(1, 5, s).live && !matchEvent(1, 6, s).live, 'other maps and modes: none');
 assert(html.includes('evLive = Math.random() < EVCHANCE;'), 'offline: own dice');
-assert(/const event = matchEvent\(w\.arena, w\.mode, w\.seed\);\n\s*bc\.buildArenaFromSim\(map, event\.night\);\n\s*bc\.evLive = event\.live;/.test(read('mp-client.js')), 'online: the page asks the same dice as the rules');
+assert(/const event = matchEvent\(w\.arena, w\.mode, w\.seed\);\n\s*bc\.buildArenaFromSim\(map, event\.night\);[\s\S]{0,600}bc\.evLive = event\.live;/.test(read('mp-client.js')), 'online: the page asks the same dice as the rules');
 const find = f => { for (let s = 1; ; s++) if (f(matchEvent(1, 0, s))) return s; };
 const yes = find(e => e.live && !e.night), night = find(e => e.night), no = find(e => !e.live);
 

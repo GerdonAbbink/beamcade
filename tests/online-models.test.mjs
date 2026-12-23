@@ -63,7 +63,7 @@ function testOnlineCollision() {
     game.buildArenaFromSim(map);
     same(boxKeys(game.boxes), boxKeys(map.boxes), label + ' online boxes');
     assert(game.ramps.length === map.ramps.length && game.towers.length === map.towers.length, label + ' online ramps and towers');
-    assert(game.movers.length === 1 && game.boxes.includes(game.movers[0].b), label + ' moving platform');
+    assert(game.movers.length === (map.arena === 8 ? 2 : 1) && game.movers.every(m => game.boxes.includes(m.b)), label + ' moving platform');
   });
 }
 

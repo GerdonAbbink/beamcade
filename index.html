@@ -2782,6 +2782,11 @@ function updMovers() {
     m.mesh.position.set(p.x, m.visual ? p.y - m.h : p.y - m.h / 2, p.z);
     if (m.visual && (dx || dz)) m.mesh.rotation.y = Math.atan2(dx, dz);
     m.last.copy(p);
+    if (m.press) for (const e of ents) if (e.alive) {
+      const q = pressOn(m.b, e.pos.x, e.pos.y, e.pos.z);
+      if (!q) continue;
+      if (q.dead) { if (e.inMatch) crushKill(e); } else { e.pos.x = q.x; e.pos.z = q.z; if (q.y !== e.pos.y) { e.pos.y = q.y; e.vel.y = Math.min(e.vel.y, 0); } }
+    }
   }
 }
 function syncVisualMovers(simMap) {
@@ -3087,11 +3092,12 @@ function layout(o) {
     block(x, s * (mc - mq - 1), 2, 2, 0, 1.2, o.edge ?? C, o.mesaFill);
     spawns.push([x, z, mh]);
   }
-  addPad(0, 11, 0, -1, 15, 7, C, o.tramp); addPad(0, -11, 0, 1, 15, 7, C, o.tramp);
+  const px = o.line || 0; // line = this far beside a belt through the middle
+  addPad(px, 11, 0, -1, 15, 7, C, o.tramp); addPad(-px, -11, 0, 1, 15, 7, C, o.tramp);
   addPad(-10, 10, -.7071, .7071, 18, 7, P, o.tramp); addPad(10, -10, .7071, -.7071, 18, 7, L, o.tramp);
   // one pair: a colour for each end. Two pairs: a colour for each pair, so you see which ones belong together
   portalSpots(arena, mode === 5).forEach((p, i, all) => addPortal(...p, (all.length > 2 ? i < 2 : i < 1) ? o.p1 || C : o.p2 || P));
-  spawns.push(...SPAWNS);
+  spawns.push(...SPAWNS.map(p => o.line && !p[0] ? [Math.sign(p[1]) * -6.5, p[1]] : p));
 }
 
 // portals per map: [x, z, way it faces x, z, floor height], always in pairs (1 with 2, 3 with 4), each spot mirrored so both teams get the same.
@@ -3108,14 +3114,42 @@ const PORTALS = [
   [[-16, 18.4, 0, -1, 6], [16, -18.4, 0, 1, 6]], // on the baking trays: from one high deck to the other
   [[36, 0, 0, -1, 0], [-36, 0, 0, 1, 0]] // behind the side decks
 ];
-const portalSpots = (arena, race) => !race && PORTALS[arena] || PORTAL_ENDS; // a map without a row uses the two ends
+const portalSpots = (arena, race) => (!race || arena === 8) && PORTALS[arena] || PORTAL_ENDS; // a map without a row uses the two ends. The Factory has its main line there, also in a race
 // end of portals
 
 // shuffled cover: walls, pillars and crates get a new spot every round. Rail race keeps the old spots, so saved ghosts fit.
 // This block must be the same in index.html and sim.js (tests/shuffle.test.mjs): online, both draw from the match seed right after layout().
 // lane = the path of the moving platform (a runs one round), w and d its size, y its underside; keep = spots [x, z, radius] to leave open
-// floor belts of the Factory: a ring past the four corner pads. [x, z, w, d, dx, dz], dx and dz = the way it runs
-const FACTORY_BELTS = [[21, 0, 3, 30, 0, 1], [0, 21, 30, 3, -1, 0], [-21, 0, 3, 30, 0, -1], [0, -21, 30, 3, 1, 0]];
+// floor belts of the Factory: a ring past the four corner pads, and last the main line: from the big door at z -40, under the press, to the hatch at z 40.
+// [x, z, w, d, dx, dz], dx and dz = the way it runs
+const FACTORY_BELTS = [[21, 0, 3, 30, 0, 1], [8.5, 21, 13, 3, -1, 0], [-8.5, 21, 13, 3, -1, 0], [-21, 0, 3, 30, 0, -1], [-8.5, -21, 13, 3, 1, 0], [8.5, -21, 13, 3, 1, 0], [0, 0, 3, 80, 0, 1]];
+// stamping machines over the ring, you can run through them: [x, z, 1 = the belt runs along z]
+const FACTORY_STAMPS = [[21, 5, 1], [5, 21, 0], [-21, -5, 1], [-5, -21, 0]];
+// the big press in the middle, [x, z, w, d, y, h]: two decks beside the main line, four posts and the crown
+const FACTORY_PRESS = [[4, 0, 4, 12, 0, 2.5], [-4, 0, 4, 12, 0, 2.5], [2.5, 2.6, .9, .9, 2.5, 6.9], [-2.5, 2.6, .9, .9, 2.5, 6.9], [2.5, -2.6, .9, .9, 2.5, 6.9], [-2.5, -2.6, .9, .9, 2.5, 6.9], [0, 0, 6, 6.2, 9.4, 1.4]];
+// its head, a moving platform of w x d x h with its top at `top` when it hangs up; it comes down to the belt. On top of it there is room to ride along.
+// One beat is up, down, up again: PRESS_SLOW seconds, or PRESS_FAST in a rush. A rush {from, to} (match clock) counts per slow beat, so the head never jumps
+const PRESS = {w: 3.6, d: 4, h: 1.7, top: 7.5, low: 1.76}, PRESS_SLOW = 8, PRESS_FAST = 2;
+function pressTop(t, rush) {
+  const slot = Math.floor(t / PRESS_SLOW) * PRESS_SLOW, P = rush && slot >= rush.from && slot < rush.to ? PRESS_FAST : PRESS_SLOW, q = (t - slot) % P / P;
+  const k = q < .4 ? 0 : q < .65 ? (q - .4) / .25 : q < .72 ? 1 : (1 - q) / .28;
+  return PRESS.top - (PRESS.top - PRESS.low) * (q < .65 ? k * k : k * k * (3 - 2 * k));
+}
+// someone at x, y, z (feet) and the head b. Beside it or on top: null, the normal walls and floors do the rest. Under it: dead = pressed onto the belt,
+// else where to go: down with the head while in the air, or out from under its edge when only a shoulder is caught
+function pressOn(b, x, y, z) {
+  const sx = x - (b.min[0] + b.max[0]) / 2, sz = z - (b.min[2] + b.max[2]) / 2, ox = Math.abs(sx) - PRESS.w / 2, oz = Math.abs(sz) - PRESS.d / 2;
+  if (ox >= RAD || oz >= RAD || y >= b.min[1] || y + HGT <= b.min[1]) return null;
+  if (ox > 0 || oz > 0) return ox > oz ? {x: x + Math.sign(sx) * (RAD - ox + .001), y, z} : {x, y, z: z + Math.sign(sz) * (RAD - oz + .001)};
+  const ny = b.min[1] - HGT - .001;
+  return ny < 0 ? {dead: true} : {x, y: ny, z};
+}
+// bots stay out when the head is low or comes down within 1.2 s: which way to run along the belt, 0 = no need
+function pressShy(t, rush, x, y, z) {
+  if (y > .8 || Math.abs(x) > 1.9 || z > 2.9 || z < -4.5) return 0;
+  for (let k = 0; k <= 1.2; k += .2) if (pressTop(t + k, rush) - PRESS.h < 2.2) return z > -.6 ? 1 : -1;
+  return 0;
+}
 const COVER_WALLS = [[-14, 24, 0], [14, -24, 0], [24, 14, 1], [-24, -14, 1]], COVER_PILLARS = [[16, 0], [-16, 0], [0, 16], [0, -16]];
 const COVER = [
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.5, 9], keep: [[11, 0, 3]], lane: {w: 6, d: 6, y: 5.5, at: a => [-8, Math.sin(a) * 28]}},
@@ -3126,13 +3160,15 @@ const COVER = [
   {mid: [-8.2, 8.2, 3], wall: [8, 1.1, 1.15], pillar: [1.2, 8], keep: [[9.5, -1.5, 3]], lane: {w: 4.2, d: 3.2, y: 5.7, at: a => [Math.sin(a) * 20, -8 + Math.cos(a) * 6]}},
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], keep: [[11, 0, 3], [-19.5, 9.5, 2.5], [-15, 9.5, 4], [19.5, -9.5, 2.5], [15, -9.5, 4]], lane: {w: 5.6, d: 1.2, y: 4.1, at: a => [Math.sin(a) * 16, 14]}},
   {mid: [-9.2, 9.2, 6], wall: [7, 1.6, 1.6], pillar: [2.5, 9], crates: [[8, 24, 2], [-8, -24, 2], [24, -8, 2], [-24, 8, 2]], keep: [[11, 0, 3]], lane: {w: 5, d: 5, y: 5.7, at: a => [Math.sin(a) * 12, 0]}},
-  {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], crates: [[6.5, 26.5, 2], [-6.5, -26.5, 2], [35, 12, 2], [-35, -12, 2]], keep: [[11, 0, 3]], flat: FACTORY_BELTS, lane: {w: 4, d: 4, y: 5.5, at: a => [Math.sin(a) * -10.5, Math.sin(a) * 16]}}
+  {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], crates: [[6.5, 26.5, 2], [-6.5, -26.5, 2], [35, 12, 2], [-35, -12, 2]], racePillars: [[16, 0], [-16, 0], [4.5, 16], [-4.5, -16]], ends: [-6.5, 26], keep: [[11, 0, 3]], flat: FACTORY_BELTS, lane: {w: 4, d: 4, y: 5.5, at: a => [8 * Math.cos(a) ** 3 - 10.5 * Math.sin(a) ** 3, Math.sin(a) * 16]}}
 ];
+// the two floor spots near the ends of the map, for an item and for King of the hill: in the middle, or beside the main line of the Factory
+const floorEnds = arena => { const [x, z] = COVER[arena].ends || [0, 26]; return [[x, z], [-x, -z]]; };
 // map = {boxes, ramps, pads, portals, spawns} as layout() left them. Gives walls [x, z, w, d], pillars [x, z] and crates [x, z, size].
 function shuffleCover(arena, race, map, rnd) {
   const o = COVER[arena], [long, thick, tall] = o.wall, GAP = 2.2;
   const walls = COVER_WALLS.map(([x, z, turn]) => turn ? [x, z, thick, long] : [x, z, long, thick]), pillars = COVER_PILLARS.map(p => [...p]), crates = (o.crates || []).map(p => [...p]);
-  if (race) return {walls, pillars, crates};
+  if (race) return {walls, pillars: o.racePillars ? o.racePillars.map(p => [...p]) : pillars, crates};
   // what every map has at a fixed spot: centre with its steps, high decks, side decks. Then towers, ramps (with room to run up) and the rest.
   const solids = [[o.mid[0], o.mid[1], -o.mid[2], o.mid[2]], [-19, -13, 13, 19], [13, 19, -19, -13], [-32.5, -27.5, -6, 6], [27.5, 32.5, -6, 6]];
   for (const b of map.boxes) if (b.max[1] > .3) solids.push([b.min[0], b.max[0], b.min[2], b.max[2]]);
@@ -3141,7 +3177,7 @@ function shuffleCover(arena, race, map, rnd) {
     solids.push(r.axis === 'x' ? [lo, hi, r.c0, r.c1] : [r.c0, r.c1, lo, hi]);
   }
   // open spots: portals and the way out of them, items, jump pads, floor spawns, and in front of the side vents of the dock
-  const open = [[0, 26, 3], [0, -26, 3], ...map.portals.filter(p => p.y < 1).flatMap(p => [5, 4, 3].map((r, i) => [p.x + p.nx * i * 5, p.z + p.nz * i * 5, r])), ...o.keep, ...map.pads.map(p => [p.x, p.z, 3]), ...map.spawns.filter(s => !s[2]).map(s => [s[0], s[1], 2])];
+  const open = [...floorEnds(arena).map(p => [...p, 3]), ...map.portals.filter(p => p.y < 1).flatMap(p => [5, 4, 3].map((r, i) => [p.x + p.nx * i * 5, p.z + p.nz * i * 5, r])), ...o.keep, ...map.pads.map(p => [p.x, p.z, 3]), ...map.spawns.filter(s => !s[2]).map(s => [s[0], s[1], 2])];
   if (arena === 4) for (const x of [19, 21, 23, 25]) for (const z of [3.9, -3.9]) open.push([x, z, 2.2], [-x, z, 2.2]);
   const free = (x, z, w, d, h) => {
     const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2;
@@ -3151,7 +3187,7 @@ function shuffleCover(arena, race, map, rnd) {
     if (solids.some(s => x0 < s[1] + GAP && x1 > s[0] - GAP && z0 < s[3] + GAP && z1 > s[2] - GAP)) return false;
     if (open.some(([px, pz, r]) => far(px, pz) < r)) return false;
     // floor spots of King of the hill
-    if ([[0, 26], [0, -26], [26, 0], [-26, 0], [22, 22], [-22, -22]].some(([hx, hz]) => hits(hx, hz, 4.2, 3.2))) return false;
+    if ([...floorEnds(arena), [26, 0], [-26, 0], [22, 22], [-22, -22]].some(([hx, hz]) => hits(hx, hz, 4.2, 3.2))) return false;
     // jump pad flights (gravity 24): nothing to bump into on the way
     for (const p of map.pads) for (let t = .05; t < p.vy / 12; t += .05) if (p.vy * t - 12 * t * t < h + .3 && far(p.x + p.dx * p.push * t, p.z + p.dz * p.push * t) < .9) return false;
     // conveyor belts stay free, with a little room beside them
@@ -3183,6 +3219,8 @@ function shuffleCover(arena, race, map, rnd) {
   };
 }
 // end of shuffled cover
+// a hill with a gap in the middle has a deck on both sides, `beside` from the centre: bots stand on the one they are nearest to
+const hillSide = (h, x) => h.beside ? (x < h.x ? -h.beside : h.beside) : 0;
 const shuffled = () => shuffleCover(arena, mode === 5, {boxes, ramps, pads, portals, spawns}, layoutRnd || Math.random); // call right after layout()
 
 // Neon low-poly models (vault: Maps/Neon). Every colour comes from the theme, so Neon, Sunset, Ice and Lava all work.
@@ -6343,24 +6381,66 @@ function facStripes(w, h, y, z, turn = 0) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
   return turn ? g.rotateY(turn) : g;
 }
-// centre 12x12x2.5: the main engine, with open sides for the turning gears and four steps on both x sides
-function facEngine() {
-  const hull = [[dockSlab(12, 12, 0, .4, .5), FAC.dark], [dockSlab(11.6, 11.6, .4, 2.1, .5), FAC.iron], [dockSlab(12, 12, 2.05, 2.5, .5), FAC.steel], [dockTop(10, 10, 0, 2.515, 0), FAC.iron], [dockTop(6.4, 6.4, 0, 2.53, 0), FAC.dark]], glow = [[dockRing(5.6, .5, .12, 2.53), FAC.haz], [dockRing(3.3, 1, .16, 2.545), FAC.hot]];
-  for (let i = -4; i <= 4; i++) hull.push([dockTop(.16, 6, i * .7, 2.545, 0), FAC.steel]); // floor grate
-  for (let k = 0; k < 4; k++) {
-    hull.push([dockTurn(dockSlab(1.5, 1.5, 0, 2.42, .3, 5.25, 5.25, 0), k), FAC.steel], [dockTurn(dockTop(1.1, 1.1, 5.2, 2.53, 5.2), k), FAC.light]);
-    glow.push([dockTurn(dockFace(8.6, .1, 0, 1.94, 5.83), k), FAC.haz]);
-  }
-  for (const k of [0, 2]) {
-    for (const x of [-4.2, 4.2]) hull.push([dockTurn(dockBox(.5, 1.6, .3, x, 1.2, 5.8), k), FAC.steel]);
-    glow.push([dockTurn(dockFace(.5, 1, 0, 1.2, 5.83), k), FAC.hot]); // furnace slit between the gears
-    for (const z of [-1.92, 1.92]) hull.push([dockTurn(dockSide([[6, 0], [9.2, 0], [9.2, .35], [6, 2.35]], .16, z), k), FAC.haz]);
+// the main line in a big event: door 0 shut to 1 open (looks only), rush = when the press is fast, see pressTop(). Online the press runs on map.line.rush of sim.js
+const facLine = {door: 0, rush: null}, FAC_DOOR = {w: 10, h: 6.2, slats: 12};
+// centre 12x12x2.5: two decks with the main line between them, turning gears outside and four steps on both x sides
+function facBase() {
+  const hull = [], glow = [];
+  for (const s of [-1, 1]) {
+    hull.push([dockSlab(4, 12, 0, .4, .3, s * 4), FAC.dark], [dockBox(3.9, 1.7, 11.7, s * 4, 1.2, 0), FAC.iron], [dockSlab(4, 12, 2.05, 2.5, .3, s * 4), FAC.steel], [dockTop(3, 10.6, s * 4, 2.515, 0), FAC.dark]);
+    for (let i = -8; i <= 8; i++) hull.push([dockTop(2.8, .14, s * 4, 2.53, i * .62), FAC.steel]); // floor grate
+    glow.push([dockTop(.16, 8, s * 2.2, 2.53, 0), FAC.haz], [dockTop(.12, 11, s * 5.75, 2.53, 0), FAC.haz], [dockFace(11, .1, s * 1.985, 1.9, 0, -s * Math.PI / 2), FAC.hot], [dockFace(11, .1, s * 1.985, .5, 0, -s * Math.PI / 2), FAC.cy]);
+    for (const z of [-1, 1]) {
+      const ry = z > 0 ? 0 : Math.PI;
+      hull.push([dockBox(.4, 1.7, .3, s * 5.6, 1.2, z * 5.88), FAC.steel], [dockBox(.4, 1.7, .3, s * 2.4, 1.2, z * 5.88), FAC.steel]);
+      glow.push([dockFace(3.2, .1, s * 4, 1.98, z * 5.87, ry), FAC.haz], [facStripes(2, .36, 0, 0, ry).translate(s * 4, .42, z * 5.87), FAC.haz], [dockFace(.12, 1.8, s * 2.05, 1.2, z * 6.04, ry), FAC.hot]);
+      hull.push([dockSide([[6, 0], [9.2, 0], [9.2, .35], [6, 2.35]], .16, z * 1.92).rotateY(s > 0 ? 0 : Math.PI), FAC.haz]);
+    }
     for (let i = 1; i <= 4; i++) {
       const h = 2.5 - .5 * i, x = 6 + .8 * i - .4;
-      hull.push([dockTurn(dockBox(.8, h, 3.7, x, h / 2, 0), k), i % 2 ? FAC.iron : FAC.steel]);
-      glow.push([dockTurn(dockBox(.05, .08, 3.5, x + .39, h - .07, 0), k), FAC.haz]);
+      hull.push([dockBox(.8, h, 3.7, s * x, h / 2, 0), i % 2 ? FAC.iron : FAC.steel]);
+      glow.push([dockBox(.05, .08, 3.5, s * (x + .39), h - .07, 0), FAC.haz]);
     }
   }
+  return {hull, glow};
+}
+// the big press over the main line: four posts on the decks and a crown from 9.4 to 10.8. The moving head is facRam()
+function facFrame() {
+  const hull = [[dockSlab(6, 6.2, 9.4, 10.8, .5), FAC.haz], [dockSlab(4.6, 4.8, 10.78, 10.85, .4, 0, 0, 0), FAC.dark], [dockSlab(2.4, 2.4, 10.8, 11.6, .5), FAC.steel], [dockSlab(1.5, 1.5, 11.6, 11.9, .3), FAC.dark]], glow = [];
+  for (const s of [-1, 1]) for (const z of [-1, 1]) {
+    hull.push([dockBox(.9, 6.96, .9, s * 2.5, 5.94, z * 2.6), FAC.iron], [dockSlab(1.1, 1.1, 2.5, 2.8, .15, s * 2.5, z * 2.6), FAC.dark], [dockBox(.3, 6.4, .94, s * 2.5, 5.95, z * 2.6), FAC.light]);
+    hull.push([dockBox(.5, .9, .5, s * 1.9, 11.2, z * 1.9), FAC.light]);
+    glow.push([dockFace(.14, 5.8, s * 2.96, 6, z * 2.6, s * Math.PI / 2), FAC.cy], [dockSlab(.36, .36, 10.8, 11.15, .1, s * 2.7, z * 2.75), FAC.hot]);
+  }
+  for (let k = 0; k < 4; k++) glow.push([dockTurn(facStripes(4.8, .7, 10.1, k % 2 ? 3.015 : 3.115), k), FAC.dark], [dockTurn(dockFace(4.4, .1, 0, 9.58, k % 2 ? 3.02 : 3.12), k), FAC.hot]);
+  // where the head lands: a frame on the belt
+  for (const z of [-1, 1]) glow.push([dockTop(3, .22, 0, .07, z * 2.1), FAC.hot]);
+  for (const s of [-1, 1]) glow.push([dockTop(.16, 4.2, s * 1.42, .07, 0), FAC.hot]);
+  return {hull, glow};
+}
+// head of the press, 3.6x4x1.7, standing on y 0. Its hitbox is a moving platform
+function facRam() {
+  const hull = [[dockSlab(3.6, 4, .4, 1.7, .3), FAC.steel], [dockSlab(3.5, 3.9, 0, .4, .2), FAC.light]], glow = [];
+  for (let k = 0; k < 4; k++) glow.push([dockTurn(facStripes(2.6, .4, 1.2, k % 2 ? 1.815 : 2.015), k), FAC.haz], [dockTurn(dockFace(3, .12, 0, .52, k % 2 ? 1.815 : 2.015), k), FAC.hot]);
+  return {hull, glow};
+}
+// room behind the big door, looking at +z from z 0 back to -5, with the frame and the drum box on the wall. Posts stick out less than a body
+function facBay() {
+  const {w, h} = FAC_DOOR, q = w / 2, hull = [[dockTop(w, 5.02, 0, .02, -2.5), FAC.dark], [dockFace(w, h, 0, h / 2, -5), FAC.iron], [dockTop(w, 5, 0, h, -2.5), FAC.dark], [dockBox(w + 1.2, 1.2, .9, 0, h + .6, .45), FAC.steel]], glow = [[facStripes(w + .8, .5, h + .6, .915), FAC.haz], [dockFace(6.4, .5, 0, 4.9, -4.95), 0xfff0c8]];
+  for (const s of [-1, 1]) {
+    hull.push([dockFace(5, h, s * q, h / 2, -2.5, -s * Math.PI / 2), FAC.brick], [dockBox(.6, h, .36, s * (q + .3), h / 2, .18), FAC.dark], [dockSlab(.5, .5, h + 1.2, h + 1.35, .1, s * (q - .1), .45), FAC.dark]);
+    for (const z of [-1.4, -3.6]) hull.push([dockBox(.2, h, .3, s * (q - .1), h / 2, z), FAC.steel]);
+    hull.push([dockBox(1.8, 1.8, 1.8, s * 3.6, .92, -3.8), FAC.wood], [dockBox(1.9, .2, 1.9, s * 3.6, 1.75, -3.8), FAC.plank]);
+    glow.push([facStripes(h - .4, .36, 0, .365).rotateZ(Math.PI / 2).translate(s * (q + .3), h / 2, 0), FAC.haz], [dockSlab(.4, .4, h + 1.35, h + 1.75, .1, s * (q - .1), .45), FAC.hot], [dockTop(.14, 5, s * 2, .04, -2.5), FAC.haz]);
+  }
+  hull.push([dockBox(3.3, .06, 5, 0, .04, -2.5), 0x2b3037]);
+  return {hull, glow};
+}
+// hatch at the far end of the main line, on the wall and looking at +z: a dark mouth behind rubber strips
+function facHatch() {
+  const hull = [[dockFace(3.6, 2.7, 0, 1.35, .26), 0x050608], [dockBox(5, .8, .4, 0, 3.1, .2), FAC.steel]], glow = [[facStripes(4.6, .4, 3.1, .415), FAC.haz], [dockFace(3.4, .1, 0, 2.66, .41), FAC.cy]];
+  for (const s of [-1, 1]) { hull.push([dockBox(.7, 2.7, .4, s * 2.15, 1.35, .2), FAC.iron]); glow.push([dockFace(.14, 2.2, s * 2.15, 1.35, .415), FAC.cy]); }
+  for (let i = -3; i <= 3; i++) hull.push([dockFace(.44, 2.3, i * .5, 1.5, .3 + (i & 1) * .03), i & 1 ? FAC.iron : FAC.dark]);
   return {hull, glow};
 }
 // gear wheel, flat on z 0 looking at +z
@@ -6507,14 +6587,22 @@ function facGate(c) {
   return {hull, glow};
 }
 // hall wall: len wide, 14 high, inner face on z 0 looking at +z. Below 5 it sticks out less than a body, so nobody bumps into it
-function facWall(len, windows) {
-  const hull = [[dockFace(len, 14, 0, 7, 0), FAC.iron], [dockBox(len, 2.4, .2, 0, 1.2, .1), FAC.brick], [dockBox(len, .3, .3, 0, 2.5, .15), FAC.dark], [dockBox(len, .5, .5, 0, 13.7, .25), FAC.dark]], glow = [[dockFace(len, .1, 0, 2.5, .32), FAC.haz]];
-  for (let x = -36; x <= 36; x += 8) hull.push([dockBox(.7, 11.2, .3, x, 8, .15), FAC.steel]);
+function facWall(len, windows, door) {
+  const hull = [], glow = [], pipe = [[4.4, .22, FAC.light], [5.1, .14, FAC.hot]];
+  // with a door, everything low runs up to the door posts on both sides
+  const q = door ? door.w / 2 : 0, side = (len - q * 2) / 2;
+  for (const [w, x] of door ? [[side, -q - side / 2], [side, q + side / 2]] : [[len, 0]]) {
+    hull.push([dockFace(w, 14, x, 7, 0), FAC.iron], [dockBox(w, 2.4, .2, x, 1.2, .1), FAC.brick], [dockBox(w, .3, .3, x, 2.5, .15), FAC.dark]);
+    glow.push([dockFace(w, .1, x, 2.5, .32), FAC.haz]);
+    for (const [y, r, c] of pipe) hull.push([new THREE.CylinderGeometry(r, r, w - 1, 6, 1, true).rotateZ(Math.PI / 2).translate(x, y, .3), c]);
+  }
+  if (door) hull.push([dockFace(q * 2, 14 - door.h, 0, 7 + door.h / 2, 0), FAC.iron]);
+  hull.push([dockBox(len, .5, .5, 0, 13.7, .25), FAC.dark]);
+  for (let x = -36; x <= 36; x += 8) { const y0 = Math.abs(x) < q + 1 ? door.h + 1 : 2.4; hull.push([dockBox(.7, 13.6 - y0, .3, x, (13.6 + y0) / 2, .15), FAC.steel]); }
   for (const x of windows) {
     hull.push([dockFace(5.6, 4.6, x, 8.6, .03), FAC.dark]);
     for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) glow.push([dockFace(1.2, 1.3, x - 2.01 + i * 1.34, 7.1 + j * 1.46, .06), (i * 5 + j * 3 + x) % 7 ? night ? 0x24405a : FAC.glass : night ? 0xffb14a : 0xd4eefa]);
   }
-  for (const [y, r, c] of [[4.4, .22, FAC.light], [5.1, .14, FAC.hot]]) hull.push([new THREE.CylinderGeometry(r, r, len - 1, 6, 1, true).rotateZ(Math.PI / 2).translate(0, y, .3), c]);
   return {hull, glow};
 }
 // wall press at the ends of the hall, bottom at 5.4 so it hangs over every head on the floor: frame here, the moving head in facPressHead()
@@ -6542,22 +6630,25 @@ function facBelts() {
   return m;
 }
 // rails beside a floor belt that runs along x, L long and 3 wide, with a hazard plate at both ends
-function facRails(L) {
+function facRails(L, plates = true) {
   const hull = [], glow = [];
   for (const s of [-1, 1]) {
-    hull.push([dockBox(L, .14, .24, 0, .07, s * 1.62), FAC.steel], [dockBox(.5, .1, 3.4, s * (L / 2 + .2), .05, 0), FAC.dark]);
-    glow.push([dockTop(L, .08, 0, .15, s * 1.62), FAC.haz], [dockTop(.2, 3, s * (L / 2 + .2), .11, 0), FAC.haz]);
+    hull.push([dockBox(L, .14, .24, 0, .07, s * 1.62), FAC.steel]);
+    glow.push([dockTop(L, .08, 0, .15, s * 1.62), FAC.haz]);
+    if (plates) { hull.push([dockBox(.5, .1, 3.4, s * (L / 2 + .2), .05, 0), FAC.dark]); glow.push([dockTop(.2, 3, s * (L / 2 + .2), .11, 0), FAC.haz]); }
   }
   return {hull, glow};
 }
 function factoryModels(walls, pillars, crates, pots, cols) {
   const LP = window.LowPoly, lit = [], lamps = [], glowMat = () => LP.nightTrimMat(0xffffff, {vertexColors: true}), both = {side: THREE.DoubleSide};
   const put = (m, x, y, z, ry = 0) => { const matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z); for (const [from, to] of [[m.hull, lit], [m.glow, lamps]]) for (const [geo, color] of from) to.push({geo, color, matrix}); };
-  put(dockOnce(facEngine), 0, 0, 0);
+  put(dockOnce(facBase), 0, 0, 0); put(dockOnce(facFrame), 0, 0, 0);
   for (const [x, z] of pillars) put(dockOnce(facColumn), x, 0, z, Math.abs(x) >= Math.abs(z) ? 0 : Math.PI / 2);
   for (const [x, z, w, d] of walls) put(dockOnce(facPipes), x, 0, z, w > d ? 0 : Math.PI / 2);
   for (const [x, z] of crates) put(dockOnce(facCrate), x, 0, z);
-  for (const [x, z, w, d] of FACTORY_BELTS) { const along = d > w; put(facRails(30), x, 0, z, along ? Math.PI / 2 : 0); put(dockOnce(facStamp), x, 0, along ? Math.sign(x) * 5 : z, along ? Math.PI / 2 : 0); }
+  for (const [x, z, w, d] of FACTORY_BELTS) if (x) put(facRails(Math.max(w, d)), x, 0, z, d > w ? Math.PI / 2 : 0);
+  for (const [L, z] of [[38, 0], [17.2, 31.4], [17.2, -31.4]]) put(facRails(L, false), 0, 0, z, Math.PI / 2); // main line, open where the ring crosses it
+  for (const [x, z, along] of FACTORY_STAMPS) put(dockOnce(facStamp), x, 0, z, along ? Math.PI / 2 : 0);
   for (const s of [1, -1]) {
     put(dockTrimmed(facDeck(s > 0 ? cols[3] : cols[4])), s * 16, 0, s * -16);
     put(dockTrimmed(facDock(cols[0])), s * 30, 0, 0, s > 0 ? 0 : Math.PI);
@@ -6578,9 +6669,10 @@ function factoryModels(walls, pillars, crates, pots, cols) {
   // hall: the long sides have windows, the ends have two presses each beside the sign
   const heads = [];
   for (const [x, z, ry, ends] of [[0, -40, 0, 1], [0, 40, Math.PI, 1], [-40, 0, Math.PI / 2], [40, 0, -Math.PI / 2]]) {
-    put(facWall(ends ? 84 : 80, ends ? [-32, 32] : [-32, -16, 0, 16, 32]), x, 0, z, ry);
+    put(facWall(ends ? 84 : 80, ends ? [-32, 32] : [-32, -16, 0, 16, 32], z === -40 && FAC_DOOR), x, 0, z, ry);
     if (ends) for (const s of [-1, 1]) { put(facPress(), x + s * 17, 0, z, ry); heads.push([x + s * 17, z, ry, heads.length]); }
   }
+  put(facBay(), 0, 0, -40); put(dockOnce(facHatch), 0, 0, 40, Math.PI);
   // roof: trusses high above every jump
   const roof = {hull: [], glow: []};
   for (const z of [-30, -15, 0, 15, 30]) {
@@ -6597,16 +6689,29 @@ function factoryModels(walls, pillars, crates, pots, cols) {
   for (const p of portals) for (let i = -2; i <= 2; i++) floor.hull.push([dockTop(.6, 1.6, p.x + i * 1.1, .022, p.z + p.nz * 3.8), 0xc9ced4]); // crossing in front of each portal
   put(floor, 0, 0, 0);
   // crane rail over the path of the pallet
-  const way = Math.atan2(10.5, 16) * -1, rail = {hull: [[dockBox(.6, .5, 44, 0, 13.6, 0), FAC.haz]], glow: [[dockBox(.62, .08, 44, 0, 13.4, 0), FAC.dark]]};
-  put(rail, 0, 0, 0, way);
+  const rail = {hull: [], glow: []}, over = a => [8 * Math.cos(a) ** 3 - 10.5 * Math.sin(a) ** 3, 13.6, Math.sin(a) * 16];
+  for (let i = 0; i < 32; i++) rail.hull.push([dockBeam(over(i * Math.PI / 16), over((i + 1) * Math.PI / 16), .5), FAC.haz]);
+  put(rail, 0, 0, 0);
   world.add(new THREE.Mesh(LP.mergeGeos(lit), LP.flatVertexMat(both)), new THREE.Mesh(LP.mergeGeos(lamps), LP.nightTrimMat(0xffffff, {vertexColors: true, ...both})), facBelts());
   // turning gears in the engine, and the heads of the wall presses: slow up, quick down
-  const spots = [1, -1].flatMap(s => [[-1.75, 1.2, 1], [1.75, 1.2, -1]].map(([x, y, w]) => [s * x, y, s * 5.86, s > 0 ? 0 : Math.PI, w])), o = new THREE.Object3D();
+  const spots = [1, -1].flatMap(s => [[-4, 1.2, 1], [4, 1.2, -1]].map(([x, y, w]) => [s * x, y, s * 5.86, s > 0 ? 0 : Math.PI, w])), o = new THREE.Object3D();
   const gears = LP.makeInstanced(LP.mergeGeos(facGear(.92, 10)), LP.flatVertexMat(), spots.map(() => ({})));
   gears.onBeforeRender = () => { spots.forEach(([x, y, z, ry, w], i) => { o.position.set(x, y, z); o.rotation.set(0, ry, w * pwClock() * 1.2 + (w < 0 ? .31 : 0), 'YXZ'); o.updateMatrix(); gears.setMatrixAt(i, o.matrix); }); gears.instanceMatrix.needsUpdate = true; };
   const press = LP.makeInstanced(LP.mergeGeos([{geo: dockBox(3.4, .9, 1.3, 0, .45, .75), color: FAC.light}, {geo: dockBox(3.5, .3, 1.4, 0, .15, .75), color: FAC.hot}, {geo: dockBox(.8, 4, .7, 0, 2.6, .7), color: FAC.steel}]), LP.flatVertexMat(), heads.map(() => ({}))), p = new THREE.Object3D();
   press.onBeforeRender = () => { heads.forEach(([x, z, ry, n], i) => { const t = (pwClock() / 3 + n * .25) % 1; p.position.set(x, 6 + 2.6 * (t < .75 ? t / .75 : Math.max(0, 1 - ((t - .75) / .12) ** 2)), z); p.rotation.set(0, ry, 0); p.updateMatrix(); press.setMatrixAt(i, p.matrix); }); press.instanceMatrix.needsUpdate = true; };
   world.add(gears, press);
+  // big press: the head is a moving platform, on four rods that grow out of the crown
+  const ram = dockTrimmed(facRam(), false), flat = list => LP.mergeGeos(list.map(([geo, color]) => ({geo, color}))), head = new THREE.Group();
+  const rods = new THREE.Mesh(flat([-1, 1].flatMap(x => [-1, 1].map(z => [dockBox(.3, 1, .3, x * 1.3, .5, z * 1.5), FAC.light]))), LP.flatVertexMat());
+  rods.onBeforeRender = () => { const y = head.position.y + PRESS.h - .02; rods.matrixWorld.makeScale(1, 9.5 - y, 1).setPosition(0, y, 0); };
+  head.add(new THREE.Mesh(flat(ram.hull), LP.flatVertexMat(both)), new THREE.Mesh(flat(ram.glow), glowMat())); rods.frustumCulled = false; world.add(rods);
+  // big door: slats that roll up into the drum box, and light bars in the opening, because the wall behind it stays shut for players
+  const {w: DW, h: DH, slats} = FAC_DOOR, sh = DH / slats, hide = new THREE.Matrix4().makeScale(0, 0, 0);
+  const door = LP.makeInstanced(LP.mergeGeos([{geo: dockBox(DW, sh, .1, 0, sh / 2, 0), color: 0xffffff}, {geo: dockBox(DW, .1, .2, 0, sh / 2, 0), color: 0xc8c8c8}]), LP.flatVertexMat(), Array.from({length: slats}, (_, i) => ({color: i ? i % 2 ? FAC.light : FAC.steel : FAC.haz})));
+  door.onBeforeRender = () => { for (let i = 0; i < slats; i++) { const y = i * sh + facLine.door * DH; door.setMatrixAt(i, y > DH - .02 ? hide : o.matrix.makeTranslation(0, y, -39.86)); } door.instanceMatrix.needsUpdate = true; };
+  const bars = LP.makeInstanced(LP.mergeGeos([{geo: dockBox(DW, .1, .1, 0, 0, 0), color: FAC.hot}]), glowMat(), Array.from({length: 5}, () => ({})));
+  bars.onBeforeRender = () => { for (let i = 0; i < 5; i++) { const y = .6 + i * 1.1; bars.setMatrixAt(i, y > facLine.door * DH - .1 ? hide : o.matrix.makeTranslation(0, y, -39.95)); } bars.instanceMatrix.needsUpdate = true; };
+  door.frustumCulled = bars.frustumCulled = false; world.add(door, bars);
   // pallet on the crane: movers turn their model to where they go but the hitbox does not turn, so it is kept square with it
   const rig = new THREE.Group(), body = [[dockSlab(4, 4, .28, .5, .15), FAC.plank], [dockBox(4, .2, .5, 0, .1, -1.6), FAC.wood], [dockBox(4, .2, .5, 0, .1, 0), FAC.wood], [dockBox(4, .2, .5, 0, .1, 1.6), FAC.wood], [dockBox(1.6, .5, 1.6, 0, 7.7, 0), FAC.dark], [dockBox(.7, .5, .7, 0, 7.2, 0), FAC.haz]];
   for (const x of [-1.8, 1.8]) for (const z of [-1.8, 1.8]) body.push([dockBeam([x, .5, z], [x * .15, 7.2, z * .15], .06), FAC.light]);
@@ -6615,9 +6720,9 @@ function factoryModels(walls, pillars, crates, pots, cols) {
     const m = new THREE.Mesh(LP.mergeGeos(list.map(([geo, color]) => ({geo, color}))), mat);
     m.onBeforeRender = () => m.matrixWorld.makeTranslation(rig.position.x, rig.position.y, rig.position.z); m.frustumCulled = false; rig.add(m);
   }
-  return rig;
+  return {rig, head};
 }
-// factory: a big hall with a ring of conveyor belts, stamping machines and a turning engine in the middle (indoor)
+// factory: a big hall with a ring of conveyor belts and a main line from the big door, under the press in the middle, to a hatch (indoor)
 function arenaFactory() {
   const BG = 0x12161c, ED = FAC.dark;
   scene.background.set(BG); scene.fog.color.set(BG); scene.fog.near = 40; scene.fog.far = 150;
@@ -6628,13 +6733,11 @@ function arenaFactory() {
   floorPlane(0x4a5058);
   for (const s of [-1, 1]) { solid(0, 41 * s, 84, 2, 0, 14); solid(41 * s, 0, 2, 80, 0, 14); }
   const cols = [FAC.hot, FAC.haz, FAC.cy, 0xff5e78, 0x9be04a], pots = [];
-  layout({cols, tow: [], edge: ED, mesa: 11, p1: FAC.cy, p2: FAC.hot, towerModel: true, rampModel: true, mesaModel: true, extra: (x, z, c) => { solid(x, z, 5.2, 5.2, 0, 1.2); solid(x, z, 3.2, 3.2, 1.2, 1.2); pots.push([x, z, c]); }});
-  // floor belts, each with a stamping machine over it that you can run through
-  for (const [x, z, w, d, dx, dz] of FACTORY_BELTS) {
-    belts.push({x, z, w, d, dx, dz});
-    const along = d > w, mz = along ? Math.sign(x) * 5 : z;
-    for (const o of [-1.75, 1.75]) solid(x + (along ? o : 0), mz + (along ? 0 : o), along ? .4 : 4, along ? 4 : .4, 0, 3.2);
-    solid(x, mz, along ? 3.9 : 4, along ? 4 : 3.9, 3.2, .7);
+  layout({cols, tow: [], edge: ED, mesa: 11, line: 4.2, p1: FAC.cy, p2: FAC.hot, towerModel: true, rampModel: true, mesaModel: true, extra: (x, z, c) => { solid(x, z, 5.2, 5.2, 0, 1.2); solid(x, z, 3.2, 3.2, 1.2, 1.2); pots.push([x, z, c]); }});
+  for (const [x, z, w, d, dx, dz] of FACTORY_BELTS) belts.push({x, z, w, d, dx, dz});
+  for (const [x, z, along] of FACTORY_STAMPS) {
+    for (const o of [-1.75, 1.75]) solid(x + (along ? o : 0), z + (along ? 0 : o), along ? .4 : 4, along ? 4 : .4, 0, 3.2);
+    solid(x, z, along ? 3.9 : 4, along ? 4 : 3.9, 3.2, .7);
   }
   // belts that carry you up to the side decks, with a landing at the top
   for (const s of [1, -1]) {
@@ -6644,7 +6747,7 @@ function arenaFactory() {
     belts.push({x, z: s * -2, w: 3, d: 8, dx: 0, dz: s, r: ramps[ramps.length - 1]});
   }
   const {walls, pillars, crates} = shuffled();
-  solid(0, 0, 12, 12, 0, 2.5);
+  for (const b of FACTORY_PRESS) solid(...b);
   for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 6 + .8 * i - .4; solid(x, 0, .8, 4, 0, h); solid(-x, 0, .8, 4, 0, h); }
   for (const [x, z] of pillars) solid(x, z, 2.2, 2.2, 0, 9);
   for (const [x, z, w, d] of walls) solid(x, z, w, d, 0, 1.6);
@@ -6654,10 +6757,14 @@ function arenaFactory() {
     for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) solid(x + dx, z + dz, .35, .35, 0, 5.5);
   }
   for (const x of [-30, 30]) { solid(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
-  const pallet = factoryModels(walls, pillars, crates, pots, cols); neonLighten();
-  addMover(4, 4, .5, (t, o) => o.set(Math.sin(t * .25) * -10.5, 6, Math.sin(t * .25) * 16), ED, null, pallet);
-  spawns.push([0, 0, 2.5]);
-  hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: new V(11, 0, 0)};
+  const {rig: pallet, head} = factoryModels(walls, pillars, crates, pots, cols); neonLighten();
+  addMover(4, 4, .5, (t, o) => o.set(8 * Math.cos(t * .25) ** 3 - 10.5 * Math.sin(t * .25) ** 3, 6, Math.sin(t * .25) * 16), ED, null, pallet);
+  // in a rail race the head stays up: a checkpoint hangs under it
+  addMover(PRESS.w, PRESS.d, PRESS.h, (t, o) => o.set(0, mode >= 5 ? PRESS.top : pressTop(t, facLine.rush), 0), ED, null, head);
+  movers[movers.length - 1].press = true;
+  rareXZ = [-4.2, 0]; // on a deck of the press, not on its crown
+  spawns.push([mode === 5 ? 0 : 4.2, 0, 2.5]); // rail race keeps the old spot, so saved ghosts fit
+  hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, beside: 4, ap: new V(11, 0, 0)};
   signFn = () => [wallSign('FACTORY', -39.6, 0, '#ffc21a', true, 9.4, 24), wallSign('BEAMCADE', 39.6, Math.PI, '#35e0d0', true, 9.4, 24)];
 }
 let signMeshes = [];
@@ -6702,13 +6809,13 @@ function buildArena() {
   waypoints.push(rareSpotV.clone());
   // item spots: two on the floor, the low platforms and the hill approach (never the rare pad)
   const mid = hill && hill.ap ? [hill.ap.x, hill.ap.z, hill.ap.y || 0] : spawns[spawns.length - 1];
-  [[0, 26, 0], [0, -26, 0], ...floaters.filter(f => f.top < 4).map(f => [f.x, f.z, f.top]), mid].forEach(([x, z, y]) => {
+  [...floorEnds(arena), ...floaters.filter(f => f.top < 4).map(f => [f.x, f.z, f.top]), mid].forEach(([x, z, y]) => {
     if (Math.hypot(x - rareSpotV.x, z - rareSpotV.z) < RARE_EXCL) return;
     const iy = y || 0; addItemSpot(x, z, iy); waypoints.push(new V(x, iy, z));
   });
   // king of the hill: the hill moves between the middle and open floor spots
   hills = [hill];
-  for (const [x, z] of [[0, 26], [0, -26], [26, 0], [-26, 0], [22, 22], [-22, -22]]) {
+  for (const [x, z] of [...floorEnds(arena), [26, 0], [-26, 0], [22, 22], [-22, -22]]) {
     if (boxes.some(b => b.max[1] > .3 && b.min[1] < 3 && x + 4 > b.min[0] && x - 4 < b.max[0] && z + 3 > b.min[2] && z - 3 < b.max[2]) || ramps.some(r => onRamp(r, x, z, 4, 3))) continue;
     hills.push({x, z, w: 8, d: 6, top: 0, ap: new V(x, 0, z)});
   }
@@ -6755,7 +6862,7 @@ function buildArenaFromSim(map, dark) {
   (map.items || []).forEach(it => { addItemSpot(it.x, it.z, it.y); const spot = items[items.length - 1]; if (spot && it.kind) { spot.kind = it.kind; } });
   if (map.rareSpot) rareSpotV = new V(map.rareSpot.x, map.rareSpot.y, map.rareSpot.z);
   else rareSpotV = new V(0, surfaceTop(boxes, ramps, 0, 0), 0);
-  hills = (map.hills || []).map(h => ({x: h.x, z: h.z, w: h.w, d: h.d, top: h.top, ap: new V(h.ap.x, h.ap.y || 0, h.ap.z)}));
+  hills = (map.hills || []).map(h => ({x: h.x, z: h.z, w: h.w, d: h.d, top: h.top, beside: h.beside, ap: new V(h.ap.x, h.ap.y || 0, h.ap.z)}));
   hill = hills[0] || map.hill;
   hillMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide}));
   hillMesh.rotation.x = -Math.PI / 2; hillMesh.visible = false; world.add(hillMesh);
@@ -7649,6 +7756,15 @@ function playFrom(e, buf, loud, rate) {
   // behind you sounds a bit lower
   playStepBuf(buf, loud * near * near * (e.team && e.team === player.team ? .35 : 1), side * .85, rate * (behind ? .84 : 1));
 }
+// the big press: a thud when it lands, a hiss when it lets go. Read from where it is, so offline and online sound the same
+let pressLow = false;
+function pressSound() {
+  const m = movers.find(q => q.press); if (!m) return;
+  const low = m.b.max[1] < PRESS.low + (pressLow ? .3 : .02); if (low === pressLow) return;
+  pressLow = low;
+  const near = 1 - Math.hypot(player.pos.x, player.pos.y, player.pos.z) / 34; if (near <= 0) return;
+  if (low) { noise(.35, .4 * near * near, 240); tone(75, 32, .35, 'sine', .35 * near * near); } else noise(.5, .1 * near * near, 3000);
+}
 const moverStep = [];
 function updSteps(dt) {
   movers.forEach((m, i) => {
@@ -8335,12 +8451,21 @@ function down(v) {
   }
 }
 function zoneKill(v) {
+  mapKill(v, 0xff3355, 'The zone zapped', 'Zapped by the zone');
+}
+function crushKill(v) { mapKill(v, 0xffc21a, 'The press crushed', 'Crushed by the press'); }
+// killed by the map, not by a player
+function mapKill(v, col, feed, text) {
   down(v);
-  const c = scBurst.set(v.pos.x, v.pos.y + 1, v.pos.z); burst(c, 0xff3355, 80, 10);
-  const li = document.createElement('li'); li.innerHTML = `<em>The zone zapped</em> <span style="color:${hex(v.color)}">${esc(v.name)}</span>`;
-  $('feed').prepend(li); setTimeout(() => li.remove(), 5000);
-  if (v === player) { sfx.die(); $('deadby').textContent = 'Zapped by the zone'; $('dead').hidden = false; deathCam.copy(camera.position); player.killer = null; }
+  burst(scBurst.set(v.pos.x, v.pos.y + 1, v.pos.z), col, 80, 10);
+  if (state === 'menu') return;
+  feedMap(v, feed);
+  if (v === player) { dieFx(text + livesLeft(v)); player.killer = null; }
   drawBoard();
+}
+function feedMap(v, feed) {
+  const li = document.createElement('li'); li.innerHTML = `<em>${feed}</em> <span style="color:${hex(v.color)}">${esc(v.name)}</span>`;
+  $('feed').prepend(li); setTimeout(() => li.remove(), 5000);
 }
 function kill(v, k, dist, head) {
   const king = !!v.rare, first = !killsSeen++;
@@ -8440,6 +8565,7 @@ function dieFx(text) {
 const scNetO = new V(), scNetD = new V(), scNetE = new V();
 let netFirst = false;
 const netFx = {
+  crushed(v) { burst(scBurst.set(v.pos.x, v.pos.y + 1, v.pos.z), 0xffc21a, 80, 10); feedMap(v, 'The press crushed'); },
   shot(sh, x, y, z, hit, rk) {
     if (sh === player) updateCamera(0); // the gun tip follows this frame's aim
     const o = eyeOf(sh, scNetO), end = scNetE.set(x, y, z), d = scNetD.copy(end).sub(o), len = Math.max(.01, d.length());
@@ -8935,7 +9061,7 @@ function updHill(dt) {
   const g = hillContested ? 'CONTESTED' : kingOn ? (hillOwner === player ? 'You hold the hill!' : hillOwner.name + ' holds the hill') : solo ? ((solo === player ? 'Capturing the hill ' : solo.name + ' capturing ') + Math.min(HILLCAP, hillCap).toFixed(1) + '/' + HILLCAP + 's') : 'King of the hill: first to ' + maxScore();
   $('goal').textContent = g + (hills.length > 1 ? ` · moves in ${Math.ceil(hillMoveT)}` : '');
 }
-function hillGoal(b, out) { return b.pos.y < hill.top - .5 && Math.hypot(b.pos.x - hill.ap.x, b.pos.z - hill.ap.z) > 1.5 && Math.hypot(b.pos.x - hill.x, b.pos.z - hill.z) > hill.w / 2 ? hill.ap : (out || scHill).set(hill.x + (Math.random() - .5) * 2, 0, hill.z); }
+function hillGoal(b, out) { return b.pos.y < hill.top - .5 && Math.hypot(b.pos.x - hill.ap.x, b.pos.z - hill.ap.z) > 1.5 && Math.hypot(b.pos.x - hill.x, b.pos.z - hill.z) > hill.w / 2 ? hill.ap : (out || scHill).set(hill.x + hillSide(hill, b.pos.x) + (Math.random() - .5) * 2, 0, hill.z); }
 
 // ---------- training range ----------
 // glowing targets drift around the arena; hit as many as you can in 60 seconds
@@ -9383,7 +9509,7 @@ function botGoal(b) {
   const out = b.ai.navV;
   if (mode === 2 && b.team) return (b.flag || b.ai.ctfOn) ? ctfGoal(b) : null;
   if (rare.on && !rare.holder && b.ai.wantRare) return out.set(rare.x, rare.y, rare.z);
-  if (mode === 4 && hill) return onHill(b) ? out.set(hill.x + Math.sin(gt + b.name.length) * 3, 0, hill.z + Math.cos(gt * .7) * 2) : hillGoal(b, out);
+  if (mode === 4 && hill) return onHill(b) ? out.set(hill.x + hillSide(hill, b.pos.x) + Math.sin(gt + b.name.length) * (hill.beside ? 1 : 3), 0, hill.z + Math.cos(gt * .7) * 2) : hillGoal(b, out);
   return null;
 }
 
@@ -12081,7 +12207,11 @@ function sim(dt) {
   if (state === 'play') cdTick(dt);
   const hold = cdOn;
   if (state === 'play' && mode !== 5 && !hold) { timeLeft -= dt; if (timeLeft <= 0 && endT <= 0) { endT = .01; if (mode === 7) pixEnd(); } }
-  if (!hold) for (const b of bots) if (b.alive) botThink(b, dt);
+  if (!hold) for (const b of bots) if (b.alive) {
+    botThink(b, dt);
+    const out = arena === 8 && mode < 5 ? pressShy(gt, facLine.rush, b.pos.x, b.pos.y, b.pos.z) : 0;
+    if (out) { b.inp.fwd = -out * Math.cos(b.yaw); b.inp.side = -out * Math.sin(b.yaw); b.inp.jump = false; }
+  }
   if (state === 'play' && player.alive) {
     const i = player.inp;
     if (hold || mode === 7) { i.fwd = 0; i.side = 0; i.jump = false; i.dash = false; }
@@ -12201,6 +12331,7 @@ function frame(now) {
       savePrev();
       sim(FIXED_DT);
       if (state === 'play') updSteps(FIXED_DT);
+      if (state === 'play') pressSound();
       accum -= FIXED_DT;
       steps++;
     }
@@ -12762,7 +12893,7 @@ requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
 // online matches: day, but a match with the lights event can start at night (matchEvent in sim.js, from the match seed). The arena is lit for everyone, so a night roll per player would only add a flashlight that washes out bright maps
 function applyMatchLook(seed) { setWeather(false, seed); if (night) setTimeout(() => { if (state === 'play' && isDark()) { announce('Night battle', 'g'); say('Night battle', true); } }, 1200); } // not for who joins after it turned to day
-window.__bc = {pix, ents, player, updSteps, stepCam, stepLag, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, set roomMax(v) { roomMax = v; }, set roomLen(v) { roomLen = v; }, set evLive(v) { evLive = v; }, get evFlip() { return evFlip; }, get evPhase() { return evPhase; }, get maxScore() { return maxScore(); }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, addFeed, netFx, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
+window.__bc = {facLine, pix, ents, player, updSteps, stepCam, stepLag, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, set roomMax(v) { roomMax = v; }, set roomLen(v) { roomLen = v; }, set evLive(v) { evLive = v; }, get evFlip() { return evFlip; }, get evPhase() { return evPhase; }, get maxScore() { return maxScore(); }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, addFeed, netFx, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
 }
 </script>
 <script type="module" src="./mp-client.js"></script>

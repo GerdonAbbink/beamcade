@@ -201,11 +201,11 @@ function bindTransport(t) {
     const map = buildMap({seed: w.seed, arena: w.arena, mode: w.mode});
     const event = matchEvent(w.arena, w.mode, w.seed);
     bc.buildArenaFromSim(map, event.night);
-    bc.evLive = event.live;
     if (bc.syncViewport) bc.syncViewport({resetFov: true});
     if (bc.applyMatchLook) bc.applyMatchLook(w.seed);
     mpMatch = createMatch({seed: w.seed, arena: w.arena, mode: w.mode, matchLen: clampRoundLen(w.matchLen == null ? MATCH : w.matchLen), maxScore: w.maxScore});
     bc.roomMax = w.maxScore;
+    bc.evLive = event.live;
     bc.roomLen = clampRoundLen(w.matchLen == null ? MATCH : w.matchLen);
     pending = [];
     snaps = [];
@@ -416,6 +416,11 @@ function noteKiller(events) {
   for (const ev of events) {
     if (ev.kind !== EV_KILL || ev.b !== slot || seenEv.has('k' + ev.tick)) continue;
     seenEv.add('k' + ev.tick);
+    if (ev.extra && ev.extra.crush) {
+      lastKiller = {ent: null, name: '', by: 'Crushed by the press', at: performance.now()};
+      if (lifeAlive === false) bc.netFx.dieText(null, lastKiller.by + bc.netFx.livesLeft(bc.player));
+      continue;
+    }
     lastKiller = {ent: entOf(ev.a), name: nameOf(ev.a, !names[ev.a] || names[ev.a].bot), by: ev.extra && ev.extra.t & 1 ? 'Headshot by ' : 'Beamed by ', at: performance.now()};
     if (lifeAlive === false) bc.netFx.dieText(lastKiller.ent, lastKiller.by + lastKiller.name + bc.netFx.livesLeft(bc.player));
   }
@@ -622,6 +627,7 @@ function applyEvents(events) {
     }
     if (ev.kind === EV_KILL) {
       const k = entOf(ev.a), v = entOf(ev.b);
+      if (v && ev.extra && ev.extra.crush) bc.netFx.crushed(v);
       let taunt = '';
       if (k && v) {
         if (botTauntOk(!!k.bot, !v.bot, (mpRun.streak | 0) + 1, performance.now() / 1000, lastMpTauntAt)) {
