@@ -978,7 +978,7 @@ export function buildNav(map) {
     for (const {r, y} of to.rs) if (!here.rs.some(t => t.r === r) && (r.axis === 'x' ? dj : di)) side = Math.max(side, y);
     for (const a of here.nodes) for (const b of to.nodes) {
       const rise = b.y - a.y, y = Math.max(a.y, b.y);
-      if (side > a.y + .6 && !(rise > .6)) continue;
+      if (side > a.y + (map.jets.length ? .35 : .6) && !(rise > .6)) continue; // side wind can blow you along a ramp, past where its side is still a low step
       if (rise > NAV_JUMP || rise < 0 && !fits(to, y)) continue; // room to walk over the edge
       if (rise < -.6 && to.bs.some(q => q.max[1] > b.y + .02 && q.max[1] <= y + .02)) continue; // no dropping through a deck to the floor under it
       if (rise > .6 && (di && dj || !fits(here, y))) continue;
