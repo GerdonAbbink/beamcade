@@ -597,6 +597,7 @@ h1 span{color:var(--c)}
 .milegrid div.got{background:rgba(0,240,255,.15);border-color:var(--c);color:var(--l)}
 #trials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
 .trial{padding:12px;display:flex;flex-direction:column;gap:8px}
+#trials .trial:last-child:nth-child(odd){grid-column:1/-1} /* odd number of cards: the last one fills the row */
 .trialhd,.trialft{display:flex;justify-content:space-between;gap:8px}
 .trialft{align-items:center}
 .trial .prog{height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
@@ -2220,7 +2221,7 @@ h1 span{color:var(--c)}
         <div class="wkland" id="wkLand" hidden>
           <div class="seg" id="wkTabs" role="tablist" aria-label="Weekly Trials views">
             <button type="button" class="on" role="tab" id="wkTabTrack" data-wkview="track" aria-selected="true" aria-controls="wtrack" tabindex="0">Track (15)</button>
-            <button type="button" role="tab" id="wkTabTrials" data-wkview="trials" aria-selected="false" aria-controls="trials" tabindex="-1">Trials (6)</button>
+            <button type="button" role="tab" id="wkTabTrials" data-wkview="trials" aria-selected="false" aria-controls="trials" tabindex="-1">Trials (5)</button>
           </div>
           <div class="wklandsum">
             <span id="wkLandPts"></span>
@@ -10033,17 +10034,18 @@ function drawMut() { $('mutName').classList.remove('loading'); $('mutName').inne
 // ---------- badges ----------
 const BADGES = [
   ['first', 'First beam', 'Get your first kill'], ['midair', 'Midair master', '35 midair kills'], ['air', 'Air ace', '80 air shot kills'],
-  ['long', 'Sharpshooter', '35 long shots'], ['speed', 'Speed demon', '35 speed kills'], ['streak', 'Untouchable', 'A 25 kill streak'],
+  ['long', 'Sharpshooter', '35 long shots'], ['speed', 'Speed demon', '35 speed kills'], ['streak', 'Untouchable', 'A 10 kill streak'],
   ['flawless', 'Flawless', 'Win 3 matches without dying'], ['hard', 'Hard boiled', 'Win 3 matches on Hard'], ['flags', 'Flag runner', 'Capture 18 flags'],
   ['survivor', 'Survivor', 'Win 3 last standing matches'], ['portal', 'Portal ninja', '18 kills right after a portal'], ['rail', 'Rail rider', '18 kills right after a rail jump'],
   ['play', 'Playtime', 'Win 3 matches in the playroom'], ['mut', 'Mutant', 'Win 3 matches with the mutator on'], ['head', 'Head hunter', '50 headshots']
 ];
-const NEED = {head: 50, midair: 35, air: 80, long: 35, speed: 35, streak: 25, flags: 18, portal: 18, rail: 18, flawless: 3, hard: 3, survivor: 3, play: 3, mut: 3};
+const NEED = {head: 50, midair: 35, air: 80, long: 35, speed: 35, streak: 10, flags: 18, portal: 18, rail: 18, flawless: 3, hard: 3, survivor: 3, play: 3, mut: 3};
 function loadBd() {
   let x = null;
   try { x = JSON.parse(localStorage.getItem('beamcade-badges') || 'null'); } catch (e) {}
   const stats = (x && x.stats && typeof x.stats === 'object' && !Array.isArray(x.stats)) ? x.stats : {};
   const got = (x && x.got && typeof x.got === 'object' && !Array.isArray(x.got)) ? x.got : {};
+  if (stats.streak >= NEED.streak) got.streak = true; // best streak from when the badge asked for 25
   return {stats, got};
 }
 let bd = loadBd();
@@ -11875,7 +11877,7 @@ function drawTrials() {
   cards.push({title: 'DAILY CHALLENGE', desc: ch.t, p: Math.min(chal.p, ch.n), g: ch.n, done: chal.done, reward: 'Daily progress'});
   const tr = wkTier(), next = Math.min(WK_TIERS, tr + 1);
   cards.push({title: 'WEEKLY TRACK', desc: tr >= WK_TIERS ? 'All 15 tiers unlocked this week.' : `Reach tier ${next} with match XP.`, p: tr >= WK_TIERS ? wkNeed(WK_TIERS) : wkInto(wk.p), g: tr >= WK_TIERS ? wkNeed(WK_TIERS) : wkSpan(wk.p), done: tr >= WK_TIERS, reward: 'Style or weekly-only look'});
-  for (const id of ['midair', 'head', 'rail', 'streak']) {
+  for (const id of ['midair', 'head', 'rail']) { // no kill streak here (G, 2026-12-23)
     const b = BADGES.find(x => x[0] === id), need = NEED[id] || 1, p = Math.min((bd.stats && bd.stats[id]) || 0, need);
     cards.push({title: b[1].toUpperCase(), desc: b[2], p, g: need, done: !!bd.got[id], reward: 'Badge'});
   }
