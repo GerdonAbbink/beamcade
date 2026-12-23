@@ -11,9 +11,10 @@ const cut = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); asser
 // sim() returns early online, so flashlight cones must be switched in frame(), or cones of an earlier night match stay on
 const sim = cut('function sim(dt) {', 'function frame(now) {'), frame = cut('function frame(now) {', 'torch.intensity = ');
 assert(/__mpSim\(dt\); return;/.test(sim), 'online still leaves sim() early');
-assert(/for \(const b of bots\) b\.cone\.visible = night;/.test(frame), 'cones follow day and night in every frame');
-assert(/torch\.intensity = night && /.test(html), 'own flashlight only at night');
-assert(/function buildArenaFromSim[\s\S]*?night = false;[\s\S]*?buildModels\(\)/.test(html), 'online maps are built as day');
+assert(/for \(const b of bots\) b\.cone\.visible = isDark\(\);/.test(frame), 'cones follow day and night in every frame');
+assert(/torch\.intensity = isDark\(\) && /.test(html), 'own flashlight only in the dark');
+assert(html.includes('const isDark = () => night !== evFlip > .5;'), 'dark = a night match, the other way round during the lights event');
+assert(/function buildArenaFromSim[\s\S]*?night = !!dark;[\s\S]*?buildModels\(\)/.test(html), 'online maps are built as day, unless the lights event starts at night');
 
 const lamp = night => new Function('night', cut('const LAMP_OFF', '\n') + '\nreturn [LAMP_OFF, lampCol(0xffb040)];')(night);
 assert(lamp(true)[1] === 0xffb040, 'lamps are lit at night');
