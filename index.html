@@ -7737,10 +7737,10 @@ const STRIDE = 2.5, STEPMIN = 3, STEPRANGE = 24, STEPVOICES = 8;
 function stepTick(s, x, y, z, ground, floorNear, mx, mz, dt) {
   const dx = x - s.x, dy = y - s.y, dz = z - s.z, fresh = !s.on || dx * dx + dy * dy + dz * dz > 9; // spawn or portal
   s.x = x; s.y = y; s.z = z;
-  if (fresh) { s.on = true; s.vx = s.vz = s.air = 0; s.foot = STRIDE / 2; s.top = s.low = y; return 0; }
+  if (fresh) { s.on = true; s.vx = s.vz = s.vy = s.air = 0; s.foot = STRIDE / 2; s.top = s.low = y; return 0; }
   // online positions come in small jumps, so smooth the speed
   const k = 1 - Math.exp(-dt / .08);
-  s.vx += ((dx - mx) / dt - s.vx) * k; s.vz += ((dz - mz) / dt - s.vz) * k;
+  s.vx += ((dx - mx) / dt - s.vx) * k; s.vz += ((dz - mz) / dt - s.vz) * k; s.vy += (dy / dt - s.vy) * k;
   // bunny hop: on the floor for one tick only, which online can fall between two updates. Then going up again right above the floor is the landing
   const bounce = !ground && s.top - s.low > .5 && y > s.low + .03 && floorNear();
   if (ground || bounce) {
@@ -7814,7 +7814,7 @@ function pressSound() {
   if (low) { noise(.35, .4 * near * near, 240); tone(75, 32, .35, 'sine', .35 * near * near); } else noise(.5, .1 * near * near, 3000);
 }
 const moverStep = [];
-function updSteps(dt) {
+function updSteps(dt, quiet) { // quiet = behind the menu: the bodies move, no sound
   movers.forEach((m, i) => {
     const q = moverStep[i] || (moverStep[i] = {}), x = (m.b.min[0] + m.b.max[0]) / 2, z = (m.b.min[2] + m.b.max[2]) / 2;
     q.dx = q.m === m ? x - q.x : 0; q.dz = q.m === m ? z - q.z : 0; q.m = m; q.x = x; q.z = z;
@@ -7831,9 +7831,10 @@ function updSteps(dt) {
     // nor is riding a belt
     const belt = belts.length && e.ground ? beltAt(belts, e.pos.x, e.pos.y, e.pos.z) : null;
     if (belt) { mx += belt.dx * BELT_V * dt; mz += belt.dz * BELT_V * dt; }
-    if (belt && e === player && (s.hum = (s.hum || 0) - dt) <= 0) { s.hum = .5; noise(.7, .05, 170); } // soft motor hum
+    if (belt && !quiet && e === player && (s.hum = (s.hum || 0) - dt) <= 0) { s.hum = .5; noise(.7, .05, 170); } // soft motor hum
     const r = stepTick(s, e.pos.x, e.pos.y, e.pos.z, e.ground, () => heightAbove(e) < .6, mx, mz, dt);
-    if (r) stepSound(e, r - 1);
+    if (r && !quiet) stepSound(e, r - 1);
+    if (e.mesh) poseTick(e.mesh.userData.pose, s, e.yaw, e.ground, dt);
   }
 }
 
@@ -7846,11 +7847,116 @@ function textSprite(txt, col) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({map: t, transparent: true, depthWrite: false}));
   s.scale.set(2, .5, 1); return s;
 }
+// The low-poly body. Everything but the head, visor and gun is one mesh, and the graphics card moves the legs, so a player costs no more draw calls than a cone.
+// Looks only: hits never read the pose. Head and gun stay where they are in every pose, because that is where headshots land and beams start.
+// aRig = leg (-1 left, 1 right, 0 no leg), 1 below the knee, how much it follows the aim (hand 1, shoulder 0), how much it trails behind in a lean (feet 1, chest 0). aLit = how much it glows in the player's color
+const HIPY = .8, KNEEY = .44, GUNY = 1.05;
+const POSE_GLSL = `attribute vec4 aRig; uniform vec4 pLeg, pHip; uniform float tilt;
+void turnX(inout vec3 v, float a) { float c = cos(a), s = sin(a); v.yz = vec2(v.y * c - v.z * s, v.y * s + v.z * c); }
+void bodyPose(inout vec3 p, inout vec3 n) { // pLeg = swing left, right, knee left, right. pHip = sin and cos of the hips, lean x, z
+if (aRig.x != 0.) { vec2 l = aRig.x < 0. ? pLeg.xz : pLeg.yw; vec3 h = vec3(0., ${HIPY}, 0.), k = vec3(0., ${KNEEY}, 0.);
+if (aRig.y > .5) { p -= k; turnX(p, -l.y); p += k; turnX(n, -l.y); }
+p -= h; turnX(p, l.x); p += h; turnX(n, l.x);
+mat2 m = mat2(pHip.y, -pHip.x, pHip.x, pHip.y); p.xz = m * p.xz; n.xz = m * n.xz; }
+if (aRig.z > 0.) { vec3 g = vec3(0., ${GUNY}, 0.); p -= g; turnX(p, tilt * aRig.z); p += g; turnX(n, tilt * aRig.z); }
+p.xz += pHip.zw * aRig.w; }`;
+// parts: [shape, color, glow, leg, shin, aim]. aim is a number or a function of a corner
+function rigGeo(parts, lean) {
+  const pos = [], nrm = [], col = [], rig = [], lit = [], c = new THREE.Color();
+  for (const [shape, color, glow, leg = 0, shin = 0, aim = 0] of parts) {
+    const g = shape.index ? shape.toNonIndexed() : shape; g.computeVertexNormals(); c.set(color);
+    const P = g.attributes.position, N = g.attributes.normal;
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+      pos.push(x, y, z); nrm.push(N.getX(i), N.getY(i), N.getZ(i)); col.push(c.r, c.g, c.b); lit.push(glow);
+      rig.push(leg, shin, typeof aim === 'function' ? aim(x, y, z) : aim, lean ? Math.max(0, 1 - y / 1.2) : 0);
+    }
+    shape.dispose(); g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  for (const [k, a, n] of [['position', pos, 3], ['normal', nrm, 3], ['color', col, 3], ['aRig', rig, 4], ['aLit', lit, 1]]) out.setAttribute(k, new THREE.Float32BufferAttribute(a, n));
+  out.computeBoundingSphere(); out.boundingSphere.radius += .4; // room for a leg that swings out
+  return out;
+}
+const SUIT = 0x241c46, PLATE = 0x4b4570, STRIP = 0x3a3458;
+// a six-sided bar from a to b
+function limbGeo(a, b, ra, rb) {
+  const A = new V(...a), d = new V(...b).sub(A), h = d.length();
+  return new THREE.CylinderGeometry(rb, ra, h, 6).translate(0, h / 2, 0).applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), d.normalize()))).translate(...a);
+}
+function bodyGeo() {
+  const hex = (rt, rb, h, x, y, z, sz) => new THREE.CylinderGeometry(rt, rb, h, 6).rotateY(Math.PI / 6).scale(1, 1, sz).translate(x, y, z);
+  const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+  const parts = [
+    [hex(.23, .19, .2, 0, .82, 0, .85), PLATE, .3], // hips
+    [hex(.24, .19, .16, 0, .95, 0, .8), SUIT, .12], // belly
+    [hex(.42, .27, .32, 0, 1.16, 0, .68), PLATE, .5], // chest
+    [new THREE.OctahedronGeometry(.1).scale(1, 1.2, .6).translate(0, 1.18, -.27), STRIP, 1], // light on the chest
+    [box(.34, .32, .14, 0, 1.15, .3), SUIT, .12], // jet pack
+    [box(.07, .24, .05, -.1, 1.14, .38), STRIP, 1], [box(.07, .24, .05, .1, 1.14, .38), STRIP, 1],
+    [hex(.1, .12, .12, 0, 1.31, 0, 1), SUIT, .12] // neck
+  ];
+  // arms: both hands hold the gun and follow it up and down
+  for (const [s, e, h] of [[[.43, 1.24, 0], [.47, .98, .1], [.4, 1.02, -.14]], [[-.43, 1.24, 0], [-.38, .95, -.14], [.33, .99, -.36]]]) {
+    const L = new V(...s).distanceTo(new V(...e)), F = new V(...e).distanceTo(new V(...h)), S = new V(...s), E = new V(...e), q = new V();
+    const up = (x, y, z) => .5 * Math.min(1, q.set(x, y, z).distanceTo(S) / L), low = (x, y, z) => .5 + .5 * Math.min(1, q.set(x, y, z).distanceTo(E) / F);
+    parts.push([limbGeo(s, e, .085, .07), SUIT, .15, 0, 0, up], [limbGeo(e, h, .075, .05), SUIT, .15, 0, 0, low]);
+    parts.push([new THREE.OctahedronGeometry(.15).scale(1, .85, 1).translate(s[0], s[1] + .04, s[2]), PLATE, .75]); // shoulder
+    parts.push([box(.1, .1, .12, ...h), SUIT, .15, 0, 0, 1]); // hand
+  }
+  for (const k of [-1, 1]) {
+    const x = .16 * k;
+    parts.push([limbGeo([x, HIPY + .04, 0], [x, KNEEY, 0], .135, .095), SUIT, .15, k], [new THREE.OctahedronGeometry(.115).translate(x, KNEEY, -.03), PLATE, .75, k]);
+    parts.push([limbGeo([x, KNEEY, 0], [x, .1, .01], .085, .1), PLATE, .5, k, 1], [box(.05, .22, .04, x, .26, -.09), STRIP, 1, k, 1]);
+    parts.push([box(.17, .12, .29, x, .06, -.04), SUIT, .15, k, 1]);
+  }
+  return rigGeo(parts, true);
+}
+// turns around its own middle: 1.52 above the feet, where headshots land
+const headGeo = () => rigGeo([[new THREE.IcosahedronGeometry(.32, 1), PLATE, .5], [new THREE.CylinderGeometry(.11, .11, .68, 6).rotateZ(Math.PI / 2), SUIT, .15], [new THREE.CylinderGeometry(.055, .055, .72, 6).rotateZ(Math.PI / 2), STRIP, 1]]);
+const bodyShape = bodyGeo(), headShape = headGeo(); // one copy for everyone
+const newPose = () => ({leg: {value: new THREE.Vector4(.1, -.12, .08, .12)}, hip: {value: new THREE.Vector4(0, 1, 0, 0)}, tilt: {value: 0}, ph: 0, run: 0, air: 0, up: 0, turn: 0, back: false, lx: 0, lz: 0});
+function bodyMat(color, pose) {
+  const m = new THREE.MeshLambertMaterial({color: 0xffffff, vertexColors: true, emissive: color});
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, {pLeg: pose.leg, pHip: pose.hip, tilt: pose.tilt});
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + POSE_GLSL + '\nattribute float aLit; varying float vLit;')
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normal, posed = position; bodyPose(posed, objectNormal); vLit = aLit;').replace('#include <begin_vertex>', 'vec3 transformed = posed;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLit;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= vLit;');
+  };
+  m.customProgramCacheKey = () => 'body';
+  return m;
+}
+// Run, jump and lean, from how someone really moves (the same numbers as the footsteps), so it is the same offline and online
+const RUNSWING = .5, AIRPOSE = [[-.1, .75, .75, 1.3], [-.05, .4, .3, .6]]; // legs in the air: going up, coming down
+function poseTick(p, s, yaw, ground, dt) {
+  const sy = Math.sin(yaw), cy = Math.cos(yaw), f = -(sy * s.vx + cy * s.vz), r = cy * s.vx - sy * s.vz, sp = Math.hypot(f, r);
+  const ease = (a, b, t) => a + (b - a) * (1 - Math.exp(-dt / t));
+  p.run = ease(p.run, sp < .6 ? 0 : Math.min(1, sp / 7), .07);
+  p.air = ease(p.air, !ground && s.air > .05 ? 1 : 0, .06);
+  p.up = ease(p.up, s.vy > -1 ? 1 : 0, .1);
+  // hips turn to where you run, chest and gun stay on the aim. Backwards = the same steps the other way round
+  if (sp > .6) {
+    let a = Math.atan2(r, f); const b = Math.abs(a);
+    p.back = b > (p.back ? 1.45 : 1.75);
+    if (p.back) a -= Math.sign(a) * Math.PI;
+    p.turn = ease(p.turn, Math.max(-1.1, Math.min(1.1, a)), .08);
+    p.ph = (p.ph + (p.back ? -1 : 1) * sp * dt * Math.PI / STRIDE) % (2 * Math.PI);
+  } else p.turn = ease(p.turn, 0, .12);
+  // lean: the feet trail behind, a little when you run and a lot after a dash or a big push
+  const l = sp > .1 ? (.06 * Math.min(1, sp / 9.5) + .2 * Math.max(0, Math.min(1, (sp - 11) / 7))) / sp : 0;
+  p.lx = ease(p.lx, -r * l, .05); p.lz = ease(p.lz, f * l, .05);
+  const S = Math.sin(p.ph), C = Math.cos(p.ph) * (p.back ? -1 : 1), g = p.run, A = [.1, -.12, .08, .12];
+  const R = [-S * RUNSWING, S * RUNSWING, .2 + 1.05 * Math.max(0, -C), .2 + 1.05 * Math.max(0, C)], out = i => {
+    const run = A[i] + (R[i] - A[i]) * g, air = AIRPOSE[1][i] + (AIRPOSE[0][i] - AIRPOSE[1][i]) * p.up;
+    return run + (air - run) * p.air;
+  };
+  p.leg.value.set(out(0), out(1), out(2), out(3));
+  p.hip.value.set(Math.sin(p.turn), Math.cos(p.turn), p.lx, p.lz);
+}
 function botMesh(name, color) {
-  const g = new THREE.Group();
-  const mat = new THREE.MeshLambertMaterial({color: 0x1c1236, emissive: color, emissiveIntensity: .35});
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(.45, .32, 1.0, 12), mat); body.position.y = .8;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(.32, 14, 10), mat); head.position.y = 1.52;
+  const g = new THREE.Group(), pose = g.userData.pose = newPose(), mat = bodyMat(color, pose);
+  const body = new THREE.Mesh(bodyShape, mat), head = new THREE.Mesh(headShape, mat); head.position.y = 1.52;
   const bright = new THREE.MeshBasicMaterial({color});
   // visor and gun turn around the middle of the head and the back of the gun, so tiltEnt() can point them up and down
   const visor = new THREE.Mesh(new THREE.BoxGeometry(.46, .1, .14).translate(0, .04, -.26), bright); visor.position.y = 1.52;
@@ -7950,32 +8056,38 @@ function spawn(e) {
 // The outline stays as long as the spawn shield does, then pops. Purely visual: spawn stays instant, hitbox, grace and shield are untouched.
 const SPFILL = .55, SPPOP = .22, SPTOP = 2.1, spClock = {value: 0};
 renderer.localClippingEnabled = true; // the body fills in behind a clip plane
-// body, head and gun as one shape; aGun = 1 on the gun, which tilts with the aim; aOut = the way each corner moves when the outline grows (shared by corners on the same spot, so the hull has no gaps)
+// body, head and gun as one shape, with the same rig as the body, so the outline runs and jumps along; aOut = the way each corner moves when the outline grows (shared by corners on the same spot, so the hull has no gaps)
 function spawnHull(big) {
-  const pos = [], out = [], gun = [], idx = [];
-  for (const [g, x, y, z, k] of [[new THREE.CylinderGeometry(.45, .32, 1, 12), 0, .8, 0, 1], [new THREE.SphereGeometry(.32, 14, 10), 0, big ? 1.75 : 1.52, 0, big ? 1.8 : 1], [new THREE.BoxGeometry(.12, .12, .75), .4, 1.05, -.35, 1]]) {
-    const P = g.attributes.position, N = g.attributes.normal, base = pos.length / 3, sum = {}, key = i => [P.getX(i), P.getY(i), P.getZ(i)].map(v => Math.round(v * 1e3)).join();
-    for (let i = 0; i < P.count; i++) { const n = sum[key(i)] || (sum[key(i)] = new V()); n.x += N.getX(i); n.y += N.getY(i); n.z += N.getZ(i); }
-    for (let i = 0; i < P.count; i++) { const n = sum[key(i)].clone().normalize(); pos.push(P.getX(i) * k + x, P.getY(i) * k + y, P.getZ(i) * k + z); out.push(n.x, n.y, n.z); gun.push(x ? 1 : 0); }
-    for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i) + base);
-    g.dispose();
+  const pos = [], out = [], rig = [], idx = [], gun = new THREE.BoxGeometry(.12, .12, .75).toNonIndexed();
+  for (const [g, x, y, z, k] of [[bodyShape, 0, 0, 0, 1], [headShape, 0, big ? 1.75 : 1.52, 0, big ? 1.8 : 1], [gun, .4, GUNY, -.35, 1]]) {
+    const P = g.attributes.position, N = g.attributes.normal, R = g.attributes.aRig, base = pos.length / 3, at = {};
+    for (let i = 0; i < P.count; i++) {
+      // legs that touch must not share corners, they move apart
+      const id = [P.getX(i), P.getY(i), P.getZ(i)].map(v => Math.round(v * 1e3)).join() + (R ? [R.getX(i), R.getY(i)] : '');
+      let q = at[id];
+      if (q == null) { q = at[id] = pos.length / 3; pos.push(P.getX(i) * k + x, P.getY(i) * k + y, P.getZ(i) * k + z); out.push(0, 0, 0); if (R) rig.push(R.getX(i), R.getY(i), R.getZ(i), R.getW(i)); else rig.push(0, 0, 1, 0); }
+      out[q * 3] += N.getX(i); out[q * 3 + 1] += N.getY(i); out[q * 3 + 2] += N.getZ(i); idx.push(q);
+    }
+    for (let i = base * 3; i < out.length; i += 3) { const l = Math.hypot(out[i], out[i + 1], out[i + 2]) || 1; out[i] /= l; out[i + 1] /= l; out[i + 2] /= l; }
   }
+  gun.dispose();
   const h = new THREE.BufferGeometry();
-  h.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); h.setAttribute('aOut', new THREE.Float32BufferAttribute(out, 3)); h.setAttribute('aGun', new THREE.Float32BufferAttribute(gun, 1)); h.setIndex(idx);
+  h.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); h.setAttribute('aOut', new THREE.Float32BufferAttribute(out, 3)); h.setAttribute('aRig', new THREE.Float32BufferAttribute(rig, 4)); h.setIndex(idx);
+  h.computeBoundingSphere(); h.boundingSphere.radius += .4;
   return h;
 }
 const spHulls = [spawnHull(false), spawnHull(true)];
 // line: 0 = faint see-through body that also hides the far side of the outline, 1 = the outline, 2 = soft glow around it
-function spawnMat(line, col, tilt) {
+function spawnMat(line, col, pose) {
   return new THREE.ShaderMaterial({
-    uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), {col: {value: col}, a: {value: 0}, grow: {value: 0}, cut: {value: 9}, t: spClock, tilt}), fog: true,
+    uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), {col: {value: col}, a: {value: 0}, grow: {value: 0}, cut: {value: 9}, t: spClock, pLeg: pose.leg, pHip: pose.hip, tilt: pose.tilt}), fog: true,
     side: line ? THREE.BackSide : THREE.FrontSide, transparent: true, depthWrite: !line, polygonOffset: !line, polygonOffsetFactor: -1, polygonOffsetUnits: -2, blending: line === 1 ? THREE.NormalBlending : THREE.AdditiveBlending,
     // the line gets wider with distance, so it stays readable across the map
-    vertexShader: `attribute vec3 aOut; attribute float aGun; uniform float grow, tilt; varying float vY;
+    vertexShader: `attribute vec3 aOut; uniform float grow; varying float vY;
+${POSE_GLSL}
 #include <fog_pars_vertex>
 void main() { vY = position.y; float d = length((modelViewMatrix * vec4(position, 1.)).xyz);
-vec3 p = position${line ? ` + aOut * (clamp(d * .0032, .035, .16) * ${line === 2 ? '2.6' : '1.'} + grow)` : ''};
-if (aGun > .5) { float c = cos(tilt), s = sin(tilt); p.yz = vec2(1.05 + (p.y - 1.05) * c - p.z * s, (p.y - 1.05) * s + p.z * c); }
+vec3 p = position, o = aOut; bodyPose(p, o);${line ? ` p += o * (clamp(d * .0032, .035, .16) * ${line === 2 ? '2.6' : '1.'} + grow);` : ''}
 vec4 mvPosition = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mvPosition;
 #include <fog_vertex>
 }`,
@@ -8033,14 +8145,14 @@ function itemBubble(m, e, dt, w, h, amt) {
 const selfBody = {name: 'You', color: player.color, mesh: botMesh('You', player.color), cone: {rotation: {x: 0}}, pos: player.pos, get alive() { return player.alive; }, get prot() { return player.prot; }};
 selfBody.mesh.visible = false; selfBody.mesh.children[5].visible = false;
 [...bots, selfBody].forEach(b => {
-  const k = b.mesh.children, clip = new THREE.Plane(new V(0, -1, 0), 1e5), col = new THREE.Color(b.color), tilt = {value: 0}, g = new THREE.Group();
+  const k = b.mesh.children, clip = new THREE.Plane(new V(0, -1, 0), 1e5), col = new THREE.Color(b.color), pose = b.mesh.userData.pose, g = new THREE.Group();
   for (const i of [0, 1, 2, 3]) k[i].material.clippingPlanes = [clip];
-  const parts = (touch ? [0, 1] : [0, 2, 1]).map((line, i) => { const m = new THREE.Mesh(spHulls[0], spawnMat(line, col, tilt)); m.renderOrder = 2 + i; g.add(m); return m; }); // phones skip the soft glow
+  const parts = (touch ? [0, 1] : [0, 2, 1]).map((line, i) => { const m = new THREE.Mesh(spHulls[0], spawnMat(line, col, pose)); m.renderOrder = 2 + i; g.add(m); return m; }); // phones skip the soft glow
   const scan = new THREE.Mesh(new THREE.RingGeometry(.4, .56, 24), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending}));
   scan.rotation.x = -Math.PI / 2; g.add(scan);
   const bub = new THREE.Mesh(spBubGeo, bubbleMat(col, false)); bub.position.y = .95; bub.renderOrder = 5; bub.visible = false; g.add(bub); g.visible = false; b.mesh.add(g);
   if (b.shieldMesh) { b.shieldMesh.geometry = spBubGeo; b.shieldMesh.material = bubbleMat(new THREE.Color(ITEMS.shield.col), false); b.shieldMesh.renderOrder = 5; }
-  b.sp = {t: 9, pop: 9, clip, tilt, col, g, parts, scan, bub, glow: k[4]};
+  b.sp = {t: 9, pop: 9, clip, tilt: pose.tilt, col, g, parts, scan, bub, glow: k[4]};
 });
 player.sp = {t: 9, vig: 0, pop: 9};
 const ownBub = new THREE.Mesh(spBubGeo, bubbleMat(new THREE.Color(), true)); ownBub.renderOrder = 5; ownBub.visible = false; ownBub.frustumCulled = false; scene.add(ownBub);
@@ -12400,7 +12512,7 @@ function frame(now) {
     while (accum >= FIXED_DT && steps < MAX_SIM_STEPS) {
       savePrev();
       sim(FIXED_DT);
-      if (state === 'play') updSteps(FIXED_DT);
+      updSteps(FIXED_DT, state !== 'play');
       if (state === 'play') pressSound();
       accum -= FIXED_DT;
       steps++;
@@ -12963,7 +13075,7 @@ requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
 // online matches: day, but a match with the lights event can start at night (matchEvent in sim.js, from the match seed). The arena is lit for everyone, so a night roll per player would only add a flashlight that washes out bright maps
 function applyMatchLook(seed) { setWeather(false, seed); if (night) setTimeout(() => { if (state === 'play' && isDark()) { announce('Night battle', 'g'); say('Night battle', true); } }, 1200); } // not for who joins after it turned to day
-window.__bc = {facLine, pix, ents, player, updSteps, stepCam, stepLag, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, set roomMax(v) { roomMax = v; }, set roomLen(v) { roomLen = v; }, set evLive(v) { evLive = v; }, get evFlip() { return evFlip; }, get evPhase() { return evPhase; }, get maxScore() { return maxScore(); }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, addFeed, netFx, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
+window.__bc = {poseTick, tiltEnt, paintEnt, facLine, pix, ents, player, updSteps, stepCam, stepLag, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, set roomMax(v) { roomMax = v; }, set roomLen(v) { roomLen = v; }, set evLive(v) { evLive = v; }, get evFlip() { return evFlip; }, get evPhase() { return evPhase; }, get maxScore() { return maxScore(); }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, addFeed, netFx, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
 }
 </script>
 <script type="module" src="./mp-client.js"></script>
