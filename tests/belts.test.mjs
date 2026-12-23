@@ -14,7 +14,7 @@ const factory = (seed, mode = 0) => buildMap({seed, arena: ARENA, mode});
 const floorBelt = map => map.belts.find(b => !b.r && b.dz > 0); // along +z
 
 function testOnlyFactory() {
-  for (let a = 0; a < ARENA + 1; a++) assert(buildMap({seed: 1, arena: a}).belts.length === (a === ARENA ? 6 : 0), 'belt count on arena ' + a);
+  for (let a = 0; a < ARENA + 1; a++) assert(buildMap({seed: 1, arena: a}).belts.length === (a === ARENA ? 9 : 0), 'belt count on arena ' + a);
 }
 function testCarries() {
   const map = factory(5), b = floorBelt(map), e = ent(b.x, 0, b.z - 12); run(map, e, 1);
@@ -39,7 +39,7 @@ function testJumpKeepsSpeed() {
 }
 function testBeside() {
   const map = factory(5);
-  for (const b of map.belts) if (!b.r) { const e = b.d > b.w ? ent(b.x - b.w / 2 - .7, 0, b.z - 8) : ent(b.x - 8, 0, b.z - b.d / 2 - .7), x = e.x, z = e.z; run(map, e, .5); assert(Math.hypot(e.x - x, e.z - z) < .01, 'no pull beside a belt'); }
+  for (const b of map.belts) if (!b.r) { const e = b.d > b.w ? ent(b.x - b.w / 2 - .7, 0, b.z - 8) : ent(b.x, 0, b.z - b.d / 2 - .7), x = e.x, z = e.z; run(map, e, .5); assert(Math.hypot(e.x - x, e.z - z) < .01, 'no pull beside a belt'); }
 }
 function testUpToDeck() {
   for (let seed = 1; seed <= 10; seed++) for (const mode of [0, 5]) {
@@ -50,10 +50,31 @@ function testUpToDeck() {
 // you can run through every stamping machine, and a jump inside only bumps your head
 function testUnderStamps() {
   for (const jump of [false, true]) for (const b of factory(5).belts.filter(q => !q.r)) {
-    const map = factory(5), run0 = (b.d > b.w ? b.d : b.w) / 2 - 1, e = ent(b.x - b.dx * run0, 0, b.z - b.dz * run0, {yaw: Math.atan2(-b.dx, -b.dz), vx: b.dx * 9.5, vz: b.dz * 9.5}); e.inp.fwd = 1;
+    const map = factory(5), run0 = Math.min(b.d > b.w ? b.d : b.w, 30) / 2 - 1, e = ent(b.x - b.dx * run0, 0, b.z - b.dz * run0, {yaw: Math.atan2(-b.dx, -b.dz), vx: b.dx * 9.5, vz: b.dz * 9.5}); e.inp.fwd = 1;
     let top = 0; for (let i = 0; i < 240; i++) { e.inp.jump = jump && e.ground; physics(map, e, TICK_DT); top = Math.max(top, e.y); if ((e.x - b.x) * b.dx + (e.z - b.z) * b.dz > run0 - 1) break; }
     assert((e.x - b.x) * b.dx + (e.z - b.z) * b.dz > run0 - 1.5, 'stuck on the belt at ' + [e.x, e.z] + (jump ? ' while jumping' : ''));
   }
+}
+// the main line: from the big door to the hatch in the other wall, hands off, right under the press and over the ring belts
+function testMainLine() {
+  for (const seed of [1, 2, 3, 4, 5]) for (const mode of [0, 5]) {
+    const map = factory(seed, mode), b = map.belts.find(q => q.d === 80), e = ent(0, 0, -39);
+    assert(b && b.x === 0 && b.dz === 1, 'main line runs from z -40 to z 40');
+    let top = 0; for (let i = 0; i < 17 * 60; i++) { physics(map, e, TICK_DT); top = Math.max(top, e.y); }
+    assert(e.z > 39 && Math.abs(e.x) < .1 && top < .1, `seed ${seed} mode ${mode}: the main line must bring you to the hatch, stopped at ${[e.x, e.z]}, top ${top}`);
+    // a box of 2 x 2 x 2 fits all the way, so the big event can send some
+    for (const q of map.boxes) if (!q.mover && q.max[1] > .1 && q.min[1] < 2.1 && Math.abs(q.min[0] + q.max[0]) / 2 < 40) assert(q.min[0] >= 1 || q.max[0] <= -1 || q.max[2] <= -40 || q.min[2] >= 40, 'in the way of a box on the main line: ' + JSON.stringify(q));
+    for (const r of map.ramps) assert(r.axis === 'x' ? Math.min(r.a0, r.a1) > 1.5 || Math.max(r.a0, r.a1) < -1.5 : r.c0 > 1.5 || r.c1 < -1.5, 'ramp on the main line');
+  }
+}
+// both pads beside the main line land you on a deck of the press, and you can jump the gap between the decks without hitting the raised head
+function testPress() {
+  const map = factory(5);
+  for (const p of map.pads.filter(q => Math.abs(q.z) === 11)) { const e = ent(p.x, 0, p.z); run(map, e, 4); assert(Math.abs(e.y - 2.5) < .01 && Math.abs(e.x) > 2, 'pad must land on a deck, got ' + [e.x, e.y, e.z]); }
+  for (const s of [1, -1]) { const e = ent(s * 5.4, 2.5, 0, {yaw: s * Math.PI / 2, vx: -s * 9.5, inp: {fwd: 1, side: 0, jump: false, dash: false}}); let top = 0;
+    for (let i = 0; i < 40; i++) { e.inp.jump = e.ground && Math.abs(e.x) < 2.6 && e.x * s > 0; physics(map, e, TICK_DT); top = Math.max(top, e.y); }
+    run(map, e, .3); assert(e.x * s < -2 && e.y >= 2.49 && top > 3.7, 'jump over the gap, got ' + [e.x, e.y, top]); }
+  const r = map.rareSpot; assert(r.y === 2.5 && Math.abs(r.x) > 2.5, 'rare power-up on a deck, got ' + JSON.stringify(r));
 }
 // bots keep moving and find each other
 function testBots() {
@@ -76,7 +97,7 @@ function testSameRule() {
 }
 
 let failed = 0;
-for (const [name, fn] of [['only-factory', testOnlyFactory], ['carries', testCarries], ['running', testRunning], ['jump-keeps-speed', testJumpKeepsSpeed], ['beside', testBeside], ['up-to-deck', testUpToDeck], ['under-stamps', testUnderStamps], ['bots', testBots], ['same-rule', testSameRule]]) {
+for (const [name, fn] of [['only-factory', testOnlyFactory], ['carries', testCarries], ['running', testRunning], ['jump-keeps-speed', testJumpKeepsSpeed], ['beside', testBeside], ['up-to-deck', testUpToDeck], ['under-stamps', testUnderStamps], ['main-line', testMainLine], ['press', testPress], ['bots', testBots], ['same-rule', testSameRule]]) {
   try { fn(); console.log('ok  ' + name); } catch (e) { failed++; console.error('fail  ' + name + ': ' + e.message); }
 }
 if (failed) process.exit(1);

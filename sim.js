@@ -165,14 +165,42 @@ const PORTALS = [
   [[-16, 18.4, 0, -1, 6], [16, -18.4, 0, 1, 6]], // on the baking trays: from one high deck to the other
   [[36, 0, 0, -1, 0], [-36, 0, 0, 1, 0]] // behind the side decks
 ];
-const portalSpots = (arena, race) => !race && PORTALS[arena] || PORTAL_ENDS; // a map without a row uses the two ends
+const portalSpots = (arena, race) => (!race || arena === 8) && PORTALS[arena] || PORTAL_ENDS; // a map without a row uses the two ends. The Factory has its main line there, also in a race
 // end of portals
 
 // shuffled cover: walls, pillars and crates get a new spot every round. Rail race keeps the old spots, so saved ghosts fit.
 // This block must be the same in index.html and sim.js (tests/shuffle.test.mjs): online, both draw from the match seed right after layout().
 // lane = the path of the moving platform (a runs one round), w and d its size, y its underside; keep = spots [x, z, radius] to leave open
-// floor belts of the Factory: a ring past the four corner pads. [x, z, w, d, dx, dz], dx and dz = the way it runs
-const FACTORY_BELTS = [[21, 0, 3, 30, 0, 1], [0, 21, 30, 3, -1, 0], [-21, 0, 3, 30, 0, -1], [0, -21, 30, 3, 1, 0]];
+// floor belts of the Factory: a ring past the four corner pads, and last the main line: from the big door at z -40, under the press, to the hatch at z 40.
+// [x, z, w, d, dx, dz], dx and dz = the way it runs
+const FACTORY_BELTS = [[21, 0, 3, 30, 0, 1], [8.5, 21, 13, 3, -1, 0], [-8.5, 21, 13, 3, -1, 0], [-21, 0, 3, 30, 0, -1], [-8.5, -21, 13, 3, 1, 0], [8.5, -21, 13, 3, 1, 0], [0, 0, 3, 80, 0, 1]];
+// stamping machines over the ring, you can run through them: [x, z, 1 = the belt runs along z]
+const FACTORY_STAMPS = [[21, 5, 1], [5, 21, 0], [-21, -5, 1], [-5, -21, 0]];
+// the big press in the middle, [x, z, w, d, y, h]: two decks beside the main line, four posts and the crown
+const FACTORY_PRESS = [[4, 0, 4, 12, 0, 2.5], [-4, 0, 4, 12, 0, 2.5], [2.5, 2.6, .9, .9, 2.5, 6.9], [-2.5, 2.6, .9, .9, 2.5, 6.9], [2.5, -2.6, .9, .9, 2.5, 6.9], [-2.5, -2.6, .9, .9, 2.5, 6.9], [0, 0, 6, 6.2, 9.4, 1.4]];
+// its head, a moving platform of w x d x h with its top at `top` when it hangs up; it comes down to the belt. On top of it there is room to ride along.
+// One beat is up, down, up again: PRESS_SLOW seconds, or PRESS_FAST in a rush. A rush {from, to} (match clock) counts per slow beat, so the head never jumps
+const PRESS = {w: 3.6, d: 4, h: 1.7, top: 7.5, low: 1.76}, PRESS_SLOW = 8, PRESS_FAST = 2;
+function pressTop(t, rush) {
+  const slot = Math.floor(t / PRESS_SLOW) * PRESS_SLOW, P = rush && slot >= rush.from && slot < rush.to ? PRESS_FAST : PRESS_SLOW, q = (t - slot) % P / P;
+  const k = q < .4 ? 0 : q < .65 ? (q - .4) / .25 : q < .72 ? 1 : (1 - q) / .28;
+  return PRESS.top - (PRESS.top - PRESS.low) * (q < .65 ? k * k : k * k * (3 - 2 * k));
+}
+// someone at x, y, z (feet) and the head b. Beside it or on top: null, the normal walls and floors do the rest. Under it: dead = pressed onto the belt,
+// else where to go: down with the head while in the air, or out from under its edge when only a shoulder is caught
+function pressOn(b, x, y, z) {
+  const sx = x - (b.min[0] + b.max[0]) / 2, sz = z - (b.min[2] + b.max[2]) / 2, ox = Math.abs(sx) - PRESS.w / 2, oz = Math.abs(sz) - PRESS.d / 2;
+  if (ox >= RAD || oz >= RAD || y >= b.min[1] || y + HGT <= b.min[1]) return null;
+  if (ox > 0 || oz > 0) return ox > oz ? {x: x + Math.sign(sx) * (RAD - ox + .001), y, z} : {x, y, z: z + Math.sign(sz) * (RAD - oz + .001)};
+  const ny = b.min[1] - HGT - .001;
+  return ny < 0 ? {dead: true} : {x, y: ny, z};
+}
+// bots stay out when the head is low or comes down within 1.2 s: which way to run along the belt, 0 = no need
+function pressShy(t, rush, x, y, z) {
+  if (y > .8 || Math.abs(x) > 1.9 || z > 2.9 || z < -4.5) return 0;
+  for (let k = 0; k <= 1.2; k += .2) if (pressTop(t + k, rush) - PRESS.h < 2.2) return z > -.6 ? 1 : -1;
+  return 0;
+}
 const COVER_WALLS = [[-14, 24, 0], [14, -24, 0], [24, 14, 1], [-24, -14, 1]], COVER_PILLARS = [[16, 0], [-16, 0], [0, 16], [0, -16]];
 const COVER = [
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.5, 9], keep: [[11, 0, 3]], lane: {w: 6, d: 6, y: 5.5, at: a => [-8, Math.sin(a) * 28]}},
@@ -183,13 +211,15 @@ const COVER = [
   {mid: [-8.2, 8.2, 3], wall: [8, 1.1, 1.15], pillar: [1.2, 8], keep: [[9.5, -1.5, 3]], lane: {w: 4.2, d: 3.2, y: 5.7, at: a => [Math.sin(a) * 20, -8 + Math.cos(a) * 6]}},
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], keep: [[11, 0, 3], [-19.5, 9.5, 2.5], [-15, 9.5, 4], [19.5, -9.5, 2.5], [15, -9.5, 4]], lane: {w: 5.6, d: 1.2, y: 4.1, at: a => [Math.sin(a) * 16, 14]}},
   {mid: [-9.2, 9.2, 6], wall: [7, 1.6, 1.6], pillar: [2.5, 9], crates: [[8, 24, 2], [-8, -24, 2], [24, -8, 2], [-24, 8, 2]], keep: [[11, 0, 3]], lane: {w: 5, d: 5, y: 5.7, at: a => [Math.sin(a) * 12, 0]}},
-  {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], crates: [[6.5, 26.5, 2], [-6.5, -26.5, 2], [35, 12, 2], [-35, -12, 2]], keep: [[11, 0, 3]], flat: FACTORY_BELTS, lane: {w: 4, d: 4, y: 5.5, at: a => [Math.sin(a) * -10.5, Math.sin(a) * 16]}}
+  {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], crates: [[6.5, 26.5, 2], [-6.5, -26.5, 2], [35, 12, 2], [-35, -12, 2]], racePillars: [[16, 0], [-16, 0], [4.5, 16], [-4.5, -16]], ends: [-6.5, 26], keep: [[11, 0, 3]], flat: FACTORY_BELTS, lane: {w: 4, d: 4, y: 5.5, at: a => [8 * Math.cos(a) ** 3 - 10.5 * Math.sin(a) ** 3, Math.sin(a) * 16]}}
 ];
+// the two floor spots near the ends of the map, for an item and for King of the hill: in the middle, or beside the main line of the Factory
+const floorEnds = arena => { const [x, z] = COVER[arena].ends || [0, 26]; return [[x, z], [-x, -z]]; };
 // map = {boxes, ramps, pads, portals, spawns} as layout() left them. Gives walls [x, z, w, d], pillars [x, z] and crates [x, z, size].
 function shuffleCover(arena, race, map, rnd) {
   const o = COVER[arena], [long, thick, tall] = o.wall, GAP = 2.2;
   const walls = COVER_WALLS.map(([x, z, turn]) => turn ? [x, z, thick, long] : [x, z, long, thick]), pillars = COVER_PILLARS.map(p => [...p]), crates = (o.crates || []).map(p => [...p]);
-  if (race) return {walls, pillars, crates};
+  if (race) return {walls, pillars: o.racePillars ? o.racePillars.map(p => [...p]) : pillars, crates};
   // what every map has at a fixed spot: centre with its steps, high decks, side decks. Then towers, ramps (with room to run up) and the rest.
   const solids = [[o.mid[0], o.mid[1], -o.mid[2], o.mid[2]], [-19, -13, 13, 19], [13, 19, -19, -13], [-32.5, -27.5, -6, 6], [27.5, 32.5, -6, 6]];
   for (const b of map.boxes) if (b.max[1] > .3) solids.push([b.min[0], b.max[0], b.min[2], b.max[2]]);
@@ -198,7 +228,7 @@ function shuffleCover(arena, race, map, rnd) {
     solids.push(r.axis === 'x' ? [lo, hi, r.c0, r.c1] : [r.c0, r.c1, lo, hi]);
   }
   // open spots: portals and the way out of them, items, jump pads, floor spawns, and in front of the side vents of the dock
-  const open = [[0, 26, 3], [0, -26, 3], ...map.portals.filter(p => p.y < 1).flatMap(p => [5, 4, 3].map((r, i) => [p.x + p.nx * i * 5, p.z + p.nz * i * 5, r])), ...o.keep, ...map.pads.map(p => [p.x, p.z, 3]), ...map.spawns.filter(s => !s[2]).map(s => [s[0], s[1], 2])];
+  const open = [...floorEnds(arena).map(p => [...p, 3]), ...map.portals.filter(p => p.y < 1).flatMap(p => [5, 4, 3].map((r, i) => [p.x + p.nx * i * 5, p.z + p.nz * i * 5, r])), ...o.keep, ...map.pads.map(p => [p.x, p.z, 3]), ...map.spawns.filter(s => !s[2]).map(s => [s[0], s[1], 2])];
   if (arena === 4) for (const x of [19, 21, 23, 25]) for (const z of [3.9, -3.9]) open.push([x, z, 2.2], [-x, z, 2.2]);
   const free = (x, z, w, d, h) => {
     const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2;
@@ -208,7 +238,7 @@ function shuffleCover(arena, race, map, rnd) {
     if (solids.some(s => x0 < s[1] + GAP && x1 > s[0] - GAP && z0 < s[3] + GAP && z1 > s[2] - GAP)) return false;
     if (open.some(([px, pz, r]) => far(px, pz) < r)) return false;
     // floor spots of King of the hill
-    if ([[0, 26], [0, -26], [26, 0], [-26, 0], [22, 22], [-22, -22]].some(([hx, hz]) => hits(hx, hz, 4.2, 3.2))) return false;
+    if ([...floorEnds(arena), [26, 0], [-26, 0], [22, 22], [-22, -22]].some(([hx, hz]) => hits(hx, hz, 4.2, 3.2))) return false;
     // jump pad flights (gravity 24): nothing to bump into on the way
     for (const p of map.pads) for (let t = .05; t < p.vy / 12; t += .05) if (p.vy * t - 12 * t * t < h + .3 && far(p.x + p.dx * p.push * t, p.z + p.dz * p.push * t) < .9) return false;
     // conveyor belts stay free, with a little room beside them
@@ -240,6 +270,8 @@ function shuffleCover(arena, race, map, rnd) {
   };
 }
 // end of shuffled cover
+// a hill with a gap in the middle has a deck on both sides, `beside` from the centre: bots stand on the one they are nearest to
+const hillSide = (h, x) => h.beside ? (x < h.x ? -h.beside : h.beside) : 0;
 
 export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   const rng = mulberry32(seed >>> 0);
@@ -251,6 +283,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   const addPad = (x, z, dx, dz, vy, push) => { pads.push({x, z, dx, dz, vy, push}); };
   const addPortal = (x, z, nx, nz, y) => { portals.push({x, y, z, nx, nz}); };
   const addFloat = (x, z, w, d, top) => { addBox(x, z, w, d, top - .5, .5); floaters.push({x, z, top}); };
+  const line = {rush: null}; // the Factory: {from, to} on the match clock makes the press fast
   const addMover = (w, d, h, fn) => {
     const cur = fn(0);
     const b = {min: [cur.x - w / 2, cur.y - h, cur.z - d / 2], max: [cur.x + w / 2, cur.y, cur.z + d / 2]};
@@ -291,10 +324,11 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
       addBox(x, s * (mc - mq - 1), 2, 2, 0, 1.2);
       spawns.push([x, z, mh]);
     }
-    addPad(0, 11, 0, -1, 15, 7); addPad(0, -11, 0, 1, 15, 7);
+    const px = o.line || 0; // line = this far beside a belt through the middle
+    addPad(px, 11, 0, -1, 15, 7); addPad(-px, -11, 0, 1, 15, 7);
     addPad(-10, 10, -.7071, .7071, 18, 7); addPad(10, -10, .7071, -.7071, 18, 7);
     for (const p of portalSpots(arena, mode === 5)) addPortal(...p);
-    spawns.push(...SPAWNS);
+    spawns.push(...SPAWNS.map(p => o.line && !p[0] ? [Math.sign(p[1]) * -6.5, p[1]] : p));
   };
 
   // walls, pillars and crates of this round; call right after layout()
@@ -447,13 +481,11 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: {x: 11, y: 0, z: 0}};
   } else if (arena === 8) {
     addBox(0, -41, 84, 2, 0, 14); addBox(0, 41, 84, 2, 0, 14); addBox(-41, 0, 2, 80, 0, 14); addBox(41, 0, 2, 80, 0, 14);
-    layout({mesa: 11, extra: (x, z) => { solid(x, z, 5.2, 5.2, 0, 1.2); solid(x, z, 3.2, 3.2, 1.2, 1.2); }});
-    // floor belts, each with a stamping machine over it that you can run through
-    for (const [x, z, w, d, dx, dz] of FACTORY_BELTS) {
-      belts.push({x, z, w, d, dx, dz});
-      const along = d > w, mz = along ? Math.sign(x) * 5 : z;
-      for (const o of [-1.75, 1.75]) solid(x + (along ? o : 0), mz + (along ? 0 : o), along ? .4 : 4, along ? 4 : .4, 0, 3.2);
-      solid(x, mz, along ? 3.9 : 4, along ? 4 : 3.9, 3.2, .7);
+    layout({mesa: 11, line: 4.2, extra: (x, z) => { solid(x, z, 5.2, 5.2, 0, 1.2); solid(x, z, 3.2, 3.2, 1.2, 1.2); }});
+    for (const [x, z, w, d, dx, dz] of FACTORY_BELTS) belts.push({x, z, w, d, dx, dz});
+    for (const [x, z, along] of FACTORY_STAMPS) {
+      for (const o of [-1.75, 1.75]) solid(x + (along ? o : 0), z + (along ? 0 : o), along ? .4 : 4, along ? 4 : .4, 0, 3.2);
+      solid(x, z, along ? 3.9 : 4, along ? 4 : 3.9, 3.2, .7);
     }
     // belts that carry you up to the side decks, with a landing at the top
     for (const s of [1, -1]) {
@@ -463,7 +495,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
       belts.push({x, z: s * -2, w: 3, d: 8, dx: 0, dz: s, r: ramps[ramps.length - 1]});
     }
     const {walls, pillars, crates} = shuffled();
-    solid(0, 0, 12, 12, 0, 2.5);
+    for (const b of FACTORY_PRESS) solid(...b);
     for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 6 + .8 * i - .4; solid(x, 0, .8, 4, 0, h); solid(-x, 0, .8, 4, 0, h); }
     for (const [x, z] of pillars) solid(x, z, 2.2, 2.2, 0, 9);
     for (const [x, z, w, d] of walls) solid(x, z, w, d, 0, 1.6);
@@ -473,9 +505,13 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
       for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) solid(x + dx, z + dz, .35, .35, 0, 5.5);
     }
     for (const x of [-30, 30]) { solid(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
-    addMover(4, 4, .5, t => ({x: Math.sin(t * .25) * -10.5, y: 6, z: Math.sin(t * .25) * 16}));
-    spawns.push([0, 0, 2.5]);
-    hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: {x: 11, y: 0, z: 0}};
+    addMover(4, 4, .5, t => ({x: 8 * Math.cos(t * .25) ** 3 - 10.5 * Math.sin(t * .25) ** 3, y: 6, z: Math.sin(t * .25) * 16}));
+    // in a rail race the head stays up: a checkpoint hangs under it
+    addMover(PRESS.w, PRESS.d, PRESS.h, t => ({x: 0, y: mode >= 5 ? PRESS.top : pressTop(t, line.rush), z: 0}));
+    movers[movers.length - 1].press = true;
+    rareXZ = [-4.2, 0]; // on a deck of the press, not on its crown
+    spawns.push([mode === 5 ? 0 : 4.2, 0, 2.5]); // rail race keeps the old spot, so saved ghosts fit
+    hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, beside: 4, ap: {x: 11, y: 0, z: 0}};
   } else {
     addBox(0, -41, 84, 2, 0, 10); addBox(0, 41, 84, 2, 0, 10); addBox(-41, 0, 2, 80, 0, 10); addBox(41, 0, 2, 80, 0, 10);
     addBox(0, 0, 12, 12, 0, 2.5);
@@ -513,14 +549,14 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   const rareSpot = {x: rareXZ[0], y: surfaceTop(boxes, ramps, rareXZ[0], rareXZ[1]) + rareLift, z: rareXZ[1]};
   waypoints.push({x: rareSpot.x, y: rareSpot.y, z: rareSpot.z});
   const mid = hill && hill.ap ? [hill.ap.x, hill.ap.z, hill.ap.y || 0] : spawns[spawns.length - 1];
-  [[0, 26, 0], [0, -26, 0], ...floaters.filter(f => f.top < 4).map(f => [f.x, f.z, f.top]), mid].forEach(([x, z, y]) => {
+  [...floorEnds(arena), ...floaters.filter(f => f.top < 4).map(f => [f.x, f.z, f.top]), mid].forEach(([x, z, y]) => {
     if (Math.hypot(x - rareSpot.x, z - rareSpot.z) < RARE_EXCL) return;
     const iy = y || 0;
     items.push({x, z, y: iy, kind: ITEMKEYS[Math.floor(rng() * ITEMKEYS.length)], t: 0});
     waypoints.push({x, y: iy, z});
   });
   const hills = [hill];
-  for (const [x, z] of [[0, 26], [0, -26], [26, 0], [-26, 0], [22, 22], [-22, -22]]) {
+  for (const [x, z] of [...floorEnds(arena), [26, 0], [-26, 0], [22, 22], [-22, -22]]) {
     if (boxes.some(b => b.max[1] > .3 && b.min[1] < 3 && x + 4 > b.min[0] && x - 4 < b.max[0] && z + 3 > b.min[2] && z - 3 < b.max[2]) || ramps.some(r => onRamp(r, x, z, 4, 3))) continue;
     hills.push({x, z, w: 8, d: 6, top: 0, ap: {x, y: 0, z}});
   }
@@ -542,7 +578,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     race = pts.map(([x, y, z]) => ({x, y: y + 1.6, z}));
   }
 
-  return {seed, arena, mode, boxes, ramps, vents, jets, belts, pads, portals, spawns, floaters, towers, movers, items, waypoints, rampEnds, towerTops, hills, hill, flags, race, rareSpot, cover, rng};
+  return {seed, arena, mode, boxes, ramps, vents, jets, belts, line, pads, portals, spawns, floaters, towers, movers, items, waypoints, rampEnds, towerTops, hills, hill, flags, race, rareSpot, cover, rng};
 }
 
 function overlap(e, b) {
@@ -1234,7 +1270,8 @@ export function createMatch(opts = {}) {
   function botToRare(b) {
     if (rare.state !== 2 || !b.ai.wantRare || mode === 2 || ents.some(e => e.rare)) return;
     const s = map.rareSpot, low = b.ground && b.y < s.y - 1;
-    const to = low ? {x: 0, z: b.z < 0 ? -11 : 11} : s;
+    // up by a pad beside the middle; a hill with a gap has one pad per deck, so take the one on the side of the rare one
+    const pz = map.hill.beside ? (s.x < 0 ? -11 : 11) : b.z < 0 ? -11 : 11, to = low ? map.pads.find(p => p.z === pz && Math.abs(p.x) < 5) || {x: 0, z: pz} : s;
     const dx = to.x - b.x, dz = to.z - b.z, l = Math.hypot(dx, dz) || 1, sy = Math.sin(b.yaw), cy = Math.cos(b.yaw);
     b.inp.fwd = (dx * -sy + dz * -cy) / l; b.inp.side = (dx * cy + dz * -sy) / l;
     if (low) b.inp.jump = false; // a pad only works with your feet on it
@@ -1331,7 +1368,7 @@ export function createMatch(opts = {}) {
       if (way && !(tg && tg.alive)) ai.wp = {x: way.x, y: 0, z: way.z}; // nobody to aim at: look where you go
     }
     if (mode === 4 && hill && !(Math.abs(b.x - hill.x) < hill.w / 2 && Math.abs(b.z - hill.z) < hill.d / 2)) {
-      const wy = Math.atan2(-(hill.x - b.x), -(hill.z - b.z));
+      const wy = Math.atan2(-(hill.x + hillSide(hill, b.x) - b.x), -(hill.z - b.z));
       b.yaw += Math.max(-4 * dt, Math.min(4 * dt, angDiff(wy, b.yaw)));
       inp.fwd = 1;
     }
@@ -1346,7 +1383,8 @@ export function createMatch(opts = {}) {
     }
   }
 
-  function updMovers() {
+  // guess = a player's own screen online: the server decides who the press gets
+  function updMovers(guess) {
     for (const m of map.movers) {
       const p = m.fn(gt);
       const dx = p.x - m.last.x, dy = p.y - m.last.y, dz = p.z - m.last.z;
@@ -1358,6 +1396,12 @@ export function createMatch(opts = {}) {
       }
       m.b.min[0] = p.x - m.w / 2; m.b.max[0] = p.x + m.w / 2; m.b.min[2] = p.z - m.d / 2; m.b.max[2] = p.z + m.d / 2; m.b.min[1] = p.y - m.h; m.b.max[1] = p.y;
       m.last.x = p.x; m.last.y = p.y; m.last.z = p.z;
+      if (m.press) for (const e of ents) if (e.alive) {
+        const q = pressOn(m.b, e.x, e.y, e.z); e.pressed = !!(q && q.dead);
+        if (!q) continue;
+        if (!q.dead) { e.x = q.x; e.z = q.z; if (q.y !== e.y) { e.y = q.y; e.vy = Math.min(e.vy, 0); } }
+        else if (!guess && e.inMatch) { down(e); emit(2, 255, e.id, {crush: true}); lastOne(); }
+      }
     }
   }
 
@@ -1561,8 +1605,8 @@ export function createMatch(opts = {}) {
   function predictLocal(e) {
     const dt = TICK_DT;
     gt += dt; tick++;
-    updMovers();
-    if (e && e.alive) physics(map, e, dt);
+    updMovers(true);
+    if (e && e.alive && !e.pressed) physics(map, e, dt);
     if (e) e.dashCd = Math.max(0, (e.dashCd || 0) - dt);
   }
 
@@ -1573,7 +1617,11 @@ export function createMatch(opts = {}) {
     gt += dt; tick++;
     if (mode !== 5) { timeLeft -= dt; if (timeLeft <= 0 && !ended) { ended = true; emit(5, 255, 255, {mode, time: true, ...(mode === 2 ? {w: caps[1] === caps[2] ? 0 : caps[1] > caps[2] ? 1 : 2} : {})}); } }
     // 0 bots is valid: skip AI, keep timer / respawn / end flow on remaining humans
-    for (const b of ents) if (b.bot && b.alive) botThink(b, dt);
+    for (const b of ents) if (b.bot && b.alive) {
+      botThink(b, dt);
+      const out = arena === 8 && mode < 5 ? pressShy(gt, map.line.rush, b.x, b.y, b.z) : 0;
+      if (out) { b.inp.fwd = -out * Math.cos(b.yaw); b.inp.side = -out * Math.sin(b.yaw); b.inp.jump = false; }
+    }
     updMovers();
     for (const e of ents) if (e.alive) {
       const cd = e.prtCd || 0;
