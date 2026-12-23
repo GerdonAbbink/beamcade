@@ -94,6 +94,20 @@ function testWaysPast() {
     }
   }
 }
+// jump pad up to a baking tray, walk into the doughnut, come out standing on the other tray
+function testPadToDoughnut() {
+  for (const seed of seeds) for (const s of [1, -1]) {
+    const map = buildMap({seed, arena: 7}), e = ent(-10 * s, 0, 10 * s), p = map.portals.find(p => p.x * s < 0);
+    const to = (x, z) => { e.yaw = Math.atan2(e.x - x, e.z - z); e.inp.fwd = 1; };
+    e.prtCd = 0; place(map, 0);
+    for (let i = 0; i < 90 && !(e.ground && e.y > 5.9); i++) { to(-16 * s, 16 * s); physics(map, e, TICK_DT); }
+    assert(e.ground && Math.abs(e.y - 6) < .05, `seed ${seed}: the pad does not bring you on the tray`);
+    for (let i = 0; i < 90 && !e.prtCd; i++) { to(p.x, p.z); physics(map, e, TICK_DT); }
+    e.inp.fwd = 0;
+    for (let i = 0; i < 30; i++) physics(map, e, TICK_DT);
+    assert(e.ground && Math.abs(e.y - 6) < .05 && Math.hypot(e.x - 16 * s, e.z + 16 * s) < 3.5, `seed ${seed}: not on the other tray but at ${[e.x, e.y, e.z].map(n => n.toFixed(1))}`);
+  }
+}
 function testPadRings() {
   const {meshes, pads} = build(1), halo = meshes.find(o => o.isInstancedMesh && o.geometry.type === 'TorusGeometry'), m = new THREE.Matrix4(), at = new THREE.Vector3();
   assert(halo && halo.count === pads.length, 'every jump pad needs its ring');
@@ -110,7 +124,7 @@ function testBudget() {
 }
 
 let failed = 0;
-for (const [name, fn] of [['no-empty-air', testNoEmptyAir], ['vents', testVentsMatch], ['steam-to-pan', testSteamToPan], ['steps-up', testStepsUp], ['ways-past', testWaysPast], ['pad-rings', testPadRings], ['budget', testBudget]]) {
+for (const [name, fn] of [['no-empty-air', testNoEmptyAir], ['vents', testVentsMatch], ['steam-to-pan', testSteamToPan], ['steps-up', testStepsUp], ['ways-past', testWaysPast], ['pad-to-doughnut', testPadToDoughnut], ['pad-rings', testPadRings], ['budget', testBudget]]) {
   try { fn(); console.log('ok', name); } catch (e) { failed++; console.error('FAIL', name, e.message); }
 }
 if (failed) { console.error(failed + ' failed'); process.exit(1); }
