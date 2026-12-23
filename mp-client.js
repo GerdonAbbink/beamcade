@@ -1,6 +1,6 @@
 // BeamCade multiplayer client: prediction, interpolation, UI wiring.
 import {NetTransport, httpJson, defaultServerUrl} from './net.js';
-import {createMatch, buildMap, physics, TICK_DT, dirOf, EYE, MATCH, RECHARGE, SPAWNLOCK, HIT_RAD, LIVES, BOT_NAMES, trickNames, KILL_PORTAL, KILL_RAIL, rayWorld, rayEnt, clampRoundLen, botTauntOk, pickBotTaunt, ITEMS, RAIL_LEN} from './sim.js';
+import {createMatch, buildMap, physics, TICK_DT, dirOf, EYE, MATCH, RECHARGE, SPAWNLOCK, SPAWNPROT, HIT_RAD, LIVES, BOT_NAMES, trickNames, KILL_PORTAL, KILL_RAIL, rayWorld, rayEnt, clampRoundLen, botTauntOk, pickBotTaunt, ITEMS, RAIL_LEN} from './sim.js';
 import {BTN_JUMP, BTN_DASH, BTN_FIRE, BTN_TOUCH, FL_ALIVE, FL_PROT, FL_BOT, FL_OUT, FL_GHOST, FL_SHIELD, FL_STYLE, EV_SHOT, EV_KILL, EV_END, EV_JOIN, EV_LEAVE, EV_STYLE, EV_ITEM, EV_RARE} from './protocol.js';
 import {
   P2PHost, P2PGuest, defaultP2pUrl, makeRoomCode, normalizeRoomCode,
@@ -525,7 +525,7 @@ function reconcile(snap) {
     reconAt = performance.now();
     presentLocal(e);
     localPower(e.pw, me.team);
-    bc.player.prot = me.flags & FL_PROT ? 1 : 0; // only for the spawn look; the server decides who is protected
+    bc.player.prot = me.flags & FL_PROT ? Math.max(.01, (lockTick - mpMatch.tick) * TICK_DT + SPAWNPROT - SPAWNLOCK) : 0; // seconds left; only for the spawn look; the server decides who is protected
     bc.player.score = e.score;
     bc.player.deaths = e.deaths;
   }
