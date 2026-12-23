@@ -146,6 +146,7 @@ function noteMpKill(ev) {
 }
 
 // The match is over: count the win, pay style and XP and put it in the match history, once per match. Leave early and you get nothing, like offline.
+const END_WAIT = 1400;
 function noteMpEnd(ev) {
   if (mpRun.ended) return;
   mpRun.ended = true;
@@ -153,7 +154,10 @@ function noteMpEnd(ev) {
   const ents = hostSess && hostSess.game ? hostSess.game.match.ents : ((lastSnap && lastSnap.ents) || (bc.ents || []));
   const won = mpWon(ents, slot, bc.mode, ev), me = ents.find(e => e.id === slot);
   persistMpStats(applyMpMatchEnd(loadMpStats(), won));
-  if (me) bc.netFx.pay(mpMatchXp({mode: bc.mode, score: me.score, style: bc.player.style, won}), won, me.deaths, me.score, !won && mpDraw(ents, slot, bc.mode, ev));
+  const draw = !won && mpDraw(ents, slot, bc.mode, ev), run = mpRun;
+  if (me) bc.netFx.pay(mpMatchXp({mode: bc.mode, score: me.score, style: bc.player.style, won}), won, me.deaths, me.score, draw);
+  // same short finish as offline, then the scoreboard. The host leaves then too: by that time everyone has heard that the match is over
+  setTimeout(() => { if (run === mpRun && window.__mpOn) bc.netFx.over(won, draw); }, END_WAIT);
 }
 
 async function idToken() {
@@ -184,7 +188,7 @@ function bindTransport(t) {
   });
   t.on('error', m => {
     if (helloWait) helloWait.fail(m);
-    else if (!hostSess && isHostGoneNotice(m)) dropGuestToLobby();
+    else if (!hostSess && isHostGoneNotice(m)) { if (!mpRun.ended) dropGuestToLobby(); } // after the match the scoreboard comes, also without a host
     else note(String(m || 'connection error'));
   });
   t.on('welcome', w => {
@@ -599,6 +603,7 @@ function applyEvents(events) {
     if (ev.kind === EV_SHOT && ev.extra) {
       const {ex, ey, ez} = ev.extra, from = entOf(ev.a);
       const shown = shotShown(ev.a);
+      if (from) from.shots = (from.shots || 0) + 1; // for the scoreboard, like hits, streak and airk below
       if (from && !shown) bc.netFx.shot(from, ex, ey, ez, entOf(ev.b), ev.extra.r || '');
       if (ev.b !== 255 && events.length > 1 && !events.some(k => k.kind === EV_KILL && k.a === ev.a && k.b === ev.b)) bc.netFx.blocked(ex, ey, ez);
     }
@@ -612,6 +617,9 @@ function applyEvents(events) {
         }
         const x = ev.extra || {}, tags = k.bot ? [] : trickNames(x.t | 0);
         bc.netFx.kill(v, k);
+        k.hits = (k.hits || 0) + 1; v.streak = 0;
+        if (x.st != null) { k.streak = x.s; if (k !== bc.player) k.style = x.st; }
+        if (trickNames(x.t | 0).some(t => t === 'Air shot' || t === 'Midair')) k.airk = (k.airk || 0) + 1;
         if (k === bc.player && x.st != null) bc.netFx.style(x, tags, !!(x.t & KILL_PORTAL), !!(x.t & KILL_RAIL)); // an old server sends no style
         bc.addFeed(k, v, tags, taunt);
       }
