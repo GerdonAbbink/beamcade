@@ -355,8 +355,7 @@ body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px 
 /* quick play: all modes in view */
 #pMode .pick{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}#pMode .pick button{min-height:96px;padding:12px 14px;display:flex;flex-direction:column;justify-content:flex-start;border-radius:var(--bevel);background:rgba(255,42,133,.16);border:1px solid var(--p);box-shadow:none}#pMode .pick button b{font-size:18px;margin-bottom:4px}#pMode .pick button.on{background:rgba(255,42,133,.16);border-color:var(--p);box-shadow:none}
 #pMode .row{justify-content:center;gap:18px}#pMode .pbody>.note{max-width:520px;margin-left:auto;margin-right:auto}
-#mainTrainRow{justify-content:center;gap:12px;margin-top:8px}
-#mainTrainRow[hidden],#trainDiffRow[hidden],#ptrainRow[hidden],#diffRow[hidden],#pPause .row[hidden]{display:none!important}
+#ptrainRow[hidden],#diffRow[hidden],#pPause .row[hidden]{display:none!important}
 .trainDiffSeg{flex:none}
 /* customize: equal-width mode tabs; indoor weather lock */
 #mode button{padding:0 8px}
@@ -765,6 +764,28 @@ h1 span{color:var(--c)}
 #pSettings .row{flex-wrap:wrap}
 #mpNote{font-size:12px;color:var(--l);padding:8px 12px;border-radius:6px;background:rgba(217,255,0,.1);border:1px solid var(--l)}
 .lobby{padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+/* training dialog */
+#trainDlg{zoom:var(--z,1);box-sizing:border-box;width:min(620px,calc(100vw - 32px));max-height:calc(100dvh / var(--z,1) - 16px);overflow:auto;margin:auto;padding:20px;border:1px solid var(--c);border-radius:var(--bevel);background:#0b0b1c;color:var(--ink);box-shadow:0 0 40px rgba(0,240,255,.25)}
+#trainDlg::backdrop{background:#04040bd0}
+#trainDlg h2{margin:0;text-align:center}
+#trainDlg h3{margin:14px 0 8px;font-size:14px;color:var(--c)}
+#trainTypes button{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;border-color:#ffffff2e;background:#12122acc;font-family:inherit}
+#trainTypes .ic{width:32px;height:32px;grid-row:span 2}
+#trainTypes button b{align-self:end}#trainTypes button span{align-self:start}
+#trainTypes button.on{border-color:var(--c);background:var(--sel-tint);box-shadow:0 0 12px rgba(0,240,255,.35)}
+#trainTypes button.on .ic,#trainTypes button.on b{color:var(--c)}
+#dlgTrainDiff{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#dlgTrainDiff button{min-height:44px}
+#trainDlg .dlgbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+#trainDlg .dlgbtns .btn{margin:0;width:100%}
+@media (max-height:519px){#trainDlg{padding:12px 16px}#trainDlg h2{display:none}#trainDlg h3{margin:8px 0 6px}#trainDlg h3:first-of-type{margin-top:0}#trainDlg .dlgbtns{margin-top:12px}}
+/* pixel range: you only look and shoot, so no walk, jump or dash controls */
+body.pixels #bJump,body.pixels #bDash,body.pixels #stick,body.pixels #dashbar,body.pixels #dashlbl,body.pixels #dring{display:none!important}
+body.pixels #sty{font-size:0}body.pixels #sty::after{content:' points';font-size:13px}
+body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
+.pixcard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+.pixcard .pod b{display:block;font-size:clamp(24px,4vw,40px);line-height:1.15;font-variant-numeric:tabular-nums}
+.pixcard .pod .note{margin:2px 0 0}
 #podium{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 12px}
 .pod{padding:12px;text-align:center}
 .pod .aw{font-size:10px;font-weight:900;letter-spacing:.14em}
@@ -1138,7 +1159,6 @@ h1 span{color:var(--c)}
     grid-template-columns:repeat(4,minmax(0,1fr));
     gap:6px;margin-top:8px
   }
-  #pMain #mainTrainRow{display:none!important}
   #pMode .pick button{
     min-height:56px;padding:8px 10px;border-radius:var(--bevel)
   }
@@ -1858,7 +1878,7 @@ h1 span{color:var(--c)}
 #pCustom #roomVis{grid-template-columns:repeat(2,minmax(0,1fr))}
 #pCustom #mode{grid-template-columns:repeat(7,minmax(0,1fr));width:100%}
 #pCustom #arena,#pCustom #theme,#pCustom #wxPick{grid-template-columns:repeat(4,minmax(0,1fr))}
-#pCustom #nightPick,#pCustom #tcount,#pCustom #trainDiff{grid-template-columns:repeat(3,minmax(0,1fr))}
+#pCustom #nightPick,#pCustom #tcount{grid-template-columns:repeat(3,minmax(0,1fr))}
 #pCustom #diff,#pCustom #maxScore{grid-template-columns:repeat(4,minmax(0,1fr))}
 #pCustom #roundLen,#qroundLen{grid-template-columns:repeat(2,minmax(0,1fr))}
 #pCustom #tsNote{
@@ -1954,7 +1974,6 @@ h1 span{color:var(--c)}
   #menu #pMode .pick button span{display:none}
   #menu #pMode .row{grid-row:2;margin:0;min-width:0}
   #menu #pMode .row > span{display:none}
-  #menu #pMode #qtrainRow{grid-column:1 / span 2}
   #menu #pMode .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none;width:100%;height:46px}
   #menu #pMode .seg button{min-height:0;height:100%;padding:0 2px;font-size:14px}
   #menu #pMode #modeGo{grid-column:3;grid-row:2;display:flex!important;width:100%;min-height:0;height:46px;font-size:20px}
@@ -2139,6 +2158,14 @@ h1 span{color:var(--c)}
 <div id="shot" hidden><div class="card"><img id="shotimg" alt="Your BeamCade picture"><p>Long-press the picture (phone) or right-click it (computer) to save it.</p><button class="btn alt" id="shotclose">Close</button></div></div>
 
 <div id="menu">
+  <dialog id="trainDlg" aria-labelledby="trainTitle">
+    <h2 id="trainTitle">Training</h2>
+    <h3>What do you want to train?</h3>
+    <div class="pick" id="trainTypes" role="radiogroup" aria-label="Training type"></div>
+    <h3>How hard?</h3>
+    <div class="seg trainDiffSeg" id="dlgTrainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div>
+    <div class="dlgbtns"><button type="button" class="btn alt" id="trainBack">Back</button><button type="button" class="btn" id="trainStart">Start</button></div>
+  </dialog>
   <header id="bcChrome">
     <div class="brand"><span class="dot"></span><span class="word">BEAMCADE</span></div>
     <span id="bcScreen" aria-live="polite">MAIN MENU</span>
@@ -2167,7 +2194,6 @@ h1 span{color:var(--c)}
             <p class="tag">One beam. One hit. One more round.</p>
           </div>
           <div class="glowpad modechips" id="quickModes"></div>
-          <div class="row" id="mainTrainRow" hidden><span>Training</span><div class="seg trainDiffSeg" id="mainTrainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div></div>
           <div class="mut loading" id="mutName"><div class="ic skl"></div><div style="flex:1"><i class="skl" style="width:55%"></i><i class="skl big"></i><i class="skl" style="width:85%"></i></div></div>
           </div>
           <div class="playrow">
@@ -2202,7 +2228,6 @@ h1 span{color:var(--c)}
       <p class="note" style="margin-top:0">Random map, weather and night. 4 bots (team modes: 2 teams of 3). Use Customize to pick your own.</p>
       <div class="row"><span>Bot skill</span><div class="seg" id="qdiff"><button data-d="0">Easy</button><button data-d="1">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
       <div class="row" id="qroundRow"><span>Round</span><div class="seg" id="qroundLen"><button type="button" data-r="90">90s</button><button type="button" data-r="180" class="on">3:00</button></div></div>
-      <div class="row" id="qtrainRow"><span>Training</span><div class="seg trainDiffSeg" id="qtrainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div></div>
       <div class="pick" id="modePick"></div>
       <button type="button" class="btn phonly" id="modeGo">Play</button>
       <button class="btn alt back">Back</button>
@@ -2267,7 +2292,7 @@ h1 span{color:var(--c)}
           <div class="row"><span>Room Visibility</span><div class="seg" id="roomVis"><button type="button" data-v="private" class="on">Private</button><button type="button" data-v="public">Public</button></div></div>
         </div>
         <div class="cust-card full" id="custMode">
-          <div class="row" id="modeRow"><span>Mode</span><div class="seg" id="mode"><button data-m="0" class="on">Free-for-all</button><button data-m="1">Team battle</button><button data-m="2">Capture flag</button><button data-m="3">Last standing</button><button data-m="4">King of the hill</button><button data-m="5">Rail race</button><button data-m="6">Training range</button></div></div>
+          <div class="row" id="modeRow"><span>Mode</span><div class="seg" id="mode"><button data-m="0" class="on">Free-for-all</button><button data-m="1">Team battle</button><button data-m="2">Capture flag</button><button data-m="3">Last standing</button><button data-m="4">King of the hill</button><button data-m="5">Rail race</button><button data-m="6">Training</button></div></div>
         </div>
         <div class="cust-card" id="custWorld">
           <div class="cust-hd"><span>Arena &amp; Environment</span><span class="cust-badge" id="wxNote" hidden>INDOOR</span></div>
@@ -2284,7 +2309,7 @@ h1 span{color:var(--c)}
           <div class="row" id="diffRow"><span>Bot skill</span><div class="seg" id="diff"><button data-d="0">Easy</button><button data-d="1" class="on">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
           <div class="row" id="roundRow"><span>Round</span><div class="seg" id="roundLen"><button type="button" data-r="90">90s</button><button type="button" data-r="180" class="on">3:00</button></div></div>
           <div class="row" id="maxRow"><span>Max score</span><div class="seg" id="maxScore"></div></div>
-          <div class="row" id="trainDiffRow" hidden><span>Training</span><div class="seg trainDiffSeg" id="trainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div></div>
+          <p class="note" id="trainNote" hidden>Play asks which training you want and how hard.</p>
         </div>
       </div>
       <p class="note" id="tsNote"></p>
@@ -7647,7 +7672,7 @@ const bots = ents.filter(e => e.bot);
 bots.forEach(b => { const c = new THREE.Mesh(new THREE.ConeGeometry(1.6, 10, 16, 1, true).rotateX(Math.PI / 2).translate(0, 0, -5.2), new THREE.MeshBasicMaterial({color: 0xfff2d8, transparent: true, opacity: .07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide})); c.position.y = 1.55; c.visible = false; b.mesh.add(c); b.cone = c; });
 bots.forEach(b => { b.shieldMesh = new THREE.Mesh(); b.shieldMesh.position.y = .95; b.shieldMesh.visible = false; b.mesh.add(b.shieldMesh); }); // gets its bubble in the spawn look part
 let mode = 0;
-const TM = () => mode === 1 || mode === 2, LS = () => mode === 3, SOLO = () => mode === 5 || mode === 6;
+const TM = () => mode === 1 || mode === 2, LS = () => mode === 3, SOLO = () => mode >= 5, TRAINING = () => mode === 6 || mode === 7;
 const LIVES = 3;
 const TEAMC = [0, 0x22f0ff, 0xff3355, 0xc6ff3d, 0xff9a2e], TEAMN = ['', 'Cyan', 'Red', 'Lime', 'Orange'];
 const PALETTE = [[0x22f0ff, 'Cyan'], [0xff3355, 'Red'], [0xc6ff3d, 'Lime'], [0xff2bd6, 'Pink'], [0xff9a2e, 'Orange'], [0x9b6bff, 'Violet']];
@@ -7838,6 +7863,7 @@ function spawnShape(m, t) {
 }
 function spawnFx(e) {
   const s = e.sp, x = e.pos.x, y = e.pos.y, z = e.pos.z;
+  if (mode === 7 && e === player) { s.t = 9; s.on = true; return; } // pixel range: straight behind your eyes, so you can read the screen
   s.t = 0; s.on = true;
   if (e === player) {
     s.side = null;
@@ -8210,8 +8236,9 @@ function fire(sh, dir) {
   }
   if (mode === 6 && sh === player && state === 'play') { const th = trainShot(o, dir, hs); if (th < hs) { hs = th; hit = null; } }
   const end = scFireEnd.copy(o).addScaledVector(dir, hs);
+  if (mode === 7 && sh === player && state === 'play') pixShot(o, dir);
   shotFx(sh, o, dir, end, hs, hit);
-  railJump(sh, end, dir, hit);
+  if (mode !== 7) railJump(sh, end, dir, hit); // pixel range: you stand still, so no push either
   if (hit) hitOne(sh, hit, o, dir, hs, end);
 }
 // how a shot looks and sounds: beam from the gun, sparks at the end, sound and gun kick. Online shots use it too.
@@ -8925,15 +8952,140 @@ function setTrainDiff(d) {
 }
 function setTrainDiffUI() {
   for (const seg of document.querySelectorAll('.trainDiffSeg')) for (const b of seg.children) b.classList.toggle('on', +b.dataset.td === trainDiff);
-  if ($('mainTrainRow')) $('mainTrainRow').hidden = mode !== 6;
-  if ($('trainDiffRow')) $('trainDiffRow').hidden = mode !== 6;
-  if ($('diffRow')) $('diffRow').hidden = mode === 6 || botCount === 0;
-  if ($('roundRow')) $('roundRow').hidden = mode === 5 || mode === 6;
+  if ($('trainNote')) $('trainNote').hidden = !TRAINING() || hostCust;
+  if ($('diffRow')) $('diffRow').hidden = TRAINING() || botCount === 0;
+  if ($('roundRow')) $('roundRow').hidden = SOLO();
   if ($('ptrainRow')) $('ptrainRow').hidden = mode !== 6;
-  const pdiffRow = $('pdiff') && $('pdiff').closest('.row'); if (pdiffRow) pdiffRow.hidden = mode === 6;
-  if ($('pauseNote')) $('pauseNote').textContent = mode === 6 ? 'Training difficulty updates live.' : 'Bot skill applies when you restart the round.';
+  const pdiffRow = $('pdiff') && $('pdiff').closest('.row'); if (pdiffRow) pdiffRow.hidden = TRAINING();
+  if ($('pauseNote')) $('pauseNote').textContent = mode === 6 ? 'Training difficulty updates live.' : mode === 7 ? 'Restart to begin again.' : 'Bot skill applies when you restart the round.';
   if (typeof drawCustSum === 'function') drawCustSum();
   if (typeof drawQuick === 'function') drawQuick();
+}
+// ---------- pixel range ----------
+// Stand still in front of a big screen. READY, SET, GO on the screen, then squares light up at random spots: shoot them before they go dark.
+// One tune per training difficulty: square size (the screen is PIX.w by PIX.h meters), seconds a square stays lit, how many at once, pause between two
+const PIXTIME = 60, PIXREADY = 3, PIXCHARGE = .35, PIX = {w: 24, h: 12, y0: .9, z: -8, stand: 5.2, from: 10};
+const PIX_TUNE = [{cell: 1.5, life: 2.6, max: 1, gap: .3}, {cell: 1.2, life: 2, max: 2, gap: .55}, {cell: 1, life: 1.5, max: 3, gap: .4}];
+const PIX_COLS = [0xff2bd6, 0xc6ff3d, 0xffd166, 0x22f0ff, 0xff5a3d, 0x9b6bff, 0x3dff9e, 0xffffff];
+const pix = {on: false, text: '', lit: [], hits: 0, missed: 0, shots: 0, next: 0, goT: 0, react: 0, cv: null, tex: null, geo: null, last: -1, best: 0};
+const pixTune = () => PIX_TUNE[trainDiff] || PIX_TUNE[1];
+const pixAcc = () => pix.shots ? Math.round(pix.hits / pix.shots * 100) : 0;
+// middle of square number i on the wall, counted from the top left
+function pixAt(i, cell) { const n = Math.round(PIX.w / cell); return [-PIX.w / 2 + (i % n + .5) * cell, PIX.y0 + PIX.h - (Math.floor(i / n) + .5) * cell]; }
+// a free square, never the last one or one that touches a lit one
+function pixPick(cell, lit, last) {
+  const n = Math.round(PIX.w / cell), m = Math.round(PIX.h / cell);
+  for (;;) {
+    const i = Math.floor(Math.random() * n * m);
+    if (i !== last && !lit.some(l => Math.abs(l % n - i % n) < 2 && Math.abs(Math.floor(l / n) - Math.floor(i / n)) < 2)) return i;
+  }
+}
+// where a shot meets the screen: the lit square it is on, or null. Thumbs get a wider edge than a mouse.
+function pixHit(o, dir, lit, cell, edge) {
+  if (dir.z >= -1e-6) return null;
+  const t = (PIX.z - o.z) / dir.z, x = o.x + dir.x * t, y = o.y + dir.y * t;
+  let best = null, bd = cell / 2 + edge;
+  for (const p of lit) { const d = Math.max(Math.abs(x - p.x), Math.abs(y - p.y)); if (d <= bd) { bd = d; best = p; } }
+  return best;
+}
+// the room with the big screen: takes the place of the map while you play, clearMatch() brings a map back
+function pixRoom() {
+  disposeWorld(); world.clear();
+  [items, movers, towers, boxes, ramps, floaters, portals, pads, spawns, waypoints, rampEnds, towerTops, vents, jets, belts].forEach(a => { a.length = 0; }); ventFx = fanFx = jetFx = jetFan = null;
+  hill = ambient = wx = null; hills = []; signMeshes = []; weather = 'clear'; pix.on = true;
+  boxes.push({min: [-42, -2, -42], max: [42, 0, 42]});
+  const {w, h, y0, z, stand, from} = PIX, BG = 0x070512, zMid = 4, dark = 0x17122e;
+  scene.background.set(BG); scene.fog.color.set(BG); scene.fog.near = 60; scene.fog.far = 160;
+  solidMat = new THREE.MeshLambertMaterial({color: 0x1d1738});
+  world.add(new THREE.HemisphereLight(0xb9a8ff, 0x1a1030, .85));
+  const lamp = new THREE.PointLight(0x8f7bff, .7, 60); lamp.position.set(0, 12, 6); world.add(lamp);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 28), new THREE.MeshLambertMaterial({color: 0x120d26})); floor.rotation.x = -Math.PI / 2; floor.position.set(0, .01, zMid); world.add(floor);
+  const grid = new THREE.GridHelper(40, 20, 0x3b2f78, 0x241c4a); grid.position.set(0, .03, zMid); grid.scale.z = .7; world.add(grid);
+  for (const sx of [-1, 1]) {
+    addBox(sx * 20.5, zMid, 1, 28, 0, 16, null, dark);
+    for (let i = 0; i < 6; i++) boxMesh(sx * 19.9, -9 + i * 4.4, .25, .3, 1, 13, null, new THREE.MeshBasicMaterial({color: i % 2 ? 0x22f0ff : 0xff2bd6}));
+  }
+  addBox(0, z - 1, 42, 1.4, 0, 16, null, dark); // the wall behind the screen
+  addBox(0, 16.5, 42, 1, 0, 16, null, dark);
+  addBox(0, zMid, 42, 30, 16, 1, null, dark);
+  // screen: a thick frame and the picture, which is one canvas
+  addBox(0, z - .3, w + 1.2, .5, y0 - .6, h + 1.2, 0x22f0ff, 0x0c0918);
+  pix.cv = document.createElement('canvas'); pix.cv.width = 1440; pix.cv.height = 720;
+  pix.tex = new THREE.CanvasTexture(pix.cv); pix.tex.anisotropy = 4;
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({map: pix.tex, fog: false})); scr.position.set(0, y0 + h / 2, z); world.add(scr);
+  // your stand puts your eyes level with the middle of the screen
+  addBox(0, from, 3.4, 3.4, 0, stand, 0xff2bd6);
+  for (const sx of [-1, 1]) boxMesh(sx * 1.62, from, .1, 3.3, stand, .12, null, new THREE.MeshBasicMaterial({color: 0x22f0ff}));
+  spawns.push([0, from, stand]);
+  pix.lit = []; pixScreen('');
+}
+// draws the dark squares, and a word in big pixels on top
+function pixScreen(text) {
+  pix.text = text; if (!pix.cv) return;
+  const g = pix.cv.getContext('2d'), W = pix.cv.width, H = pix.cv.height, s = pixTune().cell / PIX.w * W;
+  g.fillStyle = '#05040c'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#120e24';
+  for (let y = 0; y < H - 1; y += s) for (let x = 0; x < W - 1; x += s) g.fillRect(x + 2, y + 2, s - 4, s - 4);
+  if (text) {
+    const k = 12, c = document.createElement('canvas'); c.width = W / k; c.height = H / k;
+    const t = c.getContext('2d', {willReadFrequently: true}); t.font = '900 38px Arial, sans-serif'; t.textAlign = 'center'; t.textBaseline = 'middle'; t.fillStyle = '#fff'; t.fillText(text, c.width / 2, c.height / 2 + 2, c.width - 6);
+    const d = t.getImageData(0, 0, c.width, c.height).data;
+    g.fillStyle = {READY: '#ff2bd6', SET: '#ffd166', 'GO!': '#c6ff3d'}[text] || '#22f0ff';
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 120) g.fillRect(x * k + 1, y * k + 1, k - 2, k - 2);
+  }
+  pix.tex.needsUpdate = true;
+}
+function pixReset() {
+  document.body.classList.toggle('pixels', mode === 7);
+  if (mode !== 7) return;
+  for (const p of pix.lit) world.remove(p.m);
+  pix.lit = []; pix.hits = pix.missed = pix.shots = pix.react = 0; pix.next = 0; pix.goT = .8; pix.last = -1; pix.best = 0;
+}
+function pixLight() {
+  const {cell, life} = pixTune(), i = pixPick(cell, pix.lit.map(p => p.i), pix.last), [x, y] = pixAt(i, cell), col = PIX_COLS[Math.floor(Math.random() * PIX_COLS.length)];
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(cell * .94, cell * .94), new THREE.MeshBasicMaterial({color: col, transparent: true, fog: false})); m.position.set(x, y, PIX.z + .04);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: col, blending: THREE.AdditiveBlending, transparent: true, opacity: .55, depthWrite: false, fog: false})); glow.scale.setScalar(cell * 2.6); glow.position.z = .1; m.add(glow);
+  world.add(m); pix.last = i;
+  const full = life * (touch ? 1.35 : 1); // turning with a thumb is slower
+  pix.lit.push({i, x, y, m, glow, col, life: full, full});
+}
+function pixOff(p) { world.remove(p.m); p.m.geometry.dispose(); p.m.material.dispose(); p.glow.material.dispose(); pix.lit.splice(pix.lit.indexOf(p), 1); }
+function pixShot(o, dir) {
+  if (pix.last < 0 || endT > 0) return; // nothing has been lit yet, or time is up
+  pix.shots++;
+  const p = pixHit(o, dir, pix.lit, pixTune().cell, touch ? .3 : .1);
+  if (!p) return;
+  const pts = 100 + Math.round(p.life / p.full * 10) * 10; // up to 100 extra for a fast hit
+  pix.hits++; pix.react += p.full - p.life; player.hits++; player.style += pts; $('styv').textContent = player.style;
+  burst(p.m.position, p.col, 40, 7); burst(p.m.position, 0xffffff, 12, 4); tone(800, 1600, .12, 'triangle', .15); $('ann').innerHTML = ''; popText('+' + pts); // one at a time, or they hide the screen
+  pixOff(p);
+}
+function updPix(dt) {
+  if (mode !== 7 || state !== 'play' || endT > 0) return;
+  if (pix.goT > 0) { pix.goT -= dt; if (pix.goT > 0) return; pixScreen(''); }
+  const {max, gap} = pixTune();
+  for (const p of pix.lit.slice()) {
+    p.life -= dt;
+    if (p.life <= 0) { pix.missed++; tone(220, 110, .16, 'sawtooth', .06); pixOff(p); continue; }
+    const k = p.life / p.full, o = k > .35 ? 1 : .55 + .45 * Math.cos((.35 - k) * 50); // it blinks before it goes dark
+    p.m.material.opacity = o; p.glow.material.opacity = .55 * o;
+  }
+  pix.next -= dt;
+  if (!pix.lit.length) pix.next = Math.min(pix.next, .15);
+  if (pix.next <= 0 && pix.lit.length < max) { pixLight(); pix.next = gap * (.8 + Math.random() * .4); }
+  $('goal').textContent = `Pixel range · ${TRAIN_DIFFN[trainDiff]}: ${pix.hits} hit · ${pix.missed} missed · ${pixAcc()}%`;
+}
+function pixEnd() { endT = 1.2; for (const p of pix.lit.slice()) pixOff(p); pixScreen('TIME!'); sfx.cdGo(); } // squares still lit at the end do not count as missed
+// the best score per difficulty is saved
+function pixResult() {
+  const key = 'beamcade-pixels-' + trainDiff; pix.best = 0;
+  try { pix.best = +(localStorage.getItem(key) || 0); if (player.style > pix.best) localStorage.setItem(key, player.style); } catch (e) {}
+  return `Score ${player.style.toLocaleString()}`;
+}
+function pixCard() {
+  const s = player.style, best = pix.best && s > pix.best ? 'New best!' : pix.best ? 'Best ' + pix.best.toLocaleString() : 'First score';
+  const box = (n, v, t, c) => `<div class="pod" style="border-color:${c}"><div class="aw" style="color:${c}">${n}</div><b>${v}</b><div class="note">${t}</div></div>`;
+  return `<h2>Pixel range · ${TRAIN_DIFFN[trainDiff]}</h2><div class="pixcard">${box('SCORE', s.toLocaleString(), best, 'var(--l)')}${box('ACCURACY', pixAcc() + '%', `${pix.hits} of ${pix.shots} shots hit`, 'var(--c)')}${box('MISSED PIXELS', pix.missed, `${pix.hits} pixels hit`, 'var(--p)')}</div><p>${pix.hits ? `Average hit time ${(pix.react / pix.hits).toFixed(2)} s · ` : ''}+${s} style for the shop</p>`;
 }
 function bindTrainDiff(id) { const el = $(id); if (!el) return; el.addEventListener('click', e => { const b = e.target.closest('[data-td]'); if (!b) return; setTrainDiff(+b.dataset.td); }); }
 // ---------- rail race ----------
@@ -9494,7 +9646,7 @@ function tStart(e) {
     }
     if (id === 'bJump') { jumpHeld = true; jumpId = t.identifier; $('bJump').classList.add('on'); continue; }
     if (id === 'bDash') { dashReq = true; $('bDash').classList.add('on'); setTimeout(() => $('bDash').classList.remove('on'), 150); continue; }
-    if (t.clientX < innerWidth * .45 && joy.id === null) {
+    if (t.clientX < innerWidth * .45 && joy.id === null && mode !== 7) {
       joy.id = t.identifier; joy.ox = t.clientX; joy.oy = t.clientY; joy.x = joy.y = 0;
       stick.style.display = 'block'; stick.style.left = joy.ox + 'px'; stick.style.top = joy.oy + 'px'; stick.firstChild.style.transform = '';
     } else if (lookId === null) lookStart(t, e);
@@ -9564,11 +9716,11 @@ function resetMatch() {
   setTeams(TM());
   ents.forEach(e => { e.score = e.style = e.deaths = e.streak = e.multi = 0; e.killer = null; e.lastKill = -9; e.alive = false; e.inMatch = !(TM() && e.team === 0) && !(SOLO() && e !== player) && !(e.bot && !activeBot(e)); e.hillT = 0; e.out = false; e.lives = LIVES; e.flag = null; e.zoneT = 0; e.outAt = 0; if (e.mesh) e.mesh.visible = false; });
   ents.filter(e => e.inMatch).forEach(spawn);
-  caps[1] = caps[2] = 0; resetFlags(true); hillOwner = null; resetHillCap(); if (hills.length) placeHill(hills[0]); hillMoveT = HILLMOVE; trainReset(); $('spec').hidden = true; $('board').hidden = SOLO();
+  caps[1] = caps[2] = 0; resetFlags(true); hillOwner = null; resetHillCap(); if (hills.length) placeHill(hills[0]); hillMoveT = HILLMOVE; trainReset(); pixReset(); $('spec').hidden = true; $('board').hidden = SOLO();
   itemAnn.boot = 1.2; itemAnn.kinds = []; itemAnn.rare = false; itemAnn.last = -99; lastTauntAt = -99;
   items.forEach(it => rollItem(it, true)); itemAnn.kinds = items.map(it => it.kind).filter(Boolean); buildRace();
-  $('goal').textContent = ['First to ' + maxScore() + ' frags', 'First team to ' + maxScore() + ' frags', 'First team to ' + maxScore() + ' flag captures', LIVES + ' lives each, the zone shrinks', 'King of the hill: first to ' + maxScore(), 'Rail race', 'Training · ' + TRAIN_DIFFN[trainDiff] + ': hit the targets'][mode];
-  timeLeft = mode === 6 ? TRAIN : roundLen; endT = 0; drawBoard();
+  $('goal').textContent = ['First to ' + maxScore() + ' frags', 'First team to ' + maxScore() + ' frags', 'First team to ' + maxScore() + ' flag captures', LIVES + ' lives each, the zone shrinks', 'King of the hill: first to ' + maxScore(), 'Rail race', 'Training · ' + TRAIN_DIFFN[trainDiff] + ': hit the targets', 'Pixel range · ' + TRAIN_DIFFN[trainDiff] + ': shoot the lit pixels'][mode];
+  timeLeft = mode === 6 ? TRAIN : mode === 7 ? PIXTIME : roundLen; endT = 0; drawBoard();
   $('feed').innerHTML = ''; $('ann').innerHTML = '';
   if (typeof cdClear === 'function') cdClear();
   if (typeof resetSimClock === 'function') resetSimClock();
@@ -9607,12 +9759,15 @@ function cdShow(txt, go) {
 }
 function cdStart() {
   cdClear();
+  if (mode === 7) { cdOn = true; cdLeft = PIXREADY; pixScreen('READY'); sfx.cd(); return; } // the big screen does this countdown
   cdOn = true; cdLeft = 5; cdShown = 5;
   cdShow('5');
   sfx.cd();
 }
 function cdGo() {
-  cdOn = false; cdLeft = 0; cdGoT = .85;
+  cdOn = false; cdLeft = 0;
+  if (mode === 7) { pixScreen('GO!'); sfx.cdGo(); player.prot = player.lock = player.still = 0; return; }
+  cdGoT = .85;
   cdShow('GO!', true);
   sfx.cdGo();
   announce(mutLive ? mut[0] + '. Fight' : 'Fight', '');
@@ -9624,6 +9779,7 @@ function cdTick(dt) {
   if (!cdOn || state !== 'play') return;
   cdLeft -= dt;
   if (cdLeft <= 0) { cdGo(); return; }
+  if (mode === 7) { if (cdLeft <= PIXREADY / 2 && pix.text === 'READY') { pixScreen('SET'); sfx.cd(); } return; }
   const n = Math.max(1, Math.ceil(cdLeft - 1e-6));
   if (n !== cdShown) { cdShown = n; cdShow(String(n)); sfx.cd(); }
 }
@@ -9635,7 +9791,7 @@ document.querySelector('#menu .card').addEventListener('click', e => {
   const n = e.target.closest('[data-p]'); if (n) { backTo = n.dataset.from || null; panel(n.dataset.p); return; }
   if (e.target.closest('.back')) { const t = backTo; backTo = null; if (hostCust) { hostCust = false; drawHostCustUI(); panel(t || 'pMulti'); return; } panel(t || 'pMain'); }
 });
-const MODES = [['Free-for-all', 'Everyone for themselves'], ['Team battle', 'Teams fight, bots fill the seats'], ['Capture flag', 'Bring their flag to your tower'], ['Last standing', '3 lives, the zone shrinks'], ['King of the hill', 'Stand alone 3s to capture, then hold to score'], ['Rail race', 'Rings and rail jumps, beams can\'t kill'], ['Training range', 'Hit moving or dashing targets in 60 seconds']];
+const MODES = [['Free-for-all', 'Everyone for themselves'], ['Team battle', 'Teams fight, bots fill the seats'], ['Capture flag', 'Bring their flag to your tower'], ['Last standing', '3 lives, the zone shrinks'], ['King of the hill', 'Stand alone 3s to capture, then hold to score'], ['Rail race', 'Rings and rail jumps, beams can\'t kill'], ['Training range', 'Hit moving or dashing targets in 60 seconds'], ['Pixel range', 'Stand still, shoot the pixels that light up']], TRAINS = [6, 7]; // TRAINS: the trainings the dialog offers. A new training is a new mode, its number goes here
 // Phone layout (sideways phones): side bar, one tap to play, mode tiles, Customize in 3 steps. Same query as the CSS block "phone layout".
 const PHONE = matchMedia('(max-height:519px) and (min-width:680px)');
 const phoneUI = () => PHONE.matches;
@@ -9646,29 +9802,33 @@ const MODE_ICONS = ['<circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 1
   '<path d="M3 18l3-11 4 5 2-8 2 8 4-5 3 11zM3 21h18"/>',
   '<path d="M4 6l7 6-7 6zM13 6l7 6-7 6z"/>',
   '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  '<rect x="2" y="3" width="20" height="14" rx="1"/><path d="M8 21h8M12 17v4M6 7h3v3H6zM14 10h3v3h-3z"/>',
   '<path d="M8.5 8.5a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.2-1.5 2.3M12 18v.1"/><circle cx="12" cy="12" r="10"/>'];
-const modeIcon = i => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MODE_ICONS[i < 0 ? 7 : i]}</svg>`;
+const modeIcon = i => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MODE_ICONS[i < 0 ? 8 : i]}</svg>`;
 let qmode = 0; // the mode PLAY starts on a phone, -1 is Surprise
-const okQmode = v => Number.isInteger(v) && v >= -1 && v < MODES.length ? v : 0;
+// the pickers show one Training button (6), the dialog asks which one
+const PICKS = MODES.map(([n, d], i) => i === 6 ? [i, 'Training', 'Practice your aim, pick a type and a level'] : [i, n, d]).filter(([i]) => i === 6 || !TRAINS.includes(i));
+const okQmode = v => v === -1 || PICKS.some(([i]) => i === v) ? v : 0;
 function drawModePick() {
-  const ph = phoneUI(), list = MODES.map(([n, d], i) => [i, n, d]); if (ph) list.push([-1, 'Surprise', 'A random mode']);
+  const ph = phoneUI(), list = PICKS.slice(); if (ph) list.push([-1, 'Surprise', 'A random mode']);
   $('modePick').innerHTML = list.map(([i, n, d]) => `<button type="button" data-mode="${i}"${ph && i === qmode ? ' class="on"' : ''}>${ph ? modeIcon(i) : ''}<b>${n}</b><span>${d}</span></button>`).join('');
   drawQuick();
 }
 // phone only: the home mode card, and which quick play rows fit the picked mode
 function drawQuick() {
-  const solo = qmode === 5 || qmode === 6, sur = qmode < 0;
+  const solo = qmode >= 5, sur = qmode < 0;
   if (phoneUI()) {
-    $('qdiff').closest('.row').hidden = solo; $('qroundRow').hidden = solo; $('qtrainRow').hidden = qmode !== 6;
-  } else { $('qdiff').closest('.row').hidden = false; $('qroundRow').hidden = false; $('qtrainRow').hidden = false; }
-  const sub = ['Random map', qmode === 6 ? TRAIN_DIFFN[trainDiff] : solo ? 'Solo' : DIFFN[qdiff] + ' bots', solo ? '' : clampRoundLen(qRoundLen) === MATCH_SHORT ? '90s' : '3:00'].filter(Boolean).join(' · ');
-  $('homeMode').innerHTML = `${modeIcon(qmode)}<span><b>${sur ? 'Surprise' : MODES[qmode][0]}</b><small>${sub}</small></span><i>Change</i>`;
+    $('qdiff').closest('.row').hidden = solo; $('qroundRow').hidden = solo;
+  } else { $('qdiff').closest('.row').hidden = false; $('qroundRow').hidden = false; }
+  const sub = qmode === 6 ? 'Pick type and level' : ['Random map', solo ? 'Solo' : DIFFN[qdiff] + ' bots', solo ? '' : clampRoundLen(qRoundLen) === MATCH_SHORT ? '90s' : '3:00'].filter(Boolean).join(' · ');
+  $('homeMode').innerHTML = `${modeIcon(qmode)}<span><b>${sur ? 'Surprise' : PICKS.find(([i]) => i === qmode)[1]}</b><small>${sub}</small></span><i>Change</i>`;
 }
-function quickGo() { panel('pMain'); quickStart(qmode < 0 ? Math.floor(Math.random() * 6) : qmode); }
+function quickGo() { quickPlay(qmode < 0 ? Math.floor(Math.random() * 6) : qmode); }
+function quickPlay(m) { const go = t => { panel('pMain'); quickStart(t); }; if (m === 6) trainAsk(go); else go(m); }
 $('modePick').addEventListener('click', e => {
   const b = e.target.closest('[data-mode]'); if (!b) return; initAudio();
   if (phoneUI()) { qmode = +b.dataset.mode; save(); drawModePick(); return; }
-  panel('pMain'); quickStart(+b.dataset.mode);
+  quickPlay(+b.dataset.mode);
 });
 for (const b of $('mode').children) b.insertAdjacentHTML('afterbegin', modeIcon(+b.dataset.m).replace('class="ic"', 'class="ic phonly"'));
 $('modeGo').addEventListener('click', () => { initAudio(); if (window.bcEnterFs) window.bcEnterFs(); quickGo(); });
@@ -9686,7 +9846,7 @@ function rematchNow() {
   const m = lastMatch;
   if (m) {
     if (m.wasQuick) { if (!cust) cust = custVals(); wasQuick = true; qdiff = m.qdiff; qRoundLen = clampRoundLen(m.qRoundLen); }
-    else wasQuick = false;
+    else { wasQuick = false; useTrain(m.mode); }
     mode = m.mode; arena = m.arena; theme = m.theme; nightPick = m.nightPick; wxPick = m.wxPick;
     botCount = m.botCount; diff = m.diff; tcount = m.tcount; tsize = m.tsize; roundLen = clampRoundLen(m.roundLen); maxPick = m.maxPick; trainDiff = m.trainDiff;
   }
@@ -9702,18 +9862,32 @@ function setRoundUI() {
   roundLen = clampRoundLen(roundLen); qRoundLen = clampRoundLen(qRoundLen);
   if ($('roundLen')) [...$('roundLen').children].forEach(b => b.classList.toggle('on', +b.dataset.r === roundLen));
   if ($('qroundLen')) [...$('qroundLen').children].forEach(b => b.classList.toggle('on', +b.dataset.r === qRoundLen));
-  if ($('roundRow')) $('roundRow').hidden = mode === 5 || mode === 6;
+  if ($('roundRow')) $('roundRow').hidden = SOLO();
   drawQuick();
 }
 function setQdiffUI() { [...$('qdiff').children].forEach(b => b.classList.toggle('on', +b.dataset.d === qdiff)); drawQuick(); }
 $('qdiff').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; qdiff = +b.dataset.d; setQdiffUI(); save(); });
-bindTrainDiff('mainTrainDiff'); bindTrainDiff('qtrainDiff'); bindTrainDiff('trainDiff'); bindTrainDiff('ptrainDiff');
+bindTrainDiff('ptrainDiff'); bindTrainDiff('dlgTrainDiff');
+// ---------- training dialog ----------
+// Play with Training picked asks which training and how hard, then starts it. The last pick is remembered.
+let trainType = 6, trainGo = null;
+function drawTrainTypes() {
+  $('trainTypes').innerHTML = TRAINS.map(i => `<button type="button" role="radio" aria-checked="${i === trainType}" data-tt="${i}"${i === trainType ? ' class="on"' : ''}>${modeIcon(i)}<b>${MODES[i][0]}</b><span>${MODES[i][1]}</span></button>`).join('');
+}
+function trainAsk(go) { trainGo = go; drawTrainTypes(); setTrainDiffUI(); if (!$('trainDlg').open) $('trainDlg').showModal(); $('trainStart').focus(); }
+// Customize and a rematch use your own picks. The menus only know Training (6), so keep that one aside and put it back after the match
+function useTrain(t) { if (t !== mode && TRAINS.includes(t)) { cust = custVals(); mode = t; } }
+$('trainTypes').addEventListener('click', e => { const b = e.target.closest('[data-tt]'); if (!b) return; trainType = +b.dataset.tt; drawTrainTypes(); $('trainTypes').querySelector('.on').focus(); save(); });
+$('trainStart').addEventListener('click', () => { const go = trainGo; $('trainDlg').close(); initAudio(); if (go) go(trainType); });
+$('trainBack').addEventListener('click', () => $('trainDlg').close());
+$('trainDlg').addEventListener('close', () => { trainGo = null; });
 let hostCust = false;
 let hostPublic = false;
 function hostCustOpts() { return {arena, mode, botCount, bots: botCount > 0, isPublic: !!hostPublic, matchLen: clampRoundLen(roundLen), maxScore: clampMaxScore(mode, maxPick[mode]), seed: wxPick === 'random' || mapIndoor() ? null : seedForWeather(wxPick)}; }
 function drawHostCustUI() {
   if ($('custPlay')) $('custPlay').textContent = hostCust ? 'Host Match' : 'Play';
   if ($('custHostNote')) $('custHostNote').hidden = !hostCust;
+  setTrainDiffUI();
   if ($('roomVisRow')) $('roomVisRow').hidden = !hostCust;
   if ($('roomVis')) for (const b of $('roomVis').children) b.classList.toggle('on', (b.dataset.v === 'public') === !!hostPublic);
 }
@@ -9724,15 +9898,15 @@ function drawCustSum() {
   const el = $('tsNote'); if (!el) return;
   el.hidden = false;
   const map = (typeof ANAMES !== 'undefined' && ANAMES[arena]) || '';
-  const md = (MODES[mode] || ['?'])[0];
+  const md = (PICKS.find(([i]) => i === mode) || [0, MODES[mode][0]])[1];
   const nt = NIGHTN[nightPick] || 'Day';
   const wx = (typeof mapIndoor === 'function' && mapIndoor()) ? 'Indoor' : (WXN[wxPick] || 'Clear');
   let tail;
-  if (mode === 6) tail = 'Training (' + TRAIN_DIFFN[trainDiff] + ')';
+  if (mode === 6) tail = '60s';
   else if (mode === 5) tail = 'Solo';
   else if (mode === 1 || mode === 2) tail = NT() + ' teams of ' + tsize;
   else tail = (botCount === 0 ? '0 bots' : botCount + (botCount === 1 ? ' bot' : ' bots')) + ' (' + (DIFFN[diff] || 'Normal') + ')';
-  const rd = (mode === 5 || mode === 6) ? '' : (clampRoundLen(roundLen) === MATCH_SHORT ? '90s' : '3:00');
+  const rd = SOLO() ? '' : (clampRoundLen(roundLen) === MATCH_SHORT ? '90s' : '3:00');
   el.textContent = [map, md, nt, wx, tail, rd, MAX_SCORES[mode] ? 'First to ' + clampMaxScore(mode, maxPick[mode]) : ''].filter(Boolean).join(' · ');
   if ($('custSum')) $('custSum').textContent = el.textContent;
 }
@@ -9751,7 +9925,8 @@ $('custPlay').addEventListener('click', () => {
     else { $('mpNote').hidden = false; $('mpNote').textContent = 'Multiplayer client still loading…'; }
     return;
   }
-  restoreCust(); wasQuick = false; panel('pMain'); startMatch();
+  const go = t => { restoreCust(); wasQuick = false; useTrain(t); panel('pMain'); startMatch(); };
+  if (mode === 6) trainAsk(go); else go();
 });
 function showMenu(mode) {
   panel('pMain'); document.querySelector('#menu .card').classList.toggle('nohead', mode !== 'menu'); // the BeamCade title only shows on the home screen $('navCustom').hidden = mode === 'pause';
@@ -9776,9 +9951,9 @@ function menuBots() {
     else if (!e.alive) e.respT = Math.min(e.respT || .5, .5);
   });
 }
-function startMatch() { if (typeof endXpStop === 'function') endXpStop(); night = nightPick === 'random' ? Math.random() < NIGHTCHANCE : nightPick === 'night'; torchOn = true; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(true); if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; buildArena(); setWeather(); resetMatch(); state = 'play'; hideMenu(); syncViewport({resetFov: true}); capturePlay(); musicStart();
+function startMatch() { if (typeof endXpStop === 'function') endXpStop(); night = nightPick === 'random' ? Math.random() < NIGHTCHANCE : nightPick === 'night'; if (mode === 7) night = false; torchOn = true; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(mode !== 7); if (mode === 7) RECHARGE = PIXCHARGE; if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; if (mode === 7) pixRoom(); else { buildArena(); setWeather(); } resetMatch(); state = 'play'; hideMenu(); syncViewport({resetFov: true}); capturePlay(); musicStart();
   // the voice reads out today's mutator, night and weather as the match starts; Fight waits for GO
-  say([mutLive ? mut[0] : '', night ? 'Night battle' : '', {rain: 'Rain', fog: 'Thick fog', storm: 'Thunderstorm', snow: 'Snow', wind: 'Strong wind'}[weather] || ''].filter(Boolean).join('. '), true);
+  if (mode !== 7) say([mutLive ? mut[0] : '', night ? 'Night battle' : '', {rain: 'Rain', fog: 'Thick fog', storm: 'Thunderstorm', snow: 'Snow', wind: 'Strong wind'}[weather] || ''].filter(Boolean).join('. '), true);
   cdStart(); }
 // ---------- photo mode ----------
 let pyaw = 0, ppitch = 0;
@@ -9861,7 +10036,10 @@ function resultHTML(title, rank) {
 // put away everything that belongs to the match
 function clearMatch() {
   setTeams(false); resetFlags(false); zoneR = 999; $('zw').hidden = true; $('spec').hidden = true; $('board').hidden = false; race.group.clear(); race.cps = []; ghostMesh.visible = false; trainClear();
-  restoreCust(); menuBots(); player.inMatch = false; player.alive = false;
+  restoreCust();
+  document.body.classList.remove('pixels');
+  if (pix.on) { pix.on = false; night = nightPick === 'night'; buildArena(); setWeather(true); } // a real map behind the menu again
+  menuBots(); player.inMatch = false; player.alive = false;
 }
 function endMatch() {
   snapMatch();
@@ -9871,7 +10049,7 @@ function endMatch() {
   const rank = ents.filter(e => e.inMatch).sort(LS() ? (a, b) => (b.out ? b.outAt : 1e9) - (a.out ? a.outAt : 1e9) || b.lives - a.lives || b.score - a.score : (a, b) => b.score - a.score || a.deaths - b.deaths);
   const place = rank.indexOf(player) + 1;
   const tot = [1, 2, 3, 4].slice(0, NT()).map(t => mode === 2 ? caps[t] : teamTotal(t)), top = Math.max(...tot), tops = tot.filter(x => x === top).length, b1 = tot[0];
-  const won = mode === 5 ? race.idx >= race.cps.length : TM() ? b1 === top && tops === 1 : place === 1;
+  const won = mode === 7 ? false : mode === 5 ? race.idx >= race.cps.length : TM() ? b1 === top && tops === 1 : place === 1;
   let raceNote = '';
   if (mode === 5) {
     const done = race.idx >= race.cps.length, key = 'beamcade-race2-' + arena;
@@ -9884,12 +10062,13 @@ function endMatch() {
     try { tb = +(localStorage.getItem('beamcade-train') || 0); if (train.hits > tb) localStorage.setItem('beamcade-train', train.hits); } catch (e) {}
     trainNote = `${train.hits} targets, ${acc}% accuracy` + (train.hits > tb && tb ? ' (new best!)' : tb ? ` (best ${tb})` : '');
   }
-  const title = mode === 6 ? trainNote : mode === 5 ? raceNote : TM() ? (tops > 1 ? 'Draw' : b1 === top ? 'Your team wins' : TEAMN[tot.indexOf(top) + 1] + ' team wins') + ' ' + tot.join(' : ') : place === 1 ? (LS() ? 'Last beam standing!' : 'You win') : placeText(place);
+  if (mode === 7) trainNote = pixResult();
+  const title = TRAINING() ? trainNote : mode === 5 ? raceNote : TM() ? (tops > 1 ? 'Draw' : b1 === top ? 'Your team wins' : TEAMN[tot.indexOf(top) + 1] + ' team wins') + ' ' + tot.join(' : ') : place === 1 ? (LS() ? 'Last beam standing!' : 'You win') : placeText(place);
   addBank(player.style);
-  addMatch({r: mode === 6 ? 3 : won ? 1 : TM() && tops > 1 && b1 === top ? 2 : 0, k: player.score, d: player.deaths, x: mode === 5 ? (won ? +race.t.toFixed(1) : 0) : mode === 6 ? train.hits : undefined});
+  addMatch({r: TRAINING() ? 3 : won ? 1 : TM() && tops > 1 && b1 === top ? 2 : 0, k: player.score, d: player.deaths, x: mode === 5 ? (won ? +race.t.toFixed(1) : 0) : mode === 6 ? train.hits : mode === 7 ? pix.hits : undefined, q: mode === 7 ? pixAcc() : undefined});
   wkCheck();
   lastEndPre = {lvl: rk.lvl, xp: rk.xp, wp: wk.p, wt: wkTier()};
-  if (mode === 6) addXP(10 + train.hits * 3); else if (mode === 5) addXP(race.idx * 5 + (won ? 40 : 0)); else addXP(25 + player.score * 10 + Math.floor(player.style / 20) + (won ? 50 : 0) + effDiff() * 10);
+  if (mode === 6) addXP(10 + train.hits * 3); else if (mode === 7) addXP(10 + pix.hits * 2); else if (mode === 5) addXP(race.idx * 5 + (won ? 40 : 0)); else addXP(25 + player.score * 10 + Math.floor(player.style / 20) + (won ? 50 : 0) + effDiff() * 10);
   weekAdd(lastXP);
   if (won && effDiff() >= 1) chalAdd('win', 1);
   if (won) {
@@ -9902,7 +10081,7 @@ function endMatch() {
   say(won ? 'Victory' : title.replace(/!/g, ''));
   if (won) sfx.win();
   musicStop(); applyMut(false);
-  $('result').innerHTML = resultHTML(title, rank);
+  $('result').innerHTML = mode === 7 ? pixCard() : resultHTML(title, rank);
   showMenu('over');
   clearMatch();
   state = 'menu';
@@ -9955,7 +10134,7 @@ $('play').addEventListener('click', () => {
   if (state === 'paused' || window.__mpMenu) resumeMatch();
   else if ($('menu').classList.contains('over') && overOnline) { showMenu('menu'); panel('pMulti'); }
   else if ($('menu').classList.contains('over')) rematchNow();
-  else if (modeOnMain()) { panel('pMain'); quickStart(mode); }
+  else if (modeOnMain()) quickPlay(mode);
   else if (phoneUI()) { if (window.bcEnterFs) window.bcEnterFs(); quickGo(); }
   else { panel('pMode'); if (window.bcEnterFs) window.bcEnterFs(); }
 });
@@ -9986,8 +10165,8 @@ $('diff').addEventListener('click', e => {
 function setDiffUI() { [...$('diff').children].forEach(b => b.classList.toggle('on', +b.dataset.d === diff)); if (typeof drawCustSum === 'function') drawCustSum(); }
 $('sens').addEventListener('input', e => { sens = +e.target.value; $('sensv').textContent = sens.toFixed(1); save(); });
 let dashRing = false;
-function save() { try { localStorage.setItem('beamcade', JSON.stringify({...(cust || custVals()), sens, vol, dashRing, qdiff, qmode, trainDiff, roundLen, qRoundLen})); } catch (e) {} }
-try { const s = JSON.parse(localStorage.getItem('beamcade') || '{}'); if (s.diff != null) diff = s.diff; if (s.qdiff != null) qdiff = s.qdiff; if (s.qmode != null) qmode = okQmode(s.qmode); if (s.trainDiff != null) trainDiff = Math.max(0, Math.min(2, +s.trainDiff || 0)); if (s.sens) sens = s.sens; if (s.mode) mode = s.mode; if (s.arena != null) arena = Math.max(0, Math.min(ANAMES.length - 1, s.arena | 0)); if (s.theme && THEMES[s.theme]) theme = s.theme; if (s.dashRing) dashRing = true; if (s.nightPick) nightPick = s.nightPick; if (s.wxPick) wxPick = s.wxPick; if (s.tcount) tcount = Math.max(2, Math.min(4, s.tcount)); if (s.tsize) tsize = Math.max(1, Math.min(4, s.tsize)); if (s.botCount != null) botCount = Math.max(0, Math.min(7, s.botCount | 0)); if (s.maxPick) maxPick = cleanMaxPick(s.maxPick); if (s.roundLen != null) roundLen = clampRoundLen(s.roundLen); if (s.qRoundLen != null) qRoundLen = clampRoundLen(s.qRoundLen); if (s.vol != null) vol = s.vol; else if (s.music === false && s.voiceOn === false) vol = 0; } catch (e) {}
+function save() { try { localStorage.setItem('beamcade', JSON.stringify({...(cust || custVals()), sens, vol, dashRing, qdiff, qmode, trainDiff, trainType, roundLen, qRoundLen})); } catch (e) {} }
+try { const s = JSON.parse(localStorage.getItem('beamcade') || '{}'); if (s.diff != null) diff = s.diff; if (s.qdiff != null) qdiff = s.qdiff; if (s.qmode != null) qmode = okQmode(s.qmode); if (s.trainDiff != null) trainDiff = Math.max(0, Math.min(2, +s.trainDiff || 0)); if (TRAINS.includes(s.trainType)) trainType = s.trainType; if (s.sens) sens = s.sens; if (s.mode) mode = s.mode; if (s.arena != null) arena = Math.max(0, Math.min(ANAMES.length - 1, s.arena | 0)); if (s.theme && THEMES[s.theme]) theme = s.theme; if (s.dashRing) dashRing = true; if (s.nightPick) nightPick = s.nightPick; if (s.wxPick) wxPick = s.wxPick; if (s.tcount) tcount = Math.max(2, Math.min(4, s.tcount)); if (s.tsize) tsize = Math.max(1, Math.min(4, s.tsize)); if (s.botCount != null) botCount = Math.max(0, Math.min(7, s.botCount | 0)); if (s.maxPick) maxPick = cleanMaxPick(s.maxPick); if (s.roundLen != null) roundLen = clampRoundLen(s.roundLen); if (s.qRoundLen != null) qRoundLen = clampRoundLen(s.qRoundLen); if (s.vol != null) vol = s.vol; else if (s.music === false && s.voiceOn === false) vol = 0; } catch (e) {}
 setDiffUI(); setModeUI(); setTrainDiffUI(); setRoundUI(); $('sens').value = sens;
 $('roundLen') && $('roundLen').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; roundLen = clampRoundLen(+b.dataset.r); setRoundUI(); save(); drawCustSum(); });
 $('maxScore').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; maxPick = {...maxPick, [mode]: +b.dataset.n}; setMaxUI(); save(); drawCustSum(); });
@@ -10402,7 +10581,7 @@ $('shop').addEventListener('click', e => {
 arena = Math.max(0, Math.min(ANAMES.length - 1, arena | 0));
 const weekOf = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); };
 // match history: your last matches, newest first (kept in this browser, follows your account when signed in).
-// t when, m mode, a arena, r result (1 won, 0 lost, 2 draw, 3 no result), s style, k frags, d deaths, o online, x race seconds or training targets
+// t when, m mode, a arena, r result (1 won, 0 lost, 2 draw, 3 no result), s style, k frags, d deaths, o online, x race seconds, training targets or pixels hit, q pixel range accuracy
 const MH_KEY = 'beamcade-matches', MH_MAX = 50;
 const mhClean = l => (Array.isArray(l) ? l : []).filter(e => e && +e.t > 0).sort((a, b) => b.t - a.t).slice(0, MH_MAX);
 let mh = []; mhLoad();
@@ -10594,7 +10773,7 @@ function drawAccount() {
 // Shop items, style bank, XP/rank, badges, looks, settings, weekly track, match history and records follow your Google account.
 // Sync only runs on the main menu. Counters (style bank, XP, weekly points) add what each device earned since its last sync,
 // lists are joined, records keep the best, settings/looks keep the newest. Cloud data is pulled and shown first; a failed write never blocks the pull.
-const SYNC_FIX = ['beamcade', 'beamcade-adapt', 'beamcade-badges', 'beamcade-bank', 'beamcade-best', 'beamcade-look', 'beamcade-matches', 'beamcade-owned', 'beamcade-rank', 'beamcade-scores', 'beamcade-sfx', 'beamcade-train', 'beamcade-week', 'beamcade-xs'];
+const SYNC_FIX = ['beamcade', 'beamcade-adapt', 'beamcade-badges', 'beamcade-bank', 'beamcade-best', 'beamcade-look', 'beamcade-matches', 'beamcade-owned', 'beamcade-pixels-0', 'beamcade-pixels-1', 'beamcade-pixels-2', 'beamcade-rank', 'beamcade-scores', 'beamcade-sfx', 'beamcade-train', 'beamcade-week', 'beamcade-xs'];
 const syncKey = k => SYNC_FIX.includes(k) || /^beamcade-(race2|ghost)-\d+$/.test(k);
 let syncWant = false, syncBusy = false, syncLocalSeq = 0, syncLastWrite = 0, syncNote = '', syncErr = false;
 const SYNC_MIN_MS = 2100; // Firestore rules allow one players/<uid> write per 2s
@@ -10655,7 +10834,7 @@ function syncMerge(L, C, lt, ct, base) {
       const all = [...jp(a, []), ...jp(b, [])], seen = new Set(), wkNow = weekOf(Date.now());
       const u = all.filter(e => { const id = e.t + '_' + e.s; if (seen.has(id)) return false; seen.add(id); return true; }).sort((m, n) => n.s - m.s);
       M[k] = JSON.stringify(u.filter((e, i) => i < 20 || weekOf(e.t) === wkNow));
-    } else if (k === 'beamcade-best' || k === 'beamcade-train') M[k] = String(Math.max(num(a), num(b)));
+    } else if (k === 'beamcade-best' || k === 'beamcade-train' || /^beamcade-pixels-/.test(k)) M[k] = String(Math.max(num(a), num(b)));
     else if (/^beamcade-race2-/.test(k)) M[k] = String(Math.min(...[num(a), num(b)].filter(Boolean)) || 0);
     else if (/^beamcade-ghost-/.test(k)) { const x = jp(a, {}), y = jp(b, {}); M[k] = (x.t || 1e9) <= (y.t || 1e9) ? a : b; }
     else M[k] = (lt[k] || 0) >= (ct[k] || 0) ? a : b; // settings, looks, look speed, bot skill: newest wins
@@ -10684,7 +10863,7 @@ function syncHydrate() {
   try { xs = +(localStorage.getItem('beamcade-xs') || 1) || 1; } catch (e) {}
   try {
     const s = JSON.parse(localStorage.getItem('beamcade') || '{}');
-    if (s.diff != null) diff = s.diff; if (s.qdiff != null) qdiff = s.qdiff; if (s.qmode != null) qmode = okQmode(s.qmode); if (s.trainDiff != null) trainDiff = Math.max(0, Math.min(2, +s.trainDiff || 0));
+    if (s.diff != null) diff = s.diff; if (s.qdiff != null) qdiff = s.qdiff; if (s.qmode != null) qmode = okQmode(s.qmode); if (s.trainDiff != null) trainDiff = Math.max(0, Math.min(2, +s.trainDiff || 0)); if (TRAINS.includes(s.trainType)) trainType = s.trainType;
     if (s.sens) sens = s.sens; if (s.mode) mode = s.mode; if (s.arena != null) arena = Math.max(0, Math.min(ANAMES.length - 1, s.arena | 0)); if (s.theme && THEMES[s.theme]) theme = s.theme;
     if (s.dashRing) dashRing = true; if (s.nightPick) nightPick = s.nightPick; if (s.wxPick) wxPick = s.wxPick;
     if (s.tcount) tcount = Math.max(2, Math.min(4, s.tcount)); if (s.tsize) tsize = Math.max(1, Math.min(4, s.tsize)); if (s.botCount != null) botCount = Math.max(0, Math.min(7, s.botCount | 0));
@@ -10758,9 +10937,9 @@ async function plSync() {
 }
 setInterval(() => { if (syncWant) plSync().catch(() => { syncBusy = false; syncWant = true; syncSetNote('Could not sync profile.', true); }); }, 2500);
 fbInit();
-const mhWhat = e => e.m === 5 ? (e.x ? 'Finished in ' + e.x + ' s' : e.r === 1 ? 'Finished' : 'Did not finish') : e.m === 6 ? (e.x || 0) + ' targets' : `${e.k || 0} frags · ${e.d || 0} deaths · ${(e.s || 0).toLocaleString()} style`;
+const mhWhat = e => e.m === 7 ? `${e.x || 0} pixels · ${e.q || 0}% accuracy · ${(e.s || 0).toLocaleString()} points` : e.m === 5 ? (e.x ? 'Finished in ' + e.x + ' s' : e.r === 1 ? 'Finished' : 'Did not finish') : e.m === 6 ? (e.x || 0) + ' targets' : `${e.k || 0} frags · ${e.d || 0} deaths · ${(e.s || 0).toLocaleString()} style`;
 function drawMatches() {
-  $('hist').innerHTML = mh.length ? `<ol>${mh.map(e => `<li class="${['lost', 'won'][e.r] || ''}"><i title="${['Lost', 'Won', 'Draw'][e.r] || 'Training'}">${['L', 'W', 'D'][e.r] || 'T'}</i><b>${(MODES[e.m] || ['?'])[0]} · ${ANAMES[e.a] || ''}${e.o ? ' · Online' : ''}</b><small>${esc(mhWhat(e))}<br>${new Date(e.t).toLocaleString(undefined, {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'})}</small></li>`).join('')}</ol>`
+  $('hist').innerHTML = mh.length ? `<ol>${mh.map(e => `<li class="${['lost', 'won'][e.r] || ''}"><i title="${['Lost', 'Won', 'Draw'][e.r] || 'Training'}">${['L', 'W', 'D'][e.r] || 'T'}</i><b>${(MODES[e.m] || ['?'])[0]}${e.m === 7 ? '' : ' · ' + (ANAMES[e.a] || '')}${e.o ? ' · Online' : ''}</b><small>${esc(mhWhat(e))}<br>${new Date(e.t).toLocaleString(undefined, {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'})}</small></li>`).join('')}</ol>`
     : '<p class="empty">No matches yet. Finish a match and it shows here.</p>';
 }
 function drawProfile() {
@@ -11586,17 +11765,17 @@ function sim(dt) {
   gt += dt;
   if (state === 'play') cdTick(dt);
   const hold = cdOn;
-  if (state === 'play' && mode !== 5 && !hold) { timeLeft -= dt; if (timeLeft <= 0 && endT <= 0) endT = .01; }
+  if (state === 'play' && mode !== 5 && !hold) { timeLeft -= dt; if (timeLeft <= 0 && endT <= 0) { endT = .01; if (mode === 7) pixEnd(); } }
   if (!hold) for (const b of bots) if (b.alive) botThink(b, dt);
   if (state === 'play' && player.alive) {
     const i = player.inp;
-    if (hold) { i.fwd = 0; i.side = 0; i.jump = false; i.dash = false; }
+    if (hold || mode === 7) { i.fwd = 0; i.side = 0; i.jump = false; i.dash = false; }
     else if (touch) { i.fwd = -joy.y; i.side = joy.x; }
     else {
       i.fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
       i.side = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
     }
-    if (!hold) {
+    if (!hold && mode !== 7) {
       i.jump = !!keys.Space || jumpHeld;
       if (dashReq) i.dash = true;
     }
@@ -11611,7 +11790,7 @@ function sim(dt) {
       wx.gust = .6 + .4 * Math.sin(gt * .7) + .25 * Math.sin(gt * 2.3);
       for (const e of ents) if (e.alive && !e.ground && e.ventT !== gt) { e.vel.x += wx.dir.x * 5 * wx.gust * dt; e.vel.z += wx.dir.z * 5 * wx.gust * dt; }
     }
-    updFlags(dt); updZone(dt); updItems(dt); updRare(dt); updNuke(dt); updHill(dt); updRace(dt); updTrain(dt);
+    updFlags(dt); updZone(dt); updItems(dt); updRare(dt); updNuke(dt); updHill(dt); updRace(dt); updTrain(dt); updPix(dt);
   } else {
     for (const e of ents) { e.vel.set(0, 0, 0); e.inp.fwd = 0; e.inp.side = 0; e.inp.jump = false; e.inp.dash = false; }
   }
@@ -11790,7 +11969,7 @@ function drawDock(id) {
 }
 function drawQuickModes() {
   const el = $('quickModes'); if (!el) return;
-  el.innerHTML = MODES.map(([n], i) => `<button type="button" class="modechip${i === mode ? ' on' : ''}" data-qm="${i}">${n}</button>`).join('');
+  el.innerHTML = PICKS.map(([i, n]) => `<button type="button" class="modechip${i === mode ? ' on' : ''}" data-qm="${i}">${n}</button>`).join('');
   setTrainDiffUI();
 }
 $('quickModes') && $('quickModes').addEventListener('click', e => {
@@ -12118,7 +12297,7 @@ function podiumHTML(list) {
 function drawLastScore() {
   const el = $('scoreLast'); if (!el) return;
   if (!lastRound) { el.innerHTML = '<p class="note">No finished round yet. Play a match, then come back for the podium and rematch.</p>'; return; }
-  el.innerHTML = podiumHTML(lastRound.rank) + scoreTable(lastRound.rank, lastRound) + `<div class="playrow"><button class="btn alt" id="scoreMenu">Main Menu</button><button class="btn volt" id="scoreRematch">Again</button></div>`;
+  el.innerHTML = (lastRound.card || podiumHTML(lastRound.rank) + scoreTable(lastRound.rank, lastRound)) + `<div class="playrow"><button class="btn alt" id="scoreMenu">Main Menu</button><button class="btn volt" id="scoreRematch">Again</button></div>`;
   const menuBtn = $('scoreMenu'); if (menuBtn) menuBtn.onclick = () => { initAudio(); panel('pMain'); };
   const btn = $('scoreRematch'); if (btn) btn.onclick = () => { initAudio(); rematchNow(); };
 }
@@ -12173,9 +12352,11 @@ $('overMenu') && $('overMenu').addEventListener('click', () => {
 const _endMatch = endMatch;
 endMatch = function () {
   lastRound = roundSnap();
+  const solo = mode === 7; // clearMatch() puts your own mode back
   _endMatch();
   const old = $('result').innerHTML;
-  $('result').innerHTML = podiumHTML(lastRound.rank) + scoreTable(lastRound.rank, lastRound) + old;
+  if (solo) lastRound.card = old;
+  else $('result').innerHTML = podiumHTML(lastRound.rank) + scoreTable(lastRound.rank, lastRound) + old;
   if (typeof playEndXp === 'function') playEndXp();
 };
 
@@ -12192,6 +12373,7 @@ kill = function (v, k, dist, head) {
 };
 
 addEventListener('keydown', e => {
+  if ($('trainDlg').open) return; // its own buttons get the keys
   if (!$('menu').hidden && $('pMain') && !$('pMain').hidden && state === 'menu' && !overHeld) {
     if (e.code === 'Space') { e.preventDefault(); $('play').click(); }
     const map = {Digit1: 'pMulti', Digit2: 'pWeek', Digit3: 'pShop', Digit4: 'pProfile', Digit5: 'pScore', Digit6: 'pSettings'};
@@ -12221,7 +12403,7 @@ $('menu').addEventListener('click', e => {
 drawQuickModes(); drawDock('pMain'); drawChrome(); drawPwaPrompt(); applyXs();
 
 drawMut(); drawSnd(); drawArena(); drawBadges(); setDiffUI(); setModeUI();
-function drawBots() { $('bots').value = botCount; $('botsv').textContent = botCount === 0 ? 'None' : botCount; if ($('diffRow') && !$('botsRow').hidden) $('diffRow').hidden = mode === 6 || botCount === 0; if ($('roundRow')) $('roundRow').hidden = mode === 5 || mode === 6; if (typeof drawCustSum === 'function') drawCustSum(); }
+function drawBots() { $('bots').value = botCount; $('botsv').textContent = botCount === 0 ? 'None' : botCount; if ($('diffRow') && !$('botsRow').hidden) $('diffRow').hidden = TRAINING() || botCount === 0; if ($('roundRow')) $('roundRow').hidden = SOLO(); if (typeof drawCustSum === 'function') drawCustSum(); }
 $('tcount').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tcount = +b.dataset.v; drawTeams(); save(); if (state === 'menu') menuBots(); });
 $('tsize').addEventListener('input', e => { tsize = +e.target.value; drawTeams(); save(); if (state === 'menu') menuBots(); });
 $('bots').addEventListener('input', e => { botCount = +e.target.value; drawBots(); save(); if (state === 'menu') menuBots(); });
@@ -12261,7 +12443,7 @@ requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
 // online matches: always day. The arena is lit for everyone, so a night roll per player would only add a flashlight that washes out bright maps
 function applyMatchLook(seed) { night = false; setWeather(false, seed); }
-window.__bc = {ents, player, updSteps, stepCam, stepLag, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, set roomMax(v) { roomMax = v; }, get maxScore() { return maxScore(); }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, addFeed, netFx, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
+window.__bc = {pix, ents, player, updSteps, stepCam, stepLag, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, set roomMax(v) { roomMax = v; }, get maxScore() { return maxScore(); }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, addFeed, netFx, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
 }
 </script>
 <script type="module" src="./mp-client.js"></script>
