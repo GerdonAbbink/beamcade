@@ -631,6 +631,7 @@ function applyEvents(events) {
     if (ev.kind === EV_STYLE && ev.a === slot && ev.extra) {
       bc.netFx.style(ev.extra);
       if (ev.b === 2) bc.netFx.flagCap();
+      if (ev.b === 3) bc.netFx.hillSecond();
     }
     if (ev.kind === EV_ITEM && ev.extra && ITEMS[ev.extra.k]) {
       if (ev.a === slot) pwEnd[ev.extra.k] = ev.tick + ITEMS[ev.extra.k].dur * tickHz;
