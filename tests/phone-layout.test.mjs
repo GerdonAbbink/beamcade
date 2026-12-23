@@ -11,12 +11,13 @@ const css = cut('/* phone layout (G', '</style>'), query = '(max-height:519px) a
 assert(css.includes('@media ' + query) && html.includes(`const PHONE = matchMedia('${query}')`), 'same query in CSS and script');
 for (const side of ['left', 'right', 'bottom']) assert(css.includes(`env(safe-area-inset-${side})`), 'menu stays clear of the ' + side + ' edge');
 
-// every map has a button in both pickers and a picture (or a plain tile, so a missing picture is only a warning)
+// every map has a button in the map picker and a picture (or a plain tile, so a missing picture is only a warning)
 const names = [...cut('const MAPS = [', '];').matchAll(/name: '([^']+)'/g)].map(m => m[1]);
-for (const id of ['arena', 'parena']) {
+for (const id of ['arena']) {
   const n = [...cut(`id="${id}">`, '</div>').matchAll(/data-a="(\d+)"/g)].map(m => +m[1]);
   assert(n.length === names.length && n.every((v, i) => v === i), `#${id} has a button for each map`);
 }
+assert(!html.includes('parena'), 'no map picker in the pause menu');
 const mapPic = new Function('ANAMES', cut('const mapPic =', '\n') + 'return mapPic;')(names);
 names.forEach((n, i) => { if (!existsSync(new URL(mapPic(i), root))) console.warn('no picture for ' + n + ': ' + mapPic(i)); });
 assert(existsSync(new URL(mapPic(4), root)), 'picture names match, orbital-dock.jpg');
