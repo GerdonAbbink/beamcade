@@ -11,23 +11,23 @@ const list = html.match(/const BADGES = \[[\s\S]*?\n\];\nconst NEED = .*\n/)[0];
 
 // run the page's own daily challenge, trials and cards, with a clock and a storage we control
 function page(day, store = {}) {
-  const el = {innerHTML: '', classList: {toggle() {}}}, log = {bank: 0, said: []};
+  const el = {innerHTML: '', classList: {toggle() {}}}, tab = {}, log = {bank: 0, said: []};
   class Clock extends Date { constructor(...a) { super(...(a.length ? a : [page.now])); } static now() { return page.now; } }
   page.now = +new Date(day + 'T12:00:00');
   const env = {
-    $: () => el, esc: s => s, wkCheck: () => {}, wkTier: () => 0, wkInto: () => 0, wkSpan: () => 300, wkNeed: () => 300, WK_TIERS: 15, wk: {p: 0},
+    $: id => id === 'wkTabTrials' ? tab : el, esc: s => s, wkCheck: () => {}, wkTier: () => 0, wkInto: () => 0, wkSpan: () => 300, wkNeed: () => 300, WK_TIERS: 15, wk: {p: 0},
     ANAMES: ['A', 'B', 'C', 'D', 'E', 'F', 'G'], Date: Clock, player: {style: 1000}, addBank: n => { log.bank += n; }, announce: t => log.said.push(t), sfx: {ann() {}},
-    localStorage: {getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }}
+    chalPop: (h, t, pay) => log.said.push(h), localStorage: {getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }}
   };
   const week = html.match(/const weekOf = .*\n/)[0], body = html.match(/\/\/ daily challenge: same one for everybody[\s\S]*?(?=\/\/ keep the match across a page reload)/)[0], draw = html.match(/function drawTrials\(\) \{[\s\S]*?\n\}\n/)[0];
   const api = new Function(...Object.keys(env), 'let mode = 0, arena = 0;' + week + body + draw +
-    'return {CH, TRIALS, chalAdd, chalMark, trialAdd, matchCount, drawTrials, cleanTrials, joinTrials, weekMap, bossOpen, set(m, a) { mode = m; arena = a; }, pick(id) { ch = CH.find(c => c.id === id); chal = {...chal, id, p: 0, done: false, got: []}; }, get ch() { return ch; }, get chal() { return chal; }, get tr() { return tr; }};')(...Object.values(env));
-  return Object.assign(api, {el, log, store});
+    'return {CH, TRIALS, chalAdd, chalMark, trialAdd, matchCount, drawTrials, cleanTrials, joinTrials, weekMap, bossOpen, set(m, a) { mode = m; arena = a; }, joinDaily, cleanDaily, pick(id) { dl.list = [{d: dl.last, id, p: 0, done: false, got: []}]; }, get chal() { return chalToday(); }, get ch() { return chOf(chalToday()); }, get wait() { return chalWait(); }, get dl() { return dl; }, get tr() { return tr; }};')(...Object.values(env));
+  return Object.assign(Object.create(api), {el, tab, log, store});
 }
 const cards = p => { p.drawTrials(); return [...p.el.innerHTML.matchAll(/trialhd"><b>(.*?)<\/b><span>(.*?)<\/span>/g)].map(m => m[1] + ' ' + m[2]); };
 
 let p = page('2026-12-23');
-assert(cards(p).length === 12 && html.includes('Trials (12)'), 'phone tab shows the right count: ' + cards(p));
+assert(cards(p).length === 12 && p.tab.textContent === 'Trials (12)', 'phone tab shows the right count: ' + cards(p));
 assert(p.CH.length === 19 && new Set(p.CH.map(c => c.id)).size === 19 && p.TRIALS.length === 10, 'all challenges are there');
 assert(p.CH.every(c => c.pay > 0) && new Set(p.CH.map(c => c.pay)).size > 3, 'every daily pays, not all the same');
 assert(p.CH.filter(c => c.id === 'streak').every(c => c.n <= 5) && !p.TRIALS.some(t => t.id === 'streak'), 'streaks fit in a match to 10');
@@ -41,9 +41,18 @@ p.pick('mix'); p.chalMark('mix', 'head'); p.chalMark('mix', 'head'); assert(p.ch
 p.chalMark('mix', 'air'); p.chalMark('mix', 'long'); assert(p.chal.done, 'one of each');
 p = page('2026-12-23'); p.chalAdd(p.ch.id, 9999, true); const paid = p.log.bank; assert(paid === p.ch.pay, 'paid');
 let q = page('2026-12-23', p.store); q.chalAdd(q.ch.id, 9999, true); assert(q.chal.done && q.log.bank === 0, 'not again after a reload');
-q = page('2026-12-24', p.store); assert(!q.chal.done && q.ch.id !== p.ch.id && q.tr.n.daily === 1, 'new day: new daily, same week');
-page.now = +new Date('2026-12-25T12:00:00'); q.drawTrials(); assert(q.ch.id !== p.CH[0] && q.chal.day === '2026-12-25', 'midnight with the game open');
+q = page('2026-12-24', p.store); assert(!q.chal.done && q.ch.id !== p.ch.id && q.tr.n.daily === 1 && q.wait.length === 0, 'new day: new daily, same week');
+page.now = +new Date('2026-12-25T12:00:00'); q.drawTrials(); assert(q.chal.d === q.dl.last && q.wait.length === 1, 'midnight with the game open: yesterday waits');
 page.now = +new Date('2026-12-28T00:01:00'); q.drawTrials(); assert(q.tr.n.daily === 0, 'Monday: back to 0');
+
+// missed days wait, up to 3
+p = page('2026-12-07'); assert(p.wait.length === 0, 'nothing waits on the first day');
+q = page('2026-12-09', p.store); assert(q.wait.length === 2 && cards(q).length === 14 && q.tab.textContent === 'Trials (14)', 'two missed days');
+const old = q.wait[1]; q.chalAdd(old.id, 9999, true); assert(old.done && q.wait.length === 1 && q.log.said[0] === 'Missed daily done' && q.log.bank > 0 && !q.chal.done, 'a missed one can still be done');
+let w = page('2026-12-20', q.store); assert(w.wait.length === 3 && w.wait.every(e => e.d >= w.dl.last - 3), 'never more than 3 wait');
+const stale = p.cleanDaily({last: q.dl.last - 1, list: [{...old, p: 0, done: false}]}), both = p.joinDaily(q.dl, stale);
+assert(both.list.find(e => e.d === old.d).done && both.list.length === 3, 'an old device does not bring a finished one back');
+assert(p.cleanDaily({day: '2026-12-9', p: 2, done: true}).list.length === 0 && p.cleanDaily({list: 5}).last === 0, 'old or broken save');
 
 // matches
 p = page('2026-12-23');
@@ -56,7 +65,7 @@ p.pick('last'); p.set(3, 0); p.matchCount(false, 2, 2); assert(!p.chal.done, 'se
 // boss
 p = page('2026-12-23'); p.trialAdd('boss', 1); assert(p.tr.n.boss === 0 && p.el.innerHTML !== undefined, 'locked');
 for (const t of p.TRIALS) if (t.id !== 'boss') for (let i = 0; !p.tr.done.includes(t.id); i++) p.trialAdd(t.id, p.tr.got[t.id] ? i : 1);
-assert(p.bossOpen() && p.log.said.includes('Boss trial is open'), 'boss opens'); for (let i = 0; i < 5; i++) p.trialAdd('boss', 1);
+assert(p.bossOpen() && p.log.said.some(t => /boss trial is open/.test(t)), 'boss opens'); for (let i = 0; i < 5; i++) p.trialAdd('boss', 1);
 assert(p.log.bank === p.TRIALS.reduce((n, t) => n + t.pay, 0), 'every trial pays once');
 
 // two devices in one week

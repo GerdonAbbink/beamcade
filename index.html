@@ -73,6 +73,16 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #rareVig{position:absolute;inset:0;box-shadow:inset 0 0 90px 10px #ffc23d66;opacity:0;transition:opacity .3s}#rareVig.on{opacity:1}
 /* your own spawn shield: a soft edge glow in your beam color, gone the moment the shield is */
 #spawnVig{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 12px var(--beam,#22f0ff);opacity:0}
+/* a finished daily or weekly challenge: over the match and over the end screen, never in the way of a tap */
+#chalPop{position:fixed;z-index:60;left:50%;bottom:calc(20% + env(safe-area-inset-bottom));transform:translateX(-50%);pointer-events:none;max-width:min(420px,60vw);padding:10px 18px;text-align:center;color:#fff;background:rgba(8,5,20,.88);border:1px solid var(--l);border-radius:12px;box-shadow:0 0 22px #d9ff0044;animation:chalIn .3s ease}
+#chalPop[hidden]{display:none}
+body:has(#menu:not([hidden])) #chalPop{bottom:auto;top:calc(6px + env(safe-area-inset-top))} /* end screen: keep the XP bars and buttons free */
+#chalPop small{display:block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--l)}
+#chalPop b{display:block;font-size:17px;line-height:1.25;margin:2px 0}
+#chalPop span{font-size:14px;font-weight:800;color:var(--c)}
+@keyframes chalIn{0%{opacity:0;transform:translate(-50%,16px)}100%{opacity:1;transform:translate(-50%,0)}}
+@media (max-height:519px){#chalPop{padding:6px 14px}#chalPop b{font-size:14px}#chalPop small{font-size:10px}#chalPop span{font-size:12px}}
+@media (prefers-reduced-motion:reduce){#chalPop{animation:none}}
 #ann .a.r{color:#fff6dc;text-shadow:0 2px 0 #0b0618,0 0 18px #ffc23d,0 0 4px #ffc23d}
 #ann{position:absolute;top:22%;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
 #cdBox{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:42px;pointer-events:none;z-index:4;max-width:min(92vw,520px)}
@@ -2101,6 +2111,7 @@ h1 span{color:var(--c)}
 <div id="rotate"><div class="ph"></div>Turn your phone sideways<small>BeamCade plays in landscape</small></div>
 <canvas id="c"></canvas>
 
+<div id="chalPop" role="status" hidden></div>
 <div id="hud" hidden>
   <div id="top"><div id="timer">3:00</div><div id="goal">First to 15 frags</div><div id="hillHud" hidden><div id="hillRing"></div><div id="hillLbl"></div></div></div>
   <div id="fpsHud">-- FPS</div>
@@ -9405,6 +9416,20 @@ function announce(text, cls) {
   while (a.children.length > 4) a.firstChild.remove();
   setTimeout(() => d.remove(), 1700);
 }
+// a finished challenge gets its own card: kill messages push each other away too fast. More than one: one after the other
+const chalQ = []; let chalT = 0;
+function chalPop(head, text, pay) {
+  chalQ.push([head, text, pay]);
+  if (state === 'play') say(head);
+  if (!chalT) chalNext();
+}
+function chalNext() {
+  const q = chalQ.shift(), el = $('chalPop'); el.hidden = true;
+  if (!q) { chalT = 0; return; }
+  el.innerHTML = `<small>${esc(q[0])}</small><b>${esc(q[1])}</b><span>+${q[2].toLocaleString()} style</span>`;
+  void el.offsetWidth; el.hidden = false; sfx.ann();
+  chalT = setTimeout(chalNext, 3000);
+}
 const fmt = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
 // ---------- input ----------
@@ -10674,10 +10699,8 @@ function syncMerge(L, C, lt, ct, base) {
       const x = jp(a, {}) || {}, y = jp(b, {}) || {}, o = {};
       for (const c of new Set([...Object.keys(x), ...Object.keys(y)])) o[c] = [...new Set([...(x[c] || []), ...(y[c] || [])])];
       M[k] = JSON.stringify(o);
-    } else if (k === 'beamcade-daily' && jp(a, {}).day === jp(b, {}).day && jp(a, {}).id === jp(b, {}).id) {
-      const x = jp(a, {}), y = jp(b, {}), got = [...new Set([...(x.got || []), ...(y.got || [])])];
-      M[k] = JSON.stringify({day: x.day, id: x.id, p: Math.max(x.p || 0, y.p || 0, got.length), done: !!(x.done || y.done), got});
-    } else if (k === 'beamcade-trials') {
+    } else if (k === 'beamcade-daily') M[k] = JSON.stringify(joinDaily(cleanDaily(jp(a, {})), cleanDaily(jp(b, {}))));
+    else if (k === 'beamcade-trials') {
       const x = cleanTrials(jp(a, {})), y = cleanTrials(jp(b, {}));
       M[k] = JSON.stringify(x.w !== y.w ? (x.w > y.w ? x : y) : joinTrials(x, y));
     } else if (k === 'beamcade-badges') {
@@ -11562,37 +11585,63 @@ const CH = [
   {id: 'last', n: 1, pay: 2500, t: 'Finish in the top 2 of a last standing match'}, {id: 'win', n: 1, pay: 3000, t: 'Win a match on Normal or Hard'},
   {id: 'pad', n: 2, pay: 4000, t: 'Get 2 air shot kills within 4 seconds of a jump pad'}
 ];
-let ch, chal;
-const chalDay = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
-function chalLoad() {
-  const d = new Date();
-  ch = CH[Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) % CH.length];
-  chal = {day: chalDay(), id: ch.id, p: 0, done: false, got: []};
-  try { const c = JSON.parse(localStorage.getItem('beamcade-daily') || 'null'); if (c && c.day === chal.day && c.id === ch.id) chal = {...chal, p: +c.p || 0, done: !!c.done, got: Array.isArray(c.got) ? c.got : []}; } catch (e) {}
+// A daily you did not finish waits for you, up to 3 of them (G, 2026-12-23). All that are open count at the same time.
+// dl.last = the last day we looked, dl.list = one entry a day: d day, id challenge, p how far, got kinds for "one of each", done = finished and paid.
+// Finished ones stay in the list for a while, so another device cannot bring them back
+const CHWAIT = 3, CHKEEP = 30;
+let dl;
+const chalDay = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+const chOf = e => CH.find(c => c.id === e.id);
+function cleanDaily(o) {
+  const list = (o && Array.isArray(o.list) ? o.list : []).filter(e => e && Number.isInteger(e.d) && chOf(e));
+  return {last: (o && +o.last) || 0, list: list.map(e => ({d: e.d, id: e.id, p: Math.max(0, +e.p || 0), done: !!e.done, got: Array.isArray(e.got) ? e.got : []}))};
 }
+function trimDaily(o) {
+  o.list.sort((a, b) => b.d - a.d); // newest first
+  let n = 0;
+  o.list = o.list.filter(e => e.d > o.last - CHKEEP && (e.done || e.d >= o.last || n++ < CHWAIT));
+  return o;
+}
+// two devices: per day the furthest of the two
+function joinDaily(x, y) {
+  const list = [...x.list];
+  for (const e of y.list) {
+    const i = list.findIndex(k => k.d === e.d), k = list[i];
+    if (!k) list.push(e);
+    else if (k.id !== e.id) list[i] = e.done ? e : k;
+    else { const got = [...new Set([...k.got, ...e.got])]; list[i] = {d: k.d, id: k.id, p: Math.max(k.p, e.p, got.length), done: k.done || e.done, got}; }
+  }
+  return trimDaily({last: Math.max(x.last, y.last), list});
+}
+function chalLoad() { try { dl = cleanDaily(JSON.parse(localStorage.getItem('beamcade-daily') || 'null')); } catch (e) { dl = cleanDaily(null); } chalCheck(); }
+function chalSave() { try { localStorage.setItem('beamcade-daily', JSON.stringify(dl)); } catch (e) {} }
+// a new day: add its challenge, and those of the days you were away
+function chalCheck() {
+  const t = chalDay();
+  if (dl.last === t && dl.list.some(e => e.d === t)) return;
+  for (let d = dl.last && dl.last < t ? Math.max(dl.last + 1, t - CHWAIT) : t; d <= t; d++)
+    if (!dl.list.some(e => e.d === d)) dl.list.push({d, id: CH[d % CH.length].id, p: 0, done: false, got: []});
+  dl.last = t; trimDaily(dl); chalSave();
+}
+const chalToday = () => dl.list.find(e => e.d === dl.last);
+const chalWait = () => dl.list.filter(e => e.d < dl.last && !e.done); // newest first
 chalLoad();
 function drawChal() {
-  if (chal.day !== chalDay()) chalLoad();
-  const d = $('daily'); d.classList.toggle('done', chal.done);
-  const p = Math.min(chal.p, ch.n), pct = Math.round(p / ch.n * 100), pay = '+' + ch.pay.toLocaleString() + ' style';
-  d.innerHTML = `<b>Daily challenge</b><div class="chalText">${esc(ch.t)}</div><div class="xp"><i style="width:${pct}%"></i></div><small>${chal.done ? 'Done! ' + pay : p + ' / ' + ch.n + ' · ' + pay}</small>`;
+  chalCheck();
+  const today = chalToday(), wait = chalWait(), e = today.done && wait.length ? wait[0] : today, c = chOf(e), more = wait.length - (e === today ? 0 : 1);
+  const d = $('daily'); d.classList.toggle('done', e.done);
+  const p = Math.min(e.p, c.n), pct = Math.round(p / c.n * 100), pay = '+' + c.pay.toLocaleString() + ' style';
+  d.innerHTML = `<b>${e === today ? 'Daily challenge' : 'Missed daily'}</b><div class="chalText">${esc(c.t)}</div><div class="xp"><i style="width:${pct}%"></i></div><small>${e.done ? 'Done! ' + pay : p + ' / ' + c.n + ' · ' + pay}${more ? ' · ' + more + ' more waiting' : ''}</small>`;
 }
-function chalAdd(id, v, best) {
-  if (chal.day !== chalDay()) chalLoad();
-  if (chal.done || ch.id !== id) return;
-  chal.p = best ? Math.max(chal.p, v) : chal.p + v;
-  if (chal.p >= ch.n) {
-    chal.done = true; addBank(ch.pay); trialAdd('daily', 1);
-    announce('Daily challenge done', 'g'); announce('+' + ch.pay.toLocaleString() + ' style for the shop', 's'); sfx.ann();
-  }
-  try { localStorage.setItem('beamcade-daily', JSON.stringify(chal)); } catch (e) {}
-  drawChal();
+const chalOpen = id => { chalCheck(); return dl.list.filter(e => e.id === id && !e.done && e.d <= dl.last); };
+function chalStep(e, p) {
+  const c = chOf(e); e.p = p;
+  if (e.p >= c.n) { e.done = true; addBank(c.pay); trialAdd('daily', 1); chalPop(e.d === dl.last ? 'Daily challenge done' : 'Missed daily done', c.t, c.pay); }
+  chalSave(); drawChal();
 }
+function chalAdd(id, v, best) { for (const e of chalOpen(id)) chalStep(e, best ? Math.max(e.p, v) : e.p + v); }
 // one of each: a kind you already have does not count again
-function chalMark(id, kind) {
-  if (ch.id !== id || chal.done || chal.got.includes(kind)) return;
-  chal.got.push(kind); chalAdd(id, chal.got.length, true);
-}
+function chalMark(id, kind) { for (const e of chalOpen(id)) if (!e.got.includes(kind)) { e.got.push(kind); chalStep(e, e.got.length); } }
 drawChal();
 
 // weekly trials: the same for everybody, back to 0 every Monday. The boss trial opens when all the others are done
@@ -11626,6 +11675,7 @@ function joinTrials(x, y) {
 }
 function trialLoad() { try { tr = cleanTrials(JSON.parse(localStorage.getItem('beamcade-trials') || 'null')); } catch (e) { tr = cleanTrials(null); } trialCheck(); }
 function trialCheck() { const w = weekOf(Date.now()); if (tr.w !== w) tr = cleanTrials({w}); }
+const trialText = t => typeof t.t === 'function' ? t.t() : t.t;
 const bossOpen = () => TRIALS.every(t => t.id === 'boss' || tr.done.includes(t.id));
 function trialAdd(id, v) {
   trialCheck();
@@ -11634,8 +11684,7 @@ function trialAdd(id, v) {
   if (tr.got[id]) { if (tr.got[id].includes(v)) return; tr.got[id].push(v); tr.n[id] = tr.got[id].length; } else tr.n[id] += v;
   if (tr.n[id] >= t.n) {
     tr.done.push(id); addBank(t.pay);
-    announce('Weekly trial done: ' + t.name, 'g'); announce('+' + t.pay.toLocaleString() + ' style for the shop', 's'); sfx.ann();
-    if (id !== 'boss' && bossOpen()) announce('Boss trial is open', 'g');
+    chalPop(id !== 'boss' && bossOpen() ? 'Weekly trial done, boss trial is open' : 'Weekly trial done', t.name + ': ' + trialText(t), t.pay);
   }
   try { localStorage.setItem('beamcade-trials', JSON.stringify(tr)); } catch (e) {}
 }
@@ -11991,13 +12040,14 @@ function drawTrials() {
   wkCheck();
   const cards = [];
   drawChal(); trialCheck();
-  cards.push({title: 'DAILY CHALLENGE', desc: ch.t, p: Math.min(chal.p, ch.n), g: ch.n, done: chal.done, reward: '+' + ch.pay.toLocaleString() + ' style'});
+  for (const e of [chalToday(), ...chalWait()]) { const c = chOf(e); cards.push({title: e.d === dl.last ? 'DAILY CHALLENGE' : 'MISSED DAILY', desc: c.t, p: Math.min(e.p, c.n), g: c.n, done: e.done, reward: '+' + c.pay.toLocaleString() + ' style'}); }
   const tier = wkTier(), next = Math.min(WK_TIERS, tier + 1);
   cards.push({title: 'WEEKLY TRACK', desc: tier >= WK_TIERS ? 'All 15 tiers unlocked this week.' : `Reach tier ${next} with match XP.`, p: tier >= WK_TIERS ? wkNeed(WK_TIERS) : wkInto(wk.p), g: tier >= WK_TIERS ? wkNeed(WK_TIERS) : wkSpan(wk.p), done: tier >= WK_TIERS, reward: 'Style or weekly-only look'});
   for (const t of TRIALS) {
-    const lock = t.id === 'boss' && !bossOpen(), text = typeof t.t === 'function' ? t.t() : t.t;
+    const lock = t.id === 'boss' && !bossOpen(), text = trialText(t);
     cards.push({title: t.name.toUpperCase(), desc: lock ? 'Do the others first, then: ' + text.toLowerCase() : text, p: Math.min(tr.n[t.id], t.n), g: t.n, done: tr.done.includes(t.id), lock, reward: '+' + t.pay.toLocaleString() + ' style'});
   }
+  $('wkTabTrials').textContent = `Trials (${cards.length})`;
   el.innerHTML = cards.map(t => {
     const pct = t.g > 0 ? Math.max(0, Math.min(100, Math.round(t.p / t.g * 100))) : 0, claimed = t.done;
     return `<div class="trial bc-hover-card${claimed ? ' claimed' : ''}"><div class="trialhd"><b>${esc(t.title)}</b><span>${t.p.toLocaleString()}/${t.g.toLocaleString()}</span></div><div class="note" style="margin:0">${esc(t.desc)}</div><div class="prog"><i style="width:${pct}%;background:${claimed ? 'var(--ok)' : 'linear-gradient(90deg,var(--c),var(--p),var(--l))'}"></i></div><div class="trialft"><small style="color:var(--p)">${esc(t.reward)}</small><button type="button" class="btn alt" disabled>${claimed ? 'CLAIMED' : t.lock ? 'LOCKED' : 'IN PROGRESS'}</button></div></div>`;
