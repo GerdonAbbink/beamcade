@@ -7638,7 +7638,7 @@ const activeBot = b => (mode === 1 || mode === 2) ? b.slot < tseats() - 1 : b.sl
 const bots = ents.filter(e => e.bot);
 // bots carry a flashlight at night too: a soft see-through cone from the head, so you can spot them in the dark
 bots.forEach(b => { const c = new THREE.Mesh(new THREE.ConeGeometry(1.6, 10, 16, 1, true).rotateX(Math.PI / 2).translate(0, 0, -5.2), new THREE.MeshBasicMaterial({color: 0xfff2d8, transparent: true, opacity: .07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide})); c.position.y = 1.55; c.visible = false; b.mesh.add(c); b.cone = c; });
-bots.forEach(b => { b.shieldMesh = new THREE.Mesh(new THREE.SphereGeometry(1.15, 16, 12), new THREE.MeshBasicMaterial({color: 0xffd166, transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false})); b.shieldMesh.position.y = 1; b.shieldMesh.visible = false; b.mesh.add(b.shieldMesh); });
+bots.forEach(b => { b.shieldMesh = new THREE.Mesh(); b.shieldMesh.position.y = .95; b.shieldMesh.visible = false; b.mesh.add(b.shieldMesh); }); // gets its bubble in the spawn look part
 let mode = 0;
 const TM = () => mode === 1 || mode === 2, LS = () => mode === 3, SOLO = () => mode === 5 || mode === 6;
 const CAPS = 3, LIVES = 3;
@@ -7773,10 +7773,18 @@ gl_FragColor = vec4(mix(col, vec3(1.), .2), k); }`
   });
 }
 // opens at the end of the spawn animation, then grows and fades when the shield ends
-function bubbleFx(m, t, pop, w, h) {
-  const k = Math.min(1, Math.max(0, (t - SPAWNLOCK) / SPBUB)), a = k * (1 - pop);
+function bubbleFx(m, t, pop, w, h, amt = 1) {
+  const k = Math.min(1, Math.max(0, (t - SPAWNLOCK) / SPBUB)), a = k * (1 - pop) * amt;
   m.visible = a > 0; m.material.uniforms.a.value = a;
   const z = .6 + .4 * k * (2 - k) + pop * .3; m.scale.set(w * z, h * z, w * z);
+}
+// the Shield power-up: the same bubble in gold, until a hit breaks it. It waits while the spawn shield is still up.
+function itemBubble(m, e, dt, w, h, amt) {
+  const s = e.sp;
+  if (!e.alive || state === 'menu') { s.gt = 0; s.gp = 9; m.visible = false; return; }
+  if (e.pw && e.pw.shield && !(e.prot > 0 && !SOLO())) { s.gt = (s.gt || 0) + dt; s.gp = 0; } else s.gp = (s.gp == null ? 9 : s.gp) + dt;
+  if (s.gp >= SPPOP) { s.gt = 0; m.visible = false; return; }
+  bubbleFx(m, SPAWNLOCK + s.gt, s.gp / SPPOP, w, h, amt);
 }
 // your own body, only shown while you see yourself spawn from outside. Not a player: no hits, no rules
 const selfBody = {name: 'You', color: player.color, mesh: botMesh('You', player.color), cone: {rotation: {x: 0}}, pos: player.pos, get alive() { return player.alive; }, get prot() { return player.prot; }};
@@ -7788,10 +7796,12 @@ selfBody.mesh.visible = false; selfBody.mesh.children[5].visible = false;
   const scan = new THREE.Mesh(new THREE.RingGeometry(.4, .56, 24), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending}));
   scan.rotation.x = -Math.PI / 2; g.add(scan);
   const bub = new THREE.Mesh(spBubGeo, bubbleMat(col, false)); bub.position.y = .95; bub.renderOrder = 5; bub.visible = false; g.add(bub); g.visible = false; b.mesh.add(g);
+  if (b.shieldMesh) { b.shieldMesh.geometry = spBubGeo; b.shieldMesh.material = bubbleMat(new THREE.Color(ITEMS.shield.col), false); b.shieldMesh.renderOrder = 5; }
   b.sp = {t: 9, pop: 9, clip, tilt, col, g, parts, scan, bub, glow: k[4]};
 });
 player.sp = {t: 9, vig: 0, pop: 9};
 const ownBub = new THREE.Mesh(spBubGeo, bubbleMat(new THREE.Color(), true)); ownBub.renderOrder = 5; ownBub.visible = false; ownBub.frustumCulled = false; scene.add(ownBub);
+const ownGold = new THREE.Mesh(spBubGeo, bubbleMat(new THREE.Color(ITEMS.shield.col), true)); ownGold.renderOrder = 5; ownGold.visible = false; ownGold.frustumCulled = false; scene.add(ownGold);
 // seconds of spawn shield you still have, 0 while the spawn animation runs
 const spawnShieldLeft = () => player.alive && !SOLO() && !(window.__mpOn && !player.sp.on) && player.sp.t >= SPAWNLOCK ? Math.min(SPAWNSHIELD, player.prot) : 0;
 // a flat ring that opens on the floor, once when someone comes in and once when the body is done
@@ -7890,8 +7900,9 @@ function updSpawnFx(dt) {
       else if (!s.on && e !== player) { s.wait = (s.wait || 0) + dt; if (s.wait > .12) { s.wait = 0; if (e.prot > 0) spawnFx(e); else s.on = true; } }
     }
     s.t += dt;
-    if (e !== player) { bodyFx(e, dt); continue; }
+    if (e !== player) { bodyFx(e, dt); const big = e.mesh.children[1].scale.x > 1 ? 1.25 : 1; itemBubble(e.shieldMesh, e, dt, 1.05 * big, 1.25 * big, 1); continue; }
     const live = e.alive && e.prot > 0 && !SOLO(), to = live && state !== 'menu' ? .6 + .12 * Math.sin(spClock.value * 7) : 0; s.vig += (to - s.vig) * Math.min(1, dt * (live ? 6 : 16)); if (s.vig < .005) s.vig = 0; const v = s.vig.toFixed(2); if (v !== s.shown) $('spawnVig').style.opacity = s.shown = v;
+    ownGold.position.copy(camera.position); itemBubble(ownGold, e, dt, 1.1, 1.1, .85); // softer than the spawn shield: you can carry it for a long time
     s.pop = live ? 0 : s.pop + dt;
     if (e.alive && state !== 'menu' && s.pop < SPPOP) { ownBub.position.copy(camera.position); ownBub.material.uniforms.col.value.set(player.base); bubbleFx(ownBub, s.t, s.pop / SPPOP, 1.1, 1.1); } else ownBub.visible = false;
     if (!e.alive || state === 'menu') selfBody.mesh.visible = false;
@@ -8413,7 +8424,6 @@ const netFx = {
   // Ghost flickers, almost never visible. Uses real time: the game clock stands still online
   show(e) {
     e.mesh.visible = e.alive && !(e.pw && e.pw.ghost && (performance.now() * .006) % 1 > .12);
-    if (e.shieldMesh) e.shieldMesh.visible = !!(e.pw && e.pw.shield);
   },
   drawPw,
   // power-ups as the server sees them: what lies on each spot, null = taken
@@ -11617,7 +11627,6 @@ function sim(dt) {
     if (e.mesh) {
       e.mesh.position.copy(e.pos); e.mesh.rotation.y = e.yaw;
       e.mesh.visible = e.alive && !(e.pw && e.pw.ghost > 0 && (gt * 6) % 1 > .12);
-      if (e.shieldMesh) e.shieldMesh.visible = !!(e.pw && e.pw.shield);
     }
   }
   if (state === 'play' && player.alive) {
