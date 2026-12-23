@@ -60,6 +60,16 @@ export const SK = [
   {react: .38, err: .022, turn: 4.2, cone: .06, move: .8, think: .18, hold: 0, strafe: .45},
   {react: .22, err: .012, turn: 6.0, cone: .04, move: 1, think: .18, hold: 0, strafe: .45}
 ];
+// How each bot likes to play, same numbers as PERS in index.html. near/far = distance it keeps, aim = miss factor, camp = sits on towers, rail = rail jumps
+export const PERS = {
+  Hex: {kind: 'rusher', near: 4, far: 14, dash: 2.5, aim: 1.15, move: 1.1},
+  Volt: {kind: 'rail jumper', rail: true},
+  Nova: {kind: 'sniper', near: 22, far: 48, aim: .65, move: .75, dash: .5},
+  Rook: {kind: 'tower camper', camp: true, near: 14, far: 40},
+  Zap: {kind: 'rusher', near: 5, far: 16, dash: 2, aim: 1.1, move: 1.05},
+  Ion: {kind: 'sniper', near: 20, far: 44, aim: .7, move: .8, dash: .6},
+  Flux: {kind: 'rail jumper', rail: true}
+};
 // Capture the flag, same numbers as Normal in index.html: how often a bot goes for the flag, and how near it notices its own
 export const CTF_BOT = {commit: .66, grab: .8, near: 18, react: .45};
 export const BOT_TAUNTS = ['Too slow!', 'Beam cleaned!', 'Sit down.', 'Next!', 'Outplayed.', 'Stay down.', 'Gotcha!', 'Nice try.', 'Arcade rules.', 'Keep up!'];
@@ -994,7 +1004,7 @@ export function createMatch(opts = {}) {
     e.x = s[0]; e.y = s[2] || 0; e.z = s[1]; e.vx = e.vy = e.vz = 0;
     e.yaw = Math.atan2(s[0], s[1]); e.pitch = 0;
     e.pw = {}; e.alive = true; e.charge = 1; e.prot = SPAWNPROT; e.lock = SPAWNLOCK; e.fireBuf = 0; e.dashCd = 0; e.ground = false; e.jumpT = e.railT = 0;
-    e.ai.tgt = e.ai.fly = null; e.raceIdx = e.raceIdx || 0;
+    e.ai.tgt = e.ai.fly = e.ai.wp = e.ai.top = null; e.ai.railT = 0; e.raceIdx = e.raceIdx || 0;
     emit(3, e.id, 255, {x: e.x, y: e.y, z: e.z});
   }
 
@@ -1216,8 +1226,16 @@ export function createMatch(opts = {}) {
     if (low) b.inp.jump = false; // a pad only works with your feet on it
   }
 
+  // the way up a tower: the foot of its ramp, then the top of the ramp
+  function navTo(b, g) {
+    if (g.y < 2 || b.y > g.y - 1) return g;
+    const far = re => Math.hypot(re.hi.x - g.x, re.hi.y - g.y, re.hi.z - g.z);
+    const re = map.rampEnds.reduce((a, c) => far(c) < far(a) ? c : a);
+    return rampY(re.r, b.x, b.z) !== null ? re.hi : re.lo;
+  }
+
   function botThink(b, dt) {
-    const inp = b.inp, ai = b.ai;
+    const inp = b.inp, ai = b.ai, pe = PERS[b.name] || {};
     inp.fwd = 0; inp.side = 0; inp.jump = false; inp.fire = false;
     ai.think -= dt;
     if (ai.think <= 0) {
@@ -1239,7 +1257,7 @@ export function createMatch(opts = {}) {
       ai.errT -= dt;
       if (ai.errT <= 0) {
         ai.errT = .25 + rng() * .35;
-        const m = skill.err * (1 + Math.hypot(tg.vx, tg.vz) / 12 + (tg.ground ? 0 : .4));
+        const m = skill.err * (pe.aim || 1) * (1 + Math.hypot(tg.vx, tg.vz) / 12 + (tg.ground ? 0 : .4));
         ai.ex = (rng() * 2 - 1) * m; ai.ey = (rng() * 2 - 1) * m * .6;
       }
       const f = Math.min(1, dt * 5);
@@ -1253,12 +1271,13 @@ export function createMatch(opts = {}) {
       ai.st -= dt;
       if (ai.st <= 0) {
         ai.st = (skill.strafe || .45) + rng() * 1.0; ai.sd = rng() < .5 ? -1 : 1;
-        ai.fw = dist > 28 ? 1 : dist < 9 ? -1 : (rng() * 2 - 1) * .5;
+        ai.fw = dist > (pe.far || 28) ? 1 : dist < (pe.near || 9) ? -1 : (rng() * 2 - 1) * .5;
         ai.hop = rng() < .4 * skill.move;
       }
       if (nuker) ai.fw = 1; // walk close before the blast
-      inp.side = ai.sd * skill.move; inp.fwd = ai.fw * skill.move; inp.jump = ai.hop;
-      if (b.dashCd <= 0 && rng() < dt * .3 * skill.move) inp.dash = true;
+      const mv = Math.min(1, skill.move * (pe.move || 1));
+      inp.side = ai.sd * mv; inp.fwd = ai.fw * mv; inp.jump = ai.hop;
+      if (b.dashCd <= 0 && rng() < dt * .3 * skill.move * (pe.dash || 1)) inp.dash = true;
       const face = dirOf(b.yaw, b.pitch);
       const aimDot = (face.x * dx + face.y * dy + face.z * dz) / (dist || 1);
       if (b.charge >= 1 && !(nuker && dist >= 10) && ai.seen > skill.react && aimDot >= Math.cos(skill.cone) && visible(b, tg)) {
@@ -1268,14 +1287,18 @@ export function createMatch(opts = {}) {
     } else {
       ai.tgt = null;
       ai.wpT -= dt;
-      if (!ai.wp || ai.wpT <= 0 || Math.hypot(ai.wp.x - b.x, ai.wp.z - b.z) < 2) {
+      const top = ai.top; // the tower a camper is on its way to, or sits on
+      if (top ? ai.wpT <= 0 : !ai.wp || ai.wpT <= 0 || Math.hypot(ai.wp.x - b.x, ai.wp.z - b.z) < 2) {
+        ai.top = pe.camp && mode !== 4 && map.towerTops.length && rng() < .7 ? map.towerTops[Math.floor(rng() * map.towerTops.length)] : null;
         ai.wp = map.waypoints[Math.floor(rng() * map.waypoints.length)] || {x: 0, y: 0, z: 0};
-        ai.wpT = 7;
+        ai.wpT = pe.camp ? 12 : 7;
       }
-      const wy = Math.atan2(-(ai.wp.x - b.x), -(ai.wp.z - b.z));
+      if (ai.top) ai.wp = navTo(b, ai.top);
+      const sit = ai.top && b.y > ai.top.y - 1 && Math.hypot(ai.top.x - b.x, ai.top.z - b.z) < 3; // up there: stand still and look around
+      const wy = sit ? b.yaw + dt * .8 : Math.atan2(-(ai.wp.x - b.x), -(ai.wp.z - b.z));
       b.yaw += Math.max(-5 * dt, Math.min(5 * dt, angDiff(wy, b.yaw)));
       b.pitch -= Math.max(-5 * dt, Math.min(5 * dt, b.pitch)); // nobody to aim at: gun level again, like offline
-      inp.fwd = 1; inp.jump = ai.hop && skill.move > .6;
+      inp.fwd = sit ? 0 : 1; inp.jump = !sit && ai.hop && skill.move > .6;
     }
     botToRare(b);
     if (Math.hypot(b.x, b.z) > zoneR - 4) {
@@ -1295,7 +1318,12 @@ export function createMatch(opts = {}) {
     const sp = Math.hypot(b.vx, b.vz);
     if ((inp.fwd || inp.side) && sp < 1.5 && b.ground && !(b.lock > 0)) ai.stuck += dt; else ai.stuck = 0;
     if (ai.stuck > .3) inp.jump = true;
-    if (ai.stuck > 1.2) { ai.wp = null; ai.stuck = 0; }
+    if (ai.stuck > 1.2) { ai.wp = ai.top = null; ai.stuck = 0; }
+    // rail jump: hop, then beam the floor. Not on the way to a jump pad, that only works with your feet on it
+    if (pe.rail) {
+      if (ai.railT > 0) { ai.railT -= dt; if (ai.railT <= 0) fire(b, dirOf(b.yaw, -1.35)); }
+      else if (b.ground && b.charge >= 1 && !ai.fly && rng() < dt * (tg ? .12 : .4)) { inp.jump = true; ai.railT = .05; }
+    }
   }
 
   function updMovers() {
