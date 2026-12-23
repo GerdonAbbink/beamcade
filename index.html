@@ -72,7 +72,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #rareMark.edge i{border-width:0 4px 4px 0;background:none;box-shadow:none;transform:rotate(var(--r))}
 #rareVig{position:absolute;inset:0;box-shadow:inset 0 0 90px 10px #ffc23d66;opacity:0;transition:opacity .3s}#rareVig.on{opacity:1}
 /* your own spawn shield: a soft edge glow in your beam color, gone the moment the shield is */
-#spawnVig{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 70px 6px var(--beam,#22f0ff);opacity:0}
+#spawnVig{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 12px var(--beam,#22f0ff);opacity:0}
 #ann .a.r{color:#fff6dc;text-shadow:0 2px 0 #0b0618,0 0 18px #ffc23d,0 0 4px #ffc23d}
 #ann{position:absolute;top:22%;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
 #cdBox{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:42px;pointer-events:none;z-index:4;max-width:min(92vw,520px)}
@@ -2446,7 +2446,7 @@ const scAmb = new V(), scZero = new V(0, 0, 0);
 // ---------- tuning ----------
 let G = 24, MAXS = 9.5, GACC = 11, RECHARGE = 1.1, HITMUL = 1, PADMUL = 1, RAILMUL = 1;
 const JUMP = 8.2, FRIC = 6.5, STOP = 2.5, AACC = 12, AIRCAP = 1.0;
-const DASH = 12, DASHCD = 2.2, TEAMFRAGS = 20, FRAGS = 15, SPAWNPROT = 3, SPAWNLOCK = .8, MATCH = 180, MATCH_SHORT = 90, RAD = 0.55, HGT = 1.8, EYE = 1.6;
+const DASH = 12, DASHCD = 2.2, TEAMFRAGS = 20, FRAGS = 15, SPAWNLOCK = .8, SPAWNSHIELD = 3, SPAWNPROT = SPAWNLOCK + SPAWNSHIELD /* the shield lasts 3 s after the spawn animation */, MATCH = 180, MATCH_SHORT = 90, RAD = 0.55, HGT = 1.8, EYE = 1.6;
 let roundLen = MATCH, qRoundLen = MATCH;
 // Auto bot skill: starts at Normal, gets harder when you win fights and easier when you lose them
 let adapt = 1;
@@ -7744,6 +7744,39 @@ k *= 1. - smoothstep(fogNear, fogFar, fogDepth);
 gl_FragColor = vec4(${line === 1 ? 'mix(col, vec3(1.), .25)' : line ? 'col' : 'mix(col, vec3(1.), hot * .8)'}, k); }`
   });
 }
+// the spawn shield: a honeycomb bubble in the player's color, from the end of the spawn animation until the shield is gone.
+// inside = your own, seen from your eyes: clear in the middle so you can aim, stronger to the edges of the screen
+const SPBUB = .25, spBubGeo = new THREE.SphereGeometry(1, 24, 16);
+function bubbleMat(col, inside) {
+  return new THREE.ShaderMaterial({
+    uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), {col: {value: col}, a: {value: 0}, t: spClock}), fog: true,
+    side: inside ? THREE.BackSide : THREE.FrontSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `varying vec3 vP, vN, vE;
+#include <fog_pars_vertex>
+void main() { vP = position; vN = normalMatrix * normal; vec4 mvPosition = modelViewMatrix * vec4(position, 1.); vE = -mvPosition.xyz; gl_Position = projectionMatrix * mvPosition;
+#include <fog_vertex>
+}`,
+    fragmentShader: `uniform vec3 col; uniform float a, t; varying vec3 vP, vN, vE;
+#include <fog_pars_fragment>
+void main() {
+vec2 s = vec2(1., 1.732), u = vec2(atan(vP.x, vP.z) * 3.8197, vP.y * 4.4); // 24 cells around, so the pattern closes
+vec4 c = floor(vec4(u, u - vec2(.5, .866)) / s.xyxy) + .5; vec2 g = u - c.xy * s, q = u - vec2(.5, .866) - c.zw * s;
+g = abs(dot(g, g) < dot(q, q) ? g : q); float line = smoothstep(.4, .5, max(dot(g, s * .5), g.x));
+float rim = ${inside ? 'smoothstep(.12, .5, 1. - normalize(vE).z)' : 'pow(1. - abs(dot(normalize(vN), normalize(vE))), 2.)'};
+float wave = .75 + .25 * sin(vP.y * 5. - t * 5.);
+float k = a * wave * ${inside ? 'rim * (.1 + line * .5)' : '(.08 + rim * .75 + line * (.16 + rim * .4))'};
+#ifdef USE_FOG
+k *= 1. - smoothstep(fogNear, fogFar, fogDepth);
+#endif
+gl_FragColor = vec4(mix(col, vec3(1.), .2), k); }`
+  });
+}
+// opens at the end of the spawn animation, then grows and fades when the shield ends
+function bubbleFx(m, t, pop, w, h) {
+  const k = Math.min(1, Math.max(0, (t - SPAWNLOCK) / SPBUB)), a = k * (1 - pop);
+  m.visible = a > 0; m.material.uniforms.a.value = a;
+  const z = .6 + .4 * k * (2 - k) + pop * .3; m.scale.set(w * z, h * z, w * z);
+}
 // your own body, only shown while you see yourself spawn from outside. Not a player: no hits, no rules
 const selfBody = {name: 'You', color: player.color, mesh: botMesh('You', player.color), cone: {rotation: {x: 0}}, pos: player.pos, get alive() { return player.alive; }, get prot() { return player.prot; }};
 selfBody.mesh.visible = false; selfBody.mesh.children[5].visible = false;
@@ -7752,10 +7785,14 @@ selfBody.mesh.visible = false; selfBody.mesh.children[5].visible = false;
   for (const i of [0, 1, 2, 3]) k[i].material.clippingPlanes = [clip];
   const parts = (touch ? [0, 1] : [0, 2, 1]).map((line, i) => { const m = new THREE.Mesh(spHulls[0], spawnMat(line, col, tilt)); m.renderOrder = 2 + i; g.add(m); return m; }); // phones skip the soft glow
   const scan = new THREE.Mesh(new THREE.RingGeometry(.4, .56, 24), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending}));
-  scan.rotation.x = -Math.PI / 2; g.add(scan); g.visible = false; b.mesh.add(g);
-  b.sp = {t: 9, pop: 9, clip, tilt, col, g, parts, scan, glow: k[4]};
+  scan.rotation.x = -Math.PI / 2; g.add(scan);
+  const bub = new THREE.Mesh(spBubGeo, bubbleMat(col, false)); bub.position.y = .95; bub.renderOrder = 5; bub.visible = false; g.add(bub); g.visible = false; b.mesh.add(g);
+  b.sp = {t: 9, pop: 9, clip, tilt, col, g, parts, scan, bub, glow: k[4]};
 });
-player.sp = {t: 9, vig: 0};
+player.sp = {t: 9, vig: 0, pop: 9};
+const ownBub = new THREE.Mesh(spBubGeo, bubbleMat(new THREE.Color(), true)); ownBub.renderOrder = 5; ownBub.visible = false; ownBub.frustumCulled = false; scene.add(ownBub);
+// seconds of spawn shield you still have, 0 while the spawn animation runs
+const spawnShieldLeft = () => player.alive && !SOLO() && !(window.__mpOn && !player.sp.on) && player.sp.t >= SPAWNLOCK ? Math.min(SPAWNSHIELD, player.prot) : 0;
 // a flat ring that opens on the floor, once when someone comes in and once when the body is done
 const spRings = Array.from({length: 12}, () => { const m = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 40), new THREE.MeshBasicMaterial({transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending})); m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); return {m, t: 9}; });
 let spRingI = 0;
@@ -7840,6 +7877,7 @@ function bodyFx(e, dt) {
   s.g.visible = show; if (!show) return;
   const beat = .82 + .18 * Math.sin(spClock.value * 7), A = 1 - pop;
   for (const m of s.parts) { const u = m.material.uniforms, line = m.material.side === THREE.BackSide; u.grow.value = line ? pop * .3 : 0; u.cut.value = fill < 1 ? cut : 9; u.a.value = !line ? A * (.1 + .4 * (1 - fill)) : m.material.blending === THREE.AdditiveBlending ? A * .3 * beat : A * beat; }
+  const big = e.mesh.children[1].scale.x > 1 ? 1.25 : 1; bubbleFx(s.bub, s.t, window.__mpOn && !s.on ? 1 : pop, 1.05 * big, 1.25 * big); // online: not in the short wait before the animation
   s.scan.visible = fill < 1; s.scan.position.y = cut; s.scan.material.opacity = 1 - fill * .5;
 }
 function updSpawnFx(dt) {
@@ -7852,7 +7890,9 @@ function updSpawnFx(dt) {
     }
     s.t += dt;
     if (e !== player) { bodyFx(e, dt); continue; }
-    const live = e.alive && e.prot > 0, to = live && state !== 'menu' ? .34 + .1 * Math.sin(spClock.value * 7) : 0; s.vig += (to - s.vig) * Math.min(1, dt * (live ? 6 : 16)); if (s.vig < .005) s.vig = 0; const v = s.vig.toFixed(2); if (v !== s.shown) $('spawnVig').style.opacity = s.shown = v;
+    const live = e.alive && e.prot > 0 && !SOLO(), to = live && state !== 'menu' ? .6 + .12 * Math.sin(spClock.value * 7) : 0; s.vig += (to - s.vig) * Math.min(1, dt * (live ? 6 : 16)); if (s.vig < .005) s.vig = 0; const v = s.vig.toFixed(2); if (v !== s.shown) $('spawnVig').style.opacity = s.shown = v;
+    s.pop = live ? 0 : s.pop + dt;
+    if (e.alive && state !== 'menu' && s.pop < SPPOP) { ownBub.position.copy(camera.position); ownBub.material.uniforms.col.value.set(player.base); bubbleFx(ownBub, s.t, s.pop / SPPOP, 1.1, 1.1); } else ownBub.visible = false;
     if (!e.alive || state === 'menu') selfBody.mesh.visible = false;
     else if (selfBody.mesh.visible) { selfBody.sp.t = s.t; bodyFx(selfBody, dt); }
   }
@@ -8661,8 +8701,8 @@ function updNuke(dt) { if (!nukeRing.visible) return; nukeT += dt; const k = nuk
 
 // ---------- items ----------
 function drawPw() {
-  const pw = player.pw || {};
-  $('pw').innerHTML = ITEMKEYS.filter(k => k === 'shield' ? pw.shield : pw[k] > 0).map(k => `<span style="color:${hex(ITEMS[k].col)}">${ITEMS[k].name}${k === 'shield' || pw[k] === true ? '' : ' ' + Math.ceil(pw[k]) + 's'}</span>`).join('') + (player.rare ? `<span style="color:#ffc23d;border-color:#ffc23d">${RARE[player.rare.k].name} ${player.rare.t != null ? Math.ceil(player.rare.t) + 's' : player.rare.n + (player.rare.n > 1 ? ' kills' : player.rare.k === 'nuke' ? ' use' : ' kill')}</span>` : '');
+  const pw = player.pw || {}, sl = spawnShieldLeft();
+  $('pw').innerHTML = (sl > 0 ? `<span style="color:${hex(player.base)}">Spawn shield ${Math.ceil(sl)}s</span>` : '') + ITEMKEYS.filter(k => k === 'shield' ? pw.shield : pw[k] > 0).map(k => `<span style="color:${hex(ITEMS[k].col)}">${ITEMS[k].name}${k === 'shield' || pw[k] === true ? '' : ' ' + Math.ceil(pw[k]) + 's'}</span>`).join('') + (player.rare ? `<span style="color:#ffc23d;border-color:#ffc23d">${RARE[player.rare.k].name} ${player.rare.t != null ? Math.ceil(player.rare.t) + 's' : player.rare.n + (player.rare.n > 1 ? ' kills' : player.rare.k === 'nuke' ? ' use' : ' kill')}</span>` : '');
 }
 function itemTaken(it, kind, e) {
   it.icon.visible = false;
@@ -9559,7 +9599,7 @@ function cdGo() {
   sfx.cdGo();
   announce(mutLive ? mut[0] + '. Fight' : 'Fight', '');
   sfx.ann();
-  for (const e of ents) if (e.alive) { e.prot = SPAWNPROT; e.lock = SPAWNLOCK; e.still = 0; } // the spawn animation was during the countdown: run at GO
+  for (const e of ents) if (e.alive) { e.prot = SPAWNSHIELD; e.lock = SPAWNLOCK; e.still = 0; } // the spawn animation was during the countdown: run at GO
 }
 function cdTick(dt) {
   if (cdGoT > 0) { cdGoT -= dt; if (cdGoT <= 0) cdHide(); }

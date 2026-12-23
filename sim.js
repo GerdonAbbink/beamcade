@@ -17,7 +17,7 @@ export const MAX_REWIND_MS = 267; // 0.2 s of lag, plus the 4 ticks (67 ms) that
 export const G = 24, MAXS = 9.5, GACC = 11, RECHARGE = 1.1;
 export const JUMP = 8.2, FRIC = 6.5, STOP = 2.5, AACC = 12, AIRCAP = 1.0;
 export const DASH = 12, DASHCD = 2.2, TEAMFRAGS = 20, FRAGS = 15;
-export const SPAWNPROT = 3, SPAWNLOCK = 0.8, MATCH = 180, MATCH_SHORT = 90;
+export const SPAWNLOCK = 0.8, SPAWNPROT = SPAWNLOCK + 3, MATCH = 180, MATCH_SHORT = 90;
 export const RAD = 0.55, HGT = 1.8, EYE = 1.6;
 export const CAPS = 3, LIVES = 3, HILLWIN = 60, HILLCAP = 3, HILLH = HGT * 2, HILLMOVE = 20;
 export const TRAIN = 60;
