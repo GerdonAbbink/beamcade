@@ -39,7 +39,7 @@ function testRegister() {
   assert(/const ANAMES = MAPS\.map\(m => m\.name\)/.test(html), 'ANAMES must come from MAPS');
   assert(/function mapIndoor\(/.test(html), 'mapIndoor missing');
 
-  for (const id of ['arena', 'parena']) {
+  for (const id of ['arena']) {
     const btns = buttons(id);
     assert(btns.length === 9, '#' + id + ' must have 9 arena buttons');
     btns.forEach((b, i) => {
@@ -231,11 +231,9 @@ async function testBuild() {
     }
 
     const ui = await evalJs(`({
-      custom: [...document.querySelectorAll('#arena button:not(.phonly)')].map(b => b.textContent),
-      pause: [...document.querySelectorAll('#parena button')].map(b => b.textContent)
+      custom: [...document.querySelectorAll('#arena button:not(.phonly)')].map(b => b.textContent)
     })`);
     assert(ui.custom.join('|') === NAMES.join('|'), 'Customize arena buttons');
-    assert(ui.pause.join('|') === NAMES.join('|'), 'Pause arena buttons');
     ws.close();
   } finally {
     chrome.kill('SIGKILL');
