@@ -405,7 +405,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: {x: 11, y: 0, z: 0}};
   } else if (arena === 7) {
     addBox(0, -41, 84, 2, 0, 24); addBox(0, 41, 84, 2, 0, 24); addBox(-41, 0, 2, 80, 0, 24); addBox(41, 0, 2, 80, 0, 24);
-    layout({mesa: 10, extra: (x, z) => solid(x, z, 5, 5, 0, 2.5)});
+    layout({mesa: 11.5, extra: (x, z) => solid(x, z, 5, 5, 0, 2.5)});
     // stove with cookbook steps, and two boiling pots: their steam lifts you to the pan that slides over the stove
     addBox(0, 0, 12, 12, 0, 2.5);
     for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 6 + .8 * i - .4; addBox(x, 0, .8, 4, 0, h); addBox(-x, 0, .8, 4, 0, h); }
