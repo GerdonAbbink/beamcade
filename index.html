@@ -9713,11 +9713,19 @@ function updEvent(rdt) {
 }
 
 // ---------- bot navigation ----------
+// the ramp that ends nearest to g. A map with a ring has two ramps as near as each other: then the one closest to the bot
+function rampTo(b, g) {
+  let best = rampEnds[0], bd = 1e9, bb = 1e9;
+  for (const re of rampEnds) {
+    const d = re.hi.distanceTo(g), away = re.lo.distanceTo(b.pos);
+    if (d < bd - .1 || d < bd + .1 && away < bb) { bd = d; bb = away; best = re; }
+  }
+  return best;
+}
 // a point to walk to that gets a bot up a tower: the foot of its ramp, then the top of the ramp
 function navTo(b, g) {
   if (g.y < 2 || b.pos.y > g.y - 1) return g;
-  let best = rampEnds[0], bd = 1e9;
-  for (const re of rampEnds) { const d = re.hi.distanceTo(g); if (d < bd) { bd = d; best = re; } }
+  const best = rampTo(b, g);
   return rampY(best.r, b.pos.x, b.pos.z) !== null ? best.hi : best.lo;
 }
 const PERS = {
@@ -9761,8 +9769,7 @@ function ctfNav(b, g) {
   const nearBase = flags[1] && ([1, 2].some(t => Math.hypot(g.x - flags[t].home.x, g.z - flags[t].home.z) < 8));
   if (!(nearBase || g.y >= 3.5)) return g;
   if (b.pos.y > g.y - 1) return g;
-  let best = rampEnds[0], bd = 1e9;
-  for (const re of rampEnds) { const d = re.hi.distanceTo(g); if (d < bd) { bd = d; best = re; } }
+  const best = rampTo(b, g);
   if (!best) return navTo(b, g);
   const onRamp = rampY(best.r, b.pos.x, b.pos.z) !== null;
   const nearLo = Math.hypot(b.pos.x - best.lo.x, b.pos.z - best.lo.z) < 4.5;
