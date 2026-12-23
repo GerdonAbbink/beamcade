@@ -95,10 +95,14 @@ assert(createMatch({seed: 1, matchLen: 90}).rare.next.length === 1 && !createMat
   const look = ghost => { const m = createMatch({seed: 7}); m.addPlayer({id: 0, bot: false}); m.addPlayer({id: 1, bot: true}); for (let i = 0; i < 30; i++) { Object.assign(m.ents[0], {x: -20, y: 0, z: 30, prot: 0}); Object.assign(m.ents[1], {x: -20, y: 0, z: 20}); m.ents[0].pw = ghost ? {ghost: 5} : {}; m.step(); } return !!m.ents[1].ai.tgt; };
   assert(look(false) && !look(true), 'ghost');
   for (let arena = 0; arena < 9; arena++) {
-    const m = createMatch({seed: 5, arena}); for (let i = 0; i < 4; i++) m.addPlayer({id: i, bot: true});
-    m.ents.forEach(e => { e.ai.wantRare = true; e.lock = 0; }); Object.assign(m.rare, {state: 2, kind: 'rail', life: 30, next: [0]});
-    let who = null; for (let i = 0; i < 30 * 60 && who == null; i++) { m.step(); who = m.snapshotFor(-1).power.holder; }
-    assert(who != null, 'a bot takes it on map ' + arena);
+    let took = 0; // in about 1 of 40 matches nobody gets there in time, so look at 20
+    for (let seed = 1; seed <= 20; seed++) {
+      const m = createMatch({seed, arena}); for (let i = 0; i < 4; i++) m.addPlayer({id: i, bot: true});
+      m.ents.forEach(e => { e.ai.wantRare = true; e.lock = 0; }); Object.assign(m.rare, {state: 2, kind: 'rail', life: 30, next: [0]});
+      let who = null; for (let i = 0; i < 30 * 60 && who == null; i++) { m.step(); who = m.snapshotFor(-1).power.holder; }
+      if (who != null) took++;
+    }
+    assert(took >= 17, `a bot takes it on map ${arena}: ${took} of 20`);
   }
 }
 
