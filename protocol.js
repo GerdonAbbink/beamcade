@@ -21,6 +21,7 @@ export const BTN_JUMP = 1;
 export const BTN_DASH = 2;
 export const BTN_FIRE = 4;
 export const BTN_TOUCH = 8; // playing on a touch screen: a slightly bigger head to hit, same as offline. Old servers skip it
+export const BTN_LIGHT = 16; // flashlight on, only counts in the dark. Old hosts skip it
 
 export const FL_ALIVE = 1;
 export const FL_GROUND = 2;
@@ -208,6 +209,9 @@ const ITEM_IDS = ['ghost', 'over', 'shield', 'speed', 'style'], RARE_IDS = ['rai
 const inKills = k => k === 'gold' || k === 'nuke';
 const idOf = (list, k) => { const i = list.indexOf(k); return i < 0 ? 255 : i; };
 
+// Whose flashlight is on, only while the lights are off, after the power-ups: this mark, then one bit per player id (0 to 15)
+const LIT_MARK = 90, LIT_BYTES = 3;
+
 export function qDashCd(v) {
   return Math.max(0, Math.min(65535, Math.round((v || 0) * 1000)));
 }
@@ -239,8 +243,8 @@ export function encodeSnapshot(snap) {
     evParts.push(b);
     evBytes += b.byteLength;
   }
-  const ctf = snap.ctf, pow = snap.power;
-  const buf = new ArrayBuffer(head + ents.length * per + 1 + evBytes + (ctf ? CTF_BYTES : 0) + (pow ? 6 + pow.items.length : 0));
+  const ctf = snap.ctf, pow = snap.power, lit = snap.lights;
+  const buf = new ArrayBuffer(head + ents.length * per + 1 + evBytes + (ctf ? CTF_BYTES : 0) + (pow ? 6 + pow.items.length : 0) + (lit ? LIT_BYTES : 0));
   const v = new DataView(buf);
   v.setUint8(0, S_SNAPSHOT);
   v.setUint32(1, snap.tick >>> 0, true);
@@ -282,7 +286,9 @@ export function encodeSnapshot(snap) {
   if (pow) {
     const left = Math.max(0, Math.min(255, Math.ceil(inKills(pow.kind) ? pow.left : pow.left * 10)));
     out.set([POW_MARK, pow.items.length, ...pow.items.map(k => idOf(ITEM_IDS, k)), pow.state, idOf(RARE_IDS, pow.kind), pow.holder == null ? 255 : pow.holder, left], o);
+    o += 6 + pow.items.length;
   }
+  if (lit) { v.setUint8(o, LIT_MARK); v.setUint16(o + 1, lit.reduce((n, id) => n | 1 << id, 0), true); }
   return buf;
 }
 
@@ -296,6 +302,7 @@ export function encodeSnapshotShared(snap) {
     events: snap.events,
     ctf: snap.ctf,
     power: snap.power,
+    lights: snap.lights,
     local: {vx: 0, vy: 0, vz: 0, dashCd: 0, onGround: false}
   });
 }
@@ -435,8 +442,14 @@ export function decode(buf) {
         items: Array.from(u8.subarray(i + 2, p), id => ITEM_IDS[id] || null),
         state: view.getUint8(p), kind, holder: who === 255 ? null : who, left: inKills(kind) ? left : left / 10
       };
+      i = p + 4;
     }
-    return {type, tick, lastProcessedSeq, timeLeft, local, ents, events, ctf, power};
+    let lights = null;
+    if (view.byteLength >= i + LIT_BYTES && view.getUint8(i) === LIT_MARK) {
+      const bits = view.getUint16(i + 1, true);
+      lights = Array.from({length: 16}, (_, id) => id).filter(id => bits >> id & 1);
+    }
+    return {type, tick, lastProcessedSeq, timeLeft, local, ents, events, ctf, power, lights};
   }
   throw new Error('unknown packet ' + type);
 }

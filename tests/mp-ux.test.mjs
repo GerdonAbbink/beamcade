@@ -68,11 +68,11 @@ function testOnlineEscapeLive() {
   ctx.window.__mpOn = false;
   assert(ctx.pauseStopsSim() === true, 'offline escape still pauses');
   assert(/if \(mpEscLive\(\)\)/.test(html) && /window\.__mpMenu = true/.test(html), 'online pause keeps live flag');
-  assert(/window\.__mpMenu/.test(mp) && /fwd: 0, side: 0, buttons: 0/.test(mp), 'overlay drops move/fire input');
+  assert(/window\.__mpMenu/.test(mp) && /fwd: 0, side: 0, buttons: bc\.torchOn \? BTN_LIGHT : 0,/.test(mp), 'overlay drops move/fire input');
   assert(/if \(!window\.__mpOn \|\| bc\.state !== 'play'\) return;/.test(mp), 'net tick requires play state');
   assert(/state = 'paused'/.test(html), 'offline still sets paused');
   assert(/id="pauseRoom"/.test(html) && /pauseRoomCopy/.test(html) && /Copied!/.test(html), 'room key + copy');
-  assert(/beamcade-v77/.test(sw), 'sw bumped');
+  assert(/beamcade-v78/.test(sw), 'sw bumped');
 }
 
 function testPauseTitles() {

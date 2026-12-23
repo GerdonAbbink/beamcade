@@ -1,7 +1,7 @@
 // BeamCade multiplayer client: prediction, interpolation, UI wiring.
 import {NetTransport, httpJson, defaultServerUrl} from './net.js';
 import {createMatch, buildMap, physics, TICK_DT, dirOf, EYE, MATCH, RECHARGE, SPAWNLOCK, SPAWNPROT, HIT_RAD, LIVES, BOT_NAMES, trickNames, KILL_PORTAL, KILL_RAIL, rayWorld, rayEnt, clampRoundLen, botTauntOk, pickBotTaunt, ITEMS, RAIL_LEN} from './sim.js';
-import {BTN_JUMP, BTN_DASH, BTN_FIRE, BTN_TOUCH, FL_ALIVE, FL_PROT, FL_BOT, FL_OUT, FL_GHOST, FL_SHIELD, FL_STYLE, EV_SHOT, EV_KILL, EV_END, EV_JOIN, EV_LEAVE, EV_STYLE, EV_ITEM, EV_RARE} from './protocol.js';
+import {BTN_JUMP, BTN_DASH, BTN_FIRE, BTN_TOUCH, BTN_LIGHT, FL_ALIVE, FL_PROT, FL_BOT, FL_OUT, FL_GHOST, FL_SHIELD, FL_STYLE, EV_SHOT, EV_KILL, EV_END, EV_JOIN, EV_LEAVE, EV_STYLE, EV_ITEM, EV_RARE} from './protocol.js';
 import {
   P2PHost, P2PGuest, defaultP2pUrl, makeRoomCode, normalizeRoomCode,
   PUBLIC_ROOM_CODE, rememberRecentRoom, loadRecentRooms, loadMpStats, saveMpStats,
@@ -204,6 +204,7 @@ function bindTransport(t) {
     if (bc.applyMatchLook) bc.applyMatchLook(w.seed);
     mpMatch = createMatch({seed: w.seed, arena: w.arena, mode: w.mode, matchLen: clampRoundLen(w.matchLen == null ? MATCH : w.matchLen), maxScore: w.maxScore});
     bc.roomMax = w.maxScore;
+    bc.roomLen = clampRoundLen(w.matchLen == null ? MATCH : w.matchLen);
     pending = [];
     snaps = [];
     predAcc = 0;
@@ -246,6 +247,7 @@ function bindTransport(t) {
     applyEvents(evs);
     applyFlags(snap.ctf);
     applyPower(snap.power);
+    applyLights(snap.lights);
     if (snap.timeLeft != null) bc.timeLeft = snap.timeLeft;
   });
   t.on('event', ev => { if (!window.__mpOn) return; noteKiller([ev]); applyEvents([ev]); });
@@ -282,7 +284,7 @@ function localInput(e, lock) {
     edgeButtons = 0; held.t = 0;
     if (bc.setFirePressed) bc.setFirePressed(false);
     if (bc.setDashReq) bc.setDashReq(false);
-    return {fwd: 0, side: 0, buttons: 0, yaw: bc.player.yaw, pitch: bc.player.pitch, tick: mpMatch ? mpMatch.tick : 0};
+    return {fwd: 0, side: 0, buttons: bc.torchOn ? BTN_LIGHT : 0, yaw: bc.player.yaw, pitch: bc.player.pitch, tick: mpMatch ? mpMatch.tick : 0};
   }
   const keys = bc.keys || {};
   let fwd = 0, side = 0;
@@ -306,6 +308,7 @@ function localInput(e, lock) {
   }
   buttons |= edgeButtons;
   if (bc.touch) buttons |= BTN_TOUCH;
+  if (bc.torchOn) buttons |= BTN_LIGHT;
   // no walking, jumping or dashing right after a spawn. The server holds you too; sending nothing keeps both on the same spot
   if (lock > 0) { fwd = side = 0; buttons &= ~(BTN_JUMP | BTN_DASH); }
   const inp = {fwd, side, buttons, yaw, pitch, tick: mpMatch ? mpMatch.tick : 0};
@@ -596,6 +599,11 @@ function applyPower(pow) {
   lastPower = pow;
 }
 
+// Lights off: whose flashlight is on. Without a list from the host everyone's shows
+function applyLights(on) {
+  for (const [id, m] of remoteMesh) m.lit = !on || on.includes(id);
+}
+
 // true when this shot of yours is already on the screen, because it was shown before the server confirmed it
 function shotShown(id) {
   if (id !== (window.__mpSlot | 0)) return false;
@@ -875,6 +883,7 @@ async function hostP2p(opt = {}) {
     applyEvents(evs);
     applyFlags(snap.ctf);
     applyPower(snap.power);
+    applyLights(snap.lights);
     if (snap.timeLeft != null) bc.timeLeft = snap.timeLeft;
   });
   showRoomCode(code);
