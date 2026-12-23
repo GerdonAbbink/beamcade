@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import * as THREE from 'three';
+import {buildMap, physics, TICK_DT} from '../sim.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 globalThis.THREE = THREE;
@@ -117,8 +118,37 @@ function testPads() {
   assert(fade.length && game.world.children.some(o => o.isMesh && o.material === fade[0]) && fade.every(f => f === fade[0]), 'portal discs must share the drawn material');
 }
 
+// the drawn mid blocks stand on their hitboxes, also in rail race, where they keep the old spot
+function testMidBlocks() {
+  for (const mode of [0, 5]) {
+    game.build(mode);
+    const at = mode === 5 ? 10 : 11.5, top = game.boxes.filter(b => b.max[1] === 2 && b.max[0] - b.min[0] === 6).map(b => (b.min[0] + b.max[0]) / 2).sort((a, b) => a - b);
+    assert(top.join() === [-at, at].join(), `mode ${mode}: mid blocks at ${top}`);
+    const pos = game.world.children.filter(o => o.isMesh && o.geometry.attributes.color).map(o => o.geometry.attributes.position);
+    // the lit square in the deck of each block (y 2.02) reaches 2.7 to each side
+    for (const s of [1, -1]) {
+      let lo = 99, hi = -99;
+      for (const p of pos) for (let i = 0; i < p.count; i++) if (Math.abs(p.getY(i) - 2.02) < 1e-4 && Math.abs(p.getX(i) - s * at) < 2.8 && Math.abs(p.getZ(i) - s * at) < 2.8) { lo = Math.min(lo, p.getX(i)); hi = Math.max(hi, p.getX(i)); }
+      assert(Math.abs(lo - s * at + 2.7) < .01 && Math.abs(hi - s * at - 2.7) < .01, `mode ${mode}: drawn mid block is not on its hitbox: ${lo}..${hi}`);
+    }
+  }
+}
+// between the centre and the mid blocks you walk through on the floor, both ways, also when you don't aim well
+function testWaysPast() {
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const map = buildMap({seed, arena: 0});
+    for (const s of [1, -1]) for (const back of [false, true]) for (const off of [-.5, 0, .5]) {
+      const a = [s * (9 + off), s * (5.5 + off)], b = [s * (5.5 + off), s * (9 + off)], [from, to] = back ? [b, a] : [a, b];
+      const e = {x: from[0], y: 0, z: from[1], vx: 0, vy: 0, vz: 0, yaw: Math.atan2(from[0] - to[0], from[1] - to[1]), pitch: 0, ground: false, dashCd: 0, pw: {}, inp: {fwd: 1, side: 0, jump: false, dash: false}};
+      let near = 99;
+      for (let i = 0; i < 90 && near >= .5; i++) { physics(map, e, TICK_DT); near = Math.min(near, Math.hypot(e.x - to[0], e.z - to[1])); assert(e.y < .1, `seed ${seed}: left the floor`); }
+      assert(near < .5, `seed ${seed}: stuck between centre and mid block at ${from}, ${near.toFixed(1)} short`);
+    }
+  }
+}
+
 let failed = 0;
-for (const [name, fn] of [['model-bounds', testModelBounds], ['facing', testFacing], ['budget', testBudget], ['shell', testShell], ['race-course', testRaceCourse], ['pads', testPads]]) {
+for (const [name, fn] of [['model-bounds', testModelBounds], ['facing', testFacing], ['budget', testBudget], ['shell', testShell], ['race-course', testRaceCourse], ['pads', testPads], ['mid-blocks', testMidBlocks], ['ways-past', testWaysPast]]) {
   try { fn(); console.log('ok', name); } catch (e) { failed++; console.error('FAIL', name, e.message); }
 }
 if (failed) { console.error(failed + ' failed'); process.exit(1); }
