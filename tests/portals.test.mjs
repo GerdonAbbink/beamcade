@@ -64,18 +64,25 @@ function testTrip() {
   assert(!e.prtCd, 'a high portal must not catch players on the floor under it');
 }
 
-// from the back, from the side and backwards: always out of the front of the other one, and you look straight out of it
+// from the back and backwards: always out of the front of the other one, and you look straight out of it. Sides stay shut.
 function testAnySide() {
   rounds(3, (map, label) => map.portals.forEach((p, i) => {
     const q = map.portals[i ^ 1], wall = Math.abs(p.x) > 39;
     // [start in front of the ring, start beside it, velocity along the way it faces, velocity sideways, view compared with the velocity]
-    for (const [f, s, vf, vs, turn] of [[1.2, 0, -8, 0, 0], [1.2, 0, -8, 0, Math.PI], ...wall ? [] : [[-1.2, 0, 8, 0, 0], [-1.2, 1, 8, 0, 0], [-1.2, 0, 8, 0, Math.PI], [0, 1.9, .5, -8, 0], [0, -1.9, -.5, 8, 0]]]) {
+    for (const [f, s, vf, vs, turn] of [[1.2, 0, -8, 0, 0], [1.2, 0, -8, 0, Math.PI], ...wall ? [] : [[-1.2, 0, 8, 0, 0], [-1.2, 1, 8, 0, 0], [-1.2, 0, 8, 0, Math.PI]]]) {
       const vx = p.nx * vf + p.nz * vs, vz = p.nz * vf - p.nx * vs, e = ent({x: p.x + p.nx * f + p.nz * s, y: p.y, z: p.z + p.nz * f - p.nx * s, vx, vz, yaw: Math.atan2(-vx, -vz) + turn});
       const l = `${label}: portal ${i} from ${f}, ${s}`;
       let n = 0; while (!e.prtCd && n++ < 30) physics(map, e, TICK_DT);
       assert(e.prtCd > 0 && Math.hypot(e.x - q.x - q.nx * 1.2, e.z - q.z - q.nz * 1.2) < .01, l + ' did not work');
       assert(e.vx * q.nx + e.vz * q.nz > 0, l + ' throws you back in');
       assert(-Math.sin(e.yaw) * q.nx - Math.cos(e.yaw) * q.nz > .999, l + ' does not make you look out of the front');
+    }
+    if (wall) return;
+    for (const s of [1.9, -1.9]) {
+      const e = ent({x: p.x + p.nz * Math.sign(s) * 3.5, y: p.y, z: p.z - p.nx * Math.sign(s) * 3.5, vx: -p.nz * Math.sign(s) * 8, vz: p.nx * Math.sign(s) * 8});
+      e.yaw = Math.atan2(-e.vx, -e.vz);
+      for (let n = 0; n < 30; n++) physics(map, e, TICK_DT);
+      assert(!e.prtCd, `${label}: portal ${i} opened from the side at ${s}`);
     }
   }));
 }

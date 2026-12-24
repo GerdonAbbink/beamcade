@@ -37,6 +37,9 @@ function build(seed, mode = 0, plain = false) {
   env.addPortal = (x, z, nx, nz, y, col) => env.portals.push({x, y, z, nx, nz, col});
   env.addPad = (x, z, dx, dz, vy, push) => env.pads.push({x, z, dx, dz, vy, push});
   new Function(...Object.keys(env), 'seed', 'let solidMat, hill, signFn;\n' + src.replace('let layoutRnd = null', 'let layoutRnd = seed ? seededRnd(seed) : null') + '\narenaPark();')(...Object.values(env), seed);
+  const frames = html.slice(html.indexOf('// portal frames:'), html.indexOf('// end of portal frames'));
+  const solidPortalFrames = new Function(frames + '\nreturn solidPortalFrames;')();
+  solidPortalFrames(5, env.portals, (x, z, w, d, y, h) => env.boxes.push({min: [x - w / 2, y, z - d / 2], max: [x + w / 2, y + h, z + d / 2]}));
   return env;
 }
 const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
