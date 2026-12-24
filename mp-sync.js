@@ -1,5 +1,5 @@
 // Pure multiplayer sync helpers. No DOM / Three.js.
-import {FIRE_HOLD, HIT_RAD, HEAD_Y, HUNT_AIM, dirOf, rayWorld, rayEnt} from './sim.js';
+import {FIRE_HOLD, HIT_RAD, HEAD_RAD_TOUCH, HEAD_Y, TUNE, isHead, HUNT_AIM, dirOf, rayWorld, rayEnt} from './sim.js';
 export const RECON_SNAP_M = 1.5;
 export const RECON_EASE_MS = 100;
 export const INTERP_SNAPS = 2;
@@ -90,9 +90,11 @@ export function holdShot(h, pressed, alive, charge, lock, dt) {
 
 // Phone aim help: a shot that just misses (about 2.5 degrees) turns to the body. o = your eye, foes = [{x, y, z}] where you see them.
 // Returns {yaw, pitch}, or null when the shot needs no help: it already hits (so a headshot stays one), or nobody is near.
-export function aimHelp(map, o, yaw, pitch, foes) {
+// Headshots only: it turns to the head, but only from half as far off, or every body shot would become a headshot.
+export function aimHelp(map, o, yaw, pitch, foes, tune = TUNE) {
   const d = dirOf(yaw, pitch), wall = rayWorld(map, o, d, 250);
-  if (foes.some(f => rayEnt(o, d, f, wall, HIT_RAD) < wall)) return null;
+  if (tune.heads) return foes.some(f => rayEnt(o, d, f, wall, HIT_RAD * tune.hit) < wall && isHead(o, d, f, HEAD_RAD_TOUCH * tune.hit)) ? null : turnTo(map, o, d, foes, HEAD_Y, .022, .05);
+  if (foes.some(f => rayEnt(o, d, f, wall, HIT_RAD * tune.hit) < wall)) return null;
   return turnTo(map, o, d, foes, 1, .045, .05);
 }
 

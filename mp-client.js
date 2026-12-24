@@ -1,6 +1,6 @@
 // BeamCade multiplayer client: prediction, interpolation, UI wiring.
 import {NetTransport, httpJson, defaultServerUrl} from './net.js';
-import {matchEvent, cleanRules, createMatch, buildMap, physics, TICK_DT, dirOf, EYE, MATCH, SPAWNLOCK, HIT_RAD, hillAt, BOT_NAMES, trickNames, KILL_PORTAL, KILL_RAIL, rayWorld, rayEnt, clampRoundLen, botTauntOk, pickBotTaunt, ITEMS, RAIL_LEN} from './sim.js';
+import {matchEvent, cleanRules, createMatch, buildMap, physics, TICK_DT, dirOf, EYE, MATCH, SPAWNLOCK, HIT_RAD, HEAD_RAD, HEAD_RAD_TOUCH, isHead, hillAt, BOT_NAMES, trickNames, KILL_PORTAL, KILL_RAIL, rayWorld, rayEnt, clampRoundLen, botTauntOk, pickBotTaunt, ITEMS, RAIL_LEN} from './sim.js';
 import {BTN_JUMP, BTN_DASH, BTN_FIRE, BTN_TOUCH, FL_ALIVE, FL_PROT, FL_BOT, FL_OUT, FL_GHOST, FL_SHIELD, FL_STYLE, EV_SHOT, EV_KILL, EV_END, EV_JOIN, EV_LEAVE, EV_STYLE, EV_ITEM, EV_RARE} from './protocol.js';
 import {
   P2PHost, P2PGuest, defaultP2pUrl, makeRoomCode, normalizeRoomCode,
@@ -343,7 +343,7 @@ function castShot(o, d) {
   let hs = rayWorld(mpMatch.map, o, d, 250), hit = null;
   for (const m of remoteMesh.values()) {
     if (!m.alive || (m.team && m.team === bc.player.team)) continue;
-    const s = rayEnt(o, d, m.pos, hs, HIT_RAD);
+    const s = rayEnt(o, d, m.pos, hs, HIT_RAD * mpMatch.tune.hit);
     if (s < hs) { hs = s; hit = m; }
   }
   return {hs, hit};
@@ -359,7 +359,7 @@ function aimShot(inp) {
   physics(mpMatch.map, e, TICK_DT);
   const lag = bc.stepLag(e);
   if (lag >= .001) inp.pitch = stepPitch(inp.pitch, lag, castShot({x: e.x, y: e.y + EYE - lag, z: e.z}, dirOf(e.yaw, inp.pitch)).hs);
-  const help = bc.touch && aimHelp(mpMatch.map, {x: e.x, y: e.y + EYE, z: e.z}, inp.yaw, inp.pitch, foesSeen());
+  const help = bc.touch && aimHelp(mpMatch.map, {x: e.x, y: e.y + EYE, z: e.z}, inp.yaw, inp.pitch, foesSeen(), mpMatch.tune);
   if (help) Object.assign(inp, help);
   const hunt = bc.player.rare && bc.player.rare.k === 'hunt' && huntAim(mpMatch.map, {x: e.x, y: e.y + EYE, z: e.z}, inp.yaw, inp.pitch, foesSeen());
   if (hunt) Object.assign(inp, hunt);
@@ -387,8 +387,7 @@ function applyPredictInput(e, inp) {
   e.inp.jump = !!(inp.buttons & BTN_JUMP);
   if (inp.buttons & BTN_DASH) e.inp.dash = true;
   mpMatch.predictLocal(e);
-  const recharge = mpMatch.mode === 5 ? .5 : mpMatch.mode === 6 ? .7 : mpMatch.rules.beam;
-  return predictGun(e, !!(inp.buttons & BTN_FIRE) && !mpRun.ended, mpMatch.tick, lockTick, TICK_DT, recharge);
+  return predictGun(e, !!(inp.buttons & BTN_FIRE) && !mpRun.ended, mpMatch.tick, lockTick, TICK_DT, mpMatch.recharge);
 }
 
 // Show your own shot at once. The server still decides who is hit.
@@ -400,7 +399,9 @@ function showOwnShot(e) {
     predShots.push(performance.now());
     return;
   }
-  const {hs, hit} = castShot(o, d);
+  let {hs, hit} = castShot(o, d);
+  const {tune} = mpMatch;
+  if (hit && tune.heads && !isHead(o, d, hit.pos, (bc.touch ? HEAD_RAD_TOUCH : HEAD_RAD) * tune.hit)) { hit = null; bc.netFx.bodyHit(); }
   bc.netFx.shot(bc.player, o.x + d.x * hs, o.y + d.y * hs, o.z + d.z * hs, hit);
   predShots.push(performance.now());
 }

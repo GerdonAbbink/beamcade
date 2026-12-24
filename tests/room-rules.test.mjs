@@ -1,6 +1,7 @@
 // The rules of an online room (night, bot skill, teams, theme) go from the host to every guest, and the match plays by them.
 import fs from 'node:fs';
-import {cleanRules, clampRoundLen, buildMap, hillAt, ROOM_RULES, TICK_DT, SPAWNLOCK, createMatch, matchEvent, EVENTS, ROOM_THEMES, SK, CTF_BOTS} from '../sim.js';
+import {MUTATORS, TUNE, tuneOf, dirOf, EYE, HEAD_Y, cleanRules, clampRoundLen, buildMap, hillAt, ROOM_RULES, TICK_DT, SPAWNLOCK, createMatch, matchEvent, EVENTS, ROOM_THEMES, SK, CTF_BOTS} from '../sim.js';
+import {aimHelp} from '../mp-sync.js';
 import {HostMatch, P2PHost, mpMatchXp} from '../p2p.js';
 
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
@@ -8,7 +9,7 @@ const same = (a, b, msg) => assert(JSON.stringify(a) === JSON.stringify(b), msg 
 const read = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'), html = read('index.html');
 
 // wrong or missing values give the normal game
-const normal = {night: null, diff: 1, theme: null, teams: 2, size: 0, beam: 1.1, resp: 1.4, shield: 3, lives: 3, back: 20, hill: true, power: 'all', event: 'chance', zone: true, press: 'normal'};
+const normal = {night: null, diff: 1, theme: null, teams: 2, size: 0, beam: 1.1, resp: 1.4, shield: 3, lives: 3, back: 20, hill: true, mut: 'none', heads: false, dash: 2.2, power: 'all', event: 'chance', zone: true, press: 'normal'};
 for (const junk of [undefined, null, 5, 'x', [], {night: 1, diff: 3, theme: '__proto__', teams: 9, size: -1}, {diff: '2', teams: NaN}]) same(cleanRules(0, junk), normal, 'junk');
 assert(cleanRules(1, {teams: 4, size: 4}).size === 2 && cleanRules(1, {teams: 3, size: 4}).size === 2 && cleanRules(1, {teams: 2, size: 4}).size === 4, 'never more than 8 seats');
 assert(cleanRules(2, {teams: 4, size: 3}).teams === 2, 'capture the flag has 2 teams');
@@ -78,11 +79,66 @@ for (const hill of [true, false]) {
 }
 assert([90, 180, 300].every(n => clampRoundLen(n) === n) && clampRoundLen(299) === 180, 'round lengths');
 
+// dash: off, normal or fast, for the host and for a guest who guesses ahead
+for (const dash of ROOM_RULES.dash) {
+  const m = duel(0, {dash}), guest = duel(0, {dash}), e = m.ents[0], g = guest.ents[0]; const at = []; let was = 0;
+  secs(m, () => e.alive && e.lock <= 0 && m.tick > 60); e.vx = e.vz = 0; Object.assign(g, {x: e.x, y: e.y, z: e.z, vx: 0, vy: e.vy, vz: 0, yaw: e.yaw, ground: e.ground});
+  guest.syncToTick(m.tick);
+  for (let i = 0; i < 60 * 9; i++) {
+    m.queueInput(0, {seq: i + 1, fwd: 0, side: 0, buttons: 2, yaw: e.yaw, pitch: 0}); g.inp.dash = true; m.step(); guest.predictLocal(g);
+    assert(Math.hypot(e.x - g.x, e.y - g.y, e.z - g.z) < .01, 'guest guesses the dash');
+    if (e.dashCd > was + .5) at.push(i); was = e.dashCd;
+  }
+  if (!dash) assert(!at.length, 'no dash'); else near((at.at(-1) - at[0]) / (at.length - 1) * TICK_DT, dash, 'time between two dashes');
+}
+
+// headshots only: a body stops the beam and nobody is hurt, a shield stays whole, a head counts. The nuke still kills
+{
+  const shot = (rules, y, prep) => {
+    const m = duel(0, rules), [k, v] = m.ents; v.prot = 0; k.lock = 0; k.charge = 1; k.x = v.x = 0; k.y = v.y = 60; k.z = 30; v.z = 15; if (prep) prep(k, v);
+    const d = [0, y - EYE, -15], l = Math.hypot(...d), r = m.fire(k, {x: 0, y: d[1] / l, z: d[2] / l}); return {m, k, v, r};
+  };
+  assert(!shot({}, .9).v.alive && !shot({}, HEAD_Y).v.alive, 'normal: body and head');
+  const body = shot({heads: true}, .9, (k, v) => { v.pw.shield = true; });
+  assert(body.v.alive && body.v.pw.shield && body.r.hit === null && Math.abs(body.r.end.z - 15) < 1, 'a body stops the beam, no more');
+  assert(!shot({heads: true}, HEAD_Y).v.alive, 'head');
+  assert(shot({heads: true}, .9, k => { k.rare = {k: 'rail', t: 9}; }).v.alive && !shot({heads: true}, HEAD_Y, k => { k.rare = {k: 'rail', t: 9}; }).v.alive, 'Railstorm needs a head too');
+  assert(!shot({heads: true}, .9, (k, v) => { k.rare = {k: 'nuke', n: 1}; v.z = 25; }).v.alive, 'nuke');
+  // big heads: a bigger body and a bigger head
+  const edge = HEAD_Y + .55;
+  assert(shot({heads: true}, edge).v.alive && !shot({heads: true, mut: 'heads'}, edge).v.alive, 'big heads');
+  // bots aim at the head
+  const n = heads => { let n = 0; for (let seed = 1; seed <= 4; seed++) { const m = createMatch({seed, mode: 0, matchLen: 90, rules: {heads}}); for (let i = 0; i < 6; i++) m.addPlayer({id: i, bot: true}); for (let i = 0; i < 3600; i++) m.step(); n += m.ents.reduce((a, e) => a + e.score, 0); } return n; }, all = n(false), only = n(true);
+  assert(only > all * .3 && only < all, `bot kills ${all}, headshots only ${only}`);
+  // phone aim help turns to the head, only from close by
+  const map = {boxes: [], ramps: []}, o = {x: 0, y: EYE, z: 0}, foe = [{x: 0, y: 0, z: -30}], tune = tuneOf(cleanRules(0, {heads: true})), help = yaw => aimHelp(map, o, yaw, Math.atan2(HEAD_Y - EYE, 30), foe, tune);
+  assert(!help(0) && help(.018) && Math.abs(help(.018).yaw) < .001 && !help(.03), 'aim help');
+}
+
+// mutators: each changes one thing, for the host and in the guess of a guest
+{
+  const tune = mut => tuneOf(cleanRules(0, {mut}));
+  same(tuneOf(cleanRules(0, null)), TUNE, 'none');
+  for (const k in MUTATORS) assert(JSON.stringify(tune(k)) !== JSON.stringify(TUNE), k);
+  assert(duel(0, {mut: 'charge', beam: 1.6}).recharge === .45 && duel(5, {mut: 'charge', dash: 0}).tune.dash === 2.2, 'quick charge wins, a race stays normal');
+  const run = (mut, act) => { const m = duel(0, {mut}), g = duel(0, {mut}), e = m.ents[0], q = g.ents[0]; secs(m, () => m.tick > 60); for (const w of [m.map, g.map]) { w.boxes = w.boxes.filter(b => b.max[1] <= 0); w.ramps.length = w.movers.length = w.portals.length = 0; } // only the floor and the pads
+    for (const x of [e, q]) { x.x = x.z = 0; x.y = 0; x.vx = x.vy = x.vz = 0; x.ground = true; x.yaw = 0; } g.syncToTick(m.tick); let top = 0, fast = 0;
+    for (let i = 0; i < 150; i++) { act(m, e, i); act(g, q, i, true); m.step(); g.predictLocal(q); top = Math.max(top, e.y); fast = Math.max(fast, Math.hypot(e.vx, e.vz)); if (act.guess !== false) assert(Math.hypot(e.x - q.x, e.y - q.y, e.z - q.z) < .01, mut + ': guest guesses right'); }
+    return {top, fast}; };
+  const jump = (m, e, i) => { e.inp.jump = i === 5; }, walk = (m, e) => { e.inp.fwd = 1; if (e.z < -30) e.z += 40; };
+  assert(run('gravity', jump).top > run('none', jump).top * 1.8, 'low gravity');
+  assert(run('speed', walk).fast > 14 && run('none', walk).fast < 10, 'double speed');
+  const pad = (m, e, i) => { if (!i) { const p = m.map.pads[0]; e.x = p.x; e.z = p.z; } };
+  assert(run('pads', pad).top > run('none', pad).top * 1.6, 'super pads');
+  const rail = (m, e, i, guest) => { if (i === 5 && !guest) m.fire(e, dirOf(0, -1.5)); }; rail.guess = false;
+  assert(run('rails', rail).top > run('none', rail).top * 1.8, 'mega rail jumps');
+}
+
 // the page has the same choices, and tells the players what changed
 const cut = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert(i >= 0 && j > i, 'found ' + a); return html.slice(i, j); };
-const page = new Function('EVENTS', cut('const PLAYMODES', 'let adv =').replace(/const oddRoom[^\n]*/, '') + cut('const segRow', '// draw again') + 'return {ADV, advChanged, advText, advClean, advTab, advHTML, advTap};')(EVENTS);
+const page = new Function('EVENTS', cut('const PLAYMODES', 'let adv =').replace(/const oddRoom[^\n]*/, '') + cut('const segRow', '// draw again') + 'return {ADV, MUTKEYS, advSend, advChanged, advText, advClean, advTab, advHTML, advTap};')(EVENTS);
 same(page.ADV.map(a => a.k).sort(), Object.keys(ROOM_RULES).sort(), 'same rules');
-for (const a of page.ADV) { assert(a.normal === ROOM_RULES[a.k][0], a.k + ' normal'); same(a.list.map(c => c[0]).sort(), [...ROOM_RULES[a.k]].sort(), a.k + ' choices'); assert(a.list.every(c => c[0] === a.normal || c[2]), a.k + ': players can read it'); }
+for (const a of page.ADV) { assert(a.normal === ROOM_RULES[a.k][0], a.k + ' normal'); same(a.list.map(c => c[0]).filter(v => v !== 'today').sort(), [...ROOM_RULES[a.k]].sort(), a.k + ' choices'); assert(a.list.every(c => c[0] === a.normal || c[0] === 'today' || c[2]), a.k + ': players can read it'); }
 assert(page.advText(page.advClean(null), 0) === '' && page.advText({beam: .45, lives: 1}, 0) === 'Fast beam' && page.advText({beam: .45, lives: 1}, 3) === 'Fast beam · 1 life', 'text');
 assert(page.advTab({beam: 1.6}, 0) === 'Advanced (1)' && page.advTab({beam: 1.6}, 0, 0, true) === 'Advanced', 'count on the tab');
 same(page.advClean({beam: 7, hill: 'false', lives: 5}), page.advClean({lives: 5}), 'a bad saved value');
@@ -97,9 +153,19 @@ const all = {power: 'off', back: 10, event: 'always', zone: false, press: 'off'}
 assert(page.advText(all, 0, 8) === 'No power-ups · No closing zone · No press, no boxes' && page.advText(all, 2, 1) === 'No power-ups · Big event for sure' && page.advTab(all, 0, 0) === 'Advanced (2)', 'only what counts: ' + page.advText(all, 0, 8));
 for (const f of ['chalAdd', 'chalMark', 'trialAdd', 'earn', 'stat']) assert(new RegExp('function ' + f + '\\([^)]*\\) \\{\\s*if \\(oddRoom\\(\\)\\) return;').test(html), f + ' skips rooms with changed rules');
 
+// the page knows the same mutators with the same numbers, and today's one goes out as the real one
+{
+  const nums = new Function('let G = 24, MAXS = 9.5, GACC = 11, RECHARGE = 1.1, HITMUL = 1, PADMUL = 1, RAILMUL = 1;' + cut('const MUTS = [', 'const dayNo') + 'return MUTS.map(m => { G = 24; MAXS = 9.5; GACC = 11; RECHARGE = 1.1; HITMUL = PADMUL = RAILMUL = 1; m[1](); return {g: G, maxs: MAXS, gacc: GACC, beam: RECHARGE, dash: 2.2, hit: HITMUL, pad: PADMUL, rail: RAILMUL, heads: false}; });')();
+  same(page.MUTKEYS, Object.keys(MUTATORS), 'same mutators');
+  nums.forEach((n, i) => same(n, tuneOf(cleanRules(0, {mut: page.MUTKEYS[i]})), page.MUTKEYS[i]));
+  const send = new Function('mutIdx', cut('const MUTKEYS', 'const advFor') + 'return advSend;');
+  assert(send(2)({mut: 'today', beam: 1.6}).mut === 'charge' && send(2)({mut: 'none'}).mut === 'none' && send(2)({mut: 'pads'}).mut === 'pads', 'today');
+  assert(page.advText({mut: 'gravity', heads: true, dash: 0}, 0) === 'Headshots only · No dash · Low gravity', 'players read it');
+}
+
 // the page: every host button goes along
 const opts = html.match(/function hostCustOpts\(\)[^\n]*/)[0], again = html.match(/window\.__mpNext\(\{[^\n]*/)[0];
-for (const k of ['night: rollNight(', 'diff', 'theme', 'teams', 'size', 'adv)']) assert(opts.includes(k) && again.includes(k), k + ' must be sent, first round and next round');
+for (const k of ['night: rollNight(', 'diff', 'theme', 'teams', 'size', 'advSend(']) assert(opts.includes(k) && again.includes(k), k + ' must be sent, first round and next round');
 assert(/const rnd = window\.__mpOn && roomRules \? seededRnd\(roomRules\.seed/.test(html), 'team colors come from the match seed online, the same on every screen');
 same(ROOM_THEMES, Object.keys(new Function('return ' + html.match(/const THEMES = (\{[\s\S]*?\n\});/)[1])()), 'themes');
 console.log('room rules ok', {easy, mid, hard});
