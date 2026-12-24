@@ -106,12 +106,16 @@ function testNavHideAndFallback() {
 function testButtonVisibility() {
   for (const [w, h] of [[844, 390], [932, 430], [915, 412]]) {
     const phone = loadFs({w, h, pointer: 'coarse', ua: 'Mozilla/5.0 (Linux; Android 14; Pixel)', touches: 5, platform: 'Linux armv8l'});
-    assert(!phone.btn.hidden && phone.btn.classList.avail, `#bcFs visible at ${w}x${h}`);
+    assert(!phone.btn.hidden && phone.btn.classList.avail, `#bcFs stays in DOM at ${w}x${h}`);
   }
   const desktop = loadFs({w: 1280, h: 800, pointer: 'fine'});
   assert(desktop.btn.hidden && !desktop.btn.classList.avail, '#bcFs hidden on desktop 1280x800');
   desktop.window.bcEnterFs();
   assert(desktop.calls.length === 0, 'desktop never auto-requests fullscreen');
+  assert(/#menu > #bcChrome\{display:none\}/.test(html), 'phone landscape hides #bcChrome');
+  assert(/id="setFsRow"/.test(html) && /id="setFs"/.test(html), 'settings fullscreen row exists');
+  assert(/setRow\.hidden = !\(canFs && !standalone\(\) && landPhone\(\)\)/.test(html), 'settings FS shown when canFs && !standalone on phone');
+  assert(/if \(setBtn\) setBtn\.addEventListener\('click', toggleFs\)/.test(html), 'settings FS toggles fullscreen');
 }
 
 function testGestureWiring() {
@@ -144,7 +148,7 @@ function testDesktopGateAndCache() {
   const desktop = {nav: {userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', maxTouchPoints: 0, platform: 'Win32'}, matchMedia: q => q.indexOf('fine') >= 0};
   assert(ctx.bcWantAutoFs(desktop) === false, 'desktop no auto fs');
   assert(/fullscreenchange', resize\)/.test(html) && /webkitfullscreenchange', resize\)/.test(html), 'fullscreenchange still resizes');
-  assert(/beamcade-v100/.test(sw), 'sw v100');
+  assert(/beamcade-v101/.test(sw), 'sw v101');
 }
 
 const tests = [
