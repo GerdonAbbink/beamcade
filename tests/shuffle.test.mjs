@@ -38,7 +38,7 @@ function testMoves() {
 function testRaceFixed() {
   for (let arena = 0; arena < 9; arena++) for (const seed of [1, 99]) {
     const c = buildMap({seed, arena, mode: 5}).cover;
-    assert(JSON.stringify(c.pillars) === (arena === 8 ? '[[16,0],[-16,0],[4.5,16],[-4.5,-16]]' : '[[16,0],[-16,0],[0,16],[0,-16]]') && c.walls.map(w => w.slice(0, 2).join()).join(' ') === '-14,24 14,-24 24,14 -24,-14', NAMES[arena] + ': rail race cover must not move');
+    assert(JSON.stringify(c.pillars) === (arena === 8 ? '[[16,0],[-16,0],[4.5,16],[-4.5,-16]]' : arena === 1 ? '[[16,0],[-16.9,0],[0,16],[0,-16]]' : '[[16,0],[-16,0],[0,16],[0,-16]]') && c.walls.map(w => w.slice(0, 2).join()).join(' ') === '-14,24 14,-24 24,14 -24,-14', NAMES[arena] + ': rail race cover must not move');
   }
 }
 

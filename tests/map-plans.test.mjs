@@ -232,7 +232,7 @@ function testFrontLines() {
     const seed = i * 7919, map = buildMap({seed, arena: 2, mode: 0}), label = `battlefield seed ${seed}`;
     assert(map.towers.length === 6 && map.ramps.length === 6, label + ': six bunkers and six ramps');
     assert(map.towers.every(t => t.h >= 3.2 && t.h <= 3.8 && t.S === 6 && Math.abs(t.x) === 33), label + ': bunker size');
-    assert(map.boxes.filter(b => b.h === 1.6 && b.w === 1.2 && ((Math.abs(b.x) === 21 && b.d === 9 && [18, 0, -18].includes(b.z)) || (Math.abs(b.x) === 14.5 && b.d === 8 && [12, -12].includes(b.z)))).length === 10, label + ': trench rows');
+    assert(map.boxes.filter(b => b.h === 1.6 && b.w === 1.2 && ((Math.abs(b.x) === 19.4 && b.d === 9 && [18, 0, -18].includes(b.z)) || (Math.abs(b.x) === 14.5 && b.d === 8 && [12, -12].includes(b.z)))).length === 10, label + ': trench rows');
     assert(map.boxes.filter(b => b.h === 1.2 && b.w === 1.6 && b.d === 1.6).length === 4, label + ': rubble');
     for (const s of map.spawns) assert(clearSpot(map, s[0], s[2] || 0, s[1]), `${label}: spawn blocked at ${s}`);
     for (const it of map.items) assert(clearSpot(map, it.x, it.y, it.z, .5), `${label}: item blocked at ${it.x}, ${it.z}`);
