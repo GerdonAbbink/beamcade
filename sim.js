@@ -496,6 +496,32 @@ PLANS[7] = rnd => {
 const planOf = (arena, race, rnd) => !race && PLANS[arena] ? PLANS[arena](rnd) : null;
 // end of own layouts
 
+// fixed power-up spots: [kind, x, z]. Same kind always on the same spot. Must match in index.html and sim.js
+export const ITEM_SPOTS = [
+  [['over', 11, 0], ['speed', 30, 0], ['ghost', -30, 0], ['style', -16, 16], ['shield', 16, -16]],
+  [['over', 18, 0], ['shield', -18, 0], ['speed', 32, 6], ['ghost', -32, -6], ['style', -16, -16]],
+  [['over', 0, 8], ['shield', 0, -8], ['speed', 27, 27], ['ghost', -27, -27], ['style', 0, -26]],
+  [['over', 12, 0], ['shield', -12, 0], ['speed', 28, 14], ['ghost', -28, -14], ['style', 0, 28]],
+  [['over', 0, 20], ['shield', 0, -20], ['speed', 37, 0], ['ghost', -37, 0], ['style', 12, 29]],
+  [['over', 18, 12], ['shield', -18, -12], ['speed', 20, 37], ['ghost', -20, -37], ['style', -16, 12]],
+  [['over', 11, 0], ['speed', 22, -8], ['ghost', -22, 8], ['style', 0, 24], ['shield', 0, -24]],
+  [['over', 11, 0], ['speed', 22, 0], ['ghost', -24, 0], ['style', -16, 34], ['shield', 16, -34]],
+  [['over', 11, 0], ['speed', 30, 0], ['ghost', -30, 0], ['style', 12, 20], ['shield', -12, -20]]
+];
+// rail race keeps the shared layout on maps with their own plan, so those rounds use the old five spots
+export const ITEM_SPOTS_RACE = [
+  null,
+  [['over', 13.5, 0], ['speed', 30, 0], ['ghost', -30, 0], ['style', 0, 26], ['shield', 0, -26]],
+  [['over', 9.5, -1.5], ['speed', 30, 0], ['ghost', -30, 0], ['style', 0, 26], ['shield', 0, -26]],
+  [['over', 9.5, -1.5], ['speed', 30, 0], ['ghost', -30, 0], ['style', 0, 26], ['shield', 0, -26]],
+  [['over', 11, 0], ['speed', 30, 0], ['ghost', -30, 0], ['style', 0, 26], ['shield', 0, -26]],
+  [['over', 9.5, -1.5], ['speed', 30, 0], ['ghost', -30, 0], ['style', 0, 26], ['shield', 0, -26]],
+  [['over', 11, 0], ['speed', 30, 0], ['ghost', -30, 0], ['style', 0, 26], ['shield', 0, -26]],
+  [['over', 11, 0], ['speed', 30, 0], ['ghost', -30, 0], ['style', 0, 26], ['shield', 0, -26]],
+  null
+];
+export const itemSpotsFor = (arena, race) => (race && ITEM_SPOTS_RACE[arena]) || ITEM_SPOTS[arena];
+
 // shuffled cover: walls, pillars and crates get a new spot every round. Rail race keeps the old spots, so saved ghosts fit.
 // This block must be the same in index.html and sim.js (tests/shuffle.test.mjs): online, both draw from the match seed right after layout().
 // lane = the path of the moving platform (a runs one round), w and d its size, y its underside; keep = spots [x, z, radius] to leave open
@@ -587,7 +613,7 @@ function shuffleCover(arena, race, map, rnd) {
     solids.push(r.axis === 'x' ? [lo, hi, r.c0, r.c1] : [r.c0, r.c1, lo, hi]);
   }
   // open spots: portals and the way out of them, items, jump pads, floor spawns, and in front of the side vents of the dock
-  const open = [...floorEnds(arena, plan).map(p => [...p, 3]), ...map.portals.filter(p => p.y < 1).flatMap(p => [5, 4, 3].map((r, i) => [p.x + p.nx * i * 5, p.z + p.nz * i * 5, r])), ...o.keep, ...map.pads.map(p => [p.x, p.z, 3]), ...map.spawns.filter(s => !s[2]).map(s => [s[0], s[1], 2])];
+  const open = [...floorEnds(arena, plan).map(p => [...p, 3]), ...map.portals.filter(p => p.y < 1).flatMap(p => [5, 4, 3].map((r, i) => [p.x + p.nx * i * 5, p.z + p.nz * i * 5, r])), ...o.keep, ...map.pads.map(p => [p.x, p.z, 3]), ...map.spawns.filter(s => !s[2]).map(s => [s[0], s[1], 2]), ...itemSpotsFor(arena, race).map(([, x, z]) => [x, z, 3])];
   if (plan) open.push(...plan.open);
   else if (arena === 4) for (const x of [19, 21, 23, 25]) for (const z of [3.9, -3.9]) open.push([x, z, 2.2], [-x, z, 2.2]);
   const free = (x, z, w, d, h) => {
@@ -940,13 +966,12 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   const towerTops = towers.map(t => ({x: t.x, y: t.h, z: t.z}));
   const rareSpot = {x: rareXZ[0], y: surfaceTop(boxes, ramps, rareXZ[0], rareXZ[1]) + rareLift, z: rareXZ[1]};
   waypoints.push({x: rareSpot.x, y: rareSpot.y, z: rareSpot.z});
-  const mid = hill && hill.ap ? [hill.ap.x, hill.ap.z, hill.ap.y || 0] : spawns[spawns.length - 1];
-  [...floorEnds(arena, plan), ...floaters.filter(f => f.top < 4).map(f => [f.x, f.z, f.top]), mid].forEach(([x, z, y]) => {
-    if (Math.hypot(x - rareSpot.x, z - rareSpot.z) < RARE_EXCL) return;
-    const iy = y || 0;
-    items.push({x, z, y: iy, kind: ITEMKEYS[Math.floor(rng() * ITEMKEYS.length)], t: 0});
+  for (const [kind, x, z] of itemSpotsFor(arena, mode === 5)) {
+    const iy = surfaceTop(boxes, ramps, x, z);
+    items.push({x, z, y: iy, kind, t: 0});
     waypoints.push({x, y: iy, z});
-  });
+  }
+  for (let i = 0; i < 5; i++) rng(); // same five rolls as the old kind pick, so the rest of the match keeps its dice
   const hills = [hill];
   for (const [x, z] of hillSpots(arena, plan)) {
     if (boxes.some(b => b.max[1] > .3 && b.min[1] < 3 && x + 4 > b.min[0] && x - 4 < b.max[0] && z + 3 > b.min[2] && z - 3 < b.max[2]) || ramps.some(r => onRamp(r, x, z, 4, 3))) continue;
@@ -1872,7 +1897,7 @@ export function createMatch(opts = {}) {
 
   function updItems() {
     for (const it of map.items) {
-      if (it.t > 0) { it.t -= TICK_DT; if (it.t <= 0) { it.kind = ITEMKEYS[Math.floor(rng() * ITEMKEYS.length)]; it.t = 0; } continue; }
+      if (it.t > 0) { it.t -= TICK_DT; if (it.t <= 0) it.t = 0; continue; }
       for (const e of ents) {
         if (!e.alive || !e.inMatch || SOLO) continue;
         if (!touchItem(e.x, e.y, e.z, it, ITEM_R)) continue;
