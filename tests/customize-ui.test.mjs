@@ -53,7 +53,7 @@ function testUniformSegs() {
   assert(/#pCustom #tsRow,#pCustom #botsRow\{[^}]*grid-template-columns:\s*var\(--cust-lw,\s*108px\)\s+minmax\(0,\s*1fr\)\s+40px/.test(html), 'slider rows 3-col');
   assert(/#pCustom \.seg\{[^}]*display:\s*grid/.test(html) && /#pCustom \.seg\{[^}]*width:\s*100%/.test(html), 'pCustom .seg is full-width grid');
   const cols = {
-    roomVis: 2, mode: 7, arena: 4, theme: 4, wxPick: 4, nightPick: 3, tcount: 3, diff: 4, maxScore: 4, roundLen: 2
+    roomVis: 2, mode: 7, arena: 4, theme: 4, wxPick: 4, nightPick: 3, tcount: 3, diff: 4, maxScore: 4, roundLen: 3
   };
   for (const [id, n] of Object.entries(cols)) {
     const re = new RegExp('#pCustom #' + id + '[^{]*\\{[^}]*grid-template-columns:\\s*repeat\\(' + n + ',\\s*minmax\\(0,\\s*1fr\\)\\)');

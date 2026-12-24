@@ -1,5 +1,5 @@
 // BeamCade player-hosted WebRTC P2P. Host runs sim.js; guests predict/reconcile.
-import {createMatch, MAX_PLAYERS, TICK_HZ, SNAP_HZ, TICK_DT, BOT_NAMES, MATCH, clampRoundLen, clampMaxScore} from './sim.js';
+import {createMatch, MAX_PLAYERS, TICK_HZ, SNAP_HZ, TICK_DT, BOT_NAMES, MATCH, clampRoundLen, clampMaxScore, cleanRules} from './sim.js';
 import {
   encodeSnapshotShared, patchSnapshotClient, encodeInput, decode, toArrayBuffer,
   C_INPUT, C_PING
@@ -218,11 +218,11 @@ export function mpDraw(ents, slot, mode, ev = {}) {
   return !!me && Object.keys(tot).some(t => +t !== me.team && tot[t] === tot[me.team]) && Object.values(tot).every(v => v <= tot[me.team]);
 }
 
-// XP for an online match, same sums as endMatch() in index.html. Bots online play on Normal, so that is always +10.
-export function mpMatchXp({mode, score, style, won}) {
+// XP for an online match, same sums as endMatch() in index.html. diff = bot skill of the room
+export function mpMatchXp({mode, score, style, won, diff = 1}) {
   if (mode === 5) return won ? 40 : 0;
   if (mode === 6) return 10 + score * 3;
-  return 25 + score * 10 + Math.floor(style / 20) + (won ? 50 : 0) + 10;
+  return 25 + score * 10 + Math.floor(style / 20) + (won ? 50 : 0) + diff * 10;
 }
 
 export function shouldDropSnapshot(bufferedAmount) {
@@ -280,7 +280,7 @@ function rtcOk() {
 }
 
 export class HostMatch {
-  constructor({seed, arena = 0, mode = 0, bots = true, maxBots, hostName = 'Host', matchLen, maxScore} = {}) {
+  constructor({seed, arena = 0, mode = 0, bots = true, maxBots, hostName = 'Host', matchLen, maxScore, rules} = {}) {
     this.seed = (seed == null ? (Math.random() * 0xffffffff) : seed) >>> 0;
     this.arena = arena | 0;
     this.mode = mode | 0;
@@ -289,7 +289,10 @@ export class HostMatch {
     if (this.maxBots <= 0) this.bots = false;
     this.matchLen = clampRoundLen(matchLen == null ? MATCH : matchLen);
     this.maxScore = clampMaxScore(this.mode, maxScore);
-    this.match = createMatch({seed: this.seed, arena: this.arena, mode: this.mode, matchLen: this.matchLen, maxScore: this.maxScore});
+    this.rules = cleanRules(this.mode, rules);
+    // team modes with a team size: bots keep these seats filled, whatever the number of bots says. More friends than seats still fit in
+    this.fill = this.rules.teams * this.rules.size;
+    this.match = createMatch({seed: this.seed, arena: this.arena, mode: this.mode, matchLen: this.matchLen, maxScore: this.maxScore, rules: this.rules});
     this.seats = Array(MAX_PLAYERS).fill(null);
     this.snapEvery = Math.max(1, Math.round(TICK_HZ / SNAP_HZ));
     this.snapI = 0;
@@ -310,12 +313,12 @@ export class HostMatch {
   }
 
   backfill() {
-    if (!this.bots) return;
+    if (!this.bots && !this.fill) return;
     if (this.humanCount() <= 0) return;
     let nBot = 0;
     for (const s of this.seats) if (s && s.bot) nBot++;
-    for (let i = 0; i < MAX_PLAYERS; i++) {
-      if (nBot >= this.maxBots) break;
+    for (let i = 0; i < (this.fill || MAX_PLAYERS); i++) {
+      if (!this.fill && nBot >= this.maxBots) break;
       if (this.seats[i]) continue;
       const name = BOT_NAMES[i % BOT_NAMES.length];
       const ent = this.match.addPlayer({id: i, name, bot: true});
@@ -415,6 +418,7 @@ export class HostMatch {
       snapHz: SNAP_HZ,
       matchLen: this.matchLen,
       maxScore: this.maxScore,
+      rules: this.rules,
       isPublic: extra.isPublic === true
     };
   }
@@ -472,7 +476,9 @@ export class P2PHost extends Emitter {
     this.seed = (opt.seed == null ? (Math.random() * 0xffffffff) : opt.seed) >>> 0;
     this.matchLen = clampRoundLen(opt.matchLen == null ? MATCH : opt.matchLen);
     this.maxScore = clampMaxScore(this.mode, opt.maxScore);
-    this.game = new HostMatch({seed: this.seed, arena: this.arena, mode: this.mode, bots: this.bots, maxBots: this.maxBots, hostName: this.name, matchLen: this.matchLen, maxScore: this.maxScore});
+    this.game = new HostMatch({seed: this.seed, arena: this.arena, mode: this.mode, bots: this.bots, maxBots: this.maxBots, hostName: this.name, matchLen: this.matchLen, maxScore: this.maxScore, rules: opt.rules});
+    this.rules = this.game.rules;
+    if (this.game.fill) this.bots = this.game.fill > 1; // for the room list
   }
 
   // The match is over, the room stays. Until the next round a public room is not in the list, so nobody lands in an empty wait
