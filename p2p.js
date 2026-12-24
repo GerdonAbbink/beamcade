@@ -29,6 +29,17 @@ export function makeRoomCode() {
 
 export function roomCodeAlphabet() { return CODE_ALPH; }
 
+// Most people (and bots) in a room: 2 to 8
+export const clampPlayers = n => Number.isFinite(n) ? Math.max(2, Math.min(MAX_PLAYERS, n | 0)) : MAX_PLAYERS;
+export const NEXT_MAPS = ['same', 'random', 'list'];
+
+// The map of the next round, as the host set it: the same one, any other one, or the next in the list
+export function nextArena(arena, how, count, rnd = Math.random) {
+  if (how === 'list') return (arena + 1) % count;
+  if (how === 'random') return (arena + 1 + Math.floor(rnd() * (count - 1))) % count;
+  return arena;
+}
+
 export const PUBLIC_ROOM_CODE = 'PUBLIC-1';
 export const MAP_NAMES = ['Neon', 'Playroom', 'Battlefield', 'Rooftops', 'Orbital Dock', 'Skatepark', 'Pinball', 'Kitchen', 'Factory'];
 export const RECENT_ROOMS_KEY = 'beamcade-recent-rooms';
@@ -280,7 +291,8 @@ function rtcOk() {
 }
 
 export class HostMatch {
-  constructor({seed, arena = 0, mode = 0, bots = true, maxBots, hostName = 'Host', matchLen, maxScore, rules} = {}) {
+  constructor({seed, arena = 0, mode = 0, bots = true, maxBots, hostName = 'Host', matchLen, maxScore, rules, maxPlayers} = {}) {
+    this.maxPlayers = clampPlayers(maxPlayers);
     this.seed = (seed == null ? (Math.random() * 0xffffffff) : seed) >>> 0;
     this.arena = arena | 0;
     this.mode = mode | 0;
@@ -315,14 +327,14 @@ export class HostMatch {
   backfill() {
     if (!this.bots && !this.fill) return;
     if (this.humanCount() <= 0) return;
-    let nBot = 0;
-    for (const s of this.seats) if (s && s.bot) nBot++;
+    let nBot = 0, n = 0;
+    for (const s of this.seats) if (s) { n++; if (s.bot) nBot++; }
     for (let i = 0; i < (this.fill || MAX_PLAYERS); i++) {
-      if (!this.fill && nBot >= this.maxBots) break;
+      if (!this.fill && (nBot >= this.maxBots || n >= this.maxPlayers)) break;
       if (this.seats[i]) continue;
       const name = BOT_NAMES[i % BOT_NAMES.length];
       const ent = this.match.addPlayer({id: i, name, bot: true});
-      if (ent) { this.seats[i] = {id: i, human: false, name, bot: true, peerId: 'bot-' + i}; nBot++; }
+      if (ent) { this.seats[i] = {id: i, human: false, name, bot: true, peerId: 'bot-' + i}; nBot++; n++; }
     }
   }
 
@@ -446,6 +458,7 @@ export class P2PHost extends Emitter {
     this.code = normalizeRoomCode(opt.code || makeRoomCode());
     this.name = opt.name || 'Host';
     this._setRound(opt);
+    this.closed = opt.closed === true; // nobody new while a round is on
     this.ws = null;
     this.ice = PUBLIC_STUN.slice();
     this.peers = new Map();
@@ -476,7 +489,9 @@ export class P2PHost extends Emitter {
     this.seed = (opt.seed == null ? (Math.random() * 0xffffffff) : opt.seed) >>> 0;
     this.matchLen = clampRoundLen(opt.matchLen == null ? MATCH : opt.matchLen);
     this.maxScore = clampMaxScore(this.mode, opt.maxScore);
-    this.game = new HostMatch({seed: this.seed, arena: this.arena, mode: this.mode, bots: this.bots, maxBots: this.maxBots, hostName: this.name, matchLen: this.matchLen, maxScore: this.maxScore, rules: opt.rules});
+    if (opt.maxPlayers != null || !this.maxPlayers) this.maxPlayers = clampPlayers(opt.maxPlayers);
+    if (opt.nextMap != null || !this.nextMap) this.nextMap = NEXT_MAPS.includes(opt.nextMap) ? opt.nextMap : 'same';
+    this.game = new HostMatch({maxPlayers: this.maxPlayers, seed: this.seed, arena: this.arena, mode: this.mode, bots: this.bots, maxBots: this.maxBots, hostName: this.name, matchLen: this.matchLen, maxScore: this.maxScore, rules: opt.rules});
     this.rules = this.game.rules;
     if (this.game.fill) this.bots = this.game.fill > 1; // for the room list
   }
@@ -504,7 +519,31 @@ export class P2PHost extends Emitter {
   }
 
   _sendMeta() {
-    this._sendSig({t: 'meta', meta: {mode: this.mode, arena: this.arena, map: this.map, bots: this.bots, seed: this.seed, isPublic: this.isPublic && !this.resting}});
+    this._sendSig({t: 'meta', meta: {mode: this.mode, arena: this.arena, map: this.map, bots: this.bots, seed: this.seed, maxPlayers: this.maxPlayers, isPublic: this.isPublic && !this.resting && !this.closed}});
+  }
+
+  // Close or open the door. A closed room lets people in only between two rounds, and is not in the public list
+  setClosed(on) {
+    this.closed = !!on;
+    this._sendMeta();
+  }
+
+  // Why a new player can't come in now, or ''
+  refuse() {
+    if (this.game.humanCount() >= this.maxPlayers) return 'room full';
+    return this.closed && !this.resting ? 'the host takes nobody new during a round. Try again when it is over' : '';
+  }
+
+  // Send a player out of the room. The line stays open a moment, so the message gets there
+  kick(id) {
+    const peer = this.peers.get(id);
+    if (!peer) return false;
+    this._sendEvents(peer, {t: 'removed'});
+    const pc = peer.pc;
+    peer.pc = null;
+    if (pc) setTimeout(() => { try { pc.close(); } catch (e) {} }, 1000);
+    this._dropGuest(id);
+    return true;
   }
 
   _emitHostWelcome() {
@@ -524,8 +563,9 @@ export class P2PHost extends Emitter {
     this._sendSig({
       t: 'hello', role: 'host', name: this.name, code: this.code,
       mode: this.mode, arena: this.arena, bots: this.bots, seed: this.seed,
-      isPublic: this.isPublic === true, map: this.map
+      isPublic: this.isPublic === true && !this.closed, map: this.map
     });
+    this._sendMeta(); // the Worker takes the number of players from here, not from the hello
     this.connected = true;
     this.emit('status', 'connected');
     this._sigPing = setInterval(() => this._sendSig({t: 'ping', ts: Date.now()}), SIG_PING_MS);
@@ -553,8 +593,8 @@ export class P2PHost extends Emitter {
   }
 
   async _onGuest(msg) {
-    const seat = this.game.addGuest(msg.id, msg.name);
-    if (!seat) { this._sendSig({t: 'relay', to: msg.id, ch: 'events', json: {t: 'error', msg: 'room full'}}); return; }
+    const no = this.refuse(), seat = no ? null : this.game.addGuest(msg.id, msg.name);
+    if (!seat) { this._sendSig({t: 'relay', to: msg.id, ch: 'events', json: {t: 'error', msg: no || 'room full'}}); return; }
     const peer = {id: msg.id, seat, pc: null, state: null, events: null, fallback: false, openedAt: Date.now(), lastPong: Date.now(), pendingIce: []};
     this.peers.set(msg.id, peer);
     this.emit('match', {seed: this.seed, arena: this.arena, mode: this.mode, code: this.code, slot: 0, names: this.game.names()});
@@ -603,7 +643,7 @@ export class P2PHost extends Emitter {
   }
 
   _welcomeGuest(peer) {
-    if (peer.welcomed) return;
+    if (peer.welcomed || !this.peers.has(peer.id)) return;
     peer.welcomed = true;
     peer.lastPong = Date.now();
     if (this.resting) { this._sendEvents(peer, {t: 'wait', code: this.code}); return; }
@@ -910,6 +950,7 @@ export class P2PGuest extends Emitter {
       this._startHb();
       return;
     }
+    if (msg.t === 'removed') { this._hostGone = true; this.leave(); this.emit('removed', msg); return; }
     if (msg.t === 'match') { this.emit('match', msg); return; }
     if (msg.t === 'event') { this.emit('event', msg); return; }
     if (msg.t === 'pong') {
