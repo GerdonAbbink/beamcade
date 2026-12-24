@@ -179,7 +179,7 @@ const PORTALS = [
   PORTAL_ENDS,
   [[0, 18, 0, -1, 0], [0, -18, 0, 1, 0]], // you run out onto the middle jump pad
   [[39.2, 12, -1, 0, 0], [-18.4, 16, 1, 0, 6], [-39.2, -12, 1, 0, 0], [18.4, -16, -1, 0, 6]], // hole in the wall, out on a high deck
-  [[-16, 18.4, 0, -1, 6], [16, -18.4, 0, 1, 6]], // on the baking trays: from one high deck to the other
+  [[-24, 34.5, 0, -1, 5], [24, -34.5, 0, 1, 5]], // on the long worktops: from one high counter to the other
   [[36, 0, 0, -1, 0], [-36, 0, 0, 1, 0]] // behind the side decks
 ];
 const portalSpots = (arena, race) => (!race || arena === 8) && PORTALS[arena] || PORTAL_ENDS; // a map without a row uses the two ends. The Factory has its main line there, also in a race
@@ -224,6 +224,46 @@ PLANS[4] = rnd => {
   for (const k of [0, 2]) {
     const a = 31.5 + rnd() * 2.5, b = 31.5 + rnd() * 2.5;
     if (k === first || both) for (const i of [k, k + 1]) { const x = a * corners[i][0], z = b * corners[i][1]; p.tanks.push([x, z, i]); p.boxes.push([x, z, 5.2, 5.2, 0, 2.2]); }
+  }
+  return p;
+};
+// Kitchen: two long L-shaped worktops on opposite corners, drawer stairs up from the floor, open middle round the stove
+PLANS[7] = rnd => {
+  const H = 5, W = 7, OUT = 38, ARM = 28, corners = [[-1, 1], [1, -1]], diag = [2, 3];
+  const p = {
+    boxes: [], ramps: [], pads: [], towers: [], floaters: [], jets: [], stools: [], spawns: [], open: [], diag,
+    ends: [[0, 24], [0, -24]], hills: [[24, 0], [-24, 0]],
+    lane: {w: 5, d: 5, y: 5.7, at: a => [Math.sin(a) * 12, 0]}
+  };
+  corners.forEach(([sx, sz], k) => {
+    const i = diag[k], zc = sz * (OUT - W / 2), xc = sx * (OUT - W / 2);
+    p.boxes.push([sx * (OUT - ARM / 2), zc, ARM, W, 0, H], [xc, sz * (OUT - ARM / 2), W, ARM, 0, H]);
+    const tip0 = sx * (OUT - ARM), tip1 = sx * (OUT - ARM + 6), xa = Math.min(tip0, tip1), xb = Math.max(tip0, tip1);
+    const end0 = sz * (OUT - ARM), end1 = sz * (OUT - ARM + 6), za = Math.min(end0, end1), zb = Math.max(end0, end1);
+    p.ramps.push(['z', sz * 18, sz * (OUT - W + 1), xa, xb, H], ['x', sx * 18, sx * (OUT - W + 1), za, zb, H]);
+    for (let n = 1; n <= 4; n++) {
+      const h = n * 1.1, d = 1.6, inn = OUT - W - d / 2 - d * (4 - n);
+      p.boxes.push([sx * 22, sz * inn, 2.4, d, 0, h], [sx * inn, sz * 22, d, 2.4, 0, h]);
+    }
+    p.pads.push([sx * 24, sz * 25.5, 0, sz, 18, 8, k + 1], [sx * 25.5, sz * 24, sx, 0, 18, 8, k + 3]);
+    p.floaters.push([sx * (OUT - ARM / 2), zc, H], [xc, sz * (OUT - ARM / 2), H]);
+    p.boxes.push([xc + sx * (W / 2 - 1.5), zc + sz * (W / 2 - 1.5), 3, 3, H, 1.2]);
+    p.towers.push({x: xc, z: zc, h: H, S: W, i, sx, sz, look: true});
+    p.spawns.push([xc, zc, H], [sx * 22, zc, H], [xc, sz * 22, H], [sx * 8, sz * -24], [sx * 4, sz * 22], [sx * 26, sz * -20]);
+    for (const t of [16, 20, 24, 28]) p.open.push([sx * t, sz * (OUT - W - 5), 2.6], [sx * (OUT - W - 5), sz * t, 2.6]);
+    p.open.push([sx * 24, sz * 25.5, 3], [sx * 25.5, sz * 24, 3], [sx * 2, zc, 3], [xc, sz * 2, 3], [sx * 13, sz * 16, 3], [sx * 16, sz * 13, 3], [sx * 8, sz * -24, 2.4], [sx * 4, sz * 22, 2.4], [sx * 26, sz * -20, 2.4]);
+  });
+  p.pads.push([0, 11, 0, -1, 15, 7, 0], [0, -11, 0, 1, 15, 7, 0]);
+  for (const s of [1, -1]) p.open.push([s * 9, s * 6, 3.2], [s * 6, s * 9, 3.2], [s * 9, s * -6, 3.2], [s * 6, s * -9, 3.2]);
+  const first = rnd() < .5 ? 0 : 1, both = rnd() < .6;
+  for (const k of [0, 1]) {
+    if (k === first || both) {
+      const a = 17 + rnd() * 2, b = 7 + rnd() * 2;
+      for (const s of [1, -1]) {
+        const x = s * (k ? b : a), z = s * (k ? a : b);
+        p.stools.push([x, z]); p.boxes.push([x, z, 2.8, 2.8, 0, 1.2]); p.floaters.push([x, z, 1.2]);
+      }
+    }
   }
   return p;
 };
@@ -566,20 +606,22 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     addBox(0, 0, 12, 12, 0, 2.5);
     for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 6 + .8 * i - .4; addBox(x, 0, .8, 4, 0, h); addBox(-x, 0, .8, 4, 0, h); }
     for (const s of [1, -1]) { addBox(s * 3.4, s * 3.4, 2.4, 2.4, 2.5, 1.1); vents.push({x: s * 3.4, y: 3.6, z: s * 3.4}); }
-    // baking trays on legs
-    for (const [x, z] of [[-16, 16], [16, -16]]) {
-      addFloat(x, z, 6, 6, 6);
-      for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .3, .3, 0, 5.5);
+    if (!plan) { // rail race: the shared layout, with its baking trays, sink and toaster
+      // baking trays on legs
+      for (const [x, z] of [[-16, 16], [16, -16]]) {
+        addFloat(x, z, 6, 6, 6);
+        for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .3, .3, 0, 5.5);
+      }
+      // sink full of suds: a rim around the water, .9 higher
+      addBox(-30, 0, 4, 11, 0, 2.6);
+      for (const s of [1, -1]) { addBox(-30 + s * 2.25, 0, .5, 12, 0, 3.5); addBox(-30, s * 5.75, 4, .5, 0, 3.5); }
+      // toaster, with two slices sticking out
+      addBox(30, 0, 5, 12, 0, 3.5);
+      for (const s of [1, -1]) addBox(30, s * 4, 3.6, .8, 3.5, .9);
+      floaters.push({x: -30, z: 0, top: 2.6}, {x: 30, z: 0, top: 3.5});
+      // two steps up to each of them
+      for (const s of [1, -1]) { addBox(s * 26.4, s * 3.6, 2.2, 2.2, 0, 1.2); addBox(s * 26.4, s * 1.3, 2.2, 2.2, 0, 2.4); }
     }
-    // sink full of suds: a rim around the water, .9 higher
-    addBox(-30, 0, 4, 11, 0, 2.6);
-    for (const s of [1, -1]) { addBox(-30 + s * 2.25, 0, .5, 12, 0, 3.5); addBox(-30, s * 5.75, 4, .5, 0, 3.5); }
-    // toaster, with two slices sticking out
-    addBox(30, 0, 5, 12, 0, 3.5);
-    for (const s of [1, -1]) addBox(30, s * 4, 3.6, .8, 3.5, .9);
-    floaters.push({x: -30, z: 0, top: 2.6}, {x: 30, z: 0, top: 3.5});
-    // two steps up to each of them
-    for (const s of [1, -1]) { addBox(s * 26.4, s * 3.6, 2.2, 2.2, 0, 1.2); addBox(s * 26.4, s * 1.3, 2.2, 2.2, 0, 2.4); }
     const {walls, pillars, crates} = shuffled();
     for (const [x, z] of pillars) addBox(x, z, 2.5, 2.5, 0, 9);
     for (const [x, z, w, d] of walls) addBox(x, z, w, d, 0, 1.6);
