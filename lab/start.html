@@ -24,7 +24,7 @@
 @media(max-width:600px){#lab .cards{grid-template-columns:1fr}}
 </style>
 <div id="lab"><div class="in">
-  <div class="top"><h2>Test lab</h2><button type="button" id="labBody">New body</button><button type="button" id="labMenu">Normal menu</button></div>
+  <div class="top"><h2>Test lab</h2><button type="button" id="labBody">New body</button><button type="button" id="labPhone">Phone menu (no header)</button><button type="button" id="labMenu">Normal menu</button></div>
   <div class="opts" id="labOpts"></div>
   <div class="cards" id="labCards"></div>
 </div></div>
@@ -44,8 +44,10 @@
   // old and new player body side by side; the frame goes away again, so it takes no power during a match
   el('labBody').addEventListener('click', () => { const f = document.createElement('iframe'); f.src = 'body.html'; f.title = 'Old and new player body'; el('labView').append(f); el('labView').hidden = false; });
   el('labViewBack').addEventListener('click', () => { el('labView').querySelector('iframe').remove(); el('labView').hidden = true; });
+  el('labPhone').addEventListener('click', () => { location.href = 'phone-menu.html'; });
   el('labMenu').addEventListener('click', () => { lab.hidden = true; el('labBack').hidden = false; });
   el('labBack').addEventListener('click', () => { lab.hidden = false; el('labBack').hidden = true; });
+  if (/phone-menu\.html$/.test(location.pathname)) { lab.hidden = true; el('labBack').hidden = false; }
   // after a match the score stays in view, with the button back to the lab on top
   let was = 'menu'; setInterval(() => { const s = window.__lab && window.__lab.state; if (!s || s === was) return; if (s === 'menu') el('labBack').hidden = false; else if (s === 'play') { lab.hidden = true; el('labBack').hidden = true; } was = s; }, 250);
 }
