@@ -33,7 +33,7 @@ const kills = m => m.snapshotFor(-1).events.filter(e => e.kind === 2);
   put(0, spot.x, spot.y, spot.z);
   const ev = run(.05).find(e => e.kind === 9);
   assert(ev && ev.a === 0 && ev.b === 1 && ev.extra.k === kind && power().items[1] === null, 'taken');
-  put(0, 30, 3.5, 0); run(20.1);
+  put(0, 38, 50, 38); run(20.1);
   assert(ITEMKEYS.includes(power().items[1]), 'back after 20 s');
 }
 
