@@ -788,9 +788,9 @@ h1 span{color:var(--c)}
 #mpNote{font-size:12px;color:var(--l);padding:8px 12px;border-radius:6px;background:rgba(217,255,0,.1);border:1px solid var(--l)}
 .lobby{padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 /* training dialog */
-:is(#trainDlg,#roundDlg){zoom:var(--z,1);box-sizing:border-box;width:min(620px,calc(100vw - 32px));max-height:calc(100dvh / var(--z,1) - 16px);overflow:auto;margin:auto;padding:20px;border:1px solid var(--c);border-radius:var(--bevel);background:#0b0b1c;color:var(--ink);box-shadow:0 0 40px rgba(0,240,255,.25)}
-:is(#trainDlg,#roundDlg)::backdrop{background:#04040bd0}
-:is(#trainDlg,#roundDlg) h2{margin:0;text-align:center}
+:is(#trainDlg,#roundDlg,#peopleDlg){zoom:var(--z,1);box-sizing:border-box;width:min(620px,calc(100vw - 32px));max-height:calc(100dvh / var(--z,1) - 16px);overflow:auto;margin:auto;padding:20px;border:1px solid var(--c);border-radius:var(--bevel);background:#0b0b1c;color:var(--ink);box-shadow:0 0 40px rgba(0,240,255,.25)}
+:is(#trainDlg,#roundDlg,#peopleDlg)::backdrop{background:#04040bd0}
+:is(#trainDlg,#roundDlg,#peopleDlg) h2{margin:0;text-align:center}
 #trainDlg h3{margin:14px 0 8px;font-size:14px;color:var(--c)}
 #trainTypes button{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;border-color:#ffffff2e;background:#12122acc;font-family:inherit}
 #trainTypes .ic{width:32px;height:32px;grid-row:span 2}
@@ -799,8 +799,8 @@ h1 span{color:var(--c)}
 #trainTypes button.on .ic,#trainTypes button.on b{color:var(--c)}
 #dlgTrainDiff{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 #dlgTrainDiff button{min-height:44px}
-:is(#trainDlg,#roundDlg) .dlgbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
-:is(#trainDlg,#roundDlg) .dlgbtns .btn{margin:0;width:100%}
+:is(#trainDlg,#roundDlg,#peopleDlg) .dlgbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+:is(#trainDlg,#roundDlg,#peopleDlg) .dlgbtns .btn{margin:0;width:100%}
 @media (max-height:519px){#trainDlg{padding:12px 16px}#trainDlg h2{display:none}#trainDlg h3{margin:8px 0 6px}#trainDlg h3:first-of-type{margin-top:0}#trainDlg .dlgbtns{margin-top:12px}}
 /* next round dialog of the host */
 #roundWho{margin:4px 0 0;text-align:center}
@@ -810,6 +810,20 @@ h1 span{color:var(--c)}
 #roundRows .seg button{min-height:40px;padding:0 4px;font-size:14px}
 #roundDlg .dlgbtns{position:sticky;bottom:-20px;margin:16px -20px -20px;padding:12px 20px 20px;background:#0b0b1c}
 @media (max-height:519px){#roundDlg{width:min(800px,calc(100vw - 32px));padding:12px 16px}#roundDlg h2{font-size:18px}#roundRows .row{margin-top:6px}#roundRows .seg button{min-height:38px}#roundDlg .dlgbtns{bottom:-12px;margin:10px -16px -12px;padding:8px 16px 12px}}
+/* who is in the room: in the Match menu and in the next round dialog, host only */
+#peopleDlg .dlgbtns{grid-template-columns:1fr}
+.people .row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;margin-top:12px}
+.people .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.people .seg button{min-height:40px;padding:0 4px;font-size:14px}
+.people .note{margin:8px 0 0}
+.people ul{display:grid;gap:6px;margin:12px 0 0;padding:0;list-style:none}
+.people li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 4px 4px 12px;border:1px solid var(--border);border-radius:8px}
+.people li b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.people li button{flex:none;min-width:92px;min-height:40px;border:1px solid var(--p);border-radius:8px;background:none;color:var(--p);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.people li button.sure{background:var(--p);color:#0b0b1c}
+#pauseRoomWho{min-height:40px;padding:0 14px}
+#pauseRoomWho[hidden]{display:none!important}
+#custRoom:not([hidden]){display:contents}
 @media (max-width:559px){#roundRows .row{grid-template-columns:minmax(0,1fr);gap:4px}}
 #roomNote{grid-column:1/-1;margin:0;text-align:center;font-size:13px;color:var(--muted)}#roomNote[hidden]{display:none}
 /* pixel range: you only look and shoot, so no walk, jump or dash controls */
@@ -1925,7 +1939,7 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
 /* Advanced: rules of an online room, a tab on big screens and step 4 on phones */
 #pCustom #custTabs{grid-template-columns:repeat(2,minmax(0,1fr));flex:none;margin-bottom:12px}
 #pCustom:not([data-step="4"]) #custAdv,#pCustom[data-step="4"] .cust-card:not(#custAdv){display:none}
-#pCustom #custAdv .seg,#roundTabs{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+#pCustom :is(#custAdv,#custRoom) .seg,#roundTabs{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 #roundTabs{display:grid;margin-top:12px}
 #roundTabs button{min-height:40px}
 .advtop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
@@ -2223,6 +2237,11 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
     <div class="seg trainDiffSeg" id="dlgTrainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div>
     <div class="dlgbtns"><button type="button" class="btn alt" id="trainBack">Back</button><button type="button" class="btn" id="trainStart">Start</button></div>
   </dialog>
+  <dialog id="peopleDlg" aria-labelledby="peopleTitle">
+    <h2 id="peopleTitle">Players</h2>
+    <div class="people" id="peopleBox"></div>
+    <div class="dlgbtns"><button type="button" class="btn" id="peopleBack">Back</button></div>
+  </dialog>
   <dialog id="roundDlg" aria-labelledby="roundTitle">
     <h2 id="roundTitle">Next round</h2>
     <p class="note" id="roundWho"></p>
@@ -2375,6 +2394,7 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
           <div class="row" id="diffRow"><span>Bot skill</span><div class="seg" id="diff"><button data-d="0">Easy</button><button data-d="1" class="on">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
           <div class="row" id="roundRow"><span>Round</span><div class="seg" id="roundLen"><button type="button" data-r="90">90s</button><button type="button" data-r="180" class="on">3:00</button><button type="button" data-r="300">5:00</button></div></div>
           <div class="row" id="maxRow"><span>Max score</span><div class="seg" id="maxScore"></div></div>
+          <div id="custRoom" hidden></div>
           <p class="note" id="trainNote" hidden>Play asks which training you want and how hard.</p>
         </div>
         <div class="cust-card full" id="custAdv"></div>
@@ -2434,6 +2454,7 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
           <small>ROOM KEY</small>
           <b id="pauseRoomKey"></b>
           <button type="button" class="btn alt" id="pauseRoomCopy">Copy</button>
+          <button type="button" class="btn alt" id="pauseRoomWho" hidden>Players</button>
         </div>
         <p class="note" id="pauseRules" hidden></p>
         <div id="pauseStats"></div>
@@ -9525,8 +9546,8 @@ const netFx = {
     overLater = photoOver = null; dropHeld();
     $('photobar').hidden = $('photolayer').hidden = $('shot').hidden = true;
   },
-  roomGone() {
-    if (overOnline) drawOver(true);
+  roomGone(text) {
+    if (overOnline) drawOver(text || true);
     if (!$('pScore').hidden) drawLastScore();
   },
   // capture the flag as the server sees it: carrier = a player or null, now = captures of team 1 and 2
@@ -11178,7 +11199,54 @@ $('custAdv').addEventListener('click', e => {
   try { localStorage.setItem('beamcade-adv', JSON.stringify(adv)); } catch (er) {}
   advKeep($('custAdv'), e, drawAdvTab);
 });
-function hostCustOpts() { return {arena, mode, botCount, bots: botCount > 0, isPublic: !!hostPublic, matchLen: clampRoundLen(roundLen), maxScore: clampMaxScore(mode, maxPick[mode]), seed: roomSeed(wxPick, arena), rules: {night: rollNight(nightPick), diff: roomDiff(), theme, teams: tcount, size: tsize, ...(hostPublic ? {} : adv)}}; }
+// ---------- Room tools: how many players, and the map of the next round. The last picks stay on this device ----------
+const CAPS = [2, 3, 4, 5, 6, 7, 8].map(n => [n, n]), NEXTS = [['same', 'Same'], ['random', 'Random'], ['list', 'Next in list']];
+let roomPick = {cap: 8, next: 'same'};
+try { const r = JSON.parse(localStorage.getItem('beamcade-room') || 'null') || {}; roomPick = {cap: CAPS.some(c => c[0] === r.cap) ? r.cap : 8, next: NEXTS.some(c => c[0] === r.next) ? r.next : 'same'}; } catch (e) {}
+function drawCustRoom() {
+  $('custRoom').hidden = !hostCust;
+  $('custRoom').innerHTML = segRow('cap', 'Max players', CAPS, roomPick.cap, 30) + segRow('next', 'Next map', NEXTS, roomPick.next, 80);
+}
+$('custRoom').addEventListener('click', e => {
+  const b = e.target.closest('[data-k]'); if (!b) return;
+  const {k, v} = b.dataset; roomPick[k] = k === 'cap' ? +v : v;
+  try { localStorage.setItem('beamcade-room', JSON.stringify(roomPick)); } catch (er) {}
+  advKeep($('custRoom'), e, drawCustRoom);
+});
+// The people in your room, with a door and a Remove button. Two taps to remove, so a slip does no harm
+let sureId = '', sureT = 0;
+function peopleHTML(r) {
+  return segRow('door', 'New players', [[false, 'Can join'], [true, 'Not during a round']], r.closed, 120)
+    + `<p class="note">${r.closed ? 'Nobody new comes in while a round is on. Between two rounds they can.' : 'Anyone with the room key can join, until the room is full.'}</p>`
+    + (r.people.length ? '<ul>' + r.people.map(p => `<li><b>${esc(p.name)}</b><button type="button" data-kick="${esc(p.id)}"${p.id === sureId ? ' class="sure"' : ''}>${p.id === sureId ? 'Sure?' : 'Remove'}</button></li>`).join('') + '</ul>' : '<p class="note">Nobody else is in the room now.</p>');
+}
+function drawPeople() {
+  const r = window.__mpRoom && window.__mpRoom(), who = $('pauseRoomWho');
+  who.hidden = !r; if (!r) return;
+  who.textContent = 'Players (' + (r.guests + 1) + ')';
+  if ($('roundDlg').open) drawRoundWho(r);
+  for (const box of [$('peopleBox'), $('roundPeople')]) if (box) {
+    const on = box.contains(document.activeElement) ? document.activeElement.dataset : null;
+    box.innerHTML = peopleHTML(r);
+    if (on) { const b = [...box.querySelectorAll('button')].find(b => on.kick ? b.dataset.kick === on.kick : b.dataset.v === on.v); if (b) b.focus(); }
+  }
+}
+window.__mpDrawPeople = drawPeople;
+function peopleTap(e) {
+  const b = e.target.closest('.people button'); if (!b) return;
+  if (b.dataset.k === 'door') window.__mpDoor(b.dataset.v === 'true');
+  else if (b.dataset.kick) {
+    const id = b.dataset.kick; clearTimeout(sureT);
+    if (id === sureId) { sureId = ''; window.__mpKick(id); }
+    else { sureId = id; sureT = setTimeout(() => { sureId = ''; drawPeople(); }, 3000); }
+  }
+  drawPeople();
+}
+$('peopleBox').addEventListener('click', peopleTap);
+$('pauseRoomWho').addEventListener('click', () => { sureId = ''; drawPeople(); $('peopleDlg').showModal(); $('peopleBack').focus(); });
+$('peopleBack').addEventListener('click', () => $('peopleDlg').close());
+$('peopleDlg').addEventListener('keydown', e => e.stopPropagation()); // Esc closes this box only, the Match menu stays
+function hostCustOpts() { return {maxPlayers: roomPick.cap, nextMap: roomPick.next, arena, mode, botCount, bots: botCount > 0, isPublic: !!hostPublic, matchLen: clampRoundLen(roundLen), maxScore: clampMaxScore(mode, maxPick[mode]), seed: roomSeed(wxPick, arena), rules: {night: rollNight(nightPick), diff: roomDiff(), theme, teams: tcount, size: tsize, ...(hostPublic ? {} : adv)}}; }
 // Auto follows how one player plays, and a room has more of them: there it is Normal
 const roomDiff = () => diff === 3 ? 1 : diff;
 // everyone in the room gets the weather from the match seed, so a picked weather is a seed that gives it
@@ -11189,7 +11257,7 @@ function drawHostCustUI() {
   setTrainDiffUI(); setDiffUI();
   if ($('roomVisRow')) $('roomVisRow').hidden = !hostCust;
   if ($('roomVis')) for (const b of $('roomVis').children) b.classList.toggle('on', (b.dataset.v === 'public') === !!hostPublic);
-  drawAdvTab();
+  drawAdvTab(); drawCustRoom();
 }
 const DIFFN = ['Easy', 'Normal', 'Hard', 'Auto'];
 const WXN = {random: 'Random', clear: 'Clear', rain: 'Rain', fog: 'Fog', storm: 'Storm', snow: 'Snow', wind: 'Wind'};
@@ -11428,7 +11496,7 @@ function againBtn(b) {
 }
 function drawOver(gone) {
   againBtn($('play'));
-  $('roomNote').textContent = gone ? 'The host left, so the room is closed.' : 'The next round starts by itself when the host is ready.';
+  $('roomNote').textContent = gone ? (gone === true ? 'The host left, so the room is closed.' : gone) : 'The next round starts by itself when the host is ready.';
   $('roomNote').hidden = !gone && window.__mpWait !== 'guest';
 }
 function againOnline() {
@@ -11437,11 +11505,18 @@ function againOnline() {
 }
 // ---------- next round dialog ----------
 // Only for the host. It starts with the settings of the last round and leaves your own Customize picks alone.
-let rnd = null, roomWx = 'random', roomNight = 'random';
+let rnd = null, roomWx = 'random', roomNight = 'random', nextPick = null;
+// the map the room picks by itself. One dice roll per round, so closing the dialog does not change it
+function pickNext(r, how) {
+  if (!nextPick || nextPick.seed !== r.seed || nextPick.how !== how) nextPick = {seed: r.seed, how, arena: window.__mpNextArena(r.arena, how, ANAMES.length)};
+  return nextPick.arena;
+}
+function drawRoundWho(r) { $('roundWho').textContent = r.guests ? r.guests + (r.guests === 1 ? ' player is' : ' players are') + ' waiting for you' : 'Nobody else is in the room now'; }
 function roundAsk() {
   const r = window.__mpRoom && window.__mpRoom(); if (!r) return;
-  rnd = {mode: r.mode, arena: r.arena, bots: r.botCount, len: r.matchLen, wx: roomWx, night: roomNight, diff: r.rules.diff, theme: r.rules.theme || theme, teams: r.rules.teams, size: r.rules.size || tsize, adv: advClean(r.rules), pub: r.isPublic, tab: 'round', max: {[r.mode]: r.maxScore}};
-  $('roundWho').textContent = r.guests ? r.guests + (r.guests === 1 ? ' player is' : ' players are') + ' waiting for you' : 'Nobody else is in the room now';
+  sureId = '';
+  rnd = {mode: r.mode, arena: pickNext(r, r.nextMap), cap: r.maxPlayers, next: r.nextMap, bots: r.botCount, len: r.matchLen, wx: roomWx, night: roomNight, diff: r.rules.diff, theme: r.rules.theme || theme, teams: r.rules.teams, size: r.rules.size || tsize, adv: advClean(r.rules), pub: r.isPublic, tab: 'round', max: {[r.mode]: r.maxScore}};
+  drawRoundWho(r);
   drawRound();
   if (!$('roundDlg').open) $('roundDlg').showModal();
   $('roundStart').focus();
@@ -11450,9 +11525,10 @@ function drawRound() {
   const solo = rnd.mode >= 5, tm = rnd.mode === 1 || rnd.mode === 2, caps = MAX_SCORES[rnd.mode], big = Math.floor(8 / (rnd.mode === 1 ? rnd.teams : 2));
   rnd.size = Math.min(rnd.size, big);
   const row = segRow;
-  $('roundTabs').innerHTML = [['round', 'Round'], ['adv', advTab(rnd.adv, rnd.mode, rnd.pub)]].map(([k, n]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${rnd.tab === k}"${rnd.tab === k ? ' class="on"' : ''}>${n}</button>`).join('');
+  $('roundTabs').innerHTML = [['round', 'Round'], ['adv', advTab(rnd.adv, rnd.mode, rnd.pub)], ['room', 'Players']].map(([k, n]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${rnd.tab === k}"${rnd.tab === k ? ' class="on"' : ''}>${n}</button>`).join('');
   if (rnd.tab === 'adv') { $('roundRows').innerHTML = advHTML(rnd.adv, rnd.mode, rnd.pub); return; }
-  $('roundRows').innerHTML = row('mode', 'Mode', PICKS.map(([i, n]) => [i, n]), rnd.mode, 118) + row('arena', 'Map', ANAMES.map((n, i) => [i, n]), rnd.arena, 96)
+  if (rnd.tab === 'room') { $('roundRows').innerHTML = row('cap', 'Max players', CAPS, rnd.cap, 36) + '<div class="people" id="roundPeople"></div>'; drawPeople(); return; }
+  $('roundRows').innerHTML = row('mode', 'Mode', PICKS.map(([i, n]) => [i, n]), rnd.mode, 118) + row('arena', 'Map', ANAMES.map((n, i) => [i, n]), rnd.arena, 96) + row('next', 'Next map', NEXTS, rnd.next, 90)
     + (rnd.arena ? '' : row('theme', 'Theme', Object.keys(THEMES).map(k => [k, k[0].toUpperCase() + k.slice(1)]), rnd.theme, 80))
     + row('night', 'Night', Object.entries(NIGHTN), rnd.night, 80)
     + (mapIndoor(rnd.arena) ? '' : row('wx', 'Weather', Object.entries(WXN), rnd.wx, 58))
@@ -11463,16 +11539,18 @@ function drawRound() {
 $('roundTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; rnd.tab = b.dataset.tab; drawRound(); $('roundTabs').querySelector('.on').focus(); });
 $('roundRows').addEventListener('click', e => {
   if (rnd.tab === 'adv') { if (advTap(e, rnd.adv)) advKeep($('roundRows'), e, drawRound); return; }
+  if (e.target.closest('.people')) { peopleTap(e); return; }
   const b = e.target.closest('[data-k]'); if (!b) return;
   const {k, v} = b.dataset;
-  if (k === 'max') rnd.max[rnd.mode] = +v; else rnd[k] = ['wx', 'night', 'theme'].includes(k) ? v : +v;
+  if (k === 'next') rnd.arena = pickNext(window.__mpRoom(), v);
+  if (k === 'max') rnd.max[rnd.mode] = +v; else rnd[k] = ['wx', 'night', 'theme', 'next'].includes(k) ? v : +v;
   drawRound();
   $('roundRows').querySelector(`[data-k="${k}"][data-v="${v}"]`).focus();
 });
 $('roundBack').addEventListener('click', () => $('roundDlg').close());
 $('roundStart').addEventListener('click', () => {
   $('roundDlg').close(); initAudio(); if (window.bcEnterFs) window.bcEnterFs(); roomWx = rnd.wx; roomNight = rnd.night;
-  window.__mpNext({mode: rnd.mode, arena: rnd.arena, botCount: rnd.bots, bots: rnd.bots > 0, matchLen: rnd.len, maxScore: clampMaxScore(rnd.mode, rnd.max[rnd.mode]), seed: roomSeed(rnd.wx, rnd.arena), rules: {night: rollNight(rnd.night), diff: rnd.diff, theme: rnd.theme, teams: rnd.teams, size: rnd.size, ...(rnd.pub ? {} : rnd.adv)}});
+  window.__mpNext({maxPlayers: rnd.cap, nextMap: rnd.next, mode: rnd.mode, arena: rnd.arena, botCount: rnd.bots, bots: rnd.bots > 0, matchLen: rnd.len, maxScore: clampMaxScore(rnd.mode, rnd.max[rnd.mode]), seed: roomSeed(rnd.wx, rnd.arena), rules: {night: rollNight(rnd.night), diff: rnd.diff, theme: rnd.theme, teams: rnd.teams, size: rnd.size, ...(rnd.pub ? {} : rnd.adv)}});
 });
 function dropHeld() { overHeld = false; $('menu').classList.remove('held'); $('pPause').hidden = true; }
 // leave the match without results
@@ -13651,6 +13729,7 @@ function drawPauseRoom() {
   box.hidden = !online;
   if ($('pauseRoomKey')) $('pauseRoomKey').textContent = roomKeyShown(code);
   if ($('mpCodeShow') && code) $('mpCodeShow').textContent = roomKeyShown(code);
+  if (online) drawPeople();
 }
 window.__mpDrawRoom = drawPauseRoom;
 // line above the title: is the game standing still or not?
@@ -13865,7 +13944,7 @@ kill = function (v, k, dist, head) {
 };
 
 addEventListener('keydown', e => {
-  if ($('trainDlg').open || $('roundDlg').open) return; // their own buttons get the keys
+  if ($('trainDlg').open || $('roundDlg').open || $('peopleDlg').open) return; // their own buttons get the keys
   if (!$('menu').hidden && $('pMain') && !$('pMain').hidden && state === 'menu' && !overHeld) {
     if (e.code === 'Space') { e.preventDefault(); $('play').click(); }
     const map = {Digit1: 'pMulti', Digit2: 'pWeek', Digit3: 'pShop', Digit4: 'pProfile', Digit5: 'pScore', Digit6: 'pSettings'};
