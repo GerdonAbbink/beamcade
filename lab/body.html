@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>BeamCade new body draft</title>
+<meta name="claude:search" content="A moving 3D preview that puts the old BeamCade player body, a cone with a ball head, next to a draft of a new low-poly robot body with legs. Buttons make both run, step sideways, jump and dash, and switch color and day or night. Drag to look around.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:#120a26;color:#f4f0ff;font:600 16px/1.4 "Chakra Petch",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+#v{position:relative;flex:1;min-height:0;touch-action:none;cursor:grab}canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#v b{position:absolute;top:12px;width:50%;text-align:center;font-size:20px;pointer-events:none}#v b+b{left:50%}
+#msg{position:absolute;inset:auto 0 45%;text-align:center}
+nav{display:flex;flex-wrap:wrap;gap:8px;padding:12px;justify-content:center;background:#1c1238}
+button{min-height:44px;padding:0 14px;border:0;border-radius:8px;background:#34255f;color:inherit;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#c6ff3d;color:#160c2c}button:focus-visible{outline:3px solid #fff}
+</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&display=swap">
+</head><body>
+<div id="v"><canvas id="c"></canvas><b>Old</b><b>New</b><div id="msg">Loading 3D</div></div>
+<nav id="n" aria-label="Moves"></nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>{
+const $=i=>document.getElementById(i),V=THREE.Vector3,STRIDE=2.5,scene=new THREE.Scene();
+const canvasTex=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return new THREE.CanvasTexture(c)};
+const glowTex=canvasTex(64,64,(g)=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.3,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)});
+const hex=c=>'#'+c.toString(16).padStart(6,'0'),textSprite=()=>{const s=new THREE.Sprite();s.visible=false;return s};
+// ---- old body, copied from the game ----
+function oldMesh(name, color) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshLambertMaterial({color: 0x1c1236, emissive: color, emissiveIntensity: .35});
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.45, .32, 1.0, 12), mat); body.position.y = .8;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.32, 14, 10), mat); head.position.y = 1.52;
+  const bright = new THREE.MeshBasicMaterial({color});
+  // visor and gun turn around the middle of the head and the back of the gun, so tiltEnt() can point them up and down
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(.46, .1, .14).translate(0, .04, -.26), bright); visor.position.y = 1.52;
+  const gun = new THREE.Mesh(new THREE.BoxGeometry(.12, .12, .75).translate(0, 0, -.35), bright); gun.position.set(.4, 1.05, 0);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: .5}));
+  glow.scale.set(3.4, 3.4, 1); glow.position.y = 1;
+  const tag = textSprite(name, hex(color)); tag.position.y = 2.35;
+  g.add(body, head, visor, gun, glow, tag); scene.add(g);
+  return g;
+}
+
+// ---- new body, copied from the draft ----
+// The low-poly body. Everything but the head, visor and gun is one mesh, and the graphics card moves the legs, so a player costs no more draw calls than a cone.
+// Looks only: hits never read the pose. Head and gun stay where they are in every pose, because that is where headshots land and beams start.
+// aRig = leg (-1 left, 1 right, 0 no leg), 1 below the knee, how much it follows the aim (hand 1, shoulder 0), how much it trails behind in a lean (feet 1, chest 0). aLit = how much it glows in the player's color
+const HIPY = .8, KNEEY = .44, GUNY = 1.05;
+const POSE_GLSL = `attribute vec4 aRig; uniform vec4 pLeg, pHip; uniform float tilt;
+void turnX(inout vec3 v, float a) { float c = cos(a), s = sin(a); v.yz = vec2(v.y * c - v.z * s, v.y * s + v.z * c); }
+void bodyPose(inout vec3 p, inout vec3 n) { // pLeg = swing left, right, knee left, right. pHip = sin and cos of the hips, lean x, z
+if (aRig.x != 0.) { vec2 l = aRig.x < 0. ? pLeg.xz : pLeg.yw; vec3 h = vec3(0., ${HIPY}, 0.), k = vec3(0., ${KNEEY}, 0.);
+if (aRig.y > .5) { p -= k; turnX(p, -l.y); p += k; turnX(n, -l.y); }
+p -= h; turnX(p, l.x); p += h; turnX(n, l.x);
+mat2 m = mat2(pHip.y, -pHip.x, pHip.x, pHip.y); p.xz = m * p.xz; n.xz = m * n.xz; }
+if (aRig.z > 0.) { vec3 g = vec3(0., ${GUNY}, 0.); p -= g; turnX(p, tilt * aRig.z); p += g; turnX(n, tilt * aRig.z); }
+p.xz += pHip.zw * aRig.w; }`;
+// parts: [shape, color, glow, leg, shin, aim]. aim is a number or a function of a corner
+function rigGeo(parts, lean) {
+  const pos = [], nrm = [], col = [], rig = [], lit = [], c = new THREE.Color();
+  for (const [shape, color, glow, leg = 0, shin = 0, aim = 0] of parts) {
+    const g = shape.index ? shape.toNonIndexed() : shape; g.computeVertexNormals(); c.set(color);
+    const P = g.attributes.position, N = g.attributes.normal;
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+      pos.push(x, y, z); nrm.push(N.getX(i), N.getY(i), N.getZ(i)); col.push(c.r, c.g, c.b); lit.push(glow);
+      rig.push(leg, shin, typeof aim === 'function' ? aim(x, y, z) : aim, lean ? Math.max(0, 1 - y / 1.2) : 0);
+    }
+    shape.dispose(); g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  for (const [k, a, n] of [['position', pos, 3], ['normal', nrm, 3], ['color', col, 3], ['aRig', rig, 4], ['aLit', lit, 1]]) out.setAttribute(k, new THREE.Float32BufferAttribute(a, n));
+  out.computeBoundingSphere(); out.boundingSphere.radius += .4; // room for a leg that swings out
+  return out;
+}
+const SUIT = 0x241c46, PLATE = 0x4b4570, STRIP = 0x3a3458;
+// a six-sided bar from a to b
+function limbGeo(a, b, ra, rb) {
+  const A = new V(...a), d = new V(...b).sub(A), h = d.length();
+  return new THREE.CylinderGeometry(rb, ra, h, 6).translate(0, h / 2, 0).applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), d.normalize()))).translate(...a);
+}
+function bodyGeo() {
+  const hex = (rt, rb, h, x, y, z, sz) => new THREE.CylinderGeometry(rt, rb, h, 6).rotateY(Math.PI / 6).scale(1, 1, sz).translate(x, y, z);
+  const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+  const parts = [
+    [hex(.23, .19, .2, 0, .82, 0, .85), PLATE, .3], // hips
+    [hex(.24, .19, .16, 0, .95, 0, .8), SUIT, .12], // belly
+    [hex(.42, .27, .32, 0, 1.16, 0, .68), PLATE, .5], // chest
+    [new THREE.OctahedronGeometry(.1).scale(1, 1.2, .6).translate(0, 1.18, -.27), STRIP, 1], // light on the chest
+    [box(.34, .32, .14, 0, 1.15, .3), SUIT, .12], // jet pack
+    [box(.07, .24, .05, -.1, 1.14, .38), STRIP, 1], [box(.07, .24, .05, .1, 1.14, .38), STRIP, 1],
+    [hex(.1, .12, .12, 0, 1.31, 0, 1), SUIT, .12] // neck
+  ];
+  // arms: both hands hold the gun and follow it up and down
+  for (const [s, e, h] of [[[.43, 1.24, 0], [.47, .98, .1], [.4, 1.02, -.14]], [[-.43, 1.24, 0], [-.38, .95, -.14], [.33, .99, -.36]]]) {
+    const L = new V(...s).distanceTo(new V(...e)), F = new V(...e).distanceTo(new V(...h)), S = new V(...s), E = new V(...e), q = new V();
+    const up = (x, y, z) => .5 * Math.min(1, q.set(x, y, z).distanceTo(S) / L), low = (x, y, z) => .5 + .5 * Math.min(1, q.set(x, y, z).distanceTo(E) / F);
+    parts.push([limbGeo(s, e, .085, .07), SUIT, .15, 0, 0, up], [limbGeo(e, h, .075, .05), SUIT, .15, 0, 0, low]);
+    parts.push([new THREE.OctahedronGeometry(.15).scale(1, .85, 1).translate(s[0], s[1] + .04, s[2]), PLATE, .75]); // shoulder
+    parts.push([box(.1, .1, .12, ...h), SUIT, .15, 0, 0, 1]); // hand
+  }
+  for (const k of [-1, 1]) {
+    const x = .16 * k;
+    parts.push([limbGeo([x, HIPY + .04, 0], [x, KNEEY, 0], .135, .095), SUIT, .15, k], [new THREE.OctahedronGeometry(.115).translate(x, KNEEY, -.03), PLATE, .75, k]);
+    parts.push([limbGeo([x, KNEEY, 0], [x, .1, .01], .085, .1), PLATE, .5, k, 1], [box(.05, .22, .04, x, .26, -.09), STRIP, 1, k, 1]);
+    parts.push([box(.17, .12, .29, x, .06, -.04), SUIT, .15, k, 1]);
+  }
+  return rigGeo(parts, true);
+}
+// turns around its own middle: 1.52 above the feet, where headshots land
+const headGeo = () => rigGeo([[new THREE.IcosahedronGeometry(.32, 1), PLATE, .5], [new THREE.CylinderGeometry(.11, .11, .68, 6).rotateZ(Math.PI / 2), SUIT, .15], [new THREE.CylinderGeometry(.055, .055, .72, 6).rotateZ(Math.PI / 2), STRIP, 1]]);
+const bodyShape = bodyGeo(), headShape = headGeo(); // one copy for everyone
+const newPose = () => ({leg: {value: new THREE.Vector4(.1, -.12, .08, .12)}, hip: {value: new THREE.Vector4(0, 1, 0, 0)}, tilt: {value: 0}, ph: 0, run: 0, air: 0, up: 0, turn: 0, back: false, lx: 0, lz: 0});
+function bodyMat(color, pose) {
+  const m = new THREE.MeshLambertMaterial({color: 0xffffff, vertexColors: true, emissive: color});
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, {pLeg: pose.leg, pHip: pose.hip, tilt: pose.tilt});
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + POSE_GLSL + '\nattribute float aLit; varying float vLit;')
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normal, posed = position; bodyPose(posed, objectNormal); vLit = aLit;').replace('#include <begin_vertex>', 'vec3 transformed = posed;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLit;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= vLit;');
+  };
+  m.customProgramCacheKey = () => 'body';
+  return m;
+}
+// Run, jump and lean, from how someone really moves (the same numbers as the footsteps), so it is the same offline and online
+const RUNSWING = .5, AIRPOSE = [[-.1, .75, .75, 1.3], [-.05, .4, .3, .6]]; // legs in the air: going up, coming down
+function poseTick(p, s, yaw, ground, dt) {
+  const sy = Math.sin(yaw), cy = Math.cos(yaw), f = -(sy * s.vx + cy * s.vz), r = cy * s.vx - sy * s.vz, sp = Math.hypot(f, r);
+  const ease = (a, b, t) => a + (b - a) * (1 - Math.exp(-dt / t));
+  p.run = ease(p.run, sp < .6 ? 0 : Math.min(1, sp / 7), .07);
+  p.air = ease(p.air, !ground && s.air > .05 ? 1 : 0, .06);
+  p.up = ease(p.up, s.vy > -1 ? 1 : 0, .1);
+  // hips turn to where you run, chest and gun stay on the aim. Backwards = the same steps the other way round
+  if (sp > .6) {
+    let a = Math.atan2(r, f); const b = Math.abs(a);
+    p.back = b > (p.back ? 1.45 : 1.75);
+    if (p.back) a -= Math.sign(a) * Math.PI;
+    p.turn = ease(p.turn, Math.max(-1.1, Math.min(1.1, a)), .08);
+    p.ph = (p.ph + (p.back ? -1 : 1) * sp * dt * Math.PI / STRIDE) % (2 * Math.PI);
+  } else p.turn = ease(p.turn, 0, .12);
+  // lean: the feet trail behind, a little when you run and a lot after a dash or a big push
+  const l = sp > .1 ? (.06 * Math.min(1, sp / 9.5) + .2 * Math.max(0, Math.min(1, (sp - 11) / 7))) / sp : 0;
+  p.lx = ease(p.lx, -r * l, .05); p.lz = ease(p.lz, f * l, .05);
+  const S = Math.sin(p.ph), C = Math.cos(p.ph) * (p.back ? -1 : 1), g = p.run, A = [.1, -.12, .08, .12];
+  const R = [-S * RUNSWING, S * RUNSWING, .2 + 1.05 * Math.max(0, -C), .2 + 1.05 * Math.max(0, C)], out = i => {
+    const run = A[i] + (R[i] - A[i]) * g, air = AIRPOSE[1][i] + (AIRPOSE[0][i] - AIRPOSE[1][i]) * p.up;
+    return run + (air - run) * p.air;
+  };
+  p.leg.value.set(out(0), out(1), out(2), out(3));
+  p.hip.value.set(Math.sin(p.turn), Math.cos(p.turn), p.lx, p.lz);
+}
+function botMesh(name, color) {
+  const g = new THREE.Group(), pose = g.userData.pose = newPose(), mat = bodyMat(color, pose);
+  const body = new THREE.Mesh(bodyShape, mat), head = new THREE.Mesh(headShape, mat); head.position.y = 1.52;
+  const bright = new THREE.MeshBasicMaterial({color});
+  // visor and gun turn around the middle of the head and the back of the gun, so tiltEnt() can point them up and down
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(.46, .1, .14).translate(0, .04, -.26), bright); visor.position.y = 1.52;
+  const gun = new THREE.Mesh(new THREE.BoxGeometry(.12, .12, .75).translate(0, 0, -.35), bright); gun.position.set(.4, 1.05, 0);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: .5}));
+  glow.scale.set(3.4, 3.4, 1); glow.position.y = 1;
+  const tag = textSprite(name, hex(color)); tag.position.y = 2.35;
+  g.add(body, head, visor, gun, glow, tag); scene.add(g);
+  return g;
+}
+
+// ---- preview ----
+const r=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));
+const cam=new THREE.PerspectiveCamera(36,1,.1,200),hem=new THREE.HemisphereLight(0xbfc8ff,0x40305a,.9),sun=new THREE.DirectionalLight(0xffffff,.7);sun.position.set(3,8,-4);scene.add(hem,sun);
+const grid=canvasTex(128,128,(g)=>{g.fillStyle='#2b2050';g.fillRect(0,0,128,128);g.strokeStyle='#8a6bff';g.lineWidth=3;g.strokeRect(0,0,128,128)});grid.wrapS=grid.wrapT=THREE.RepeatWrapping;grid.repeat.set(30,30);grid.anisotropy=8;
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(60,60).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({map:grid}));scene.add(floor);
+const COL=[['Pink',0xff2bd6],['Lime',0xc6ff3d],['Cyan',0x22f0ff],['Red',0xff3355],['Orange',0xff9a2e]];let ci=0,night=false,move='Show all',t=0,y=0,vy=0,sp=0,wait=0,orb=-2.5,tip=.18;
+const a=oldMesh('',COL[0][1]),b=botMesh('',COL[0][1]),s={vx:0,vz:0,vy:0,air:0};
+const MOVES=['Show all','Stand','Run','Sideways','Backwards','Jump','Dash','Aim'];
+const reel=[['Stand',1.5],['Run',3],['Sideways',2.5],['Backwards',2],['Jump',3],['Dash',4],['Aim',3]];
+function look(){for(const m of [a,b]){const k=m.children,c=COL[ci][1];k[0].material.emissive.set(c);k[2].material.color.set(c);k[4].material.color.set(c)}
+ hem.intensity=night?.12:.9;sun.intensity=night?.06:.7;scene.background=new THREE.Color(night?0x05030c:0x4a4f86);scene.fog=new THREE.Fog(scene.background,14,30);
+ $('n').innerHTML=MOVES.map(m=>`<button type="button" data-m="${m}" aria-pressed="${m===move}">${m}</button>`).join('')+`<button type="button" data-c="1">Color: ${COL[ci][0]}</button><button type="button" data-d="1">${night?'Night':'Day'}</button>`}
+$('n').addEventListener('click',e=>{const q=e.target.closest('button');if(!q)return;const d=q.dataset;if(d.m){move=d.m;t=0;wait=0}if(d.c)ci=(ci+1)%COL.length;if(d.d)night=!night;look()});
+let drag=null;const v=$('v');v.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];v.setPointerCapture(e.pointerId)});v.addEventListener('pointermove',e=>{if(!drag)return;orb-=(e.clientX-drag[0])*.01;tip=Math.max(-.05,Math.min(1.2,tip+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY]});for(const n of ['pointerup','pointercancel'])v.addEventListener(n,()=>drag=null);
+function tick(dt){
+ t+=dt;let m=move;if(m==='Show all'){let q=t%reel.reduce((n,x)=>n+x[1],0);for(const [n,l] of reel){if(q<l){m=n;break}q-=l}}
+ wait-=dt;const base=m==='Stand'||m==='Aim'?0:9.5;
+ if((m==='Jump'||m==='Dash')&&y===0&&wait<=0){vy=m==='Jump'?8.5:2.5;if(m==='Dash')sp+=12;wait=m==='Jump'?1.1:1.6}
+ const up=y>0||vy>0;if(up){vy-=24*dt;y=Math.max(0,y+vy*dt);if(y===0)vy=0}
+ else sp+=(base-sp)*(1-Math.exp(-dt/.12));
+ const side=m==='Sideways'?1:0,f=m==='Backwards'?-1:side?0:1,k=1-Math.exp(-dt/.08);
+ s.vx+=(side*sp-s.vx)*k;s.vz+=(-f*sp-s.vz)*k;s.vy+=(vy-s.vy)*k;s.air=up?s.air+dt:0;
+ grid.offset.x=(grid.offset.x+side*sp*dt/2)%1;grid.offset.y=(grid.offset.y+f*sp*dt/2)%1;
+ poseTick(b.userData.pose,s,0,!up,dt);
+ const p=m==='Aim'?Math.sin(t*2)*.9:0;for(const o of [a,b]){o.children[2].rotation.x=o.children[3].rotation.x=p;o.position.y=y}b.userData.pose.tilt.value=p}
+function draw(){const w=v.clientWidth,h=v.clientHeight;if(!w||!h)return;const q=r.getSize(new THREE.Vector2());if(q.x!==w||q.y!==h)r.setSize(w,h,false);
+ cam.aspect=w/2/h;cam.updateProjectionMatrix();const d=Math.max(4.6,2.5/cam.aspect);cam.position.set(Math.sin(orb)*Math.cos(tip)*d,1.15+Math.sin(tip)*d,Math.cos(orb)*Math.cos(tip)*d);cam.lookAt(0,1.1,0);
+ r.setScissorTest(true);[a,b].forEach((o,i)=>{a.visible=i===0;b.visible=i===1;r.setViewport(i*w/2,0,w/2,h);r.setScissor(i*w/2,0,w/2,h);r.render(scene,cam)})}
+let last=performance.now(),acc=0;function frame(n){requestAnimationFrame(frame);acc=Math.min(.1,acc+(n-last)/1000);last=n;while(acc>=1/60){tick(1/60);acc-=1/60}draw()}
+look();$('msg').remove();window.__pv={tick,draw,set:(m,c,d)=>{move=m;ci=c;night=d;t=0;look()},canvas:$('c')};requestAnimationFrame(frame);
+}</script></body></html>

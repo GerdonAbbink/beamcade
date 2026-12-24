@@ -113,7 +113,7 @@ function testBudget() {
     most = Math.max(most, tris);
   }
   console.log('  model draw calls', calls, 'most triangles', most);
-  assert(calls === 10, 'models should take 10 draw calls, got ' + calls);
+  assert(calls === 11, 'models should take 11 draw calls, got ' + calls);
   assert(most > 2000 && most < 18000, 'model triangles ' + most);
 }
 

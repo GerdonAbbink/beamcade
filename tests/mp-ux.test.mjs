@@ -72,7 +72,7 @@ function testOnlineEscapeLive() {
   assert(/if \(!window\.__mpOn \|\| bc\.state !== 'play'\) return;/.test(mp), 'net tick requires play state');
   assert(/state = 'paused'/.test(html), 'offline still sets paused');
   assert(/id="pauseRoom"/.test(html) && /pauseRoomCopy/.test(html) && /Copied!/.test(html), 'room key + copy');
-  assert(/beamcade-v87/.test(sw), 'sw bumped');
+  assert(/beamcade-v97/.test(sw), 'sw bumped');
 }
 
 function testPauseTitles() {
@@ -145,9 +145,10 @@ function testFullscreenGate() {
   assert(ctx.bcWantAutoFs(ipad) === true, 'ipad touch auto fs');
   assert(ctx.bcWantAutoFs(touchNoFine) === true, 'touch without fine pointer auto fs');
   assert(/window\.bcEnterFs = function \(force\)/.test(html), 'bcEnterFs takes force');
-  assert(/!force && typeof bcWantAutoFs/.test(html), 'auto path gated');
+  assert(/!force && !wantAuto\(\)/.test(html) && /typeof bcWantAutoFs === 'function' && bcWantAutoFs/.test(html), 'auto path gated');
   assert(/bcEnterFs\(true\)/.test(html), 'explicit fullscreen button still forces');
   assert(/requestFullscreen \|\| root\.webkitRequestFullscreen \|\| root\.mozRequestFullScreen \|\| root\.msRequestFullscreen/.test(html), 'prefixed fullscreen goes through one gate');
+  assert(/navigationUI:\s*'hide'/.test(html), 'requestFullscreen hides nav UI');
 }
 
 const tests = [

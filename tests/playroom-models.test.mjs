@@ -28,7 +28,7 @@ function build() {
     THREE, LowPoly: globalThis.LowPoly, lampCol: c => c, night: false, mode: 5, portals: [], V: THREE.Vector3, scene: {background: new THREE.Color(), fog: {color: new THREE.Color()}}, world: new THREE.Group(),
     skipIds(n) { for (let i = 0; i < n * 4; i++) Math.random(); }, // rail race: burn the numbers of the old room meshes
     boxes: [], ramps: [], towers: [], floaters: [], spawns: [], pads: [], hex: () => '#fff', canvasTex: () => new THREE.Texture(), floorPlane() {}, wallSign() {},
-    layout() { atLayout = draws; }, addMover() {}, shuffled: () => buildMap({seed: 7, arena: 1, mode: 0}).cover
+    layout() { atLayout = draws; }, addMover() {}, plan: null, shuffled: () => buildMap({seed: 7, arena: 1, mode: 5}).cover
   };
   try {
     const models = new Function(...Object.keys(env), 'let solidMat, hill, signFn;\n' + src + '\narenaPlay(); return {playTable, playCrayons, playBlocks};')(...Object.values(env));
@@ -39,11 +39,11 @@ const play = build();
 
 function testHitboxes() {
   const key = b => [...b.min, ...b.max].map(n => n.toFixed(4)).join();
-  const sim = new Set(buildMap({seed: 7, arena: 1, mode: 0}).boxes.map(key));
+  const sim = new Set(buildMap({seed: 7, arena: 1, mode: 5}).boxes.map(key));
   // 4 walls, table + 4 legs, 7 books, 4 crayons, 16 blocks, 2 clouds, 2 stools + 8 legs, 4 balls
   assert(play.boxes.length === 52, 'expected 52 Playroom boxes, got ' + play.boxes.length);
   for (const b of play.boxes) assert(sim.has(key(b)), 'box not in sim.js: ' + key(b));
-  const simRamps = buildMap({seed: 7, arena: 1, mode: 0}).ramps;
+  const simRamps = buildMap({seed: 7, arena: 1, mode: 5}).ramps;
   assert(play.ramps.length === 1 && simRamps.some(r => JSON.stringify(r) === JSON.stringify(play.ramps[0])), 'slide ramp must match sim.js');
 }
 
@@ -154,11 +154,15 @@ function testShell() {
 }
 
 function testMerged() {
-  game.build(0);
+  game.build(5);
   assert(game.movers[0].mesh.children.length === 2, 'the train must be two meshes');
   assert(game.floaters.map(f => [f.x, f.z, f.top].join()).join(' ') === '-16,16,6 16,-16,6 -30,0,3.5 30,0,3.5', 'platform spots changed');
   assert(game.tracks() === game.ramps.length - 1, 'every ramp but the slide is a race track, got ' + game.tracks());
   assert(game.pads.length >= 6 && game.pads.every(p => p.cone && p.disc && !game.world.children.includes(p.cone.parent)), 'trampolines must be drawn with the other toys');
+  game.build(0);
+  assert(game.towers.some(t => t.kind === 'bunk') && game.towers.some(t => t.kind === 'shelf'), 'bunk and bookcase missing');
+  assert(game.tracks() === 0, 'own layout ramps must not be race tracks');
+  assert(!game.floaters.some(f => f.top === 6), 'clouds must stay off the bunk layout');
 }
 
 function testToyBounds() {

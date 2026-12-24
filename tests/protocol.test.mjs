@@ -8,6 +8,9 @@ function testHello() {
   assert(m.type === C_HELLO, 'hello type');
   assert(m.name === 'Ada' && m.playerId === 'p1' && m.token === 'tok' && m.room === 'BEAM-7K2' && m.mode === 2, 'hello fields');
   assert(m.bots === true && m.privateRoom === false, 'legacy hello keeps bots on');
+  assert(m.rfx === 0, 'hello without a look is Flash');
+  const look = decode(encodeHello({name: 'Ada', rfx: 2}));
+  assert(look.rfx === 2, 'hello carries the shop respawn look');
   const off = decode(encodeHello({name: 'Ada', room: '', mode: 0, bots: false, privateRoom: true}));
   assert(off.bots === false && off.privateRoom === true, 'hello can request a private no-bots room');
 }
@@ -26,7 +29,7 @@ function testSnapshot() {
   const snap = {
     tick: 12, lastProcessedSeq: 7, timeLeft: 33.3,
     local: {vx: 3.5, vy: -1.25, vz: 0.75, dashCd: 1.2, onGround: true},
-    ents: [{id: 0, x: 1.25, y: 2.5, z: -3.75, yaw: 1.1, pitch: -0.3, flags: 5, charge: 0.5, score: 4, team: 1, deaths: 2}],
+    ents: [{id: 0, x: 1.25, y: 2.5, z: -3.75, yaw: 1.1, pitch: -0.3, flags: 5, charge: 0.5, score: 4, team: 1, deaths: 2, rfx: 3}],
     events: [{kind: 2, a: 0, b: 1, extra: {score: 4}}]
   };
   const m = decode(encodeSnapshot(snap));
@@ -35,6 +38,7 @@ function testSnapshot() {
   assert(m.ents.length === 1 && m.ents[0].id === 0, 'snap ent');
   assert(Math.abs(m.ents[0].x - 1.25) < 0.02 && Math.abs(m.ents[0].z + 3.75) < 0.02, 'snap pos');
   assert(m.ents[0].score === 4 && m.ents[0].deaths === 2, 'snap score');
+  assert(m.ents[0].rfx === 3, 'snap carries the shop respawn look');
   assert(m.events.length === 1 && m.events[0].kind === 2 && m.events[0].extra.score === 4, 'snap event');
   assert(Math.abs(m.local.vx - 3.5) < 0.02 && Math.abs(m.local.vy + 1.25) < 0.02 && Math.abs(m.local.vz - 0.75) < 0.02, 'snap local vel');
   assert(Math.abs(m.local.dashCd - 1.2) < 0.002 && m.local.onGround === true, 'snap local dash/ground');

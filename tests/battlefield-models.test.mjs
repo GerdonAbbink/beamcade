@@ -24,12 +24,12 @@ const env = {
   bareBox: solid, skipIds() {}, boxes: [], pads: [], portals: [],
   addFloat: (x, z, w, d, top) => solid(x, z, w, d, top - .5, .5), boxMesh: () => new THREE.Mesh(), floorPlane() {}, addAmbient() {}, addMover: (w, d, h, fn, col, fill, visual) => { lift = {w, d, h, visual}; }, wallSign() {},
   canvasTex: () => new THREE.Texture(), layout: o => { opts = o; }, glowTex: new THREE.Texture(), ramps: [], towers: [], floaters: [], spawns: [],
-  shuffled: () => buildMap({seed: 7, arena: 2, mode: 0}).cover
+  shuffled: () => buildMap({seed: 7, arena: 2, mode: 5}).cover
 };
-const api = new Function(...Object.keys(env), 'let solidMat, ambient = {}, hill, rareXZ, signFn;\n' + src + '\narenaWar(); return {warCraterFree, warCraters, warRamp, warBagGeo, warLoft, warHex, warOct, warSide, warBox, warSquare, warBunker};')(...Object.values(env));
+const api = new Function(...Object.keys(env), 'let solidMat, ambient = {}, hill, rareXZ, signFn, plan = null;\n' + src + '\narenaWar(); return {warCraterFree, warCraters, warRamp, warBagGeo, warLoft, warHex, warOct, warSide, warBox, warSquare, warBunker};')(...Object.values(env));
 
 function testHitboxes() {
-  const sim = buildMap({seed: 7, arena: 2, mode: 0});
+  const sim = buildMap({seed: 7, arena: 2, mode: 5});
   const key = b => b.map(v => v.toFixed(4)).join();
   const have = new Set(sim.boxes.map(b => key([...b.min, ...b.max])));
   for (const b of boxes) assert(have.has(key(b)), 'box not in sim.js: ' + key(b));

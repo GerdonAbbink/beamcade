@@ -174,16 +174,43 @@ const PORTAL_ENDS = [[0, 36, 0, -1, 0], [0, -36, 0, 1, 0]];
 const PORTALS = [
   [[-16, 16, -1, 0, 0], [16, -16, 1, 0, 0]], // under the high decks
   [[39.2, 12, -1, 0, 0], [-39.2, -12, 1, 0, 0]], // mouse holes in the side walls
-  [[36, 0, 0, 1, 0], [-36, 0, 0, -1, 0]], // behind the containers
-  [[30, -4.5, 0, 1, 3.5], [-30, 4.5, 0, -1, 3.5]], // on the shed roofs
+  [[24, 37, 0, -1, 0], [-24, -37, 0, 1, 0]], // north and south, past the front lines
+  [[28, 0, -1, 0, 4], [-28, 0, 1, 0, 4]], // on the long side roofs
   PORTAL_ENDS,
   [[0, 18, 0, -1, 0], [0, -18, 0, 1, 0]], // you run out onto the middle jump pad
   [[39.2, 12, -1, 0, 0], [-18.4, 16, 1, 0, 6], [-39.2, -12, 1, 0, 0], [18.4, -16, -1, 0, 6]], // hole in the wall, out on a high deck
-  [[-16, 18.4, 0, -1, 6], [16, -18.4, 0, 1, 6]], // on the baking trays: from one high deck to the other
-  [[36, 0, 0, -1, 0], [-36, 0, 0, 1, 0]] // behind the side decks
+  [[-24, 36.5, 0, -1, 5], [24, -36.5, 0, 1, 5]], // on the long worktops: from one high counter to the other
+  [[36.15, 0, 0, -1, 0], [-36.15, 0, 0, 1, 0]] // behind the side decks, room to walk on both sides
 ];
 const portalSpots = (arena, race) => (!race || arena === 8) && PORTALS[arena] || PORTAL_ENDS; // a map without a row uses the two ends. The Factory has its main line there, also in a race
 // end of portals
+
+// portal frames: solid sides, posts and tops of each portal model. The middle stays open. Same in index.html and sim.js (tests/portal-collision.test.mjs).
+// [lx, lz, side size, along size, y0, height] in portal space, facing +along
+const PORTAL_FRAME = [
+  [[-2.55, 0, .75, 1.25, 0, 3.4], [2.55, 0, .75, 1.25, 0, 3.4], [0, 0, 4.3, .8, 3.35, .85]], // Neon crystal gate
+  [[-2.25, -.1, .85, 1.25, 0, 3.45], [2.25, -.1, .85, 1.25, 0, 3.45], [0, -.08, 5.3, .9, 3.48, .7]], // Playroom books
+  [[-1.92, 0, .5, 1.25, 0, 3.4], [1.92, 0, .5, 1.25, 0, 3.4], [-2.05, 0, .5, 1.25, 0, 1.2], [2.05, 0, .5, 1.25, 0, 1.2], [0, 0, 3.5, .9, 3.35, .5]], // Battlefield pipe and sandbags
+  [[-2.12, 0, .5, 1.25, 0, 3.5], [2.12, 0, .5, 1.25, 0, 3.5], [0, 0, 4.6, .7, 3.5, .9]], // Rooftops lift
+  [[-2.2, 0, .7, 1.25, 0, 3.3], [2.2, 0, .7, 1.25, 0, 3.3], [-2.5, 0, .85, 1.25, 0, 2.85], [2.5, 0, .85, 1.25, 0, 2.85], [0, 0, 4.2, .55, 3.3, 1]], // Dock arch
+  [[-1.9, 0, .48, 1.7, 0, 3.4], [1.9, 0, .48, 1.7, 0, 3.4], [-2.45, 0, .7, 1.3, 0, 1.35], [2.45, 0, .7, 1.3, 0, 1.35], [0, 0, 3.5, .9, 3.38, .45]], // Skatepark pipe
+  [[-2, 0, .55, 1.25, 0, 1.9], [2, 0, .55, 1.25, 0, 1.9], [-1.88, 0, .32, 1.25, .15, 3.2], [1.88, 0, .32, 1.25, .15, 3.2], [0, 0, 1.2, .3, 3.55, .4]], // Pinball hoop
+  [[-2.1, 0, .7, 1.25, 0, 3.3], [2.1, 0, .7, 1.25, 0, 3.3], [0, 0, 3.6, .9, 3.35, .85]], // Kitchen doughnut
+  [[-2, 0, .55, 1.25, 0, 3.4], [2, 0, .55, 1.25, 0, 3.4], [0, 0, 4.2, .9, 3.4, .9]] // Factory scanner
+];
+const PORTAL_WALL = {
+  1: [[-2.25, -.1, .85, 1.25, 0, 3.5], [2.25, -.1, .85, 1.25, 0, 3.5], [0, -.08, 5.3, .9, 3.48, .7]],
+  6: [[-2.15, -.55, .7, 1.25, 0, 3.5], [2.15, -.55, .7, 1.25, 0, 3.5], [0, -.55, 4.4, .4, 3.4, .7]]
+};
+function portalFrameBoxes(arena, p) {
+  const rows = Math.abs(p.x) > 39 && PORTAL_WALL[arena] || PORTAL_FRAME[arena];
+  return rows.map(([lx, lz, sw, aw, y0, h]) => {
+    const onX = Math.abs(p.nx) > .5;
+    return [p.x + p.nz * lx + p.nx * lz, p.z - p.nx * lx + p.nz * lz, onX ? aw : sw, onX ? sw : aw, p.y + y0, h];
+  });
+}
+function solidPortalFrames(arena, portals, put) { for (const p of portals) for (const b of portalFrameBoxes(arena, p)) put(...b); }
+// end of portal frames
 
 // own layouts: a map with a row here gets its own places to stand in place of the towers, mid blocks and decks of the shared layout(). The centre stays the map's own.
 // A plan is numbers only, so index.html and sim.js use the same text (tests/map-plans.test.mjs). Rail race never uses one, so saved ghosts fit.
@@ -191,6 +218,131 @@ const portalSpots = (arena, race) => (!race || arena === 8) && PORTALS[arena] ||
 // floaters [x, z, top] (lower than 4: an item lies there), jets = side vents, spawns [x, z, y], ends = two floor spots for an item and the hill, hills = more hill spots,
 // open [x, z, radius] = keep cover away, lane = the path of the moving platform (see COVER). Mirror everything through the middle, so both teams get the same.
 const PLANS = [];
+// Playroom: a high bunk bed in one corner and a stepped bookcase in the opposite one. Same flag height and distance; the centre table stays.
+PLANS[1] = rnd => {
+  const H = 5.4, C = 24, corners = [[1, 1], [-1, -1], [1, -1], [-1, 1]], diag = rnd() < .5 ? [0, 1] : [2, 3], bunkFirst = rnd() < .5;
+  const p = {
+    boxes: [], ramps: [], pads: [], towers: [], floaters: [], jets: [], spawns: [], open: [], cubes: [], diag, bunk: null, shelf: null,
+    ends: [[0, 31], [0, -31]], hills: [[31, 8], [-31, -8], [8, -31], [-8, 31]],
+    lane: {w: 3.2, d: 3.2, y: 0, at: a => [Math.cos(a) * 20, Math.sin(a) * 20]}
+  };
+  const bunk = (sx, sz, i) => {
+    const cx = C * sx, cz = C * sz, zIn = cz - sz * 5, xIn = cx - sx * 6;
+    p.boxes.push([cx, cz, 12, 10, 5.05, .35], [cx, cz, 12, 10, 2.35, .4]);
+    for (const px of [-1, 1]) for (const pz of [-1, 1]) p.boxes.push([cx + px * 5.7, cz + pz * 4.7, .65, .65, 0, H]);
+    for (let k = 1; k <= 10; k++) p.boxes.push([cx, zIn - sz * (1.2 * (10.5 - k)), 3.6, 2.4, 0, .5 * k]);
+    const xOut = cx + sx * 6;
+    p.ramps.push(['x', cx + sx * 14.4, xOut, cz - 2.3, cz + 2.3, H]);
+    const nx = cx + sx * 10.4, nz = cz + sz * 8.4;
+    p.boxes.push([nx, nz, 3.4, 3.2, 0, 2.4]);
+    for (let k = 1; k <= 4; k++) p.boxes.push([nx - sx * (1.15 * (5 - k) + .4), nz, 2.2, 2.4, 0, .5 * k]);
+    p.floaters.push([cx, cz, H], [nx, nz, 2.4]);
+    p.towers.push({x: cx, z: cz, h: H, S: 10, i, sx, sz, look: false, kind: 'bunk'});
+    p.spawns.push([cx, cz, H], [cx - sx * 10, cz - sz * 10], [cx + sx * 8, cz - sz * 12]);
+    p.pads.push([cx - sx * 11, cz - sz * 11, sx * .7071, sz * .7071, 18, 9, 1]);
+    for (let t = 8; t <= 20; t += 3) p.open.push([cx, cz - sz * t, 2.6]);
+    for (const [x, z, r] of [[xIn - sx * 12, cz, 3], [cx - sx * 11, cz - sz * 11, 3], [nx, nz, 2.6]]) p.open.push([x, z, r]);
+    p.bunk = {x: cx, z: cz, sx, sz, i};
+  };
+  const shelf = (sx, sz, i) => {
+    const cx = C * sx, cz = C * sz;
+    p.boxes.push([cx, cz, 8, 8, 0, H]);
+    // L: steps in from the inner z side to a mid landing, then along x up to the top shelf
+    const tx = cx - sx * 12.4;
+    for (let k = 1; k <= 4; k++) p.boxes.push([tx, cz - sz * (1.7 + 1.2 * (4.5 - k)), 3.4, 2.4, 0, .5 * k]);
+    p.boxes.push([tx, cz, 3.4, 3.4, 0, 2.5]);
+    for (let k = 6; k <= 10; k++) p.boxes.push([cx - sx * (3 + 1.5 * (10 - k)), cz, 4, 3.4, 0, .5 * k]);
+    p.ramps.push(['x', cx + sx * 12.4, cx + sx * 4, cz - 2.3, cz + 2.3, H]);
+    p.floaters.push([cx, cz, H], [tx, cz, 2.5]);
+    p.towers.push({x: cx, z: cz, h: H, S: 8, i, sx, sz, look: false, kind: 'shelf'});
+    p.spawns.push([cx, cz, H], [cx - sx * 10, cz - sz * 10], [cx + sx * 8, cz - sz * 12]);
+    p.pads.push([cx - sx * 11, cz - sz * 11, sx * .7071, sz * .7071, 18, 9, 2]);
+    for (let t = 8; t <= 18; t += 3) p.open.push([tx, cz - sz * t, 2.6], [cx, cz - sz * t, 2.6]);
+    for (const [x, z, r] of [[cx - sx * 11, cz - sz * 11, 3], [tx, cz, 2.4]]) p.open.push([x, z, r]);
+    p.shelf = {x: cx, z: cz, sx, sz, i};
+  };
+  corners.forEach(([sx, sz], i) => {
+    if (!diag.includes(i)) {
+      p.boxes.push([C * sx, C * sz, 4.4, 4.4, 0, 1.8], [C * sx - sx * 5.2, C * sz + sz * 1.4, 3, 3, 0, 1.2]);
+      p.cubes.push([C * sx, C * sz, 4.4, 1.8, i], [C * sx - sx * 5.2, C * sz + sz * 1.4, 3, 1.2, i]);
+      p.spawns.push([C * sx, C * sz, 1.8], [sx * 18, sz * -32], [sx * -32, sz * 18]);
+      p.open.push([C * sx, C * sz, 3.2]);
+    } else if ((i === diag[0]) === bunkFirst) bunk(sx, sz, i); else shelf(sx, sz, i);
+  });
+  for (const s of [1, -1]) {
+    p.pads.push([0, s * 14, 0, -s, 15, 7, 0]);
+    p.spawns.push([s * 33, s * 9], [s * 9, s * -33], [s * 14, s * 14], [s * -14, s * 14]);
+    p.open.push([0, s * 14, 3], [s * 31, 0, 3], [0, s * 31, 3], [s * 36, s * 20, 3.4], [s * 20, s * 36, 3.4], [s * 36, -s * 12, 3.2], [-s * 36, s * 12, 3.2]);
+  }
+  return p;
+};
+// Battlefield: two front lines, three bunkers on the west and east flanks, two trench rows in front, open ground round the tank
+PLANS[2] = rnd => {
+  const S = 6, BX = 33, rows = [20, 0, -20], H = [3.2, 3.5, 3.8], hs = [H[Math.floor(rnd() * 3)], H[Math.floor(rnd() * 3)], 0], diag = rnd() < .5 ? [1, 4] : [0, 5];
+  hs[2] = hs[0]; // north and south share a height, so a half turn keeps both teams the same
+  const p = {
+    boxes: [], ramps: [], pads: [], towers: [], floaters: [], jets: [], trenches: [], rubble: [], spawns: [], open: [], diag,
+    ends: [[0, 26], [0, -26]], hills: [[26, 30], [-26, -30], [26, -30], [-26, 30]],
+    lane: {w: 4, d: 4, y: 0, at: a => [Math.sin(a) * 9, Math.cos(a) * 15]}
+  };
+  rows.forEach((z, k) => {
+    const h = hs[k];
+    for (const s of [1, -1]) {
+      const x = s * BX, face = s * (BX - S / 2), i = s < 0 ? k : 3 + k, sz = z < 0 ? -1 : 1;
+      p.boxes.push([x, z, S, S, 0, h]);
+      p.ramps.push(['x', face - s * 2 * h, face, z - 2, z + 2, h]);
+      p.towers.push({x, z, h, S, i, sx: s, sz, look: false});
+      p.floaters.push([x, z, h]);
+      p.spawns.push([x, z, h], [s * 38, z === 0 ? s * 10 : z + Math.sign(z) * 10]);
+      p.open.push([face - s * (2 * h + 2), z, 3], [x, z, 4], [s * 38, z === 0 ? s * 10 : z + Math.sign(z) * 10, 2.4]);
+    }
+  });
+  for (const s of [1, -1]) {
+    for (const z of [18, 0, -18]) { p.trenches.push([s * 21, z, 1.2, 9]); p.boxes.push([s * 21, z, 1.2, 9, 0, 1.6]); }
+    for (const z of [12, -12]) { p.trenches.push([s * 14.5, z, 1.2, 8]); p.boxes.push([s * 14.5, z, 1.2, 8, 0, 1.6]); }
+    for (const z of [6, -6]) { p.rubble.push([s * 17.8, s * z]); p.boxes.push([s * 17.8, s * z, 1.6, 1.6, 0, 1.2]); }
+    p.pads.push([s * 10, s * 12, s * .7071, -s * .7071, 18, 7, s > 0 ? 1 : 2], [s * 10, -s * 12, s * .7071, s * .7071, 18, 8, s > 0 ? 3 : 4], [s * 18, s * 28, 0, -s, 15, 7, 0], [0, s * 11, 0, -s, 15, 7, 0]);
+    p.open.push([s * 18, s * 28, 3], [0, s * 11, 3]);
+    p.spawns.push([s * 8, s * 24], [s * 26, s * 8], [s * 8, -s * 28], [0, s * 32]);
+    p.open.push([s * 10, s * 12, 3], [s * 10, -s * 12, 3], [0, s * 26, 3.5], [s * 26, s * 30, 3], [s * 24, 0, 3]);
+  }
+  return p;
+};
+// Rooftops: roofs side by side round the courtyard, three heights, a ramp up onto each mid roof
+PLANS[3] = rnd => {
+  const corners = [[1, 1], [-1, -1], [1, -1], [-1, 1]], diag = rnd() < .5 ? [0, 1] : [2, 3];
+  const HI = 4.95, MID = 4, SIDE = 3.6, LOW = 2.7, C = 28, S = 8, BW = 12.8;
+  const p = {
+    boxes: [], ramps: [], pads: [], towers: [], floaters: [], jets: [], tanks: [], legs: [], spawns: [], open: [], diag,
+    ends: [[0, 15], [0, -15]], hills: [[14, 8], [-14, -8], [8, -14], [-8, 14]],
+    lane: {w: 4, d: 3, y: 7, at: a => [Math.sin(a) * 12, 9]}
+  };
+  corners.forEach(([sx, sz], i) => {
+    const h = diag.includes(i) ? HI : SIDE;
+    p.boxes.push([C * sx, C * sz, S, S, 0, h]);
+    p.floaters.push([C * sx, C * sz, h]);
+    p.spawns.push([C * sx, C * sz, h]);
+    if (diag.includes(i)) {
+      p.boxes.push([(C + S / 2 - 1.5) * sx, (C + S / 2 - 1.5) * sz, 3, 3, h, 1.2]);
+      p.towers.push({x: C * sx, z: C * sz, h, S, i, sx, sz, look: true});
+    }
+  });
+  // north/south: a roof beside each corner and a mid roof in between; east/west: one long mid roof.
+  // The mid roof beside a high corner meets it, so bots can walk up; the other gaps stay about 2.4 for a jump
+  for (const s of [1, -1]) {
+    const hiL = diag.includes(s > 0 ? 3 : 1), hiR = diag.includes(s > 0 ? 0 : 2);
+    for (const [x, h, w] of [[-15.2, hiL ? MID : LOW, hiL ? 15.2 : BW], [0, SIDE, BW], [15.2, hiR ? MID : LOW, hiR ? 15.2 : BW]]) {
+      p.boxes.push([x + (hiL && x < 0 ? -1.2 : 0) + (hiR && x > 0 ? 1.2 : 0), s * C, w, S, 0, h]);
+      p.floaters.push([x, s * C, h]); p.spawns.push([x, s * C, h]);
+    }
+    p.boxes.push([s * C, 0, S, 48, 0, MID]); p.floaters.push([s * C, 0, MID]); p.spawns.push([s * C, s * -10, MID]);
+    p.ramps.push(['z', s * 16, s * 24, -2, 2, SIDE], ['x', s * 16, s * 24, -2, 2, MID]);
+    p.pads.push([0, s * 11, 0, -s, 15, 8, 0], [0, s * 14, 0, s, 16, 10, 0], [16 * s, 16 * s, s * .7071, s * .7071, 18, 11, s > 0 ? 1 : 2], [16 * s, -16 * s, s * .7071, -s * .7071, 18, 11, s > 0 ? 3 : 4]);
+    p.spawns.push([s * 8, s * 8], [s * 12, s * -6], [s * 6, s * -13]);
+    p.open.push([0, s * 18, 3], [s * 18, 0, 3], [s * 16, s * 16, 3], [s * 16, s * -16, 3], [0, s * 6, 3.2], [0, s * 8, 3.2], [0, s * 11, 3.2], [0, s * 14, 3], [0, s * 15, 3], [s * 14, 9.2, 1.3], [s * 17.5, 9.2, 1.1]);
+  }
+  return p;
+};
 // Orbital Dock: one high ring to walk on round the centre, a ramp in the middle of each side, control rooms on two corners
 PLANS[4] = rnd => {
   const H = 5, R = 20, W = 4, corners = [[1, 1], [-1, -1], [1, -1], [-1, 1]], diag = rnd() < .5 ? [0, 1] : [2, 3];
@@ -227,8 +379,148 @@ PLANS[4] = rnd => {
   }
   return p;
 };
+// Skatepark: no corner towers, two long banks along the north and south walls, two side decks, low skate props on the floor
+PLANS[5] = rnd => {
+  const H = 3.8, ZD = 37.6, DW = 72, DD = 3.2, SH = rnd() < .5 ? 2.2 : 2.4, SX = 36.8, SD = 4, SL = 16, diag = rnd() < .5 ? [0, 1] : [2, 3];
+  const p = {
+    boxes: [], ramps: [], pads: [], towers: [], floaters: [], jets: [], tanks: [], legs: [], spawns: [], open: [], diag,
+    ends: [[18, 12], [-18, -12]], hills: [[-18, 12], [18, -12]],
+    lane: {w: 4.2, d: 3.2, y: 5.7, at: a => [Math.sin(a) * 20, -8 + Math.cos(a) * 6]}
+  };
+  for (const s of [1, -1]) {
+    p.boxes.push([0, s * ZD, DW, DD, 0, H - .5], [0, s * ZD, DW, DD, H - .5, .5], [s * SX, 0, SD, SL, 0, SH - .4], [s * SX, 0, SD, SL, SH - .4, .4]);
+    p.ramps.push(['z', s * 26, s * (ZD - DD / 2), -32, 32, H], ['x', s * 26, s * (SX - SD / 2), -6, 6, SH]);
+    p.pads.push([0, s * 11, 0, -s, 15, 7, 0], [0, s * 23.2, 0, s, 18, 11, 0], [s * 23, 0, s, 0, 16, 11, 1], [s * -10, s * 10, s * -.7071, s * .7071, 18, 7, s > 0 ? 2 : 3]);
+    p.floaters.push([0, s * ZD, H], [s * SX, 0, SH]);
+    p.boxes.push([s * 14, s * 6, 5.2, 1.6, 0, 1.1], [s * 8, s * -16, 6, 1.4, 0, .7]);
+    p.ramps.push(['x', s * 18, s * 22, s > 0 ? -19.4 : 16.6, s > 0 ? -16.6 : 19.4, 1.2]);
+    p.spawns.push([s * 22, s * 8], [s * 8, s * -22], [s * 30, s * 14], [s * 14, s * -8], [s * 10, s * 16], [0, s * ZD, H], [s * SX, s * 4, SH]);
+    p.open.push([0, s * 23.2, 3.4], [s * 23, 0, 3.4], [0, s * 24, 3.2], [s * 24, 0, 3.2], [s * 14, s * 6, 2.6], [s * 8, s * -16, 2.6], [s * 20, s * -18, 2.8], [18, s * 12, 3], [-18, s * 12, 3], [0, s * 8, 4.2], [s * 9.5, s * -1.5, 4]);
+  }
+  for (const [x, z, sx, sz, i] of [[0, ZD, 0, 1, diag[0]], [0, -ZD, 0, -1, diag[1]]]) {
+    p.towers.push({x, z, h: H, S: 6, i, sx, sz, look: false});
+    p.spawns.push([x + 8, z, H], [x - 8, z, H]);
+  }
+  if (rnd() < .55) for (const s of [1, -1]) p.boxes.push([s * 28, s * -14, 2.4, 2.4, 0, 2.2]);
+  return p;
+};
+// Pinball: a real table, mirrored through the middle so both teams get the same. The centre island stays the map's own.
+// Each end: two high corner decks with inward ramps, a bumper triangle, two flippers with pivot blocks and slingshots. Both flanks: a shooter lane of two rails.
+PLANS[6] = rnd => {
+  const H = 5, S = 8, C = 28, corners = [[1, 1], [-1, -1], [1, -1], [-1, 1]], diag = rnd() < .5 ? [0, 1] : [2, 3];
+  const p = {
+    boxes: [], ramps: [], pads: [], towers: [], floaters: [], jets: [], bumps: [], rails: [], slings: [], pivots: [], legs: [], spawns: [], open: [], diag,
+    ends: [[22, -8], [-22, 8]], hills: [[0, 35], [0, -35], [20, 8], [-20, -8]],
+    lane: {w: 5.6, d: 1.2, y: 4.1, at: a => [Math.sin(a) * 16, 14]}
+  };
+  const lookOff = rnd() < .5;
+  corners.forEach(([sx, sz], i) => {
+    const look = diag.includes(i) || lookOff, x = C * sx, z = C * sz;
+    p.boxes.push([x, z, S, S, 0, H]);
+    if (look) p.boxes.push([(C + S / 2 - 1.5) * sx, (C + S / 2 - 1.5) * sz, 3, 3, H, 1.2]);
+    p.towers.push({x, z, h: H, S, i, sx, sz, look}); p.spawns.push([x, z, H]);
+    p.ramps.push(['z', sz * 14, sz * (C - S / 2), x - 2, x + 2, H]);
+    p.open.push([x, sz * 12, 3]);
+  });
+  // bumper triangle at each end, with a ramp up from the middle
+  for (const s of [1, -1]) for (const [x, z, h] of [[0, 24, 3.5], [-9, 19, 4], [9, 19, 4]]) {
+    const X = s * x, Z = s * z, q = 2.2;
+    p.boxes.push([X, Z, 4.4, 4.4, 0, h]); p.bumps.push([X, Z, 4.4, h]); p.spawns.push([X, Z, h]);
+    p.ramps.push(['z', Z - s * (h === 4 ? 6.8 : q + 2 * h), Z - s * q, X - 1.6, X + 1.6, h]);
+  }
+  // shooter lanes: two long rails on each flank
+  for (const sx of [1, -1]) for (const x of [32, 35.2]) {
+    p.boxes.push([sx * x, 0, 1.1, 20, 0, 1.6]); p.rails.push([sx * x, 0, 1.1, 20, 1.6]);
+    p.open.push([sx * 33.6, 0, 2.4]);
+  }
+  // flippers at both ends, sloping up to the outer pivot, slingshots just in front of them
+  for (const sz of [1, -1]) for (const sx of [1, -1]) {
+    const c0 = sz * 30, c1 = sz * 33, px = sx * 20, pz = sz * 31.5, slx = sx * 8, slz = sz * 27;
+    p.ramps.push(['x', sx * 9, sx * 18.4, Math.min(c0, c1), Math.max(c0, c1), 1.8]);
+    p.boxes.push([px, pz, 3.2, 3.2, 0, 1.8]); p.pivots.push([px, pz, 3.2, 1.8]);
+    p.boxes.push([slx, slz, 2.4, 2.4, 0, 1.4]); p.slings.push([slx, slz, 2.4, 1.4]);
+    p.open.push([sx * 7, sz * 31.5, 2.6], [slx, slz, 2.4]);
+  }
+  // portal decks stay, plus the other diagonal so there are four high decks
+  for (const [x, z] of [[-16, 16], [16, -16], [16, 16], [-16, -16]]) {
+    p.boxes.push([x, z, 6, 6, 5.5, .5]); p.floaters.push([x, z, 6]);
+    for (const dx of [2.6, -2.6]) for (const dz of [2.6, -2.6]) { p.boxes.push([x + dx, z + dz, .28, .28, 0, 5.5]); p.legs.push([x + dx, z + dz]); }
+  }
+  p.pads.push([0, 11, 0, -1, 15, 7, 0], [0, -11, 0, 1, 15, 7, 0], [-10, 10, -.7071, .7071, 18, 7, 1], [10, -10, .7071, -.7071, 18, 7, 2], [10, 10, .7071, .7071, 18, 7, 3], [-10, -10, -.7071, -.7071, 18, 7, 4]);
+  for (const s of [1, -1]) p.spawns.push([s * 33.6, s * 6], [s * 6, s * -34], [s * 18, s * 4], [s * 4, s * 18], [s * -14, s * 8], [s * 24, s * -18]);
+  for (const [x, z] of p.ends) p.open.push([x, z, 3]);
+  for (const [x, z] of p.hills) p.open.push([x, z, 3.4]);
+  for (const q of p.pads) p.open.push([q[0], q[1], 3]);
+  return p;
+};
+// Kitchen: two long L-shaped worktops on opposite corners, drawer stairs up from the floor, open middle round the stove
+PLANS[7] = rnd => {
+  const H = 5, W = 7, OUT = 38, ARM = 28, corners = [[-1, 1], [1, -1]], diag = [2, 3];
+  const p = {
+    boxes: [], ramps: [], pads: [], towers: [], floaters: [], jets: [], stools: [], spawns: [], open: [], diag,
+    ends: [[0, 24], [0, -24]], hills: [[24, 0], [-24, 0]],
+    lane: {w: 5, d: 5, y: 5.7, at: a => [Math.sin(a) * 12, 0]}
+  };
+  corners.forEach(([sx, sz], k) => {
+    const i = diag[k], zc = sz * (OUT - W / 2), xc = sx * (OUT - W / 2);
+    p.boxes.push([sx * (OUT - ARM / 2), zc, ARM, W, 0, H], [xc, sz * (OUT - ARM / 2), W, ARM, 0, H]);
+    const tip0 = sx * (OUT - ARM), tip1 = sx * (OUT - ARM + 6), xa = Math.min(tip0, tip1), xb = Math.max(tip0, tip1);
+    const end0 = sz * (OUT - ARM), end1 = sz * (OUT - ARM + 6), za = Math.min(end0, end1), zb = Math.max(end0, end1);
+    p.ramps.push(['z', sz * 18, sz * (OUT - W + 1), xa, xb, H], ['x', sx * 18, sx * (OUT - W + 1), za, zb, H]);
+    for (let n = 1; n <= 4; n++) {
+      const h = n * 1.1, d = 1.6, inn = OUT - W - d / 2 - d * (4 - n);
+      p.boxes.push([sx * 22, sz * inn, 2.4, d, 0, h], [sx * inn, sz * 22, d, 2.4, 0, h]);
+    }
+    p.pads.push([sx * 25.5, sz * 25.5, sx, 0, 18, 8, k + 1]); // one pad in the corner, aimed at the side worktop
+    p.floaters.push([sx * (OUT - ARM / 2), zc, H], [xc, sz * (OUT - ARM / 2), H]);
+    p.boxes.push([xc + sx * (W / 2 - 1.5), zc + sz * (W / 2 - 1.5), 3, 3, H, 1.2]);
+    p.towers.push({x: xc, z: zc, h: H, S: W, i, sx, sz, look: true});
+    p.spawns.push([xc, zc, H], [sx * 22, zc, H], [xc, sz * 22, H], [sx * 8, sz * -24], [sx * 4, sz * 22], [sx * 26, sz * -20]);
+    for (const t of [16, 20, 24, 28]) p.open.push([sx * t, sz * (OUT - W - 5), 2.6], [sx * (OUT - W - 5), sz * t, 2.6]);
+    p.open.push([sx * 25.5, sz * 25.5, 3], [sx * 2, zc, 3], [xc, sz * 2, 3], [sx * 13, sz * 16, 3], [sx * 16, sz * 13, 3], [sx * 8, sz * -24, 2.4], [sx * 4, sz * 22, 2.4], [sx * 26, sz * -20, 2.4]);
+  });
+  p.pads.push([0, 11, 0, -1, 15, 7, 0], [0, -11, 0, 1, 15, 7, 0]);
+  for (const s of [1, -1]) p.open.push([s * 9, s * 6, 3.2], [s * 6, s * 9, 3.2], [s * 9, s * -6, 3.2], [s * 6, s * -9, 3.2]);
+  const first = rnd() < .5 ? 0 : 1, both = rnd() < .6;
+  for (const k of [0, 1]) {
+    if (k === first || both) {
+      const a = 17 + rnd() * 2, b = 7 + rnd() * 2;
+      for (const s of [1, -1]) {
+        const x = s * (k ? b : a), z = s * (k ? a : b);
+        p.stools.push([x, z]); p.boxes.push([x, z, 2.8, 2.8, 0, 1.2]); p.floaters.push([x, z, 1.2]);
+      }
+    }
+  }
+  return p;
+};
 const planOf = (arena, race, rnd) => !race && PLANS[arena] ? PLANS[arena](rnd) : null;
 // end of own layouts
+
+// fixed power-up spots: [kind, x, z]. Same kind always on the same spot. Must match in index.html and sim.js
+export const ITEM_SPOTS = [
+  [['over', 11, 0], ['speed', 30, 0], ['ghost', -30, 0], ['style', -16, 16], ['shield', 16, -16]],
+  [['over', 18, 0], ['shield', -18, 0], ['speed', 32, 6], ['ghost', -32, -6], ['style', -16, -16]],
+  [['over', 0, 8], ['shield', 0, -8], ['speed', 27, 27], ['ghost', -27, -27], ['style', 0, -26]],
+  [['over', 12, 0], ['shield', -12, 0], ['speed', 28, 14], ['ghost', -28, -14], ['style', 0, 28]],
+  [['over', 0, 20], ['shield', 0, -20], ['speed', 37, 0], ['ghost', -37, 0], ['style', 12, 29]],
+  [['over', 18, 12], ['shield', -18, -12], ['speed', 20, 37], ['ghost', -20, -37], ['style', -16, 12]],
+  [['over', 11, 0], ['speed', 22, -8], ['ghost', -22, 8], ['style', 0, 24], ['shield', 0, -24]],
+  [['over', 11, 0], ['speed', 22, 0], ['ghost', -24, 0], ['style', -16, 34], ['shield', 16, -34]],
+  [['over', 11, 0], ['speed', 30, 0], ['ghost', -30, 0], ['style', 12, 20], ['shield', -12, -20]]
+];
+// rail race keeps the shared layout on maps with their own plan, so those rounds use the old five spots
+export const ITEM_SPOTS_RACE = [
+  null,
+  [['over', 13.5, 0], ['speed', 30, 0], ['ghost', -30, 0], ['style', 0, 26], ['shield', 0, -26]],
+  [['over', 9.5, -1.5], ['speed', 30, 0], ['ghost', -30, 0], ['style', 0, 26], ['shield', 0, -26]],
+  [['over', 9.5, -1.5], ['speed', 30, 0], ['ghost', -30, 0], ['style', 0, 26], ['shield', 0, -26]],
+  [['over', 11, 0], ['speed', 30, 0], ['ghost', -30, 0], ['style', 0, 26], ['shield', 0, -26]],
+  [['over', 9.5, -1.5], ['speed', 30, 0], ['ghost', -30, 0], ['style', 0, 26], ['shield', 0, -26]],
+  [['over', 11, 0], ['speed', 30, 0], ['ghost', -30, 0], ['style', 0, 26], ['shield', 0, -26]],
+  [['over', 11, 0], ['speed', 30, 0], ['ghost', -30, 0], ['style', 0, 26], ['shield', 0, -26]],
+  null
+];
+export const itemSpotsFor = (arena, race) => (race && ITEM_SPOTS_RACE[arena]) || ITEM_SPOTS[arena];
 
 // shuffled cover: walls, pillars and crates get a new spot every round. Rail race keeps the old spots, so saved ghosts fit.
 // This block must be the same in index.html and sim.js (tests/shuffle.test.mjs): online, both draw from the match seed right after layout().
@@ -295,7 +587,7 @@ const COVER = [
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.5, 9], keep: [[11, 0, 3]], lane: {w: 6, d: 6, y: 5.5, at: a => [-8, Math.sin(a) * 28]}},
   {mid: [-14, 11.6, 6], wall: [6, 2, 4], pillar: [2.5, 9], crates: [[38, -20, 2.56], [-38, 22, 2.24], [6, 38, 1.92], [-37, -4, 1.76]], keep: [[13.5, 0, 3], [-16, 0, 3]], lane: {w: 3.2, d: 3.2, y: 0, at: a => [Math.cos(a) * 20, Math.sin(a) * 20]}},
   {mid: [-8.2, 8.2, 3.8], wall: [8, 1.2, 1.6], pillar: [2.5, 7], crates: [[8, 22, 2], [-8, -22, 2], [22, -8, 2], [-22, 8, 2]], keep: [[9.5, -1.5, 3]], lane: {w: 5.4, d: 5.4, y: 0, at: () => [-8, -8]}},
-  {mid: [-8.2, 8.2, 3], wall: [6, 2, 1.6], pillar: [2.5, 7], keep: [[9.5, -1.5, 3]], lane: {w: 4, d: 3, y: 7, at: a => [Math.sin(a) * 22, -6]}},
+  {mid: [-8.2, 8.2, 3], wall: [6, 2, 1.6], pillar: [2.5, 7], keep: [[9.5, -1.5, 3], [14, 9.2, 1.3], [-14, 9.2, 1.3], [17.5, 9.2, 1.1], [-17.5, 9.2, 1.1], [28, -5.8, 1.3], [-28, -5.8, 1.3], [31.5, -5.8, 1.1], [-31.5, -5.8, 1.1]], lane: {w: 4, d: 3, y: 7, at: a => [Math.sin(a) * 22, -6]}},
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], keep: [[11, 0, 3]], lane: {w: 5.4, d: 3.2, y: 4.35, at: a => [Math.sin(a) * 18, Math.cos(a) * 10]}},
   {mid: [-8.2, 8.2, 3], wall: [8, 1.1, 1.15], pillar: [1.2, 8], keep: [[9.5, -1.5, 3]], lane: {w: 4.2, d: 3.2, y: 5.7, at: a => [Math.sin(a) * 20, -8 + Math.cos(a) * 6]}},
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], keep: [[11, 0, 3], [-19.5, 9.5, 2.5], [-15, 9.5, 4], [19.5, -9.5, 2.5], [15, -9.5, 4]], lane: {w: 5.6, d: 1.2, y: 4.1, at: a => [Math.sin(a) * 16, 14]}},
@@ -321,7 +613,7 @@ function shuffleCover(arena, race, map, rnd) {
     solids.push(r.axis === 'x' ? [lo, hi, r.c0, r.c1] : [r.c0, r.c1, lo, hi]);
   }
   // open spots: portals and the way out of them, items, jump pads, floor spawns, and in front of the side vents of the dock
-  const open = [...floorEnds(arena, plan).map(p => [...p, 3]), ...map.portals.filter(p => p.y < 1).flatMap(p => [5, 4, 3].map((r, i) => [p.x + p.nx * i * 5, p.z + p.nz * i * 5, r])), ...o.keep, ...map.pads.map(p => [p.x, p.z, 3]), ...map.spawns.filter(s => !s[2]).map(s => [s[0], s[1], 2])];
+  const open = [...floorEnds(arena, plan).map(p => [...p, 3]), ...map.portals.filter(p => p.y < 1).flatMap(p => [5, 4, 3].map((r, i) => [p.x + p.nx * i * 5, p.z + p.nz * i * 5, r])), ...o.keep, ...map.pads.map(p => [p.x, p.z, 3]), ...map.spawns.filter(s => !s[2]).map(s => [s[0], s[1], 2]), ...itemSpotsFor(arena, race).map(([, x, z]) => [x, z, 3])];
   if (plan) open.push(...plan.open);
   else if (arena === 4) for (const x of [19, 21, 23, 25]) for (const z of [3.9, -3.9]) open.push([x, z, 2.2], [-x, z, 2.2]);
   const free = (x, z, w, d, h) => {
@@ -364,6 +656,92 @@ function shuffleCover(arena, race, map, rnd) {
   };
 }
 // end of shuffled cover
+// loose props: a few themed solids on the floor, new spots every round. Rail race keeps none, so saved ghosts fit.
+// Own dice, so shuffleCover, plans, waypoints and the match keep the same numbers. Same block in index.html and sim.js.
+function propDice(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function scatterProps(arena, mode, seed, map) {
+  if (mode === 5) return [];
+  const rnd = propDice((seed ^ 0x9e3779b1 ^ arena * 7919) >>> 0), team = mode === 1 || mode === 2, GAP = 2.2;
+  const nOf = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+  const bag = [];
+  const add = (kind, n, w, d, h, lie) => { for (let i = 0; i < n; i++) bag.push({kind, w, d, h, lie: !!lie}); };
+  if (arena === 0) { add('holo', nOf(3, 4), 1.6, 1.6, 1.2); add('slab', 2, 2.4, 1.2, .8, 1); add('crystal', 2, 1.2, 1.2, 1.4); }
+  else if (arena === 1) {
+    add('abc', nOf(2, 3), 1.6, 1.6, 1.6);
+    const np = nOf(3, 4), up = Math.round(np / 2);
+    for (let i = 0; i < np; i++) bag.push(i < up ? {kind: 'pencil', w: .7, d: .7, h: 2.6, lie: false} : {kind: 'pencil', w: 3.2, d: .8, h: .8, lie: true});
+    add('ball', 2, 1.8, 1.8, 2.2);
+  } else if (arena === 2) { add('ammo', 3, 1.6, 1.6, 1.6); add('drum', 2, 1.4, 1.4, 1.6); add('bags', 2, 2, 1.2, 1); add('rubble', 2, 1.6, 1.6, .8, 1); }
+  else if (arena === 3) { add('crate', 3, 1.6, 1.6, 1.6); add('vent', 2, 1.8, 1.8, 1.2); add('pipe', 2, 2.8, .8, .8, 1); add('reel', nOf(1, 2), 1.6, 1.6, 1.2); }
+  else if (arena === 4) { add('cargo', 3, 1.8, 1.8, 1.8); add('can', 2, 1.2, 1.2, 1.8); add('bottle', 2, 2.4, .8, .8, 1); add('boxcar', 1, 3, 1.6, 1.6); }
+  else if (arena === 5) { add('cone', 4, .8, .8, 1); add('sbox', 3, 2, 1.2, .8, 1); add('rail', nOf(1, 2), 3, .6, .8, 1); add('mramp', 2, 2, 1.6, 1); }
+  else if (arena === 6) { add('bump', 3, 1.8, 1.8, 1.2); add('pegs', 3, 1.2, 1.2, 1.4); add('pinball', nOf(2, 3), 1.4, 1.4, 1.4); add('drop', 2, 2.4, .6, 1.4); }
+  else if (arena === 7) { add('mug', 3, 1.4, 1.4, 1.6); add('tin', 2, 1.2, 1.2, 1.6); add('carton', 2, 1.4, 1.4, 2); add('spoon', 2, 3, .8, .8, 1); }
+  else { add('pallet', 3, 2, 1.6, 1.2); add('drum', 2, 1.4, 1.4, 1.6); add('crate', 2, 1.5, 1.5, 1.5); add('pipe', 2, 3, .8, .8, 1); }
+  const o = COVER[arena], plan = map.plan, lane = plan ? plan.lane : o.lane;
+  const solids = [];
+  for (const b of map.boxes) if (!b.mover && b.max[1] > .3) solids.push([b.min[0], b.max[0], b.min[2], b.max[2]]);
+  for (const r of map.ramps) {
+    const up = Math.sign(r.a1 - r.a0), lo = Math.min(r.a0 - up * 1.5, r.a1), hi = Math.max(r.a0 - up * 1.5, r.a1);
+    solids.push(r.axis === 'x' ? [lo, hi, r.c0, r.c1] : [r.c0, r.c1, lo, hi]);
+  }
+  const open = [...floorEnds(arena, plan).map(p => [...p, 3]), ...map.portals.filter(p => p.y < 1).flatMap(p => [5, 4, 3].map((r, i) => [p.x + p.nx * i * 5, p.z + p.nz * i * 5, r])), ...o.keep, ...map.pads.map(p => [p.x, p.z, 3]), ...map.spawns.filter(s => !s[2]).map(s => [s[0], s[1], 2]), ...itemSpotsFor(arena, false).map(([, x, z]) => [x, z, 3])];
+  if (plan) open.push(...plan.open);
+  else if (arena === 4) for (const x of [19, 21, 23, 25]) for (const z of [3.9, -3.9]) open.push([x, z, 2.2], [-x, z, 2.2]);
+  if (arena === 8) open.push([0, 0, 8], [4.2, 11, 4], [-4.2, -11, 4], [4.2, -11, 4], [-4.2, 11, 4]);
+  const rare = map.rareSpot || {x: 0, z: 0};
+  const gap2 = (a, b) => Math.max(a[0] - b[1], b[0] - a[1], a[2] - b[3], b[2] - a[3]);
+  const free = (x, z, w, d, h) => {
+    const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2;
+    const far = (px, pz) => Math.hypot(Math.max(x0 - px, 0, px - x1), Math.max(z0 - pz, 0, pz - z1));
+    const hits = (cx, cz, hw, hd) => x0 < cx + hw && x1 > cx - hw && z0 < cz + hd && z1 > cz - hd;
+    if (Math.max(-x0, x1, -z0, z1) > 36) return false;
+    if (surfaceTop(map.boxes, map.ramps, x, z) !== 0) return false;
+    for (const [cx, cz] of [[x0, z0], [x0, z1], [x1, z0], [x1, z1]]) if (surfaceTop(map.boxes, map.ramps, cx, cz) !== 0) return false;
+    if (map.ramps.some(r => onRamp(r, x, z, w / 2, d / 2))) return false;
+    if (solids.some(s => x0 < s[1] + GAP && x1 > s[0] - GAP && z0 < s[3] + GAP && z1 > s[2] - GAP)) return false;
+    if (open.some(([px, pz, r]) => far(px, pz) < r)) return false;
+    if (itemSpotsFor(arena, false).some(([, px, pz]) => far(px, pz) < 3)) return false;
+    if (far(rare.x, rare.z) < RARE_EXCL) return false;
+    if (hillSpots(arena, plan).some(([hx, hz]) => hits(hx, hz, 4.2, 3.2))) return false;
+    for (const t of map.towers || []) if (gap2([x0, x1, z0, z1], [t.x - t.S / 2, t.x + t.S / 2, t.z - t.S / 2, t.z + t.S / 2]) < 3) return false;
+    for (const p of map.pads) for (let t = .05; t < p.vy / 12; t += .05) if (p.vy * t - 12 * t * t < h + .3 && far(p.x + p.dx * p.push * t, p.z + p.dz * p.push * t) < .9) return false;
+    if (o.flat && o.flat.some(([bx, bz, bw, bd]) => hits(bx, bz, bw / 2 + .8, bd / 2 + .8))) return false;
+    if (h + 2 > lane.y) for (let i = 0; i < 128; i++) { const [mx, mz] = lane.at(i / 128 * Math.PI * 2); if (hits(mx, mz, lane.w / 2 + 1.4, lane.d / 2 + 1.4)) return false; }
+    for (const j of map.jets || []) for (let k = 0; k < 9; k++) if (far(j.x + j.nx * k, j.z + (j.nz || 0) * k) < 2.2) return false;
+    return true;
+  };
+  const put = (p, x, z, w, d) => {
+    solids.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2]);
+    return {kind: p.kind, x, z, w, d, h: p.h, lie: p.lie};
+  };
+  const got = [], first = Math.floor(rnd() * 4);
+  bag.forEach((p, i) => {
+    const q = (first + i) % 4, sx = q % 2 ? -1 : 1, sz = q === 0 || q === 3 ? 1 : -1;
+    for (let n = 0; n < 400; n++) {
+      let w = p.w, d = p.d;
+      if (p.lie && rnd() < .5) { w = p.d; d = p.w; }
+      const any = n > 200, x = Math.round(rnd() * 34 * 4) / 4 * (any && rnd() < .5 ? -sx : sx), z = Math.round(rnd() * 34 * 4) / 4 * (any && rnd() < .5 ? -sz : sz);
+      if (!free(x, z, w, d, p.h)) continue;
+      if (team) {
+        if (!free(-x, -z, w, d, p.h)) continue;
+        if (gap2([x - w / 2, x + w / 2, z - d / 2, z + d / 2], [-x - w / 2, -x + w / 2, -z - d / 2, -z + d / 2]) < GAP) continue;
+        got.push(put(p, x, z, w, d), put(p, -x, -z, w, d));
+      } else got.push(put(p, x, z, w, d));
+      return;
+    }
+  });
+  return got;
+}
+// end of loose props
 // a hill with a gap in the middle has a deck on both sides, `beside` from the centre: bots stand on the one they are nearest to
 const hillSide = (h, x) => h.beside ? (x < h.x ? -h.beside : h.beside) : 0;
 
@@ -454,10 +832,12 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
       for (let i = -1; i <= 1; i++) addBox(w > d ? x + i * 2 : x, w > d ? z : z + i * 2, 2, 2, 0, 2);
       addBox(x, z, 2, 2, 2, 2);
     });
-    addFloat(-16, 16, 6, 6, 6); addFloat(16, -16, 6, 6, 6);
-    for (const x of [-30, 30]) {
-      addFloat(x, 0, 5, 5, 3.5);
-      for (const [dx, dz] of [[2, 2], [-2, 2], [2, -2], [-2, -2]]) addBox(x + dx, dz, .4, .4, 0, 3);
+    if (!plan) {
+      addFloat(-16, 16, 6, 6, 6); addFloat(16, -16, 6, 6, 6);
+      for (const x of [-30, 30]) {
+        addFloat(x, 0, 5, 5, 3.5);
+        for (const [dx, dz] of [[2, 2], [-2, 2], [2, -2], [-2, -2]]) addBox(x + dx, dz, .4, .4, 0, 3);
+      }
     }
     crates.forEach(([x, z, w]) => solid(x, z, w, w, 0, w * 1.25));
     spawns.push([0, 0, 4]);
@@ -475,17 +855,20 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     for (const [x, z] of pillars) addBox(x, z, 2.5, 2.5, 0, 7);
     for (const [x, z, w, d] of walls) addBox(x, z, w, d, 0, 1.6);
     for (const [x, z] of crates) addBox(x, z, 2, 2, 0, 2);
-    for (const [x, z] of [[-16, 16], [16, -16]]) {
-      addFloat(x, z, 6, 6, 6);
-      for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .35, .35, 0, 5.5);
+    if (plan) addMover(4, 4, .5, t => { const [x, z] = plan.lane.at(t * .22); return {x, y: 4.2, z}; });
+    else { // rail race: the shared layout, with its watchtowers, containers and lift
+      for (const [x, z] of [[-16, 16], [16, -16]]) {
+        addFloat(x, z, 6, 6, 6);
+        for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .35, .35, 0, 5.5);
+      }
+      for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
+      for (const [dx, dz] of [[2.2, 2.2], [-2.2, 2.2], [2.2, -2.2], [-2.2, -2.2]]) addBox(-8 + dx, -8 + dz, .25, .25, 0, 7);
+      addMover(4, 4, .5, t => ({x: -8, y: .5 + 5.5 * (.5 - .5 * Math.cos(t * .5)), z: -8}));
     }
-    for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
     spawns.push([3, -2, 2.5]);
     hill = {x: 0, z: 0, w: 10, d: 6, top: 2.5, ap: {x: 9.5, y: 0, z: -1.5}};
     // turret top y=3.9 is +1.4 from hull y=2.5; jump peak is JUMP^2/(2G)≈1.401, too tight to land cleanly
     rareXZ = [3, -2];
-    for (const [dx, dz] of [[2.2, 2.2], [-2.2, 2.2], [2.2, -2.2], [-2.2, -2.2]]) addBox(-8 + dx, -8 + dz, .25, .25, 0, 7);
-    addMover(4, 4, .5, t => ({x: -8, y: .5 + 5.5 * (.5 - .5 * Math.cos(t * .5)), z: -8}));
   } else if (arena === 3) {
     for (const [x, z, w, d] of [[0, -41, 84, 2], [0, 41, 84, 2], [-41, 0, 2, 80], [41, 0, 2, 80]]) addBox(x, z, w, d, 0, 1.4);
     layout({});
@@ -494,13 +877,16 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     for (let i = 1; i <= 4; i++) { const hh = 2.5 - .5 * i, x = 5 + .8 * i - .4; addBox(x, -1.5, .8, 3, 0, hh); addBox(-x, 1.5, .8, 3, 0, hh); }
     for (const [x, z] of pillars) addBox(x, z, 2.5, 2.5, 0, 7);
     for (const [x, z, w, d] of walls) { addBox(x, z, w, d, 0, 1.6); for (const f of [-1.75, .55]) vents.push(w > d ? {x: x + f, y: 1.6, z} : {x, y: 1.6, z: z - f}); }
-    for (const [x, z] of [[-16, 16], [16, -16]]) {
-      addFloat(x, z, 6, 6, 6);
-      for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .35, .35, 0, 5.5);
+    if (plan) addMover(4, 3, .5, t => ({x: Math.sin(t * .25) * 12, y: 7.5, z: 9})); // gondola over the courtyard, clear of the roofs
+    else { // rail race: the shared layout, with its high decks and sheds
+      for (const [x, z] of [[-16, 16], [16, -16]]) {
+        addFloat(x, z, 6, 6, 6);
+        for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .35, .35, 0, 5.5);
+      }
+      for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
+      addMover(4, 3, .5, t => ({x: Math.sin(t * .25) * 22, y: 7.5, z: -6}));
     }
-    for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
-    addMover(4, 3, .5, t => ({x: Math.sin(t * .25) * 22, y: 7.5, z: -6}));
-    spawns.push([3, -2, 2.5]);
+    spawns.push(plan ? [0, 0, 2.5] : [3, -2, 2.5]);
     hill = {x: 0, z: 0, w: 10, d: 6, top: 2.5, ap: {x: 9.5, y: 0, z: -1.5}};
   } else if (arena === 4) {
     addBox(0, -41, 84, 2, 0, 18); addBox(0, 41, 84, 2, 0, 18); addBox(-41, 0, 2, 80, 0, 18); addBox(41, 0, 2, 80, 0, 18);
@@ -534,13 +920,15 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     for (let i = 1; i <= 4; i++) { const hh = 2.5 - .5 * i, x = 5 + .8 * i - .4; addBox(x, -1.5, .8, 3, 0, hh); addBox(-x, 1.5, .8, 3, 0, hh); }
     for (const [x, z] of pillars) addBox(x, z, 1.2, 1.2, 0, 8);
     for (const [x, z, w, d] of walls) addBox(x, z, w, d, 0, 1.15);
-    for (const [x, z] of [[-16, 16], [16, -16]]) {
-      addFloat(x, z, 6, 6, 6);
-      for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .3, .3, 0, 5.5);
+    if (!plan) { // rail race: the shared layout, with its high decks and side banks
+      for (const [x, z] of [[-16, 16], [16, -16]]) {
+        addFloat(x, z, 6, 6, 6);
+        for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .3, .3, 0, 5.5);
+      }
+      for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
     }
-    for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
     addMover(4.2, 3.2, .5, t => ({x: Math.sin(t * .2) * 20, y: 6.2, z: -8 + Math.cos(t * .2) * 6}));
-    spawns.push([3, -2, 2.5]);
+    spawns.push(plan ? [0, 0, 2.5] : [3, -2, 2.5]);
     hill = {x: 0, z: 0, w: 10, d: 6, top: 2.5, ap: {x: 9.5, y: 0, z: -1.5}};
   } else if (arena === 6) {
     addBox(0, -41, 84, 2, 0, 14); addBox(0, 41, 84, 2, 0, 14); addBox(-41, 0, 2, 80, 0, 14); addBox(41, 0, 2, 80, 0, 14);
@@ -550,12 +938,14 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 6 + .8 * i - .4; addBox(x, 0, .8, 4, 0, h); addBox(-x, 0, .8, 4, 0, h); }
     for (const [x, z] of pillars) addBox(x, z, 2.2, 2.2, 0, 9);
     for (const [x, z, w, d] of walls) addBox(x, z, w, d, 0, 1.6);
-    addRamp('x', -18, -12, 8, 11, 1.6); addRamp('x', 12, 18, -11, -8, 1.6);
-    for (const [x, z] of [[-16, 16], [16, -16]]) {
-      addFloat(x, z, 6, 6, 6);
-      for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .28, .28, 0, 5.5);
+    if (!plan) { // rail race: the shared layout, with its flippers, high decks and side lanes
+      addRamp('x', -18, -12, 8, 11, 1.6); addRamp('x', 12, 18, -11, -8, 1.6);
+      for (const [x, z] of [[-16, 16], [16, -16]]) {
+        addFloat(x, z, 6, 6, 6);
+        for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .28, .28, 0, 5.5);
+      }
+      for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
     }
-    for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
     addMover(5.6, 1.2, .5, t => ({x: Math.sin(t * .35) * 16, y: 4.6, z: 14}));
     spawns.push([0, 0, 2.5]);
     hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: {x: 11, y: 0, z: 0}};
@@ -566,20 +956,22 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     addBox(0, 0, 12, 12, 0, 2.5);
     for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 6 + .8 * i - .4; addBox(x, 0, .8, 4, 0, h); addBox(-x, 0, .8, 4, 0, h); }
     for (const s of [1, -1]) { addBox(s * 3.4, s * 3.4, 2.4, 2.4, 2.5, 1.1); vents.push({x: s * 3.4, y: 3.6, z: s * 3.4}); }
-    // baking trays on legs
-    for (const [x, z] of [[-16, 16], [16, -16]]) {
-      addFloat(x, z, 6, 6, 6);
-      for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .3, .3, 0, 5.5);
+    if (!plan) { // rail race: the shared layout, with its baking trays, sink and toaster
+      // baking trays on legs
+      for (const [x, z] of [[-16, 16], [16, -16]]) {
+        addFloat(x, z, 6, 6, 6);
+        for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .3, .3, 0, 5.5);
+      }
+      // sink full of suds: a rim around the water, .9 higher
+      addBox(-30, 0, 4, 11, 0, 2.6);
+      for (const s of [1, -1]) { addBox(-30 + s * 2.25, 0, .5, 12, 0, 3.5); addBox(-30, s * 5.75, 4, .5, 0, 3.5); }
+      // toaster, with two slices sticking out
+      addBox(30, 0, 5, 12, 0, 3.5);
+      for (const s of [1, -1]) addBox(30, s * 4, 3.6, .8, 3.5, .9);
+      floaters.push({x: -30, z: 0, top: 2.6}, {x: 30, z: 0, top: 3.5});
+      // two steps up to each of them
+      for (const s of [1, -1]) { addBox(s * 26.4, s * 3.6, 2.2, 2.2, 0, 1.2); addBox(s * 26.4, s * 1.3, 2.2, 2.2, 0, 2.4); }
     }
-    // sink full of suds: a rim around the water, .9 higher
-    addBox(-30, 0, 4, 11, 0, 2.6);
-    for (const s of [1, -1]) { addBox(-30 + s * 2.25, 0, .5, 12, 0, 3.5); addBox(-30, s * 5.75, 4, .5, 0, 3.5); }
-    // toaster, with two slices sticking out
-    addBox(30, 0, 5, 12, 0, 3.5);
-    for (const s of [1, -1]) addBox(30, s * 4, 3.6, .8, 3.5, .9);
-    floaters.push({x: -30, z: 0, top: 2.6}, {x: 30, z: 0, top: 3.5});
-    // two steps up to each of them
-    for (const s of [1, -1]) { addBox(s * 26.4, s * 3.6, 2.2, 2.2, 0, 1.2); addBox(s * 26.4, s * 1.3, 2.2, 2.2, 0, 2.4); }
     const {walls, pillars, crates} = shuffled();
     for (const [x, z] of pillars) addBox(x, z, 2.5, 2.5, 0, 9);
     for (const [x, z, w, d] of walls) addBox(x, z, w, d, 0, 1.6);
@@ -639,7 +1031,6 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: {x: 11, y: 0, z: 0}};
     addMover(6, 6, .5, t => ({x: -8, y: 6, z: Math.sin(t * .25) * 28}));
   }
-
   const rampY = (r, x, z) => {
     const a = r.axis === 'x' ? x : z, c = r.axis === 'x' ? z : x;
     if (c < r.c0 || c > r.c1) return null;
@@ -652,7 +1043,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     if (!boxes.some(b => b.max[1] > .6 && b.min[1] < 2 && x > b.min[0] - 1.2 && x < b.max[0] + 1.2 && z > b.min[2] - 1.2 && z < b.max[2] + 1.2) && !ramps.some(r => rampY(r, x, z) !== null)) waypoints.push({x, y: 0, z});
   }
   pads.forEach(p => { waypoints.push({x: p.x, y: 0, z: p.z}); waypoints.push({x: p.x, y: 0, z: p.z}); });
-  portals.filter(p => p.y < 1).forEach(p => waypoints.push({x: p.x - p.nx * .5, y: 0, z: p.z - p.nz * .5}));
+  portals.filter(p => p.y < 1).forEach(p => waypoints.push({x: p.x + p.nx * 1.4, y: 0, z: p.z + p.nz * 1.4}));
   const rampEnds = [];
   for (const r of ramps) {
     const m = (r.c0 + r.c1) / 2, d = Math.sign(r.a1 - r.a0);
@@ -661,13 +1052,12 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   const towerTops = towers.map(t => ({x: t.x, y: t.h, z: t.z}));
   const rareSpot = {x: rareXZ[0], y: surfaceTop(boxes, ramps, rareXZ[0], rareXZ[1]) + rareLift, z: rareXZ[1]};
   waypoints.push({x: rareSpot.x, y: rareSpot.y, z: rareSpot.z});
-  const mid = hill && hill.ap ? [hill.ap.x, hill.ap.z, hill.ap.y || 0] : spawns[spawns.length - 1];
-  [...floorEnds(arena, plan), ...floaters.filter(f => f.top < 4).map(f => [f.x, f.z, f.top]), mid].forEach(([x, z, y]) => {
-    if (Math.hypot(x - rareSpot.x, z - rareSpot.z) < RARE_EXCL) return;
-    const iy = y || 0;
-    items.push({x, z, y: iy, kind: ITEMKEYS[Math.floor(rng() * ITEMKEYS.length)], t: 0});
+  for (const [kind, x, z] of itemSpotsFor(arena, mode === 5)) {
+    const iy = surfaceTop(boxes, ramps, x, z);
+    items.push({x, z, y: iy, kind, t: 0});
     waypoints.push({x, y: iy, z});
-  });
+  }
+  for (let i = 0; i < 5; i++) rng(); // same five rolls as the old kind pick, so the rest of the match keeps its dice
   const hills = [hill];
   for (const [x, z] of hillSpots(arena, plan)) {
     if (boxes.some(b => b.max[1] > .3 && b.min[1] < 3 && x + 4 > b.min[0] && x - 4 < b.max[0] && z + 3 > b.min[2] && z - 3 < b.max[2]) || ramps.some(r => onRamp(r, x, z, 4, 3))) continue;
@@ -690,8 +1080,10 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     pts.push(pts[0]);
     race = pts.map(([x, y, z]) => ({x, y: y + 1.6, z}));
   }
-
-  return {seed, arena, mode, boxes, ramps, vents, jets, belts, line, pads, portals, spawns, floaters, towers, movers, items, waypoints, rampEnds, towerTops, hills, hill, flags, race, rareSpot, cover, rng};
+  solidPortalFrames(arena, portals, addBox);
+  const props = scatterProps(arena, mode, seed, {boxes, ramps, pads, portals, spawns, plan, towers, jets, rareSpot});
+  for (const p of props) { const b = addBox(p.x, p.z, p.w, p.d, 0, p.h); b.prop = true; }
+  return {seed, arena, mode, boxes, ramps, vents, jets, belts, line, pads, portals, spawns, floaters, towers, movers, items, waypoints, rampEnds, towerTops, hills, hill, flags, race, rareSpot, cover, props, rng};
 }
 
 function overlap(e, b) {
@@ -804,6 +1196,17 @@ function collide(map, e, dt) {
     if (e.vy > .5) { if (e.y < y && e.y > y - .7) { stepped(e, y - e.y, .1 + Math.hypot(e.vx, e.vy, e.vz) * dt); e.y = y; } continue; } // still rising (dash, jump): slide up the ramp, don't sink in and get stuck
     if (e.y < y + (g0 ? .35 : 0) && e.y > y - .7) { stepped(e, y - e.y, .1 + Math.hypot(e.vx, e.vy, e.vz) * dt); e.y = y; e.vy = Math.min(0, e.vy); e.ground = true; }
   }
+  // after the slope snap: centre still inside a ramp and well below it means the body is in the wedge, so push out
+  for (const r of map.ramps) {
+    const y = rampY(r, e.x, e.z);
+    if (y == null || e.y >= y - .6) continue;
+    const onX = r.axis === 'x', a = onX ? e.x : e.z, c = onX ? e.z : e.x, lo = Math.min(r.a0, r.a1), hi = Math.max(r.a0, r.a1);
+    const d0 = c - r.c0, d1 = r.c1 - c, da0 = a - lo, da1 = hi - a, m = Math.min(d0, d1, da0, da1);
+    if (m === d0) { if (onX) e.z = r.c0 - RAD - 1e-4; else e.x = r.c0 - RAD - 1e-4; e.vz = onX ? 0 : e.vz; e.vx = onX ? e.vx : 0; }
+    else if (m === d1) { if (onX) e.z = r.c1 + RAD + 1e-4; else e.x = r.c1 + RAD + 1e-4; e.vz = onX ? 0 : e.vz; e.vx = onX ? e.vx : 0; }
+    else if (m === da0) { if (onX) e.x = lo - RAD - 1e-4; else e.z = lo - RAD - 1e-4; if (onX) e.vx = 0; else e.vz = 0; }
+    else { if (onX) e.x = hi + RAD + 1e-4; else e.z = hi + RAD + 1e-4; if (onX) e.vx = 0; else e.vz = 0; }
+  }
   for (const b of map.boxes) {
     if (!overlap(e, b)) continue;
     if (e.vy <= 0) { e.y = b.max[1]; e.ground = true; } else e.y = b.min[1] - HGT - 1e-4;
@@ -914,7 +1317,7 @@ export function physics(map, e, dt) {
   e.prtCd = Math.max(0, (e.prtCd || 0) - dt);
   if (e.prtCd <= 0) map.portals.forEach((p, i) => {
     const rx = e.x - p.x, rz = e.z - p.z, along = rx * p.nx + rz * p.nz, side = Math.abs(rx * p.nz - rz * p.nx);
-    // a box round the ring: in from any side, always out of the front of the other one, and you look straight out of it (G)
+    // a box round the ring: in from the front or the back, always out of the front of the other one, and you look straight out of it (G)
     if (Math.abs(along) < .6 && side < 1.3 && e.y < p.y + 1.6 && e.y > p.y - .5) {
       const into = e.vx * p.nx + e.vz * p.nz, w = into ? Math.sign(into) : along < 0 ? 1 : -1; // -1 = in from the front, 1 = from the back
       const q = map.portals[i ^ 1], rot = Math.atan2(q.nx, q.nz) - Math.atan2(w * p.nx, w * p.nz), c = Math.cos(rot), s = Math.sin(rot);
@@ -1077,7 +1480,7 @@ function mkEnt(id, name, bot) {
     zoneT: 0, hillT: 0, raceIdx: 0, pw: {}, rare: null, streak: 0, lastKill: -9, lastPortal: -9, lastRail: -9, multi: 0, style: 0, killer: null, touch: false,
     inp: {fwd: 0, side: 0, jump: false, dash: false, fire: false},
     ai: {think: 0, seen: 0, st: 0, sd: 1, fw: 0, hop: false, errT: 0, ex: 0, ey: 0, cx: 0, cy: 0, wp: null, wpT: 0, stuck: 0, tgt: null},
-    lastSeq: 0, lastRecvSeq: 0, inputQ: [], human: !bot, uid: null, fireBuf: 0, color: bot ? BOT_COLORS[id % BOT_COLORS.length] : 0x22f0ff
+    lastSeq: 0, lastRecvSeq: 0, inputQ: [], human: !bot, uid: null, fireBuf: 0, color: bot ? BOT_COLORS[id % BOT_COLORS.length] : 0x22f0ff, rfx: 0
   };
 }
 
@@ -1196,7 +1599,7 @@ export function createMatch(opts = {}) {
     e.yaw = Math.atan2(s[0], s[1]); e.pitch = 0;
     e.pw = {}; e.alive = true; e.charge = 1; e.prot = SPAWNLOCK + rules.shield; e.lock = SPAWNLOCK; e.fireBuf = 0; e.dashCd = 0; e.ground = false; e.jumpT = e.railT = 0;
     e.ai.tgt = e.ai.fly = e.ai.wp = e.ai.top = null; e.ai.railT = 0; e.raceIdx = e.raceIdx || 0;
-    emit(3, e.id, 255, {x: e.x, y: e.y, z: e.z});
+    emit(3, e.id, 255, {x: e.x, y: e.y, z: e.z, rfx: e.rfx | 0});
   }
 
   function dropFlag(v) {
@@ -1412,10 +1815,19 @@ export function createMatch(opts = {}) {
     if (rare.state !== 2 || !b.ai.wantRare || mode === 2 || ents.some(e => e.rare)) return;
     const s = map.rareSpot, low = b.ground && b.y < s.y - 1;
     // up by a pad beside the middle; a hill with a gap has one pad per deck, so take the one on the side of the rare one
-    const pz = map.hill.beside ? (s.x < 0 ? -11 : 11) : b.z < 0 ? -11 : 11, to = low ? map.pads.find(p => p.z === pz && Math.abs(p.x) < 5) || {x: 0, z: pz} : s;
-    const dx = to.x - b.x, dz = to.z - b.z, l = Math.hypot(dx, dz) || 1, sy = Math.sin(b.yaw), cy = Math.cos(b.yaw);
+    const pz = map.hill.beside ? (s.x < 0 ? -11 : 11) : b.z < 0 ? -11 : 11;
+    const midPads = map.pads.filter(p => Math.abs(p.x) < 5), to = low ? map.pads.find(p => p.z === pz && Math.abs(p.x) < 5) || midPads.sort((a, c) => Math.abs(a.z - pz) - Math.abs(c.z - pz))[0] || {x: 0, z: pz} : s;
+    let gx = to.x, gz = to.z, hop = false;
+    if (low) { // walk round loose props to the pad; a pad only works with your feet on it
+      const way = b.ai.rareWay ||= {x: 0, z: 0}, r = routeTo('rare' + pz, {x: to.x, y: 0, z: to.z});
+      nav.step(r, b, way);
+      gx = way.x; gz = way.z; hop = !!way.jump;
+      if (arena === 8 && Math.hypot(b.x - to.x, b.z - to.z) > 1.4) { gx = to.x - Math.sign(to.x || 1) * 1.8; gz = to.z; }
+    }
+    const dx = gx - b.x, dz = gz - b.z, l = Math.hypot(dx, dz) || 1, sy = Math.sin(b.yaw), cy = Math.cos(b.yaw);
     b.inp.fwd = (dx * -sy + dz * -cy) / l; b.inp.side = (dx * cy + dz * -sy) / l;
-    if (low) b.inp.jump = false; // a pad only works with your feet on it
+    if (low) b.inp.jump = hop && Math.hypot(b.x - to.x, b.z - to.z) > 2.5;
+    if (low && Math.hypot(b.x - to.x, b.z - to.z) < 1.2) { b.inp.fwd = 1; b.inp.side = 0; }
   }
 
   // the way up a tower: the foot of its ramp, then the top of the ramp
@@ -1479,6 +1891,7 @@ export function createMatch(opts = {}) {
       if (nuker) ai.fw = 1; // walk close before the blast
       const mv = Math.min(1, skill.move * (pe.move || 1));
       inp.side = ai.sd * mv; inp.fwd = ai.fw * mv; inp.jump = ai.hop;
+      if (b.ground && map.props && map.props.some(p => p.h <= 1.4 && Math.hypot(b.x - Math.sin(b.yaw) * 1.3 - p.x, b.z - Math.cos(b.yaw) * 1.3 - p.z) < Math.max(p.w, p.d) / 2 + RAD)) inp.jump = true;
       if (b.dashCd <= 0 && rng() < dt * .3 * skill.move * (pe.dash || 1)) inp.dash = true;
       const face = dirOf(b.yaw, b.pitch);
       const aimDot = (face.x * dx + face.y * dy + face.z * dz) / (dist || 1);
@@ -1587,7 +2000,7 @@ export function createMatch(opts = {}) {
 
   function updItems() {
     for (const it of map.items) {
-      if (it.t > 0) { it.t -= TICK_DT; if (it.t <= 0) { it.kind = ITEMKEYS[Math.floor(rng() * ITEMKEYS.length)]; it.t = 0; } continue; }
+      if (it.t > 0) { it.t -= TICK_DT; if (it.t <= 0) it.t = 0; continue; }
       for (const e of ents) {
         if (!e.alive || !e.inMatch || SOLO) continue;
         if (!touchItem(e.x, e.y, e.z, it, ITEM_R)) continue;
@@ -1676,18 +2089,19 @@ export function createMatch(opts = {}) {
     return frame ? frame.ents : ents;
   }
 
-  function addPlayer({id, name, bot, uid} = {}) {
+  function addPlayer({id, name, bot, uid, rfx} = {}) {
     if (ents.length >= MAX_PLAYERS) return null;
     const slot = id == null ? (ents.length ? Math.max(...ents.map(e => e.id)) + 1 : 0) : id;
     if (ents.some(e => e.id === slot)) return null;
     const e = mkEnt(slot, name || (bot ? BOT_NAMES[slot % BOT_NAMES.length] : 'Player'), bot);
     e.uid = uid || null;
+    e.rfx = Math.max(0, Math.min(3, rfx | 0));
     if (TM) e.team = (slot % rules.teams) + 1;
     e.lives = rules.lives;
     ents.push(e);
     if (bot && mode === 2) for (const t of [1, 2]) routeTo('base' + t, flags[t].home); // now, not in the middle of the match
     spawn(e);
-    emit(6, e.id, 255, {name: e.name, bot: e.bot});
+    emit(6, e.id, 255, {name: e.name, bot: e.bot, rfx: e.rfx | 0});
     return e;
   }
 
@@ -1832,7 +2246,7 @@ export function createMatch(opts = {}) {
       ents: ents.map(e => ({
         id: e.id, x: e.x, y: e.y, z: e.z, yaw: e.yaw, pitch: e.pitch,
         flags: (e.alive ? 1 : 0) | (e.ground ? 2 : 0) | (e.bot ? 4 : 0) | (e.prot > 0 ? 8 : 0) | (e.pw && e.pw.style > 0 ? 16 : 0) | (e.out ? 32 : 0) | (e.pw && e.pw.ghost > 0 ? 64 : 0) | (e.pw && e.pw.shield ? 128 : 0),
-        charge: e.charge, score: e.score, team: e.team, deaths: e.deaths, name: e.name
+        charge: e.charge, score: e.score, team: e.team, deaths: e.deaths, name: e.name, rfx: e.rfx | 0
       })),
       events: events.splice(0, events.length),
       ctf: flagState(),
@@ -1862,6 +2276,7 @@ export function createMatch(opts = {}) {
     get zoneR() { return zoneR; },
     get hill() { return hill; },
     addPlayer, removePlayer, applyInput, queueInput, consumeInputs, step, fire, snapshotFor, localPhysics, hashState, spawn,
+    setRfx(id, rfx) { const e = ents.find(x => x.id === id); if (e) e.rfx = Math.max(0, Math.min(3, rfx | 0)); },
     syncToTick, predictLocal, placeMovers, updMovers,
     rewindEnts, physics: (e, dt) => physics(map, e, dt)
   };
