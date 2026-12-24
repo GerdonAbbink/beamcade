@@ -1961,29 +1961,29 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
 .phonly{display:none!important}
 #bcDock button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 #bcDock .ic{width:20px;height:20px;flex:none}
+#shopBank,#setFsRow{display:none}
+#setFsRow[hidden]{display:none!important}
 @media (max-height:519px) and (min-width:680px){
   .phonly{display:revert!important}
   #menu{
-    grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:10px;
+    grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr);column-gap:10px;
     padding:max(4px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))
   }
   #menu:has(> #bcDock[hidden]){grid-template-columns:minmax(0,1fr)}
   #menu > #bcDock{
-    grid-column:1;grid-row:1 / span 2;width:76px;min-height:0;
+    grid-column:1;grid-row:1;width:76px;min-height:0;
     grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(0,1fr);gap:5px;
     padding:4px 0 0;background:none;border:0
   }
   #menu > #bcDock[hidden]{display:none}
-  #menu > #bcDock button{min-height:0;padding:2px;font-size:12px;letter-spacing:.03em;background:#0a0a18cc;border-color:#ffffff1a;border-radius:10px}
+  #menu > #bcDock button{min-height:0;padding:2px;font-size:10px;letter-spacing:.02em;background:#0a0a18cc;border-color:#ffffff1a;border-radius:10px;white-space:nowrap}
+  #menu > #bcDock button span{white-space:nowrap;overflow:hidden;max-width:100%}
+  #menu > #bcDock button.phonly{display:flex!important}
   #menu > #bcDock button.on{background:var(--sel-tint);border-color:var(--c)}
-  #menu > #bcChrome{
-    grid-column:-2 / -1;grid-row:1;grid-template-columns:minmax(0,1fr) auto;
-    padding:2px 0 4px;background:none;border:0
-  }
-  #menu > #bcChrome .brand{display:none}
-  #menu > #bcChrome #bcScreen{justify-self:start;max-width:100%;font-size:18px}
-  #menu > #bcChrome .cr{font-size:13px}
-  #menu#menu#menu > .card{grid-column:-2 / -1;grid-row:2;width:100%!important;max-width:none;margin:0;padding:0}
+  #menu > #bcChrome{display:none}
+  #menu#menu#menu > .card{grid-column:-2 / -1;grid-row:1;width:100%!important;max-width:none;margin:0;padding:0}
+  #setFsRow:not([hidden]){display:flex}
+  #setFsRow[hidden]{display:none!important}
   #menu .card.sub .pbody{padding:4px;margin:0}
   #menu .card.sub .panel.framed{padding:0;margin:0;width:100%}
   #menu .card.sub .stick{padding:0 4px}
@@ -2110,14 +2110,19 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
 
   /* shop: categories in one row that scrolls sideways. Below it a wide preview with the buy button, and the items as big tiles that scroll up and down */
   #menu #pShop .pbody{padding:0 4px 4px}
-  #menu #pShop .shoplayout{grid-template-columns:minmax(0,1fr);grid-template-rows:42px minmax(0,1fr);gap:8px}
+  #menu #pShop .shoplayout{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:42px minmax(0,1fr);gap:8px}
+  #menu #pShop #shopBank{
+    grid-column:2;grid-row:1;display:flex!important;align-items:center;margin:0;padding:0 8px;
+    color:var(--l);font-weight:800;font-size:13px;letter-spacing:.04em;white-space:nowrap
+  }
   #menu #pShop #shopTabs{
+    grid-column:1;grid-row:1;
     flex-direction:row;gap:6px;width:100%;height:42px;padding:0 28px 0 0;margin:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x;
     -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)
   }
   #menu #pShop #shopTabs::-webkit-scrollbar{display:none}
   #menu #pShop #shopTabs .chip{flex:none;width:auto;height:42px;min-height:0;max-height:none;padding:0 14px;justify-content:center;font-size:14px;letter-spacing:.02em;text-transform:none;white-space:nowrap}
-  #menu #pShop :is(#shopFeat,#shop){grid-column:1;grid-row:2}
+  #menu #pShop :is(#shopFeat,#shop){grid-column:1 / -1;grid-row:2}
   #menu #pShop #shop .cat{
     grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) 44px;grid-template-areas:"prev tabs" "prev picks" "buy picks";gap:6px 10px;padding:8px
   }
@@ -2326,6 +2331,7 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
     </div>
     <div id="pShop" class="panel" hidden>
       <div class="shoplayout">
+        <p class="bank phonly" id="shopBank">0 STYLE</p>
         <div class="feat" id="shopFeat"></div>
         <div class="glowpad shopcats" id="shopTabs"></div>
         <div id="shop"></div>
@@ -2430,6 +2436,7 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
             <div class="row"><span>Dash ring around crosshair</span><div class="seg"><button id="dringBtn">Off</button></div></div>
             <div class="row"><span>Show FPS</span><div class="seg"><button type="button" id="fpsBtn">On</button></div></div>
             <div class="row"><span>Hide Room Key (Streamer Mode)</span><div class="seg"><button type="button" id="hideRoomBtn">Off</button></div></div>
+            <div class="row" id="setFsRow" hidden><span>Fullscreen</span><div class="seg"><button type="button" id="setFs">Off</button></div></div>
             <p class="note" style="margin:0">Arena themes, night and weather stay in Customize so match setup stays in one place.</p>
           </div>
           <div class="pane" data-pane="audio">
@@ -2541,6 +2548,7 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
     <button type="button" data-p="pWeek"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.8 6.3.7-4.7 4.2 1.3 6.3-5.6-3.2L6.4 20l1.3-6.3L3 9.5l6.3-.7z"/></svg><span>WEEKLY</span></button>
     <button type="button" data-p="pShop"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/></svg><span>SHOP</span></button>
     <button type="button" data-p="pProfile"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>ME</span></button>
+    <button type="button" data-p="pSettings" class="phonly" aria-label="Settings"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>SETTINGS</span></button>
   </nav>
 </div>
 <div id="tabBoard" hidden><div class="sheet"><div class="kicker">IN-MATCH SCOREBOARD · HOLD TAB</div><div id="tabBoardBody"></div></div></div>
@@ -13561,6 +13569,7 @@ function rarityOf(cost) {
 }
 function drawChrome() {
   if ($('bcBank')) $('bcBank').textContent = bank.toLocaleString() + ' STYLE';
+  if ($('shopBank')) $('shopBank').textContent = bank.toLocaleString() + ' STYLE';
   if ($('bcRank')) $('bcRank').textContent = (rankOf(rk.lvl) + ' · LV ' + rk.lvl).toUpperCase();
   if ($('railRank')) $('railRank').textContent = rankOf(rk.lvl).toUpperCase();
   if ($('railWeek')) { wkCheck(); $('railWeek').textContent = 'TIER ' + wkTier(); }
@@ -14107,13 +14116,27 @@ window.__bc = {get rfx() { return lk.rfx | 0; }, poseTick, tiltEnt, paintEnt, fa
     } catch (e) { fsPending = false; }
   };
   const btn = document.getElementById('bcFs');
+  const setBtn = document.getElementById('setFs');
+  const setRow = document.getElementById('setFsRow');
+  const toggleFs = () => {
+    if (!canFs) return;
+    if (isFs()) { try { const r = exit && exit.call(document); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+    else window.bcEnterFs(true);
+  };
   const sync = () => {
-    if (!btn) return;
     const show = canFs && !standalone() && (wantAuto() || landPhone());
-    btn.hidden = !show;
-    btn.classList.toggle('avail', show);
-    btn.setAttribute('aria-label', isFs() ? 'Exit fullscreen' : 'Fullscreen');
-    btn.title = isFs() ? 'Exit fullscreen' : 'Fullscreen';
+    if (btn) {
+      btn.hidden = !show;
+      btn.classList.toggle('avail', show);
+      btn.setAttribute('aria-label', isFs() ? 'Exit fullscreen' : 'Fullscreen');
+      btn.title = isFs() ? 'Exit fullscreen' : 'Fullscreen';
+    }
+    if (setRow) setRow.hidden = !(canFs && !standalone() && landPhone());
+    if (setBtn) {
+      setBtn.textContent = isFs() ? 'On' : 'Off';
+      setBtn.classList.toggle('on', isFs());
+      setBtn.setAttribute('aria-pressed', isFs() ? 'true' : 'false');
+    }
   };
   const recoverFs = e => {
     if (typeof state === 'undefined' || state !== 'play') return;
@@ -14124,11 +14147,8 @@ window.__bc = {get rfx() { return lk.rfx | 0; }, poseTick, tiltEnt, paintEnt, fa
   };
   const touchEl = document.getElementById('touch');
   if (touchEl) touchEl.addEventListener('pointerdown', recoverFs, {passive: true});
-  if (btn) btn.addEventListener('click', () => {
-    if (!canFs) return;
-    if (isFs()) { try { const r = exit && exit.call(document); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
-    else window.bcEnterFs(true);
-  });
+  if (btn) btn.addEventListener('click', toggleFs);
+  if (setBtn) setBtn.addEventListener('click', toggleFs);
   // bug #11 (G, 2026-12-21): Esc left fullscreen instead of only pausing. Keyboard Lock (Chromium, only while
   // fullscreen) hands Esc to the game; holding Esc ~2 s still exits fullscreen. Other browsers: Esc leaves
   // fullscreen, and Resume / next match puts it back (capturePlay -> bcEnterFs).
