@@ -3179,6 +3179,64 @@ function portalFrames(portals, add) {
 // floaters [x, z, top] (lower than 4: an item lies there), jets = side vents, spawns [x, z, y], ends = two floor spots for an item and the hill, hills = more hill spots,
 // open [x, z, radius] = keep cover away, lane = the path of the moving platform (see COVER). Mirror everything through the middle, so both teams get the same.
 const PLANS = [];
+// Playroom: a high bunk bed in one corner and a stepped bookcase in the opposite one. Same flag height and distance; the centre table stays.
+PLANS[1] = rnd => {
+  const H = 5.4, C = 26, corners = [[1, 1], [-1, -1], [1, -1], [-1, 1]], diag = rnd() < .5 ? [0, 1] : [2, 3], bunkFirst = rnd() < .5;
+  const p = {
+    boxes: [], ramps: [], pads: [], towers: [], floaters: [], jets: [], spawns: [], open: [], cubes: [], diag, bunk: null, shelf: null,
+    ends: [[0, 31], [0, -31]], hills: [[31, 8], [-31, -8], [8, -31], [-8, 31]],
+    lane: {w: 3.2, d: 3.2, y: 0, at: a => [Math.cos(a) * 20, Math.sin(a) * 20]}
+  };
+  const bunk = (sx, sz, i) => {
+    const cx = C * sx, cz = C * sz, zIn = cz - sz * 5, xIn = cx - sx * 6;
+    p.boxes.push([cx, cz, 12, 10, 5.05, .35], [cx, cz, 12, 10, 2.35, .4]);
+    for (const px of [-1, 1]) for (const pz of [-1, 1]) p.boxes.push([cx + px * 5.7, cz + pz * 4.7, .65, .65, 0, H]);
+    for (let k = 1; k <= 10; k++) p.boxes.push([cx, zIn - sz * (1.2 * (10.5 - k)), 3.6, 2.4, 0, .5 * k]);
+    const xOut = cx + sx * 6;
+    p.ramps.push(['x', cx + sx * 12.4, xOut, cz - 1.7, cz + 1.7, H]);
+    const nx = cx + sx * 10.4, nz = cz + sz * 8.4;
+    p.boxes.push([nx, nz, 3.4, 3.2, 0, 2.4]);
+    for (let k = 1; k <= 4; k++) p.boxes.push([nx - sx * (1.15 * (5 - k) + .4), nz, 2.2, 2.4, 0, .5 * k]);
+    p.floaters.push([cx, cz, H], [nx, nz, 2.4]);
+    p.towers.push({x: cx, z: cz, h: H, S: 10, i, sx, sz, look: false, kind: 'bunk'});
+    p.spawns.push([cx, cz, H], [cx - sx * 10, cz - sz * 10], [cx + sx * 8, cz - sz * 12]);
+    p.pads.push([cx - sx * 11, cz - sz * 11, sx * .7071, sz * .7071, 18, 9, 1]);
+    for (let t = 8; t <= 20; t += 3) p.open.push([cx, cz - sz * t, 2.6]);
+    for (const [x, z, r] of [[xIn - sx * 12, cz, 3], [cx - sx * 11, cz - sz * 11, 3], [nx, nz, 2.6]]) p.open.push([x, z, r]);
+    p.bunk = {x: cx, z: cz, sx, sz, i};
+  };
+  const shelf = (sx, sz, i) => {
+    const cx = C * sx, cz = C * sz;
+    p.boxes.push([cx, cz, 8, 8, 0, H]);
+    // L: steps in from the inner z side to a mid landing, then along x up to the top shelf
+    const tx = cx - sx * 12.4;
+    for (let k = 1; k <= 4; k++) p.boxes.push([tx, cz - sz * (1.7 + 1.2 * (4.5 - k)), 3.4, 2.4, 0, .5 * k]);
+    p.boxes.push([tx, cz, 3.4, 3.4, 0, 2.5]);
+    for (let k = 6; k <= 10; k++) p.boxes.push([cx - sx * (3 + 1.5 * (10 - k)), cz, 4, 3.4, 0, .5 * k]);
+    p.ramps.push(['x', cx + sx * 12.4, cx + sx * 4, cz - 1.7, cz + 1.7, H]);
+    p.floaters.push([cx, cz, H], [tx, cz, 2.5]);
+    p.towers.push({x: cx, z: cz, h: H, S: 8, i, sx, sz, look: false, kind: 'shelf'});
+    p.spawns.push([cx, cz, H], [cx - sx * 10, cz - sz * 10], [cx + sx * 8, cz - sz * 12]);
+    p.pads.push([cx - sx * 11, cz - sz * 11, sx * .7071, sz * .7071, 18, 9, 2]);
+    for (let t = 8; t <= 18; t += 3) p.open.push([tx, cz - sz * t, 2.6], [cx, cz - sz * t, 2.6]);
+    for (const [x, z, r] of [[cx - sx * 11, cz - sz * 11, 3], [tx, cz, 2.4]]) p.open.push([x, z, r]);
+    p.shelf = {x: cx, z: cz, sx, sz, i};
+  };
+  corners.forEach(([sx, sz], i) => {
+    if (!diag.includes(i)) {
+      p.boxes.push([C * sx, C * sz, 4.4, 4.4, 0, 1.8], [C * sx - sx * 5.2, C * sz + sz * 1.4, 3, 3, 0, 1.2]);
+      p.cubes.push([C * sx, C * sz, 4.4, 1.8, i], [C * sx - sx * 5.2, C * sz + sz * 1.4, 3, 1.2, i]);
+      p.spawns.push([C * sx, C * sz, 1.8], [sx * 18, sz * -32], [sx * -32, sz * 18]);
+      p.open.push([C * sx, C * sz, 3.2]);
+    } else if ((i === diag[0]) === bunkFirst) bunk(sx, sz, i); else shelf(sx, sz, i);
+  });
+  for (const s of [1, -1]) {
+    p.pads.push([0, s * 14, 0, -s, 15, 7, 0]);
+    p.spawns.push([s * 33, s * 9], [s * 9, s * -33], [s * 14, s * 14], [s * -14, s * 14]);
+    p.open.push([0, s * 14, 3], [s * 31, 0, 3], [0, s * 31, 3], [s * 36, s * 20, 3.4], [s * 20, s * 36, 3.4], [s * 36, -s * 12, 3.2], [-s * 36, s * 12, 3.2]);
+  }
+  return p;
+};
 // Orbital Dock: one high ring to walk on round the centre, a ramp in the middle of each side, control rooms on two corners
 PLANS[4] = rnd => {
   const H = 5, R = 20, W = 4, corners = [[1, 1], [-1, -1], [1, -1], [-1, 1]], diag = rnd() < .5 ? [0, 1] : [2, 3];

@@ -66,7 +66,7 @@ function testNothingBlocked() {
     }
     // same floor spots for King of the hill as without shuffled cover
     const bare = map.boxes.filter(b => !cover.some(r => inside(r, b)));
-    for (const [x, z] of arena === 4 ? [[12, 29], [-12, -29], [29, -12], [-29, 12]] : [...arena === 8 ? [[-6.5, 26], [6.5, -26]] : [[0, 26], [0, -26]], [26, 0], [-26, 0], [22, 22], [-22, -22]]) {
+    for (const [x, z] of arena === 4 ? [[12, 29], [-12, -29], [29, -12], [-29, 12]] : arena === 1 ? [[0, 31], [0, -31], [31, 8], [-31, -8], [8, -31], [-8, 31]] : [...arena === 8 ? [[-6.5, 26], [6.5, -26]] : [[0, 26], [0, -26]], [26, 0], [-26, 0], [22, 22], [-22, -22]]) {
       const hit = l => l.some(b => b.max[1] > .3 && b.min[1] < 3 && x + 4 > b.min[0] && x - 4 < b.max[0] && z + 3 > b.min[2] && z - 3 < b.max[2]);
       assert(hit(bare) === hit(map.boxes), label + ': cover on a hill spot');
     }
