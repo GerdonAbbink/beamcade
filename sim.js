@@ -179,10 +179,20 @@ const PORTALS = [
   PORTAL_ENDS,
   [[0, 18, 0, -1, 0], [0, -18, 0, 1, 0]], // you run out onto the middle jump pad
   [[39.2, 12, -1, 0, 0], [-18.4, 16, 1, 0, 6], [-39.2, -12, 1, 0, 0], [18.4, -16, -1, 0, 6]], // hole in the wall, out on a high deck
-  [[-24, 34.5, 0, -1, 5], [24, -34.5, 0, 1, 5]], // on the long worktops: from one high counter to the other
+  [[-24, 36.5, 0, -1, 5], [24, -36.5, 0, 1, 5]], // on the long worktops: from one high counter to the other
   [[36, 0, 0, -1, 0], [-36, 0, 0, 1, 0]] // behind the side decks
 ];
 const portalSpots = (arena, race) => (!race || arena === 8) && PORTALS[arena] || PORTAL_ENDS; // a map without a row uses the two ends. The Factory has its main line there, also in a race
+// portal frames: solid sides of the models round a ring, so you walk in from the front or the back. Wall holes already have the wall. Same in index.html and sim.js
+function portalFrames(portals, add) {
+  for (const p of portals) {
+    if (Math.abs(p.x) > 39 || Math.abs(p.z) > 39) continue;
+    const along = 1.7, thick = .5, gap = 2.05, h = 3.5;
+    const bw = Math.abs(p.nx) * along + Math.abs(p.nz) * thick;
+    const bd = Math.abs(p.nz) * along + Math.abs(p.nx) * thick;
+    for (const s of [-1, 1]) add(p.x + p.nz * s * gap, p.z - p.nx * s * gap, bw, bd, p.y, h);
+  }
+}
 // end of portals
 
 // own layouts: a map with a row here gets its own places to stand in place of the towers, mid blocks and decks of the shared layout(). The centre stays the map's own.
@@ -733,6 +743,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     race = pts.map(([x, y, z]) => ({x, y: y + 1.6, z}));
   }
 
+  portalFrames(portals, addBox);
   return {seed, arena, mode, boxes, ramps, vents, jets, belts, line, pads, portals, spawns, floaters, towers, movers, items, waypoints, rampEnds, towerTops, hills, hill, flags, race, rareSpot, cover, rng};
 }
 
@@ -1119,7 +1130,7 @@ function mkEnt(id, name, bot) {
     zoneT: 0, hillT: 0, raceIdx: 0, pw: {}, rare: null, streak: 0, lastKill: -9, lastPortal: -9, lastRail: -9, multi: 0, style: 0, killer: null, touch: false,
     inp: {fwd: 0, side: 0, jump: false, dash: false, fire: false},
     ai: {think: 0, seen: 0, st: 0, sd: 1, fw: 0, hop: false, errT: 0, ex: 0, ey: 0, cx: 0, cy: 0, wp: null, wpT: 0, stuck: 0, tgt: null},
-    lastSeq: 0, lastRecvSeq: 0, inputQ: [], human: !bot, uid: null, fireBuf: 0, color: bot ? BOT_COLORS[id % BOT_COLORS.length] : 0x22f0ff
+    lastSeq: 0, lastRecvSeq: 0, inputQ: [], human: !bot, uid: null, fireBuf: 0, color: bot ? BOT_COLORS[id % BOT_COLORS.length] : 0x22f0ff, rfx: 0
   };
 }
 
@@ -1238,7 +1249,7 @@ export function createMatch(opts = {}) {
     e.yaw = Math.atan2(s[0], s[1]); e.pitch = 0;
     e.pw = {}; e.alive = true; e.charge = 1; e.prot = SPAWNLOCK + rules.shield; e.lock = SPAWNLOCK; e.fireBuf = 0; e.dashCd = 0; e.ground = false; e.jumpT = e.railT = 0;
     e.ai.tgt = e.ai.fly = e.ai.wp = e.ai.top = null; e.ai.railT = 0; e.raceIdx = e.raceIdx || 0;
-    emit(3, e.id, 255, {x: e.x, y: e.y, z: e.z});
+    emit(3, e.id, 255, {x: e.x, y: e.y, z: e.z, rfx: e.rfx | 0});
   }
 
   function dropFlag(v) {
@@ -1718,18 +1729,19 @@ export function createMatch(opts = {}) {
     return frame ? frame.ents : ents;
   }
 
-  function addPlayer({id, name, bot, uid} = {}) {
+  function addPlayer({id, name, bot, uid, rfx} = {}) {
     if (ents.length >= MAX_PLAYERS) return null;
     const slot = id == null ? (ents.length ? Math.max(...ents.map(e => e.id)) + 1 : 0) : id;
     if (ents.some(e => e.id === slot)) return null;
     const e = mkEnt(slot, name || (bot ? BOT_NAMES[slot % BOT_NAMES.length] : 'Player'), bot);
     e.uid = uid || null;
+    e.rfx = Math.max(0, Math.min(3, rfx | 0));
     if (TM) e.team = (slot % rules.teams) + 1;
     e.lives = rules.lives;
     ents.push(e);
     if (bot && mode === 2) for (const t of [1, 2]) routeTo('base' + t, flags[t].home); // now, not in the middle of the match
     spawn(e);
-    emit(6, e.id, 255, {name: e.name, bot: e.bot});
+    emit(6, e.id, 255, {name: e.name, bot: e.bot, rfx: e.rfx | 0});
     return e;
   }
 
@@ -1874,7 +1886,7 @@ export function createMatch(opts = {}) {
       ents: ents.map(e => ({
         id: e.id, x: e.x, y: e.y, z: e.z, yaw: e.yaw, pitch: e.pitch,
         flags: (e.alive ? 1 : 0) | (e.ground ? 2 : 0) | (e.bot ? 4 : 0) | (e.prot > 0 ? 8 : 0) | (e.pw && e.pw.style > 0 ? 16 : 0) | (e.out ? 32 : 0) | (e.pw && e.pw.ghost > 0 ? 64 : 0) | (e.pw && e.pw.shield ? 128 : 0),
-        charge: e.charge, score: e.score, team: e.team, deaths: e.deaths, name: e.name
+        charge: e.charge, score: e.score, team: e.team, deaths: e.deaths, name: e.name, rfx: e.rfx | 0
       })),
       events: events.splice(0, events.length),
       ctf: flagState(),
@@ -1904,6 +1916,7 @@ export function createMatch(opts = {}) {
     get zoneR() { return zoneR; },
     get hill() { return hill; },
     addPlayer, removePlayer, applyInput, queueInput, consumeInputs, step, fire, snapshotFor, localPhysics, hashState, spawn,
+    setRfx(id, rfx) { const e = ents.find(x => x.id === id); if (e) e.rfx = Math.max(0, Math.min(3, rfx | 0)); },
     syncToTick, predictLocal, placeMovers, updMovers,
     rewindEnts, physics: (e, dt) => physics(map, e, dt)
   };
