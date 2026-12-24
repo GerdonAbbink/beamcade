@@ -92,7 +92,7 @@ function testSameRule() {
   const read = f => fs.readFileSync(path.join(root, f), 'utf8'), html = read('index.html'), sim = read('sim.js');
   const cut = (s, a, b) => { const i = s.indexOf(a); return s.slice(i, s.indexOf(b, i)); };
   assert(cut(html, 'const BELT_V', '\n}\n').length > 200 && cut(html, 'const BELT_V', '\n}\n') === cut(sim, 'const BELT_V', '\n}\n'), 'beltAt must be the same in index.html and sim.js');
-  const body = s => cut(s, 'const belt = e.ground && !inp.jump', '  if (inp.dash').replace(/map\.belts && /, '').replace(/map\.belts/g, 'belts').replace(/e\.pos\./g, 'e.').replace(/e\.vel\.([xyz])/g, 'e.v$1').replace(/ if \(e === player\) sfx\.jump\(\);/, '');
+  const body = s => cut(s, 'const belt = e.ground && !inp.jump', '  if (inp.dash').replace(/map\.belts && /, '').replace('tune.gacc', 'GACC').replace(/map\.belts/g, 'belts').replace(/e\.pos\./g, 'e.').replace(/e\.vel\.([xyz])/g, 'e.v$1').replace(/ if \(e === player\) sfx\.jump\(\);/, '');
   assert(body(html) === body(sim), 'belts in physics() must work the same in index.html and sim.js');
 }
 

@@ -85,19 +85,28 @@ export function clampMaxScore(m, n) { const c = MAX_SCORES[m]; return !c ? 0 : c
 // so an old version or a wrong value simply gives the normal game. A new rule: add it here, and use it below in createMatch or in the page.
 // night: true, false, or null = day, unless the lights event starts at night. size: players per team, 0 = the number of bots counts. theme: null = your own pick
 export const ROOM_THEMES = ['neon', 'sunset', 'ice', 'lava'];
+// The mutators a host can pick, by key, in the order of MUTS in index.html and with the same numbers (tests/room-rules.test.mjs)
+export const MUTATORS = {gravity: {g: 11}, speed: {maxs: 15, gacc: 16}, charge: {beam: .45}, heads: {hit: 1.7}, pads: {pad: 1.35}, rails: {rail: 1.6}};
 // The Advanced rules: the choices, the normal one first. Same choices in ADV in index.html (tests/room-rules.test.mjs)
-// beam: seconds to recharge, resp: seconds you are out, shield: seconds safe after the spawn animation, lives: Last standing, back: seconds until a power-up is back, hill: does it move
-export const ROOM_RULES = {beam: [RECHARGE, 1.6, .45], resp: [1.4, .5, 3], shield: [3, 1, 0], lives: [LIVES, 1, 5], back: [20, 10, 40], hill: [true, false]};
+// beam: seconds to recharge, resp: seconds you are out, shield: seconds safe after the spawn animation, lives: Last standing, back: seconds until a power-up is back, hill: does it move,
+// mut: mutator, heads: only headshots count, dash: seconds between two dashes, 0 = no dash
+// power: which power-ups there are (common = no rare ones), event: the big event of the map, zone: does the closing zone come, press: the big press of the Factory
+export const ROOM_RULES = {beam: [RECHARGE, 1.6, .45], resp: [1.4, .5, 3], shield: [3, 1, 0], lives: [LIVES, 1, 5], back: [20, 10, 40], hill: [true, false],
+  mut: ['none', ...Object.keys(MUTATORS)], heads: [false, true], dash: [DASHCD, 0, 1],
+  power: ['all', 'common', 'off'], event: ['chance', 'always', 'off'], zone: [true, false], press: ['normal', 'fast', 'off']};
 export function cleanRules(mode, r) {
   const x = r && typeof r === 'object' ? r : {}, pick = (v, list, normal) => list.includes(v) ? v : normal;
   const adv = {};
-  for (const k in ROOM_RULES) adv[k] = pick(x[k], ROOM_RULES[k], ROOM_RULES[k][0]);
+  for (const k in ROOM_RULES) adv[k] = mode > 4 ? ROOM_RULES[k][0] : pick(x[k], ROOM_RULES[k], ROOM_RULES[k][0]); // race and training have no Advanced rules
   const teams = mode === 1 ? pick(x.teams, [2, 3, 4], 2) : 2;
   return {
     night: pick(x.night, [true, false], null), diff: pick(x.diff, [0, 1, 2], 1), theme: pick(x.theme, ROOM_THEMES, null),
     teams, size: mode === 1 || mode === 2 ? Math.min(pick(x.size, [1, 2, 3, 4], 0), Math.floor(MAX_PLAYERS / teams)) : 0, ...adv
   };
 }
+// The numbers a room moves, shoots and hits by. createMatch hangs them on the map, so the host and the guess on every guest's screen use the same.
+export const TUNE = {g: G, maxs: MAXS, gacc: GACC, beam: RECHARGE, dash: DASHCD, hit: 1, pad: 1, rail: 1, heads: false};
+export function tuneOf(rules) { return {...TUNE, beam: rules.beam, dash: rules.dash, heads: rules.heads, ...MUTATORS[rules.mut]}; }
 export function clampRoundLen(n) {
   return [MATCH_SHORT, MATCH_LONG].includes(n | 0) ? n | 0 : MATCH;
 }
@@ -533,12 +542,14 @@ const FACTORY_STAMPS = [[21, 5, 1], [5, 21, 0], [-21, -5, 1], [-5, -21, 0]];
 // the big press in the middle, [x, z, w, d, y, h]: two decks beside the main line, four posts and the crown
 const FACTORY_PRESS = [[4, 0, 4, 12, 0, 2.5], [-4, 0, 4, 12, 0, 2.5], [2.5, 2.6, .9, .9, 2.5, 6.9], [-2.5, 2.6, .9, .9, 2.5, 6.9], [2.5, -2.6, .9, .9, 2.5, 6.9], [-2.5, -2.6, .9, .9, 2.5, 6.9], [0, 0, 6, 6.2, 9.4, 1.4]];
 // its head, a moving platform of w x d x h with its top at `top` when it hangs up; it comes down to the belt. On top of it there is room to ride along.
-// One beat is up, down, up again: PRESS_SLOW seconds, or PRESS_FAST in a rush. A rush {from, to} (match clock) counts per slow beat, so the head never jumps
+// One beat is up, down, up again: PRESS_SLOW seconds, or PRESS_FAST in a rush. A rush {from, to} (match clock) counts per slow beat, so the head never jumps.
+// {up: true} = it hangs up all match, a host can turn it off
 const PRESS = {w: 3.6, d: 4, h: 1.7, top: 7.5, low: 1.76}, PRESS_SLOW = 8, PRESS_FAST = 2;
 function pressTop(t, rush) {
+  if (rush && rush.up) return PRESS.top;
   const slot = Math.floor(t / PRESS_SLOW) * PRESS_SLOW, P = rush && slot >= rush.from && slot < rush.to ? PRESS_FAST : PRESS_SLOW, q = (t - slot) % P / P;
   const k = q < .4 ? 0 : q < .65 ? (q - .4) / .25 : q < .72 ? 1 : (1 - q) / .28;
-  const low = P === PRESS_FAST && slot >= rush.box ? PRESS.h + BOX.flat : PRESS.low; // on a box instead of on the belt
+  const low = P === PRESS_FAST && slot >= rush.box && slot < rush.box + BOX.n * PRESS_FAST ? PRESS.h + BOX.flat : PRESS.low; // on a box instead of on the belt
   return PRESS.top - (PRESS.top - low) * (q < .65 ? k * k : k * k * (3 - 2 * k));
 }
 // the boxes of the big event: they come in through the big door on the main line, one per fast beat, each is under the head when that comes down, and they leave flat by the hatch.
@@ -548,6 +559,12 @@ const BOX = {w: 2, flat: .5, n: 8, hit: 1.37}; // width and height, height once 
 function boxRush(start) {
   const from = Math.ceil(start / PRESS_SLOW) * PRESS_SLOW, box = from + PRESS_SLOW;
   return {from, to: box + BOX.n * PRESS_FAST, box};
+}
+// what the press does this match: the host's pick ('normal', 'fast' or 'off'), and start = when the boxes come, null = no boxes
+function pressPlan(pick, start) {
+  if (pick === 'off') return {up: true};
+  const rush = start == null ? null : boxRush(start);
+  return pick === 'fast' ? {...rush, from: 0, to: Infinity} : rush;
 }
 // box i at time t: {z, top}, or null when it is not in the hall
 function boxAt(t, rush, i) {
@@ -1273,14 +1290,14 @@ function railSide(vx, vz, x, z) {
 // FEET_T after the jump, is one move, or it would be luck which comes first: the speed that is left at height h of both together.
 const railUp = (up, h, g) => Math.sqrt(Math.max(0, (COMBO_JUMP + up) ** 2 - 2 * g * Math.max(0, h)));
 export function physics(map, e, dt) {
-  const inp = e.inp, sy = Math.sin(e.yaw), cy = Math.cos(e.yaw);
+  const tune = map.tune || TUNE, inp = e.inp, sy = Math.sin(e.yaw), cy = Math.cos(e.yaw);
   let wx = -sy * inp.fwd + cy * inp.side, wz = -cy * inp.fwd - sy * inp.side;
   let wl = Math.hypot(wx, wz);
   if (wl > 1e-3) { wx /= wl; wz /= wl; } else { wx = wz = 0; }
-  const wish = MAXS * (e.pw && e.pw.speed > 0 ? 1.4 : 1) * Math.min(1, wl);
+  const wish = tune.maxs * (e.pw && e.pw.speed > 0 ? 1.4 : 1) * Math.min(1, wl);
   if (e.ground) e.jumpT = e.railT = 0;
   e.jumpT = Math.max(0, (e.jumpT || 0) - dt); e.railT = Math.max(0, (e.railT || 0) - dt); // time left to add the other half of a rail jump
-  if (inp.jump && e.railT > 0) { e.vy = Math.max(e.vy, railUp(e.railV, e.y - e.jumpY, G)); e.railT = 0; } // shot first, jump a moment later
+  if (inp.jump && e.railT > 0) { e.vy = Math.max(e.vy, railUp(e.railV, e.y - e.jumpY, tune.g)); e.railT = 0; } // shot first, jump a moment later
   const belt = e.ground && !inp.jump && map.belts && map.belts.length ? beltAt(map.belts, e.x, e.y, e.z) : null;
   if (belt) { e.vx -= belt.dx * BELT_V; e.vz -= belt.dz * BELT_V; }
   if (e.ground) {
@@ -1291,27 +1308,27 @@ export function physics(map, e, dt) {
       else { const drop = Math.max(sp, STOP) * FRIC * dt, k = Math.max(sp - drop, 0) / sp; e.vx *= k; e.vz *= k; }
     }
   }
-  if (e.ground) accelerate(e, wx, wz, wish, GACC, wish, dt);
+  if (e.ground) accelerate(e, wx, wz, wish, tune.gacc, wish, dt);
   else accelerate(e, wx, wz, wish, AACC, AIRCAP, dt);
   if (belt) { e.vx += belt.dx * BELT_V; e.vz += belt.dz * BELT_V; }
-  if (inp.dash && e.dashCd <= 0) {
+  if (inp.dash && tune.dash && e.dashCd <= 0) {
     let dx = wx, dz = wz;
     if (!wl) { dx = -sy; dz = -cy; }
     e.vx += dx * DASH; e.vz += dz * DASH; e.vy = Math.max(e.vy, 2.5); e.jumpT = 0;
-    e.dashCd = DASHCD; e.ground = false;
+    e.dashCd = tune.dash; e.ground = false;
   }
   inp.dash = false;
   const hs = Math.hypot(e.vx, e.vz);
   if (hs > MAX_SPEED) { e.vx *= MAX_SPEED / hs; e.vz *= MAX_SPEED / hs; }
   const lift = map.vents && map.vents.length ? ventAcc(map.vents, e.x, e.y, e.z, e.vy) : null;
-  if (lift === null) e.vy -= G * dt;
+  if (lift === null) e.vy -= tune.g * dt;
   else { e.vy += lift * dt; if (!wl) { const k = Math.exp(-2.5 * dt); e.vx *= k; e.vz *= k; } }
   const push = map.jets && map.jets.length ? jetAcc(map.jets, e.x, e.y, e.z, e.vx, e.vz, e.ground) : null;
   if (push) { e.vx += push[0] * dt; e.vz += push[1] * dt; }
   collide(map, e, dt);
   if (e.ground && e.y < .1) for (const p of map.pads) {
     if ((e.x - p.x) ** 2 + (e.z - p.z) ** 2 < 1.6 ** 2) {
-      e.vy = p.vy; e.vx = p.dx * p.push + e.vx * .3; e.vz = p.dz * p.push + e.vz * .3; e.ground = false;
+      e.vy = p.vy * tune.pad; e.vx = p.dx * p.push * tune.pad + e.vx * .3; e.vz = p.dz * p.push * tune.pad + e.vz * .3; e.ground = false;
     }
   }
   e.prtCd = Math.max(0, (e.prtCd || 0) - dt);
@@ -1344,6 +1361,7 @@ function physicsStill(map, e, dt) {
 // holds for every spot the next spot on the way to one goal, so a bot only has to look up its own spot.
 const NAV_N = 80, NAV_R = RAD + .05, NAV_JUMP = 1.15, NAV_PORTAL = 6;
 export function buildNav(map) {
+  const tune = map.tune || TUNE;
   const at = i => i - NAV_N / 2 + .5, idx = v => Math.max(0, Math.min(NAV_N - 1, Math.floor(v + NAV_N / 2)));
   const cells = Array.from({length: NAV_N * NAV_N}, () => ({bs: [], rs: [], tops: [0], nodes: []})), nodes = [];
   // hand every box and ramp to the spots it touches
@@ -1411,7 +1429,7 @@ export function buildNav(map) {
     const e = {x: p.x - vx / 6, y: 0, z: p.z - vz / 6, vx, vy: 0, vz, yaw: 0, ground: true, dashCd: 9, pw: {}, prtCd: 9, inp: {fwd: to ? 1 : 0, side: 0, jump: false, dash: false}};
     if (to) e.yaw = Math.atan2(-vx, -vz); // running in
     e.t = 0;
-    do { if (to && e.t > .05) e.yaw = Math.atan2(e.x - to.x, e.z - to.z); physics(map, e, TICK_DT); e.t += TICK_DT; } while (e.t < 3 && !e.ground);
+    do { if (to && e.t > .05) e.yaw = Math.atan2(e.x - to.x, e.z - to.z); physics(map, e, TICK_DT); e.t += TICK_DT; } while (e.t < 3 * G / tune.g && !e.ground);
     return e;
   };
   for (const p of map.pads) {
@@ -1419,7 +1437,7 @@ export function buildNav(map) {
     const sure = land && [[9, 0], [-9, 0], [0, 9], [0, -9], [6.4, 6.4], [6.4, -6.4], [-6.4, 6.4], [-6.4, -6.4]].every(([vx, vz]) => { const q = fly(p, vx, vz, land); return q.ground && Math.abs(q.y - land.y) < .7; });
     for (const n of nodes) if (n.y < .1 && Math.hypot(n.x - p.x, n.z - p.z) < 2) {
       for (let k = 1; k < n.from.length; k += 2) n.from[k] += 6;
-      if (sure) { n.fly = land; n.pad = p; link(n, land, e.t * MAXS); }
+      if (sure) { n.fly = land; n.pad = p; link(n, land, e.t * tune.maxs); }
     }
   }
   // portals: walk into one from the front or the back, come out of the other
@@ -1536,9 +1554,10 @@ function bigEvent(arena, mode, len, timeLeft) {
 }
 // end of big events
 // online the match seed decides, so it is the same for everyone: live = this match has its event, night = it starts at night and turns to day (online matches are day otherwise)
-// pick = the host chose day (false) or night (true), and that wins
-export function matchEvent(arena, mode, seed, pick) {
-  const rnd = mulberry32((seed ^ 0x2b1e7e47) >>> 0), live = !!EVENTS[arena] && mode < 5 && rnd() < EVCHANCE;
+// pick = the host chose day (false) or night (true), and that wins. rules.event = by chance, always or off. The boxes need the press, so without it they stay away
+export function matchEvent(arena, mode, seed, pick, rules = {}) {
+  const rnd = mulberry32((seed ^ 0x2b1e7e47) >>> 0), k = EVENTS[arena], luck = rnd() < EVCHANCE;
+  const live = !!k && mode < 5 && (luck || rules.event === 'always') && rules.event !== 'off' && !(k === 'boxes' && rules.press === 'off');
   return {live, night: pick == null ? live && EVENTS[arena] === 'lights' && rnd() < .5 : pick};
 }
 export {bigEvent, eventStart, EVENTS, EVCHANCE, EVWARN, EVLEN, DARKSEE};
@@ -1564,11 +1583,13 @@ export function createMatch(opts = {}) {
   const history = [];
   const matchLen = mode === 6 ? TRAIN : clampRoundLen(opts.matchLen == null ? MATCH : opts.matchLen);
   const maxScore = clampMaxScore(mode, opts.maxScore), rules = cleanRules(mode, opts.rules);
+  const tune = map.tune = tuneOf(rules);
+  if (rules.power === 'off') map.items.length = 0;
   let tick = 0, gt = 0, timeLeft = matchLen, ended = false, winner = null;
   let zoneR = 999, hill = map.hill, hillOwner = null, hillCap = 0, hillCapper = null, hillMoves = 0;
   const caps = [0, 0, 0];
   const flags = map.flags;
-  let recharge = mode === 5 ? 0.5 : mode === 6 ? 0.7 : rules.beam;
+  const recharge = mode === 5 ? 0.5 : mode === 6 ? 0.7 : tune.beam, hitRad = HIT_RAD * tune.hit;
   const train = {tg: [], hits: 0};
   // the rare power-up: once or twice a match, same times as offline. Its own dice, so the rest of the match rolls the same
   const rareRnd = mulberry32(seed ^ 0x5a4e);
@@ -1576,7 +1597,7 @@ export function createMatch(opts = {}) {
   const TM = mode === 1 || mode === 2, LS = mode === 3, SOLO = mode === 5 || mode === 6;
   const skill = SK[rules.diff], ctfBot = CTF_BOTS[rules.diff];
 
-  if (!SOLO) rare.next = [40 + rareRnd() * 30, 110 + rareRnd() * 30].filter(t => t < matchLen - 20);
+  if (!SOLO && rules.power === 'all') rare.next = [40 + rareRnd() * 30, 110 + rareRnd() * 30].filter(t => t < matchLen - 20);
 
   function emit(kind, a, b, extra) { events.push({kind, a, b, extra: extra || {}, tick}); }
 
@@ -1672,9 +1693,9 @@ export function createMatch(opts = {}) {
     if (just || floor && Math.abs(end.y - sh.y) < .8) { const k = EYE / (ay - .9 + EYE); ax *= k; az *= k; ay = .9; } // same aim, as seen with your feet on that floor
     const p = railPush(ax, ay, az, floor, dir);
     if (!p) return;
-    const y = p[1], [x, z] = railSide(sh.vx, sh.vz, p[0], p[2]);
+    const y = p[1] * tune.rail, [x, z] = railSide(sh.vx, sh.vz, p[0] * tune.rail, p[2] * tune.rail);
     sh.vx += x; sh.vz += z;
-    if (just) { sh.vy = Math.max(sh.vy, railUp(y, sh.y - sh.jumpY, G)); sh.jumpT = 0; }
+    if (just) { sh.vy = Math.max(sh.vy, railUp(y, sh.y - sh.jumpY, tune.g)); sh.jumpT = 0; }
     else sh.vy = Math.max(0, sh.vy) + y; // on a ramp your fall speed builds up while you stand: leave it out
     if (y > .5) { sh.ground = false; if (was && floor) { sh.railT = COMBO_T; sh.railV = y; sh.jumpY = sh.y; } }
     sh.lastRail = gt;
@@ -1691,7 +1712,7 @@ export function createMatch(opts = {}) {
     for (const e of targets) {
       const live = rewind ? e : e;
       if ((live.id ?? e.id) === sh.id || !(rewind ? e.alive : e.alive) || !foe(sh, e)) continue;
-      const s = rayEnt(o, dir, rewind ? {x: e.x, y: e.y, z: e.z} : e, hs, HIT_RAD);
+      const s = rayEnt(o, dir, rewind ? {x: e.x, y: e.y, z: e.z} : e, hs, hitRad);
       if (s < hs) { hs = s; hit = e; }
     }
     if (mode === 6) {
@@ -1708,23 +1729,26 @@ export function createMatch(opts = {}) {
     }
     const end = {x: o.x + dir.x * hs, y: o.y + dir.y * hs, z: o.z + dir.z * hs};
     railJump(sh, end, dir, hit);
+    // headshots only: a body stops the beam, but nobody is hit
+    if (hit && tune.heads && !headHit(sh, o, dir, hit)) hit = null;
     emit(1, sh.id, hit ? hit.id : 255, {ex: end.x, ey: end.y, ez: end.z, ...(rk === 'gold' ? {r: 'gold'} : {})});
     if (hit) strike(sh, hit, o, dir, hs);
     return {hit: hit ? hit.id : null, end};
   }
 
+  const headHit = (sh, o, dir, at) => isHead(o, dir, at, (sh.touch ? HEAD_RAD_TOUCH : HEAD_RAD) * tune.hit);
   // a beam or blast reaches someone. at = where the shooter saw them
   function strike(sh, at, o, dir, dist) {
     const victim = ents.find(e => e.id === at.id);
     if (!victim || !victim.alive || victim.prot > 0) return;
     if (victim.pw && victim.pw.shield) victim.pw.shield = false;
-    else if (mode !== 5) kill(victim, sh, dist, isHead(o, dir, at, sh.touch ? HEAD_RAD_TOUCH : HEAD_RAD), at);
+    else if (mode !== 5) kill(victim, sh, dist, headHit(sh, o, dir, at), at);
   }
 
   // Railstorm: the beam ignores walls and goes through every enemy in its line
   function railShot(sh, o, dir, targets) {
-    const hits = targets.filter(e => e.id !== sh.id && e.alive && foe(sh, e))
-      .map(e => [rayEnt(o, dir, e, 250, HIT_RAD * 1.2), e]).filter(h => h[0] < 250).sort((a, b) => a[0] - b[0]);
+    const hits = targets.filter(e => e.id !== sh.id && e.alive && foe(sh, e) && (!tune.heads || headHit(sh, o, dir, e)))
+      .map(e => [rayEnt(o, dir, e, 250, hitRad * 1.2), e]).filter(h => h[0] < 250).sort((a, b) => a[0] - b[0]);
     const end = {x: o.x + dir.x * RAIL_LEN, y: o.y + dir.y * RAIL_LEN, z: o.z + dir.z * RAIL_LEN};
     emit(1, sh.id, 255, {ex: end.x, ey: end.y, ez: end.z, r: 'rail'});
     for (const [t, e] of hits) strike(sh, e, o, dir, t);
@@ -1754,9 +1778,10 @@ export function createMatch(opts = {}) {
     });
   }
 
+  const aimY = tune.heads ? HEAD_Y : 1.1; // where bots look and aim on a body
   function visible(a, b) {
     const o = {x: a.x, y: a.y + EYE, z: a.z};
-    const dx = b.x - o.x, dy = b.y + 1.1 - o.y, dz = b.z - o.z, len = Math.hypot(dx, dy, dz) || 1;
+    const dx = b.x - o.x, dy = b.y + aimY - o.y, dz = b.z - o.z, len = Math.hypot(dx, dy, dz) || 1;
     return rayWorld(map, o, {x: dx / len, y: dy / len, z: dz / len}, len) >= len - .05;
   }
 
@@ -1843,8 +1868,8 @@ export function createMatch(opts = {}) {
   // hunter sight looks through fog and walls, for bots up to HUNTSEE m
   const hunts = (e, b) => !!b.rare && b.rare.k === 'hunt' && Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) < HUNTSEE;
   // lights off, by the event or because the match started at night: bots see as far as in an offline night match
-  const event = matchEvent(arena, mode, seed, rules.night);
-  if (event.live && EVENTS[arena] === 'boxes') map.line.rush = boxRush(eventStart(matchLen));
+  const event = matchEvent(arena, mode, seed, rules.night, rules);
+  if (map.line) map.line.rush = pressPlan(rules.press, event.live ? eventStart(matchLen) : null);
   const darkSight = () => { const ev = event.live && bigEvent(arena, mode, matchLen, timeLeft), flip = !!ev && ev.on && ev.k === 'lights'; return event.night !== flip ? DARKSEE : Infinity; };
   const inFog = (e, b) => Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) > Math.min(sight, darkSight()) && !hunts(e, b);
 
@@ -1867,7 +1892,7 @@ export function createMatch(opts = {}) {
     const tg = ai.tgt, nuker = b.rare && b.rare.k === 'nuke';
     if (tg && tg.alive) {
       ai.seen += dt;
-      const dx = tg.x - b.x, dy = tg.y + 1.1 - (b.y + EYE), dz = tg.z - b.z, hd = Math.hypot(dx, dz), dist = Math.hypot(hd, dy);
+      const dx = tg.x - b.x, dy = tg.y + aimY - (b.y + EYE), dz = tg.z - b.z, hd = Math.hypot(dx, dz), dist = Math.hypot(hd, dy);
       ai.errT -= dt;
       if (ai.errT <= 0) {
         ai.errT = .25 + rng() * .35;
@@ -1986,7 +2011,7 @@ export function createMatch(opts = {}) {
   }
 
   function updZone(dt) {
-    if (mode === 2 || SOLO) zoneR = 999;
+    if (mode === 2 || SOLO || !rules.zone) zoneR = 999;
     else if (LS) zoneR = Math.max(9, 60 - (matchLen - timeLeft) * 51 / Math.max(1, matchLen - 30));
     else zoneR = timeLeft < 30 ? 15 + 45 * timeLeft / 30 : 999;
     for (const e of ents) {
@@ -2267,7 +2292,7 @@ export function createMatch(opts = {}) {
   recordHistory();
 
   return {
-    map, ents, flags, caps, rare, mode, arena, seed, rules,
+    map, ents, flags, caps, rare, mode, arena, seed, rules, tune, recharge,
     get tick() { return tick; },
     get gt() { return gt; },
     get timeLeft() { return timeLeft; },

@@ -116,7 +116,7 @@ function testSourceHooks() {
   assert(/p\.cone\.position\.copy\(p\.ld\)\.multiplyScalar\(/.test(html), 'animation bobs halo along ld');
   assert(!/p\.cone\.position\.y = \.9 \+ Math\.sin/.test(html), 'animation no longer bobs only Y');
 
-  assert(/e\.vy = p\.vy; e\.vx = p\.dx \* p\.push \+ e\.vx \* \.3; e\.vz = p\.dz \* p\.push \+ e\.vz \* \.3/.test(sim), 'sim.js pad launch stays directional');
+  assert(/e\.vy = p\.vy \* tune\.pad; e\.vx = p\.dx \* p\.push \* tune\.pad \+ e\.vx \* \.3; e\.vz = p\.dz \* p\.push \* tune\.pad \+ e\.vz \* \.3/.test(sim), 'sim.js pad launch stays directional');
   assert(/e\.vel\.y = p\.vy \* PADMUL; e\.vel\.x = p\.dx \* p\.push \* PADMUL/.test(html), 'index.html pad launch stays directional');
   const cacheVer = +(sw.match(/beamcade-v(\d+)/) || [])[1];
   assert(cacheVer >= 16, 'sw cache bumped for menu html change');

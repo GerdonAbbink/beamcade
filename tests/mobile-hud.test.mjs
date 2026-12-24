@@ -51,14 +51,15 @@ assert(/#touch button\.on\{/.test(css), '.on press feedback kept');
 assert(/id="dashbar"/.test(html) && /id="dring"/.test(html), 'desktop dashbar and #dring stay');
 assert(/body\.dring #dring\{display:block\}/.test(css), 'crosshair dash ring setting kept');
 
-const DASHCD = 2.2;
+const DASHCD = 2.2, window = {}, bodyCls = new Set(), document = {body: {classList: {toggle(c, on) { on ? bodyCls.add(c) : bodyCls.delete(c); }}}};
+let roomRules = null;
 const dash = {style: {props: {}, setProperty(k, v) { this.props[k] = v; }}, cls: new Set(['full']), classList: {toggle(c, on) { on ? dash.cls.add(c) : dash.cls.delete(c); }}};
 const dashb = {style: {}};
 const dring = {style: {props: {}, setProperty(k, v) { this.props[k] = v; }}, classList: {toggle() {}}};
 const $ = id => id === 'bDash' ? dash : id === 'dashb' ? dashb : id === 'dring' ? dring : null;
 function tick(dashCd) {
   const player = {dashCd};
-  eval(html.match(/const dk = 1 - player\.dashCd \/ DASHCD;[\s\S]*?\$\('bDash'\)\.classList\.toggle\('full', dk >= 1\);/)[0]);
+  eval(html.match(/const dashMax = [^\n]*?dk = 1 - player\.dashCd [\s\S]*?\$\('bDash'\)\.classList\.toggle\('full', dk >= 1\);/)[0]);
 }
 tick(0);
 assert(dash.style.props['--d'] === '1.000' && dash.cls.has('full'), 'ready: --d 1 and .full');
@@ -68,5 +69,14 @@ tick(DASHCD);
 assert(dash.style.props['--d'] === '0.000' && !dash.cls.has('full'), 'just dashed: --d 0');
 tick(0);
 assert(dash.cls.has('full'), 'ready again');
+
+// a room can have a faster dash, or none
+window.__mpOn = true; roomRules = {dash: 1};
+tick(.5);
+assert(dash.style.props['--d'] === '0.500' && !bodyCls.has('nodash'), 'fast dash: half of 1 s');
+roomRules = {dash: 0}; tick(0);
+assert(bodyCls.has('nodash') && /body\.nodash #bDash/.test(css), 'no dash: no button');
+window.__mpOn = false; tick(0);
+assert(!bodyCls.has('nodash'), 'offline the button is back');
 
 console.log('mobile-hud: all passed');
