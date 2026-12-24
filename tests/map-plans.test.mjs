@@ -1,14 +1,15 @@
-// Own layouts (PLANS): same text in index.html and sim.js, fair for both teams, never in a rail race. Orbital Dock: a ring you can run round, with four ramps and four pads up to it.
+// Own layouts (PLANS): same text in index.html and sim.js, fair for both teams, never in a rail race. Orbital Dock: a ring you can run round, with four ramps and four pads up to it. Rooftops: roofs side by side, jumpable gaps, ramps and pads up from the courtyard.
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {buildMap, buildNav, physics, TICK_DT} from '../sim.js';
+import {buildMap, buildNav, physics, RAD, HGT, TICK_DT} from '../sim.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const OWN = [4]; // maps with their own layout
+const OWN = [3, 4]; // maps with their own layout
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
 const ent = o => ({y: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, ground: true, dashCd: 9, pw: {}, prtCd: 0, inp: {fwd: 0, side: 0, jump: false, dash: false}, ...o});
 const rounds = (n, fn, mode = 0) => { for (const arena of OWN) for (let i = 1; i <= n; i++) fn(buildMap({seed: i * 7919, arena, mode}), `map ${arena} seed ${i * 7919}`); };
+const roofsOf = map => map.boxes.filter(b => !b.mover && b.min[1] === 0 && b.h >= 2.4 && b.h <= 6.4 && (b.w >= 6 || b.d >= 6) && Math.max(Math.abs(b.x), Math.abs(b.z)) > 18);
 
 function testSameText() {
   const cut = f => { const s = fs.readFileSync(path.join(root, f), 'utf8'), a = s.indexOf('// own layouts:'); return a < 0 ? '' : s.slice(a, s.indexOf('// end of own layouts', a)); };
@@ -40,8 +41,11 @@ function testRaceKeepsOld() {
 function testChanges() {
   for (const arena of OWN) {
     const seen = new Set();
-    for (let seed = 1; seed <= 40; seed++) seen.add(JSON.stringify([buildMap({seed, arena}).towers.map(t => t.i), buildMap({seed, arena}).boxes.filter(b => b.h === 2.2).length]));
-    assert(seen.size >= 4, `map ${arena}: rounds look the same, ${seen.size} kinds`);
+    for (let seed = 1; seed <= 40; seed++) {
+      const map = buildMap({seed, arena});
+      seen.add(JSON.stringify(arena === 3 ? [map.towers.map(t => t.i), map.boxes.filter(b => b.h === 4.95).map(b => [b.x, b.z])] : [map.towers.map(t => t.i), map.boxes.filter(b => b.h === 2.2).length]));
+    }
+    assert(seen.size >= (arena === 3 ? 2 : 4), `map ${arena}: rounds look the same, ${seen.size} kinds`);
   }
 }
 
@@ -84,8 +88,91 @@ function testFlagWay() {
   }, 2);
 }
 
+// Rooftops: neighbouring roofs sit a short gap apart, and a running jump from one lands on the other
+function testRoofJumps() {
+  const on = (b, e) => e.ground && e.x > b.min[0] + .15 && e.x < b.max[0] - .15 && e.z > b.min[2] + .15 && e.z < b.max[2] - .15 && Math.abs(e.y - b.max[1]) < .2;
+  const jump = (map, a, b) => {
+    const gx = Math.max(a.min[0] - b.max[0], b.min[0] - a.max[0]), gz = Math.max(a.min[2] - b.max[2], b.min[2] - a.max[2]);
+    let sx = Math.max(a.min[0] + .6, Math.min(a.max[0] - .6, b.x)), sz = Math.max(a.min[2] + .6, Math.min(a.max[2] - .6, b.z));
+    if (gx >= gz) sx = b.x > a.x ? a.max[0] - 1.4 : a.min[0] + 1.4;
+    else sz = b.z > a.z ? a.max[2] - 1.4 : a.min[2] + 1.4;
+    // corner gaps: stand on the corner of a that faces b, then aim at the near corner of b
+    if (gx > .05 && gz > -.2 && Math.min(Math.abs(gx), Math.abs(gz)) < 1.2) {
+      sx = b.x > a.x ? a.max[0] - 1.3 : a.min[0] + 1.3;
+      sz = b.z > a.z ? a.max[2] - 1.3 : a.min[2] + 1.3;
+    }
+    const aims = [[Math.max(b.min[0] + .8, Math.min(b.max[0] - .8, sx)), Math.max(b.min[2] + .8, Math.min(b.max[2] - .8, sz))], [b.x, b.z], [b.x > a.x ? b.min[0] + 1.2 : b.max[0] - 1.2, b.z > a.z ? b.min[2] + 1.2 : b.max[2] - 1.2]];
+    for (const [tx, tz] of aims) for (const wait of [4, 6, 8, 10, 12, 14, 16, 18, 20]) {
+      const e = ent({x: sx, y: a.max[1], z: sz});
+      let n = 0, jumped = false;
+      while (n++ < 200) {
+        e.yaw = Math.atan2(e.x - tx, e.z - tz); e.inp.fwd = 1;
+        e.inp.jump = !jumped && e.ground && n > wait; if (e.inp.jump) jumped = true;
+        physics(map, e, TICK_DT);
+        if (jumped && e.ground && n > wait + 4) break;
+      }
+      if (on(b, e)) return true;
+    }
+    return false;
+  };
+  for (let i = 1; i <= 12; i++) {
+    const map = buildMap({seed: i * 7919, arena: 3}), roofs = roofsOf(map);
+    assert(roofs.length >= 10, `seed ${i * 7919}: only ${roofs.length} rooftops`);
+    const hs = new Set(roofs.map(b => b.h));
+    assert([...hs].some(h => h >= 2 && h <= 2.8) && [...hs].some(h => h >= 3.5 && h <= 4.2) && [...hs].some(h => h >= 4.9 && h <= 5.5), `seed ${i * 7919}: roof heights ${[...hs]}`);
+    for (const a of roofs) for (const b of roofs) if (a !== b) {
+      const gx = Math.max(a.min[0] - b.max[0], b.min[0] - a.max[0]), gz = Math.max(a.min[2] - b.max[2], b.min[2] - a.max[2]), gap = Math.max(gx, gz);
+      if (!(gap > .05 && gap < 4 && Math.min(gx, gz) < 1.2)) continue;
+      assert(gap >= 1.5, `seed ${i * 7919}: roof gap ${gap.toFixed(2)} is too tight to walk`);
+      assert(jump(map, a, b), `seed ${i * 7919}: can't jump from roof ${a.x},${a.z} h${a.h} to ${b.x},${b.z} h${b.h}`);
+    }
+  }
+}
+
+// Rooftops pads: hands off, you land on a roof
+function testRoofPads() {
+  for (let i = 1; i <= 12; i++) {
+    const map = buildMap({seed: i * 7919, arena: 3});
+    assert(map.pads.length >= 6, 'rooftop pads');
+    for (const p of map.pads) {
+      const e = ent({x: p.x, z: p.z}); let flew = false, n = 0;
+      while (n++ < 220) { physics(map, e, TICK_DT); if (!e.ground) flew = true; else if (flew) break; }
+      assert(flew && e.y >= 2.5, `seed ${i * 7919}: pad at ${p.x}, ${p.z} drops you at height ${e.y.toFixed(1)}`);
+    }
+  }
+}
+
+// spawns, items, pads and portals sit in the open, on firm ground
+function testClearSpots() {
+  for (let i = 1; i <= 20; i++) {
+    const map = buildMap({seed: i * 7919, arena: 3}), label = `seed ${i * 7919}`;
+    const blocked = (x, y, z) => map.boxes.some(b => !b.mover && x + RAD > b.min[0] && x - RAD < b.max[0] && z + RAD > b.min[2] && z - RAD < b.max[2] && b.max[1] > y + .05 && b.min[1] < y + HGT);
+    for (const s of map.spawns) {
+      const y = s[2] || 0;
+      assert(!blocked(s[0], y, s[1]), `${label}: spawn ${s} is blocked`);
+      assert(y < .1 || map.boxes.some(b => s[0] > b.min[0] && s[0] < b.max[0] && s[1] > b.min[2] && s[1] < b.max[2] && Math.abs(b.max[1] - y) < .05), `${label}: spawn ${s} has no floor`);
+    }
+    for (const it of map.items) assert(!blocked(it.x, it.y, it.z), `${label}: item at ${it.x},${it.z} is blocked`);
+    for (const p of map.pads) assert(!blocked(p.x, 0, p.z), `${label}: pad at ${p.x},${p.z} is blocked`);
+    for (const p of map.portals) {
+      assert(!blocked(p.x + p.nx * .8, p.y, p.z + p.nz * .8), `${label}: portal at ${p.x},${p.z} is blocked`);
+      assert(map.boxes.some(b => Math.abs(b.max[1] - p.y) < .05 && p.x > b.min[0] && p.x < b.max[0] && p.z > b.min[2] && p.z < b.max[2]), `${label}: portal at ${p.x},${p.z} has no roof`);
+    }
+  }
+}
+
+// bots can walk from the courtyard up a ramp onto a mid roof, and from one flag roof to the other
+function testRoofNav() {
+  for (let i = 1; i <= 8; i++) {
+    const map = buildMap({seed: i * 7919, arena: 3}), nav = buildNav(map);
+    const yard = nav.nodeAt(0, 0, 12), roof = nav.nodeAt(28, 4, 0), [a, b] = [1, 2].map(t => map.flags[t].home);
+    assert(nav.field(roof).dist[yard.i] < 1e9, `seed ${i * 7919}: bots cannot reach the side roof`);
+    assert(nav.field(nav.nodeAt(b.x, b.y, b.z)).dist[nav.nodeAt(a.x, a.y, a.z).i] < 1e9, `seed ${i * 7919}: bots cannot go from flag to flag`);
+  }
+}
+
 let failed = 0;
-for (const [name, fn] of [['same-text', testSameText], ['fair', testFair], ['race-keeps-old', testRaceKeepsOld], ['changes', testChanges], ['run-ring', testRunRing], ['pads-up', testPadsUp], ['flag-way', testFlagWay]]) {
+for (const [name, fn] of [['same-text', testSameText], ['fair', testFair], ['race-keeps-old', testRaceKeepsOld], ['changes', testChanges], ['run-ring', testRunRing], ['pads-up', testPadsUp], ['flag-way', testFlagWay], ['roof-jumps', testRoofJumps], ['roof-pads', testRoofPads], ['clear-spots', testClearSpots], ['roof-nav', testRoofNav]]) {
   try { fn(); console.log('ok', name); } catch (e) { failed++; console.error('FAIL', name, e.message); }
 }
 if (failed) { console.error(failed + ' failed'); process.exit(1); }

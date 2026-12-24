@@ -131,23 +131,17 @@ function testRoutes() {
   });
 }
 
-// Rooftops: the shed roofs with the portals can be reached from the high decks with a jump and a dash
-function testShedRoof() {
+// Rooftops: walk the courtyard ramp onto the long side roof that holds the portal
+function testSideRoof() {
   for (let i = 1; i <= 10; i++) for (const s of [1, -1]) {
     const map = buildMap({seed: i * 7919, arena: 3, mode: 0});
-    const made = [-5, -4, -3, -2].some(tz => [6, 10, 14, 18].some(wait => {
-      const e = ent({x: 16 * s, y: 6, z: -16 * s, prtCd: 9}); e.yaw = Math.atan2(-(29 * s - e.x), -(tz * s - e.z)); e.inp.fwd = 1;
-      let off = -1;
-      for (let k = 0; k < 240; k++) {
-        const go = off < 0 && e.ground && Math.max(Math.abs(e.x - 16 * s), Math.abs(e.z + 16 * s)) > 2.7;
-        if (go) off = k;
-        e.inp.jump = go; e.inp.dash = off >= 0 && k === off + wait;
-        physics(map, e, 1 / 60);
-        if (off >= 0 && k > off + 3 && e.ground) break;
-      }
-      return Math.abs(e.y - 3.5) < .1 && Math.abs(e.x) > 27;
-    }));
-    assert(made, `seed ${i * 7919}: can't get on the shed roof at x ${30 * s}`);
+    const e = ent({x: 14 * s, y: 0, z: 0, prtCd: 9}); e.yaw = Math.atan2(e.x - 28 * s, e.z); e.inp.fwd = 1;
+    let n = 0;
+    while (n++ < 360) {
+      physics(map, e, TICK_DT);
+      if (e.ground && Math.abs(e.y - 4) < .15 && Math.abs(e.x) > 24.5) break;
+    }
+    assert(e.ground && Math.abs(e.y - 4) < .15 && Math.abs(e.x) > 24.5, `seed ${i * 7919}: can't get on the side roof at x ${28 * s}`);
   }
 }
 
@@ -190,7 +184,7 @@ function testOpen() {
 }
 
 let failed = 0;
-for (const [name, fn] of [['same-table', testSameTable], ['spots', testSpots], ['room', testRoom], ['trip', testTrip], ['any-side', testAnySide], ['pipe-side', testPipeSide], ['clear', testClear], ['online-view', testOnlineView], ['routes', testRoutes], ['shed-roof', testShedRoof], ['way-open', testOpen]]) {
+for (const [name, fn] of [['same-table', testSameTable], ['spots', testSpots], ['room', testRoom], ['trip', testTrip], ['any-side', testAnySide], ['pipe-side', testPipeSide], ['clear', testClear], ['online-view', testOnlineView], ['routes', testRoutes], ['side-roof', testSideRoof], ['way-open', testOpen]]) {
   try { fn(); console.log('ok', name); } catch (e) { failed++; console.error('FAIL', name, e.message); }
 }
 if (failed) { console.error(failed + ' failed'); process.exit(1); }
