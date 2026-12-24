@@ -2062,8 +2062,8 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
   #menu #pCustom #arenaRow{grid-column:1 / -1}
   #menu #pCustom :is(#nightRow,#themeRow,#wxRow){grid-template-columns:minmax(0,1fr)}
   #menu #pCustom :is(#nightRow,#themeRow,#wxRow) > span{display:none}
-  #menu #pCustom #nightRow{grid-column:1}
-  #menu #pCustom :is(#themeRow,#wxRow){grid-column:2}
+  #menu #pCustom #nightRow{grid-column:1;grid-row:2}
+  #menu #pCustom :is(#themeRow,#wxRow){grid-column:2;grid-row:2}
   #menu #pCustom #wxRow.locked{display:none}
   #menu #pCustom #wxPick{grid-template-columns:repeat(7,minmax(0,1fr))}
   #menu #pCustom :is(#wxPick,#nightPick) button{font-size:13px;padding:0 1px;letter-spacing:0}
@@ -2915,10 +2915,11 @@ function addPortal(x, z, nx, nz, y, col) {
 }
 function wallSign(text, z, rot, col, glow, y, w) {
   const t = canvasTex(1024, 200, (g, cw, ch) => {
-    g.font = '700 150px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    if (glow === 'stencil') { g.globalAlpha = .8; g.fillStyle = col; g.font = '700 140px "Chakra Petch", sans-serif'; g.fillText(text, cw / 2, ch / 2); }
-    else if (glow) { g.shadowColor = col; g.shadowBlur = 30; g.fillStyle = col; g.fillText(text, cw / 2, ch / 2); g.shadowBlur = 0; g.fillStyle = '#fff'; g.globalAlpha = .55; g.fillText(text, cw / 2, ch / 2); }
-    else { g.lineWidth = 14; g.strokeStyle = '#fff'; g.strokeText(text, cw / 2, ch / 2); const cs = ['#ff5e78', '#ffb000', '#2bb673', '#3a8dde', '#9b6bff']; let x = cw / 2 - g.measureText(text).width / 2; g.textAlign = 'left'; [...text].forEach((c, i) => { g.fillStyle = cs[i % cs.length]; g.fillText(c, x, ch / 2); x += g.measureText(c).width; }); }
+    const fit = (px, max) => { let s = px; g.font = `700 ${s}px "Chakra Petch", sans-serif`; while (s > 48 && g.measureText(text).width > max) { s -= 2; g.font = `700 ${s}px "Chakra Petch", sans-serif`; } };
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (glow === 'stencil') { g.globalAlpha = .8; g.fillStyle = col; fit(140, cw - 80); g.fillText(text, cw / 2, ch / 2); }
+    else if (glow) { fit(150, cw - 96); g.shadowColor = col; g.shadowBlur = 30; g.fillStyle = col; g.fillText(text, cw / 2, ch / 2); g.shadowBlur = 0; g.fillStyle = '#fff'; g.globalAlpha = .55; g.fillText(text, cw / 2, ch / 2); }
+    else { fit(150, cw - 80); g.lineWidth = 14; g.strokeStyle = '#fff'; g.strokeText(text, cw / 2, ch / 2); const cs = ['#ff5e78', '#ffb000', '#2bb673', '#3a8dde', '#9b6bff']; let x = cw / 2 - g.measureText(text).width / 2; g.textAlign = 'left'; [...text].forEach((c, i) => { g.fillStyle = cs[i % cs.length]; g.fillText(c, x, ch / 2); x += g.measureText(c).width; }); }
   });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w || 34, (w || 34) * 200 / 1024 * 1.0), new THREE.MeshBasicMaterial({map: t, transparent: true, blending: glow === true ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: false}));
   m.position.set(0, y || 6.4, z); m.rotation.y = rot; world.add(m); return m;
@@ -3318,7 +3319,7 @@ PLANS[3] = rnd => {
     p.ramps.push(['z', s * 16, s * 24, -2, 2, SIDE], ['x', s * 16, s * 24, -2, 2, MID]);
     p.pads.push([0, s * 11, 0, -s, 15, 8, 0], [0, s * 14, 0, s, 16, 10, 0], [16 * s, 16 * s, s * .7071, s * .7071, 18, 11, s > 0 ? 1 : 2], [16 * s, -16 * s, s * .7071, -s * .7071, 18, 11, s > 0 ? 3 : 4]);
     p.spawns.push([s * 8, s * 8], [s * 12, s * -6], [s * 6, s * -13]);
-    p.open.push([0, s * 18, 3], [s * 18, 0, 3], [s * 16, s * 16, 3], [s * 16, s * -16, 3], [0, s * 6, 3.2], [0, s * 8, 3.2], [0, s * 11, 3.2], [0, s * 14, 3], [0, s * 15, 3]);
+    p.open.push([0, s * 18, 3], [s * 18, 0, 3], [s * 16, s * 16, 3], [s * 16, s * -16, 3], [0, s * 6, 3.2], [0, s * 8, 3.2], [0, s * 11, 3.2], [0, s * 14, 3], [0, s * 15, 3], [s * 14, 9.2, 1.3], [s * 17.5, 9.2, 1.1]);
   }
   return p;
 };
@@ -3367,7 +3368,7 @@ PLANS[5] = rnd => {
     lane: {w: 4.2, d: 3.2, y: 5.7, at: a => [Math.sin(a) * 20, -8 + Math.cos(a) * 6]}
   };
   for (const s of [1, -1]) {
-    p.boxes.push([0, s * ZD, DW, DD, H - .5, .5], [s * SX, 0, SD, SL, SH - .4, .4]);
+    p.boxes.push([0, s * ZD, DW, DD, 0, H - .5], [0, s * ZD, DW, DD, H - .5, .5], [s * SX, 0, SD, SL, 0, SH - .4], [s * SX, 0, SD, SL, SH - .4, .4]);
     p.ramps.push(['z', s * 26, s * (ZD - DD / 2), -32, 32, H], ['x', s * 26, s * (SX - SD / 2), -6, 6, SH]);
     p.pads.push([0, s * 11, 0, -s, 15, 7, 0], [0, s * 23.2, 0, s, 18, 11, 0], [s * 23, 0, s, 0, 16, 11, 1], [s * -10, s * 10, s * -.7071, s * .7071, 18, 7, s > 0 ? 2 : 3]);
     p.floaters.push([0, s * ZD, H], [s * SX, 0, SH]);
@@ -3405,7 +3406,7 @@ PLANS[6] = rnd => {
   for (const s of [1, -1]) for (const [x, z, h] of [[0, 24, 3.5], [-9, 19, 4], [9, 19, 4]]) {
     const X = s * x, Z = s * z, q = 2.2;
     p.boxes.push([X, Z, 4.4, 4.4, 0, h]); p.bumps.push([X, Z, 4.4, h]); p.spawns.push([X, Z, h]);
-    p.ramps.push(['z', Z - s * (q + 2 * h), Z - s * q, X - 1.6, X + 1.6, h]);
+    p.ramps.push(['z', Z - s * (h === 4 ? 6.8 : q + 2 * h), Z - s * q, X - 1.6, X + 1.6, h]);
   }
   // shooter lanes: two long rails on each flank
   for (const sx of [1, -1]) for (const x of [32, 35.2]) {
@@ -3450,13 +3451,13 @@ PLANS[7] = rnd => {
       const h = n * 1.1, d = 1.6, inn = OUT - W - d / 2 - d * (4 - n);
       p.boxes.push([sx * 22, sz * inn, 2.4, d, 0, h], [sx * inn, sz * 22, d, 2.4, 0, h]);
     }
-    p.pads.push([sx * 24, sz * 25.5, 0, sz, 18, 8, k + 1], [sx * 25.5, sz * 24, sx, 0, 18, 8, k + 3]);
+    p.pads.push([sx * 25.5, sz * 25.5, sx, 0, 18, 8, k + 1]); // one pad in the corner, aimed at the side worktop
     p.floaters.push([sx * (OUT - ARM / 2), zc, H], [xc, sz * (OUT - ARM / 2), H]);
     p.boxes.push([xc + sx * (W / 2 - 1.5), zc + sz * (W / 2 - 1.5), 3, 3, H, 1.2]);
     p.towers.push({x: xc, z: zc, h: H, S: W, i, sx, sz, look: true});
     p.spawns.push([xc, zc, H], [sx * 22, zc, H], [xc, sz * 22, H], [sx * 8, sz * -24], [sx * 4, sz * 22], [sx * 26, sz * -20]);
     for (const t of [16, 20, 24, 28]) p.open.push([sx * t, sz * (OUT - W - 5), 2.6], [sx * (OUT - W - 5), sz * t, 2.6]);
-    p.open.push([sx * 24, sz * 25.5, 3], [sx * 25.5, sz * 24, 3], [sx * 2, zc, 3], [xc, sz * 2, 3], [sx * 13, sz * 16, 3], [sx * 16, sz * 13, 3], [sx * 8, sz * -24, 2.4], [sx * 4, sz * 22, 2.4], [sx * 26, sz * -20, 2.4]);
+    p.open.push([sx * 25.5, sz * 25.5, 3], [sx * 2, zc, 3], [xc, sz * 2, 3], [sx * 13, sz * 16, 3], [sx * 16, sz * 13, 3], [sx * 8, sz * -24, 2.4], [sx * 4, sz * 22, 2.4], [sx * 26, sz * -20, 2.4]);
   });
   p.pads.push([0, 11, 0, -1, 15, 7, 0], [0, -11, 0, 1, 15, 7, 0]);
   for (const s of [1, -1]) p.open.push([s * 9, s * 6, 3.2], [s * 6, s * 9, 3.2], [s * 9, s * -6, 3.2], [s * 6, s * -9, 3.2]);
@@ -3566,7 +3567,7 @@ const COVER = [
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.5, 9], keep: [[11, 0, 3]], lane: {w: 6, d: 6, y: 5.5, at: a => [-8, Math.sin(a) * 28]}},
   {mid: [-14, 11.6, 6], wall: [6, 2, 4], pillar: [2.5, 9], crates: [[38, -20, 2.56], [-38, 22, 2.24], [6, 38, 1.92], [-37, -4, 1.76]], keep: [[13.5, 0, 3], [-16, 0, 3]], lane: {w: 3.2, d: 3.2, y: 0, at: a => [Math.cos(a) * 20, Math.sin(a) * 20]}},
   {mid: [-8.2, 8.2, 3.8], wall: [8, 1.2, 1.6], pillar: [2.5, 7], crates: [[8, 22, 2], [-8, -22, 2], [22, -8, 2], [-22, 8, 2]], keep: [[9.5, -1.5, 3]], lane: {w: 5.4, d: 5.4, y: 0, at: () => [-8, -8]}},
-  {mid: [-8.2, 8.2, 3], wall: [6, 2, 1.6], pillar: [2.5, 7], keep: [[9.5, -1.5, 3]], lane: {w: 4, d: 3, y: 7, at: a => [Math.sin(a) * 22, -6]}},
+  {mid: [-8.2, 8.2, 3], wall: [6, 2, 1.6], pillar: [2.5, 7], keep: [[9.5, -1.5, 3], [14, 9.2, 1.3], [-14, 9.2, 1.3], [17.5, 9.2, 1.1], [-17.5, 9.2, 1.1], [28, -5.8, 1.3], [-28, -5.8, 1.3], [31.5, -5.8, 1.1], [-31.5, -5.8, 1.1]], lane: {w: 4, d: 3, y: 7, at: a => [Math.sin(a) * 22, -6]}},
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], keep: [[11, 0, 3]], lane: {w: 5.4, d: 3.2, y: 4.35, at: a => [Math.sin(a) * 18, Math.cos(a) * 10]}},
   {mid: [-8.2, 8.2, 3], wall: [8, 1.1, 1.15], pillar: [1.2, 8], keep: [[9.5, -1.5, 3]], lane: {w: 4.2, d: 3.2, y: 5.7, at: a => [Math.sin(a) * 20, -8 + Math.cos(a) * 6]}},
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], keep: [[11, 0, 3], [-19.5, 9.5, 2.5], [-15, 9.5, 4], [19.5, -9.5, 2.5], [15, -9.5, 4]], lane: {w: 5.6, d: 1.2, y: 4.1, at: a => [Math.sin(a) * 16, 14]}},
@@ -4059,7 +4060,7 @@ function arenaNeon(T) {
   spawns.push([0, 0, 2.5]);
   hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: new V(11, 0, 0)};
   addMover(6, 6, .5, (t, o) => o.set(-8, 6, Math.sin(t * .25) * 28), C, null, shuttle);
-  signFn = () => [wallSign('BEAMCADE', -39.9, 0, T.s1, true), wallSign('ONE BEAM. ONE HIT.', 39.9, Math.PI, T.s2, true)];
+  signFn = () => [wallSign('BEAMCADE', -39.9, 0, T.s1, true), wallSign('NEON', 39.9, Math.PI, T.s2, true)];
 }
 
 // Playroom low-poly models. The hitboxes come from solid() and ramps in arenaPlay; these only draw.
@@ -5248,20 +5249,21 @@ function roofSkin(parts, more = [], floor = true) {
 // one rooftop block of PLANS[3]: brick or concrete walls, tar roof, parapet rim, and a vent, skylight, chimney or AC on top. Fits the hitbox.
 function roofBlock(w, d, h, kind) {
   const m = {hull: [], glow: []}, brick = kind % 2 ? 0x8a5644 : 0x6a6070, tar = 0x2c2b35, hw = w / 2, hd = d / 2;
-  m.hull.push([roofBox(w - .08, h - .12, d - .08, 0, 0, 0), brick], [roofBox(w - .2, .08, d - .2, 0, h - .12, 0), tar]);
+  const tarTop = h - .1, capH = Math.min(.22, Math.max(.12, h * .18));
+  m.hull.push([roofBox(w - .08, tarTop - .04, d - .08, 0, 0, 0), brick], [roofBox(w - .4, .04, d - .4, 0, tarTop - .04, 0), tar]);
   for (const s of [-1, 1]) {
-    m.hull.push([roofBox(w, .28, .22, 0, h - .28, s * (hd - .11)), ROOF.cap], [roofBox(.22, .28, d, s * (hw - .11), h - .28, 0), ROOF.cap]);
+    m.hull.push([roofBox(w, capH, .16, 0, h - capH, s * (hd - .08)), ROOF.cap], [roofBox(.16, capH, d - .32, s * (hw - .08), h - capH, 0), ROOF.cap]);
     m.hull.push([roofBox(w - .3, .18, .12, 0, 0, s * (hd - .08)), ROOF.plinth], [roofBox(.12, .18, d - .3, s * (hw - .08), 0, 0), ROOF.plinth]);
   }
-  if (kind % 4 === 0) { // roof vent
-    m.hull.push([roofBox(1.1, .28, 1.1, hw * .25, h - .28, hd * .2), ROOF.steel], [new THREE.CylinderGeometry(.38, .42, .16, 6).translate(hw * .25, h - .08, hd * .2), ROOF.light]);
-  } else if (kind % 4 === 1) { // skylight
-    m.hull.push([roofBox(1.6, .08, 1.2, -hw * .2, h - .1, 0), 0x5c6474]);
-    m.glow.push([roofBox(1.3, .04, .9, -hw * .2, h - .06, 0), 0xc98a3c]);
+  if (kind % 4 === 0) { // roof vent, sitting on the tar
+    m.hull.push([roofBox(1.1, .18, 1.1, hw * .25, tarTop, hd * .2), ROOF.steel], [new THREE.CylinderGeometry(.38, .42, .12, 6).translate(hw * .25, tarTop + .22, hd * .2), ROOF.light]);
+  } else if (kind % 4 === 1) { // skylight pad, lifted off the tar so the faces never share a plane
+    m.hull.push([roofBox(1.6, .05, 1.2, -hw * .2, tarTop + .015, 0), 0x5c6474]);
+    m.glow.push([roofBox(1.3, .03, .9, -hw * .2, tarTop + .07, 0), 0xc98a3c]);
   } else if (kind % 4 === 2) { // chimney
-    m.hull.push([roofBox(.7, .5, .7, -hw * .28, h - .5, -hd * .22), 0x8a4a3a], [roofBox(.82, .12, .82, -hw * .28, h - .12, -hd * .22), 0x5a3028]);
+    m.hull.push([roofBox(.7, .38, .7, -hw * .28, tarTop, -hd * .22), 0x8a4a3a], [roofBox(.82, .1, .82, -hw * .28, Math.min(h - .1, tarTop + .38), -hd * .22), 0x5a3028]);
   } else { // AC unit
-    m.hull.push([roofBox(1.4, .34, .9, hw * .22, h - .34, -hd * .18), 0x8e959e], [roofBox(1.2, .08, .7, hw * .22, h - .08, -hd * .18), 0xb4bac2]);
+    m.hull.push([roofBox(1.4, .22, .9, hw * .22, tarTop, -hd * .18), 0x8e959e], [roofBox(1.2, .06, .7, hw * .22, tarTop + .23, -hd * .18), 0xb4bac2]);
   }
   return m;
 }
@@ -5355,9 +5357,9 @@ function arenaRoof() {
     for (const y of [.35, 1.1]) bx(still, s * 4.94, s * 2.3, .34, .8, y, .1, 0x6e747e);
     for (let i = 0; i < 3; i++) bx(still, s * 4.86, s * 1.15, .22, 1.2, .35 + i * .3, .1, 0x3a3442, [0, 0, s * .4]);
   }
-  // roof hatch and skylight lie flush in the roof
-  bx(still, -3, 0, 2.6, 2.6, 2.42, .1, 0x3c3446); bx(still, 3, .6, 1.6, 1.6, 2.42, .1, 0x5c6474); bx(still, 3, .6, .7, .1, 2.5, .03, 0xd8c070);
-  for (const i of [-1, 1]) for (const j of [-1, 1]) bx(lamps, -3 + i * .6, j * .6, 1, 1, 2.43, .1, 0xc98a3c);
+  // roof hatch and skylight sit above the roof slab, so the faces never share a plane
+  bx(still, -3, 0, 2.6, 2.6, 2.52, .08, 0x3c3446); bx(still, 3, .6, 1.6, 1.6, 2.52, .08, 0x5c6474); bx(still, 3, .6, .7, .1, 2.61, .03, 0xd8c070);
+  for (const i of [-1, 1]) for (const j of [-1, 1]) bx(lamps, -3 + i * .6, j * .6, 1, 1, 2.61, .06, 0xc98a3c);
   // steps up both sides: a wooden crate, then a metal duct box, each strapped on a pallet
   for (let i = 1; i <= 4; i++) for (const s of [1, -1]) {
     const hh = 2.5 - .5 * i, x = s * (5 + .8 * i - .4), z = -s * 1.5, wood = i % 2;
@@ -5413,8 +5415,8 @@ function arenaRoof() {
   const gx = plan ? 14 : 28, gz = plan ? 9 : -6, mx = plan ? 14 : 28;
   still.push({geo: roofRod([-gx, ROOF_CABLE, gz], [gx, ROOF_CABLE, gz], .035), color: 0x222222});
   for (const s of [-1, 1]) {
-    still.push({geo: roofBox(.18, ROOF_CABLE - 3.3, .18, s * mx, 3.48, gz + .2), color: ROOF.steel}, {geo: roofBox(.12, .12, .5, s * mx, ROOF_CABLE - .06, gz + .05), color: 0xe0a030});
-    still.push({geo: roofRod([s * mx, ROOF_CABLE - .2, gz + .2], [s * (mx + 3.5), 3.5, gz + .2], .05), color: ROOF.light});
+    still.push({geo: roofBox(.42, .12, .42, s * mx, 0, gz + .2), color: ROOF.steel}, {geo: roofBox(.18, ROOF_CABLE - .12, .18, s * mx, .1, gz + .2), color: ROOF.steel}, {geo: roofBox(.12, .12, .5, s * mx, ROOF_CABLE - .06, gz + .05), color: 0xe0a030});
+    still.push({geo: roofRod([s * mx, ROOF_CABLE - .2, gz + .2], [s * (mx + 3.5), .18, gz + .2], .05), color: ROOF.light});
   }
   const cab = new THREE.Group(), {hull, glow} = roofGondola(), parts = l => l.map(([geo, color]) => ({geo, color}));
   cab.add(new THREE.Mesh(LP.mergeGeos(roofSkin(parts(hull), [], false)), LP.flatVertexMat()), new THREE.Mesh(LP.mergeGeos(roofSkin(parts(glow), parts(hull), false)), lampMat()));
@@ -6018,15 +6020,15 @@ function arenaPark() {
   if (plan) { // own layout: concrete banks, coping decks, grind boxes and ledges, all on the hitboxes of PLANS[5]
     for (const [x, z, w, d, y, h] of plan.boxes) {
       const top = y + h, alongX = w >= d;
-      if (y > 1) { // coping deck against a wall: slab, painted rim, steel coping, posts down to the floor
-        put(matte, x, z, 0, [[box(w, h, d, 0, y + h / 2, 0), CONC], [box(w - .2, .1, d - .2, 0, top - .05, 0), CONC2]]);
-        put(trim, x, z, 0, [[box(w - .4, .04, .18, 0, top + .01, alongX ? d / 2 - .2 : 0), alongX ? TEAL : ORANGE]]);
-        const hw = w / 2 - .12, hd = d / 2 - .12;
+      if (y > 1) { // coping deck against a wall: slab, painted rim, steel coping. The bank under it is its own box.
+        put(matte, x, z, 0, [[box(w - .04, h - .02, d - .04, 0, y + h / 2, 0), CONC], [box(w - .24, .08, d - .24, 0, top - .06, 0), CONC2]]);
+        put(trim, x, z, 0, [[box(w - .44, .04, .18, 0, top - .02, alongX ? d / 2 - .22 : 0), alongX ? TEAL : ORANGE]]);
+        const hw = w / 2 - .16, hd = d / 2 - .16;
         put(steel, x, z, 0, alongX
-          ? [[pipe([-hw, top - .08, hd], [hw, top - .08, hd], .07), CHROME], [pipe([-hw, top - .08, -hd], [hw, top - .08, -hd], .07), CHROME],
-            ...[-.35, 0, .35].map(t => [post([t * w, 0, Math.sign(z) * hd], [t * w, y, Math.sign(z) * hd], .1), DARK])]
-          : [[pipe([hw, top - .08, -hd], [hw, top - .08, hd], .07), CHROME], [pipe([-hw, top - .08, -hd], [-hw, top - .08, hd], .07), CHROME],
-            ...[-.35, 0, .35].map(t => [post([Math.sign(x) * hw, 0, t * d], [Math.sign(x) * hw, y, t * d], .1), DARK])]);
+          ? [[pipe([-hw, top - .1, hd], [hw, top - .1, hd], .07), CHROME], [pipe([-hw, top - .1, -hd], [hw, top - .1, -hd], .07), CHROME]]
+          : [[pipe([hw, top - .1, -hd], [hw, top - .1, hd], .07), CHROME], [pipe([-hw, top - .1, -hd], [-hw, top - .1, hd], .07), CHROME]]);
+      } else if (h >= 1.7 && (w >= 16 || d >= 16)) { // solid bank under a coping deck: fills the old hollow so nobody walks in from the back
+        put(matte, x, z, 0, [[box(w - .04, h - .02, d - .04, 0, (h - .02) / 2, 0), CONC], [box(w - .2, .08, d - .2, 0, h - .08, 0), CONC2]]);
       } else { // floor props: grind box, ledge or kicker block, with a steel grind rail on top
         put(matte, x, z, 0, [[box(w, h, d, 0, h / 2, 0), CONC], [box(w - .16, .08, d - .16, 0, h - .04, 0), TOP]]);
         put(steel, x, z, 0, alongX
@@ -6144,11 +6146,12 @@ function arenaPark() {
   }
   // every ramp: a concrete wedge with a painted line along both sides, so the slope reads on the bright floor
   for (const r of ramps) {
-    const L = Math.abs(r.a1 - r.a0), W = r.c1 - r.c0, up = r.a1 > r.a0, wedge = new THREE.Shape(); wedge.moveTo(0, 0); wedge.lineTo(L, 0); wedge.lineTo(L, r.h);
-    const matrix = r.axis === 'x' ? new THREE.Matrix4().makeRotationY(up ? 0 : Math.PI).setPosition(r.a0, 0, up ? r.c0 : r.c1) : new THREE.Matrix4().makeRotationY(up ? -Math.PI / 2 : Math.PI / 2).setPosition(up ? r.c1 : r.c0, 0, r.a0);
-    matte.push({geo: new THREE.ExtrudeGeometry(wedge, {depth: W, bevelEnabled: false}), color: CONC, matrix});
-    const len = Math.hypot(L, r.h);
-    for (const z of [.12, W - .12]) matte.push({geo: flat(len, .16, len / 2, .012, z).rotateZ(Math.atan2(r.h, L)), color: DARK, matrix});
+    const L = Math.abs(r.a1 - r.a0), W = r.c1 - r.c0, up = r.a1 > r.a0, inset = .03, Li = Math.max(.2, L - inset), Wi = Math.max(.2, W - inset * 2), wedge = new THREE.Shape(); wedge.moveTo(0, .012); wedge.lineTo(Li, .012); wedge.lineTo(Li, r.h);
+    const c0 = r.c0 + inset, a0 = r.a0 + (up ? 0 : -inset);
+    const matrix = r.axis === 'x' ? new THREE.Matrix4().makeRotationY(up ? 0 : Math.PI).setPosition(a0, 0, up ? c0 : r.c1 - inset) : new THREE.Matrix4().makeRotationY(up ? -Math.PI / 2 : Math.PI / 2).setPosition(up ? r.c1 - inset : c0, 0, a0);
+    matte.push({geo: new THREE.ExtrudeGeometry(wedge, {depth: Wi, bevelEnabled: false}), color: CONC, matrix});
+    const len = Math.hypot(Li, r.h);
+    for (const z of [.14, Wi - .14]) matte.push({geo: flat(len, .16, len / 2, .028, z).rotateZ(Math.atan2(r.h, Li)), color: DARK, matrix});
   }
   // bowls: painted rings with a low coping curb on the rims (looks only, .1 high, so nobody trips over it)
   const paint = [], hidden = (x, z) => boxes.some(b => b.min[1] < .1 && b.max[1] > .1 && x > b.min[0] && x < b.max[0] && z > b.min[2] && z < b.max[2]);
@@ -6173,7 +6176,7 @@ function arenaPark() {
   const wire = [], FY = 2.4, FH = 2.5, BAYS = 12;
   for (let f = 0; f < 4; f++) {
     const ry = f * Math.PI / 2, long = f % 2 ? 80 : 84;
-    put(matte, 0, 0, ry, [[box(long, 2.22, 2, 0, 1.11, -41), 0xa09c94], [box(long, .18, 2, 0, 2.31, -41), DARK]]);
+    put(matte, 0, 0, ry, [[box(long - (f % 2 ? .08 : 0), 2.22, 1.96, 0, 1.11, -41), 0xa09c94], [box(long - (f % 2 ? .08 : 0), .18, 1.96, 0, 2.31, -41), DARK]]);
     put(glow, 0, 0, ry, [[box(79.8, .07, .05, 0, 2.2, -39.985), [PINK, TEAL, ORANGE, LIME][f]]]); // light line under the wall top, shows the edge at night
     put(steel, 0, 0, ry, [[tube([-41.4, FY + FH, -41.4], [41.4, FY + FH, -41.4], .08), CHROME], [tube([-41.4, FY + .12, -41.4], [41.4, FY + .12, -41.4], .05), DARK],
       ...Array.from({length: BAYS}, (_, i) => [tube([-41.4 + i * 82.8 / BAYS, FY, -41.4], [-41.4 + i * 82.8 / BAYS, FY + FH + .12, -41.4], .1), 0x8d939c])]);
@@ -9060,6 +9063,17 @@ function collide(e, dt) {
     if (y === null) continue;
     if (e.vel.y > .5) { if (e.pos.y < y && e.pos.y > y - .7) { stepped(e, y - e.pos.y, .1 + Math.hypot(e.vel.x, e.vel.y, e.vel.z) * dt); e.pos.y = y; } continue; } // still rising (dash, jump): slide up the ramp, don't sink in and get stuck
     if (e.pos.y < y + (g0 ? .35 : 0) && e.pos.y > y - .7) { stepped(e, y - e.pos.y, .1 + Math.hypot(e.vel.x, e.vel.y, e.vel.z) * dt); e.pos.y = y; e.vel.y = Math.min(0, e.vel.y); e.ground = true; }
+  }
+  // after the slope snap: centre still inside a ramp and well below it means the body is in the wedge, so push out
+  for (const r of ramps) {
+    const y = rampY(r, e.pos.x, e.pos.z);
+    if (y == null || e.pos.y >= y - .6) continue;
+    const onX = r.axis === 'x', a = onX ? e.pos.x : e.pos.z, c = onX ? e.pos.z : e.pos.x, lo = Math.min(r.a0, r.a1), hi = Math.max(r.a0, r.a1);
+    const d0 = c - r.c0, d1 = r.c1 - c, da0 = a - lo, da1 = hi - a, m = Math.min(d0, d1, da0, da1);
+    if (m === d0) { if (onX) e.pos.z = r.c0 - RAD - 1e-4; else e.pos.x = r.c0 - RAD - 1e-4; e.vel.z = onX ? 0 : e.vel.z; e.vel.x = onX ? e.vel.x : 0; }
+    else if (m === d1) { if (onX) e.pos.z = r.c1 + RAD + 1e-4; else e.pos.x = r.c1 + RAD + 1e-4; e.vel.z = onX ? 0 : e.vel.z; e.vel.x = onX ? e.vel.x : 0; }
+    else if (m === da0) { if (onX) e.pos.x = lo - RAD - 1e-4; else e.pos.z = lo - RAD - 1e-4; if (onX) e.vel.x = 0; else e.vel.z = 0; }
+    else { if (onX) e.pos.x = hi + RAD + 1e-4; else e.pos.z = hi + RAD + 1e-4; if (onX) e.vel.x = 0; else e.vel.z = 0; }
   }
   for (const b of boxes) {
     if (!overlap(e, b)) continue;
