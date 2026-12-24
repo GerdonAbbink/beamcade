@@ -124,11 +124,15 @@ body:has(#menu:not([hidden])) #chalPop{bottom:auto;top:calc(6px + env(safe-area-
 #bJump{width:74px;height:74px;right:calc(22px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));border-color:var(--l)!important;color:var(--l)}
 #bFire{width:74px;height:74px;right:calc(116px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));border-color:var(--beam)!important;color:var(--beam)}
 #bDash{width:74px;height:74px;right:calc(22px + env(safe-area-inset-right));bottom:calc(118px + env(safe-area-inset-bottom));border-color:var(--p)!important;color:var(--p)}
-#bPause{width:44px;height:44px;left:calc(12px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));border-color:#ffffff55!important;font-size:13px!important}
-/* left hand (Settings): stick right, aim and buttons left */
+#bPause{width:44px;height:44px;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));left:auto;bottom:auto;border-color:#ffffff55!important;font-size:13px!important}
+/* left hand (Settings): stick right, aim and buttons left; pause stays top-right */
 body.lefty #bJump,body.lefty #bDash{right:auto;left:calc(22px + env(safe-area-inset-left))}
 body.lefty #bFire{right:auto;left:calc(116px + env(safe-area-inset-left))}
-body.lefty #bPause{left:auto;right:calc(12px + env(safe-area-inset-right))}
+/* mobile dash recharge: ring on #bDash fills clockwise like #xh / #dring */
+body.touch #bDash{--d:1;border-color:transparent!important;overflow:visible}
+body.touch #bDash::before{content:'';position:absolute;inset:-1px;border-radius:50%;background:conic-gradient(var(--p) calc(var(--d,1)*360deg),#ffffff2a 0);-webkit-mask:radial-gradient(circle closest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(circle closest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));pointer-events:none;box-shadow:0 0 10px var(--p)}
+body.touch #bDash.full::before{background:var(--p);opacity:1}
+body.touch #bDash:not(.full){opacity:.72}
 #touch button.on{box-shadow:0 0 22px currentColor inset,0 0 18px currentColor;transform:scale(.95)}
 #stick{position:absolute;width:120px;height:120px;margin:-60px;border-radius:50%;border:2px solid #ffffff44;display:none}
 #stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#ffffff44}
@@ -340,6 +344,9 @@ body.touch #pw{bottom:auto;top:calc(76px + env(safe-area-inset-top))}
 body.touch #ann{top:16%}body.touch #ann .a{font-size:clamp(18px,4.2vw,28px)}body.touch #ann .a.s{font-size:clamp(14px,3vw,18px)}
 body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px + env(safe-area-inset-bottom));transform:none;gap:8px}body.touch #meters span{display:none}body.touch .bar{width:56px}
 body.touch.lefty #meters{left:auto;right:calc(14px + env(safe-area-inset-right))}
+body.touch #board{right:calc(68px + env(safe-area-inset-right))}
+body.touch:not(.pixels) #sty,body.touch:not(.pixels) #meters{display:none}
+body.touch.pixels #meters{bottom:calc(16px + env(safe-area-inset-bottom))}
 @media (max-width:560px){#goal{display:none}#board{font-size:13px;min-width:110px}}
 @media (prefers-reduced-motion:reduce){#ann .a{animation:none;opacity:1}}
 /* big screens (G, 2026-12-19): menus scale up with the screen and use the room (phones and tablets untouched). --z = scale, Profile (.wide) keeps its own layout */
@@ -1372,6 +1379,7 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
 @media (pointer:coarse){
   #menu button,.mpcard{min-height:48px}
   #bPause{width:48px;height:48px}
+  body.touch #board{right:calc(72px + env(safe-area-inset-right))}
 }
 /* Profile account strip: keep landscape phones compact with no overflow */
 @media (max-height:519px){
@@ -2196,7 +2204,7 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
   <div id="stick"><i></i></div>
   <button id="bFire" aria-label="Fire">FIRE</button>
   <button id="bJump" aria-label="Jump">JUMP</button>
-  <button id="bDash" aria-label="Dash">DASH</button>
+  <button id="bDash" class="full" aria-label="Dash">DASH</button>
   <button id="bPause" aria-label="Pause">II</button>
 </div>
 
@@ -13399,7 +13407,7 @@ function frame(now) {
     else if (GUNS[lk.gun][3] === 'beam') gunMat.emissiveIntensity = .6 + .4 * Math.sin(gt * 6);
     else if (GUNS[lk.gun][3] === 'rainbow') { gunMat.emissive.setHSL((gt * .25) % 1, 1, .5); gunMat.color.setHSL((gt * .25 + .5) % 1, .8, .6); }
     const xh = $('xh'); xh.style.setProperty('--k', ch.toFixed(3)); xh.classList.toggle('full', ch >= 1); xh.classList.toggle('wait', player.lock > 0); xh.classList.toggle('out', player.alive && player.sp.t < SPHOLD); aimClose(xh, rdt);
-    const dk = 1 - player.dashCd / DASHCD; $('dashb').style.width = (dk * 100).toFixed(0) + '%'; $('dring').style.setProperty('--d', dk.toFixed(3)); $('dring').classList.toggle('full', dk >= 1);
+    const dk = 1 - player.dashCd / DASHCD; $('dashb').style.width = (dk * 100).toFixed(0) + '%'; $('dring').style.setProperty('--d', dk.toFixed(3)); $('dring').classList.toggle('full', dk >= 1); $('bDash').style.setProperty('--d', dk.toFixed(3)); $('bDash').classList.toggle('full', dk >= 1);
     if (mode !== 5) $('timer').textContent = fmt(timeLeft);
     else if (cdOn) $('timer').textContent = '0.0';
     const baseFov = Math.min(100, 2 * Math.atan(Math.tan(50 * Math.PI / 180) / camera.aspect) * 180 / Math.PI);
