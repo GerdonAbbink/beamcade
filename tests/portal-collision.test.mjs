@@ -29,7 +29,7 @@ const game = new Function(...Object.keys(env), `let mode = 0, gt = 0, ventFx, fa
   return {boxes, portals, build(a, m, seed) {
     world.clear(); [items, movers, towers, boxes, ramps, floaters, portals, pads, spawns, vents, jets, belts].forEach(l => { l.length = 0; });
     boxes.push({min: [-42, -2, -42], max: [42, 0, 42]});
-    arena = a; mode = m; layoutRnd = seededRnd(seed); try { buildModels(); solidPortalFrames(arena, portals, solid); } finally { layoutRnd = null; }
+    arena = a; mode = m; layoutSeed = seed; layoutRnd = seededRnd(seed); try { buildModels(); solidPortalFrames(arena, portals, solid); placeLooseProps(seed); } finally { layoutRnd = null; }
   }};`)(...Object.values(env));
 
 function testParity() {

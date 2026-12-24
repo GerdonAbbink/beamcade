@@ -78,11 +78,11 @@ assert(createMatch({seed: 1, matchLen: 90}).rare.next.length === 1 && !createMat
 }
 // Nuke pulse: near dies, far and shielded live, used once
 {
-  const {m, put} = game(); put(0, -20, 0, 30); put(1, -20, 0, 20); put(2, -20, 0, 15); m.ents[0].rare = {k: 'nuke', n: 1};
+  const {m, put} = game(); put(0, 20, 0, 30); put(1, 20, 0, 20); put(2, 20, 0, 15); m.ents[0].rare = {k: 'nuke', n: 1};
   m.fire(m.ents[0], {x: 1, y: 0, z: 0});
   const evs = m.snapshotFor(-1).events;
   assert(evs.some(e => e.kind === 10 && e.b === 2) && !evs.some(e => e.kind === 1) && !m.ents[1].alive && m.ents[2].alive && !m.ents[0].rare, 'blast');
-  put(1, -20, 0, 20); m.ents[1].pw = {shield: true}; m.ents[0].charge = 1; m.ents[0].rare = {k: 'nuke', n: 1};
+  put(1, 20, 0, 20); m.ents[1].pw = {shield: true}; m.ents[0].charge = 1; m.ents[0].rare = {k: 'nuke', n: 1};
   m.fire(m.ents[0], {x: 1, y: 0, z: 0}); assert(m.ents[1].alive && !m.ents[1].pw.shield, 'shield takes it');
 }
 // Hunter sight turns a near miss to the head, not a far one

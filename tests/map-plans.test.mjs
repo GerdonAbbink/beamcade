@@ -34,7 +34,7 @@ function testFair() {
     }
     const inCover = b => [...map.cover.walls, ...map.cover.pillars, ...(map.cover.crates || [])].some(([x, z]) => Math.abs(b.x - x) < .01 && Math.abs(b.z - z) < .01);
     const inMid = b => map.arena === 2 && Math.abs(b.x) < 10 && Math.abs(b.z) < 6; // tank wreck stays as it was, and is not a team base
-    const still = map.boxes.filter(b => !b.mover && !inCover(b) && !inMid(b));
+    const still = map.boxes.filter(b => !b.mover && !b.prop && !inCover(b) && !inMid(b));
     const same = (what, l, turn) => assert(sorted(l) === sorted(l.map(turn)), `${label}: ${what} differ for the two teams`);
     same('boxes', still.map(b => [b.x, b.z, b.w, b.d, b.y, b.h]), ([x, z, ...q]) => [-x, -z, ...q]);
     same('ramps', map.ramps.map(q => [q.axis === 'x' ? 1 : 0, q.a0, q.a1, q.c0, q.c1, q.h]), ([x, a0, a1, c0, c1, h]) => [x, -a0, -a1, -c1, -c0, h]);
@@ -69,7 +69,7 @@ function testChanges() {
       const key = arena === 1 ? [map.towers.map(t => [t.i, t.kind || '']), map.boxes.filter(b => b.h === 2.2).length]
         : arena === 2 ? [map.towers.map(t => t.i), map.towers.diag, map.towers.map(t => t.h), map.boxes.filter(b => b.h === 2.2).length]
         : arena === 3 ? [map.towers.map(t => t.i), map.boxes.filter(b => b.h === 4.95).map(b => [b.x, b.z])]
-        : arena === 6 ? [map.towers.diag, map.towers.map(t => t.look), map.boxes.filter(b => !b.mover).length]
+        : arena === 6 ? [map.towers.diag, map.towers.map(t => t.look), map.boxes.filter(b => !b.mover && !b.prop).length]
         : arena === 7 ? map.boxes.filter(b => b.h === 1.2 && b.y === 0).map(b => [Math.round(b.x * 10), Math.round(b.z * 10)])
         : [map.towers.map(t => t.i), map.boxes.filter(b => b.h === 2.2).length];
       seen.add(JSON.stringify(key));
