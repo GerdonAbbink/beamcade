@@ -175,7 +175,7 @@ const PORTALS = [
   [[-16, 16, -1, 0, 0], [16, -16, 1, 0, 0]], // under the high decks
   [[39.2, 12, -1, 0, 0], [-39.2, -12, 1, 0, 0]], // mouse holes in the side walls
   [[36, 0, 0, 1, 0], [-36, 0, 0, -1, 0]], // behind the containers
-  [[30, -4.5, 0, 1, 3.5], [-30, 4.5, 0, -1, 3.5]], // on the shed roofs
+  [[28, 0, -1, 0, 4], [-28, 0, 1, 0, 4]], // on the long side roofs
   PORTAL_ENDS,
   [[0, 18, 0, -1, 0], [0, -18, 0, 1, 0]], // you run out onto the middle jump pad
   [[39.2, 12, -1, 0, 0], [-18.4, 16, 1, 0, 6], [-39.2, -12, 1, 0, 0], [18.4, -16, -1, 0, 6]], // hole in the wall, out on a high deck
@@ -191,6 +191,41 @@ const portalSpots = (arena, race) => (!race || arena === 8) && PORTALS[arena] ||
 // floaters [x, z, top] (lower than 4: an item lies there), jets = side vents, spawns [x, z, y], ends = two floor spots for an item and the hill, hills = more hill spots,
 // open [x, z, radius] = keep cover away, lane = the path of the moving platform (see COVER). Mirror everything through the middle, so both teams get the same.
 const PLANS = [];
+// Rooftops: roofs side by side round the courtyard, three heights, a ramp up onto each mid roof
+PLANS[3] = rnd => {
+  const corners = [[1, 1], [-1, -1], [1, -1], [-1, 1]], diag = rnd() < .5 ? [0, 1] : [2, 3];
+  const HI = 4.95, MID = 4, SIDE = 3.6, LOW = 2.7, C = 28, S = 8, BW = 12.8;
+  const p = {
+    boxes: [], ramps: [], pads: [], towers: [], floaters: [], jets: [], tanks: [], legs: [], spawns: [], open: [], diag,
+    ends: [[0, 15], [0, -15]], hills: [[14, 8], [-14, -8], [8, -14], [-8, 14]],
+    lane: {w: 4, d: 3, y: 7, at: a => [Math.sin(a) * 12, 9]}
+  };
+  corners.forEach(([sx, sz], i) => {
+    const h = diag.includes(i) ? HI : SIDE;
+    p.boxes.push([C * sx, C * sz, S, S, 0, h]);
+    p.floaters.push([C * sx, C * sz, h]);
+    p.spawns.push([C * sx, C * sz, h]);
+    if (diag.includes(i)) {
+      p.boxes.push([(C + S / 2 - 1.5) * sx, (C + S / 2 - 1.5) * sz, 3, 3, h, 1.2]);
+      p.towers.push({x: C * sx, z: C * sz, h, S, i, sx, sz, look: true});
+    }
+  });
+  // north/south: a roof beside each corner and a mid roof in between; east/west: one long mid roof.
+  // The mid roof beside a high corner meets it, so bots can walk up; the other gaps stay about 2.4 for a jump
+  for (const s of [1, -1]) {
+    const hiL = diag.includes(s > 0 ? 3 : 1), hiR = diag.includes(s > 0 ? 0 : 2);
+    for (const [x, h, w] of [[-15.2, hiL ? MID : LOW, hiL ? 15.2 : BW], [0, SIDE, BW], [15.2, hiR ? MID : LOW, hiR ? 15.2 : BW]]) {
+      p.boxes.push([x + (hiL && x < 0 ? -1.2 : 0) + (hiR && x > 0 ? 1.2 : 0), s * C, w, S, 0, h]);
+      p.floaters.push([x, s * C, h]); p.spawns.push([x, s * C, h]);
+    }
+    p.boxes.push([s * C, 0, S, 48, 0, MID]); p.floaters.push([s * C, 0, MID]); p.spawns.push([s * C, s * -10, MID]);
+    p.ramps.push(['z', s * 16, s * 24, -2, 2, SIDE], ['x', s * 16, s * 24, -2, 2, MID]);
+    p.pads.push([0, s * 11, 0, -s, 15, 8, 0], [0, s * 14, 0, s, 16, 10, 0], [16 * s, 16 * s, s * .7071, s * .7071, 18, 11, s > 0 ? 1 : 2], [16 * s, -16 * s, s * .7071, -s * .7071, 18, 11, s > 0 ? 3 : 4]);
+    p.spawns.push([s * 8, s * 8], [s * 12, s * -6], [s * 6, s * -13]);
+    p.open.push([0, s * 18, 3], [s * 18, 0, 3], [s * 16, s * 16, 3], [s * 16, s * -16, 3], [0, s * 6, 3.2], [0, s * 8, 3.2], [0, s * 11, 3.2], [0, s * 14, 3], [0, s * 15, 3]);
+  }
+  return p;
+};
 // Orbital Dock: one high ring to walk on round the centre, a ramp in the middle of each side, control rooms on two corners
 PLANS[4] = rnd => {
   const H = 5, R = 20, W = 4, corners = [[1, 1], [-1, -1], [1, -1], [-1, 1]], diag = rnd() < .5 ? [0, 1] : [2, 3];
@@ -494,13 +529,16 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     for (let i = 1; i <= 4; i++) { const hh = 2.5 - .5 * i, x = 5 + .8 * i - .4; addBox(x, -1.5, .8, 3, 0, hh); addBox(-x, 1.5, .8, 3, 0, hh); }
     for (const [x, z] of pillars) addBox(x, z, 2.5, 2.5, 0, 7);
     for (const [x, z, w, d] of walls) { addBox(x, z, w, d, 0, 1.6); for (const f of [-1.75, .55]) vents.push(w > d ? {x: x + f, y: 1.6, z} : {x, y: 1.6, z: z - f}); }
-    for (const [x, z] of [[-16, 16], [16, -16]]) {
-      addFloat(x, z, 6, 6, 6);
-      for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .35, .35, 0, 5.5);
+    if (plan) addMover(4, 3, .5, t => ({x: Math.sin(t * .25) * 12, y: 7.5, z: 9})); // gondola over the courtyard, clear of the roofs
+    else { // rail race: the shared layout, with its high decks and sheds
+      for (const [x, z] of [[-16, 16], [16, -16]]) {
+        addFloat(x, z, 6, 6, 6);
+        for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .35, .35, 0, 5.5);
+      }
+      for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
+      addMover(4, 3, .5, t => ({x: Math.sin(t * .25) * 22, y: 7.5, z: -6}));
     }
-    for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
-    addMover(4, 3, .5, t => ({x: Math.sin(t * .25) * 22, y: 7.5, z: -6}));
-    spawns.push([3, -2, 2.5]);
+    spawns.push(plan ? [0, 0, 2.5] : [3, -2, 2.5]);
     hill = {x: 0, z: 0, w: 10, d: 6, top: 2.5, ap: {x: 9.5, y: 0, z: -1.5}};
   } else if (arena === 4) {
     addBox(0, -41, 84, 2, 0, 18); addBox(0, 41, 84, 2, 0, 18); addBox(-41, 0, 2, 80, 0, 18); addBox(41, 0, 2, 80, 0, 18);
