@@ -27,9 +27,9 @@ function testHostGuestRoute() {
   assert(hub.meta.arena === 4 && hub.meta.bots === false && hub.meta.seed === 99 && hub.meta.mode === 2, 'host meta');
 
   const guest = peer('g1');
-  out = hub.hello(guest, {t: 'hello', role: 'guest', name: 'Bea'});
+  out = hub.hello(guest, {t: 'hello', role: 'guest', name: 'Bea', rfx: 3});
   assert(out.some(a => a.to === 'g1' && a.msg.t === 'welcome' && a.msg.hostId === 'h1'), 'guest welcome');
-  assert(out.some(a => a.to === 'h1' && a.msg.t === 'peer-joined' && a.msg.id === 'g1'), 'peer-joined to host');
+  assert(out.some(a => a.to === 'h1' && a.msg.t === 'peer-joined' && a.msg.id === 'g1' && a.msg.rfx === 3), 'peer-joined to host');
 
   out = hub.route('h1', {t: 'offer', to: 'g1', sdp: {type: 'offer', sdp: 'x'}});
   assert(out.length === 1 && out[0].to === 'g1' && out[0].msg.from === 'h1' && out[0].msg.t === 'offer', 'offer host->guest');

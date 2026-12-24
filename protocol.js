@@ -87,7 +87,7 @@ function cat(parts) {
   return out.buffer;
 }
 
-export function encodeHello({name, playerId, token, room, mode, bots, privateRoom} = {}) {
+export function encodeHello({name, playerId, token, room, mode, bots, privateRoom, rfx} = {}) {
   const a = encStr(name || 'Player');
   const b = encStr(playerId || '');
   const c = encStr(token || '');
@@ -99,7 +99,8 @@ export function encodeHello({name, playerId, token, room, mode, bots, privateRoo
   v.setUint8(2, mode == null ? 255 : mode & 255);
   // bit0: no bots, bit1: create private room. 0 keeps legacy Quick Play / bots-on.
   v.setUint8(3, (bots === false ? 1 : 0) | (privateRoom ? 2 : 0));
-  return cat([new Uint8Array(buf), a, b, c, d]);
+  // shop respawn look, last so old servers skip it
+  return cat([new Uint8Array(buf), a, b, c, d, new Uint8Array([Math.max(0, Math.min(3, rfx | 0))])]);
 }
 
 export function encodeInput({seq, tick, fwd, side, buttons, yaw, pitch, ping} = {}) {
@@ -204,6 +205,8 @@ const CTF_MARK = 70, CTF_BYTES = 17;
 // Power-ups, last in the packet, so old clients never get to it and an old host simply leaves it out: this mark, number of spots, per spot what lies there (255 = taken),
 // then the rare one: state, kind, holder (255 = nobody), and what the holder has left (tenths of a second, or kills)
 const POW_MARK = 80;
+// Shop respawn look, after power-ups: this mark, n, then per player id and rfx. Old clients stop before it
+const LOOK_MARK = 90;
 const ITEM_IDS = ['ghost', 'over', 'shield', 'speed', 'style'], RARE_IDS = ['rail', 'hunt', 'gold', 'nuke']; // only add at the end
 const inKills = k => k === 'gold' || k === 'nuke';
 const idOf = (list, k) => { const i = list.indexOf(k); return i < 0 ? 255 : i; };
@@ -240,7 +243,8 @@ export function encodeSnapshot(snap) {
     evBytes += b.byteLength;
   }
   const ctf = snap.ctf, pow = snap.power;
-  const buf = new ArrayBuffer(head + ents.length * per + 1 + evBytes + (ctf ? CTF_BYTES : 0) + (pow ? 6 + pow.items.length : 0));
+  const lookN = ents.length;
+  const buf = new ArrayBuffer(head + ents.length * per + 1 + evBytes + (ctf ? CTF_BYTES : 0) + (pow ? 6 + pow.items.length : 0) + 2 + lookN * 2);
   const v = new DataView(buf);
   v.setUint8(0, S_SNAPSHOT);
   v.setUint32(1, snap.tick >>> 0, true);
@@ -282,7 +286,10 @@ export function encodeSnapshot(snap) {
   if (pow) {
     const left = Math.max(0, Math.min(255, Math.ceil(inKills(pow.kind) ? pow.left : pow.left * 10)));
     out.set([POW_MARK, pow.items.length, ...pow.items.map(k => idOf(ITEM_IDS, k)), pow.state, idOf(RARE_IDS, pow.kind), pow.holder == null ? 255 : pow.holder, left], o);
+    o += 6 + pow.items.length;
   }
+  out[o] = LOOK_MARK; out[o + 1] = lookN; o += 2;
+  for (const e of ents) { out[o] = e.id & 255; out[o + 1] = Math.max(0, Math.min(3, e.rfx | 0)); o += 2; }
   return buf;
 }
 
@@ -328,7 +335,8 @@ export function decode(buf) {
       type, ver, mode,
       bots: (flags & 1) === 0,
       privateRoom: !!(flags & 2),
-      name: decStr(view, o), playerId: decStr(view, o), token: decStr(view, o), room: decStr(view, o)
+      name: decStr(view, o), playerId: decStr(view, o), token: decStr(view, o), room: decStr(view, o),
+      rfx: o.i < u8.byteLength ? Math.max(0, Math.min(3, view.getUint8(o.i))) : 0
     };
   }
   if (type === C_INPUT) {
@@ -435,6 +443,14 @@ export function decode(buf) {
         items: Array.from(u8.subarray(i + 2, p), id => ITEM_IDS[id] || null),
         state: view.getUint8(p), kind, holder: who === 255 ? null : who, left: inKills(kind) ? left : left / 10
       };
+      i = p + 4;
+    }
+    if (view.byteLength >= i + 2 && view.getUint8(i) === LOOK_MARK) {
+      const nL = view.getUint8(i + 1); i += 2;
+      if (view.byteLength >= i + nL * 2) {
+        const byId = new Map(ents.map(e => [e.id, e]));
+        for (let k = 0; k < nL; k++) { const e = byId.get(view.getUint8(i)); if (e) e.rfx = view.getUint8(i + 1) & 3; i += 2; }
+      }
     }
     return {type, tick, lastProcessedSeq, timeLeft, local, ents, events, ctf, power};
   }

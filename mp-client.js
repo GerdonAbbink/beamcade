@@ -174,6 +174,14 @@ async function idToken() {
 function playerName() {
   try { return (bc.fbName && bc.fbName()) || 'Player'; } catch (e) { return 'Player'; }
 }
+function playerRfx() {
+  try { return (bc.rfx | 0) & 3; } catch (e) { return 0; }
+}
+function applyLook(id, rfx) {
+  const n = names[id] || (names[id] = {id, name: 'Player', bot: false});
+  n.rfx = rfx | 0;
+  const e = entOf(id); if (e) e.rfx = n.rfx;
+}
 
 function privateBotsOn() {
   return true;
@@ -239,7 +247,7 @@ function bindTransport(t) {
   });
   t.on('match', info => {
     names = {};
-    (info.names || []).forEach(n => { if (n) names[n.id] = n; });
+    (info.names || []).forEach(n => { if (n) { names[n.id] = n; const e = entOf(n.id); if (e) e.rfx = n.rfx | 0; } });
     boardKey = ''; // drawn again once the bodies have the new names
   });
   t.on('snapshot', snap => {
@@ -565,6 +573,7 @@ function reconcile(snap) {
     meshEnt.deaths = se.deaths;
     meshEnt.team = se.team;
     meshEnt.bot = !!(se.flags & FL_BOT);
+    meshEnt.rfx = se.rfx != null ? se.rfx | 0 : (names[se.id] && names[se.id].rfx | 0);
     dressRemote(meshEnt, se.id, !!(se.flags & FL_OUT), !!(se.flags & FL_GHOST), !!(se.flags & FL_SHIELD));
   }
   dropMissingRemotes(live);
@@ -621,7 +630,8 @@ function applyEvents(events) {
   const slot = window.__mpSlot | 0;
   for (const ev of events) {
     if (!firstSeen(seenEv, ev)) continue;
-    if (ev.kind === EV_JOIN && ev.extra) names[ev.a] = {id: ev.a, name: ev.extra.name, bot: !!ev.extra.bot};
+    if (ev.kind === EV_JOIN && ev.extra) { names[ev.a] = {id: ev.a, name: ev.extra.name, bot: !!ev.extra.bot, rfx: ev.extra.rfx | 0}; applyLook(ev.a, ev.extra.rfx); }
+    if (ev.kind === 3 && ev.extra && ev.extra.rfx != null) applyLook(ev.a, ev.extra.rfx);
     if (ev.kind === EV_LEAVE) delete names[ev.a];
     if (ev.kind === EV_SHOT && ev.extra) {
       const {ex, ey, ez} = ev.extra, from = entOf(ev.a);
@@ -707,6 +717,7 @@ function presentHost() {
     meshEnt.deaths = se.deaths;
     meshEnt.team = se.team;
     meshEnt.bot = !!se.bot;
+    meshEnt.rfx = se.rfx | 0;
     meshEnt.pos.set(se.x, se.y, se.z);
     meshEnt.yaw = se.yaw;
     meshEnt.pitch = se.pitch || 0;
@@ -853,7 +864,7 @@ async function connectWith(hello) {
   note('Connecting to ' + base + '…');
   const token = await idToken();
   net.playerId = net.playerId || '';
-  net.connect(base, {...hello, name: playerName(), token, playerId: net.playerId, mode: matchMode()});
+  net.connect(base, {...hello, name: playerName(), token, playerId: net.playerId, mode: matchMode(), rfx: playerRfx()});
 }
 
 async function joinP2p(code) {
@@ -861,7 +872,7 @@ async function joinP2p(code) {
   const base = p2pUrl();
   if (!base) { note('Could not connect'); return false; }
   hostSess = null;
-  const guest = new P2PGuest({workerUrl: base, code, name: playerName()});
+  const guest = new P2PGuest({workerUrl: base, code, name: playerName(), rfx: playerRfx()});
   bindTransport(guest);
   note('Joining ' + code + '…');
   const wait = armHello(12000);
@@ -881,7 +892,7 @@ async function hostP2p(opt = {}) {
   const arena = opt.arena != null ? opt.arena | 0 : hostArena();
   const mode = opt.mode != null ? opt.mode | 0 : matchMode();
   hostSess = new P2PHost({
-    workerUrl: base, code, name: playerName(), mode, arena, bots, maxBots: botCount, seed: opt.seed,
+    workerUrl: base, code, name: playerName(), rfx: playerRfx(), mode, arena, bots, maxBots: botCount, seed: opt.seed,
     deferWelcome: !!opt.deferWelcome, isPublic: opt.isPublic === true, map: opt.map || mapNameOf(arena),
     matchLen: clampRoundLen(opt.matchLen == null ? MATCH : opt.matchLen), maxScore: opt.maxScore, rules: opt.rules
   });

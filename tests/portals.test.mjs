@@ -64,12 +64,12 @@ function testTrip() {
   assert(!e.prtCd, 'a high portal must not catch players on the floor under it');
 }
 
-// from the back, from the side and backwards: always out of the front of the other one, and you look straight out of it
+// from the front, from the back and backwards: always out of the front of the other one, and you look straight out of it. Sides of the frame are solid
 function testAnySide() {
   rounds(3, (map, label) => map.portals.forEach((p, i) => {
     const q = map.portals[i ^ 1], wall = Math.abs(p.x) > 39;
     // [start in front of the ring, start beside it, velocity along the way it faces, velocity sideways, view compared with the velocity]
-    for (const [f, s, vf, vs, turn] of [[1.2, 0, -8, 0, 0], [1.2, 0, -8, 0, Math.PI], ...wall ? [] : [[-1.2, 0, 8, 0, 0], [-1.2, 1, 8, 0, 0], [-1.2, 0, 8, 0, Math.PI], [0, 1.9, .5, -8, 0], [0, -1.9, -.5, 8, 0]]]) {
+    for (const [f, s, vf, vs, turn] of [[1.2, 0, -8, 0, 0], [1.2, 0, -8, 0, Math.PI], ...wall ? [] : [[-1.2, 0, 8, 0, 0], [-1.2, 1, 8, 0, 0], [-1.2, 0, 8, 0, Math.PI]]]) {
       const vx = p.nx * vf + p.nz * vs, vz = p.nz * vf - p.nx * vs, e = ent({x: p.x + p.nx * f + p.nz * s, y: p.y, z: p.z + p.nz * f - p.nx * s, vx, vz, yaw: Math.atan2(-vx, -vz) + turn});
       const l = `${label}: portal ${i} from ${f}, ${s}`;
       let n = 0; while (!e.prtCd && n++ < 30) physics(map, e, TICK_DT);
@@ -78,6 +78,20 @@ function testAnySide() {
       assert(-Math.sin(e.yaw) * q.nx - Math.cos(e.yaw) * q.nz > .999, l + ' does not make you look out of the front');
     }
   }));
+}
+
+// skatepark pipe: walk at the side, you stop on the pipe; front still goes through
+function testPipeSide() {
+  const map = buildMap({seed: 3, arena: 5, mode: 0}), p = map.portals[0];
+  const side = ent({x: p.x + p.nz * 3.2, y: p.y, z: p.z - p.nx * 3.2, vx: -p.nz * 10, vz: p.nx * 10});
+  for (let i = 0; i < 40; i++) physics(map, side, TICK_DT);
+  assert(!side.prtCd, 'side of the skatepark pipe must not teleport');
+  const along = (side.x - p.x) * p.nz - (side.z - p.z) * p.nx;
+  assert(Math.abs(along) > 1.7, 'pipe side stops you, at ' + along);
+  const front = ent({x: p.x + p.nx * 1.6, y: p.y, z: p.z + p.nz * 1.6, yaw: Math.atan2(p.nx, p.nz)});
+  front.inp.fwd = 1;
+  let n = 0; while (!front.prtCd && n++ < 60) physics(map, front, TICK_DT);
+  assert(front.prtCd > 0, 'front of the skatepark pipe still teleports');
 }
 
 // nobody starts in a portal and no item lies in one
@@ -176,7 +190,7 @@ function testOpen() {
 }
 
 let failed = 0;
-for (const [name, fn] of [['same-table', testSameTable], ['spots', testSpots], ['room', testRoom], ['trip', testTrip], ['any-side', testAnySide], ['clear', testClear], ['online-view', testOnlineView], ['routes', testRoutes], ['shed-roof', testShedRoof], ['way-open', testOpen]]) {
+for (const [name, fn] of [['same-table', testSameTable], ['spots', testSpots], ['room', testRoom], ['trip', testTrip], ['any-side', testAnySide], ['pipe-side', testPipeSide], ['clear', testClear], ['online-view', testOnlineView], ['routes', testRoutes], ['shed-roof', testShedRoof], ['way-open', testOpen]]) {
   try { fn(); console.log('ok', name); } catch (e) { failed++; console.error('FAIL', name, e.message); }
 }
 if (failed) { console.error(failed + ' failed'); process.exit(1); }
