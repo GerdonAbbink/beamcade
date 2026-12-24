@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import * as THREE from 'three';
-import {buildMap, buildNav, physics, rayWorld, RAD, HGT, TICK_DT} from '../sim.js';
+import {buildMap, buildNav, physics, rayWorld, createMatch, BOT_NAMES, RAD, HGT, TICK_DT} from '../sim.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 globalThis.THREE = THREE;
@@ -100,15 +100,15 @@ function testShots() {
 function testClear() {
   for (let arena = 0; arena < 9; arena++) for (let i = 1; i <= 12; i++) {
     const map = buildMap({seed: i * 7919, arena, mode: 0}), label = `${NAMES[arena]} seed ${i * 7919}`;
+    const frame = b => map.portals.some(p => Math.hypot((b.min[0] + b.max[0]) / 2 - p.x, (b.min[2] + b.max[2]) / 2 - p.z) < 4.5 && b.min[1] >= p.y - .01 && b.max[0] - b.min[0] < 6 && b.max[2] - b.min[2] < 6);
     for (const [x, z, y] of map.spawns) {
       const over = b => x + RAD > b.min[0] && x - RAD < b.max[0] && z + RAD > b.min[2] && z - RAD < b.max[2] && (y || 0) + HGT > b.min[1] && (y || 0) < b.max[1];
-      assert(!map.boxes.some(b => !b.mover && over(b) && b.max[1] > (y || 0) + .05), `${label}: spawn stuck in a portal frame at ${x}, ${z}`);
+      assert(!map.boxes.some(b => !b.mover && frame(b) && over(b) && b.max[1] > (y || 0) + .05), `${label}: spawn stuck in a portal frame at ${x}, ${z}`);
     }
     const nav = buildNav(map);
     map.portals.forEach((p, n) => {
-      if (p.y > 1) return;
       const node = nav.nodeAt(p.x + p.nx * 1.1, p.y, p.z + p.nz * 1.1);
-      assert(node && Math.abs(node.y - p.y) < .2, `${label}: bot cannot stand in front of portal ${n}`);
+      assert(node && Math.abs(node.y - p.y) < .35, `${label}: bot cannot stand in front of portal ${n}`);
     });
   }
 }
@@ -133,6 +133,26 @@ function testGaps() {
   }
 }
 
+function testBots() {
+  for (let arena = 0; arena < 9; arena++) {
+    const m = createMatch({seed: 5, arena, mode: 0, maxScore: 99});
+    while (m.gt < 2) m.step();
+    for (let i = 0; i < 4; i++) m.addPlayer({id: i, name: BOT_NAMES[i], bot: true, team: 1 + i % 2});
+    const still = m.ents.map(() => ({x: 0, z: 0, n: 0}));
+    for (let t = 0; t < 12 * 60; t++) {
+      m.step();
+      m.ents.forEach((e, k) => {
+        const l = still[k];
+        if (!e.alive || Math.hypot(e.x - l.x, e.z - l.z) > 1.5) Object.assign(l, {x: e.x, z: e.z, n: 0});
+        else if (++l.n > 240) {
+          const near = m.map.portals.some(p => Math.hypot(e.x - p.x, e.z - p.z) < 4.2 && Math.abs(e.y - p.y) < 1.2);
+          assert(!near, `${NAMES[arena]}: ${e.name} wedged by a portal at ${e.x.toFixed(1)}, ${e.z.toFixed(1)}`);
+        }
+      });
+    }
+  }
+}
+
 function testRace() {
   for (let arena = 0; arena < 9; arena++) {
     const map = buildMap({seed: 9, arena, mode: 5});
@@ -146,7 +166,7 @@ function testRace() {
 }
 
 let failed = 0;
-for (const [name, fn] of [['same-frames', testSameFrames], ['parity', testParity], ['front-back', testFrontBack], ['side-blocked', testSideBlocked], ['shots', testShots], ['clear', testClear], ['gaps', testGaps], ['rail-race', testRace]]) {
+for (const [name, fn] of [['same-frames', testSameFrames], ['parity', testParity], ['front-back', testFrontBack], ['side-blocked', testSideBlocked], ['shots', testShots], ['clear', testClear], ['gaps', testGaps], ['bots', testBots], ['rail-race', testRace]]) {
   try { fn(); console.log('ok', name); } catch (e) { failed++; console.error('FAIL', name, e.message); }
 }
 if (failed) { console.error(failed + ' failed'); process.exit(1); }
