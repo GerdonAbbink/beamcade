@@ -117,6 +117,11 @@ export function applyPhoneMenu(html) {
     'profile looks heading'
   );
   swap(
+    '<section class="psec" id="secLoadout"><h3>Equipped loadout</h3>',
+    '<section class="psec" id="secLoadout"><h3>Current loadout</h3>',
+    'profile loadout heading'
+  );
+  swap(
     'STYLE BANK ${bank.toLocaleString()}',
     'STYLE ${bank.toLocaleString()}',
     'profile style label'
@@ -142,28 +147,64 @@ export function applyPhoneMenu(html) {
   #menu #profTabs .chip{justify-content:center;text-align:center;align-items:center}
   #menu #pProfile[data-ptab="looks"] .pbody{
     grid-template-columns:128px minmax(0,1fr);
-    grid-template-rows:minmax(0,1fr) minmax(0,2fr);
+    grid-template-rows:minmax(0,1fr) minmax(0,3fr);
     overflow:visible
   }
+  #menu #pProfile[data-ptab="looks"] #profTabs{grid-row:1 / span 2;height:100%}
   #menu #pProfile[data-ptab="looks"] #secLoadout{
-    grid-column:2;grid-row:1;padding:8px 10px;overflow:visible
+    grid-column:2;grid-row:1;padding:6px 10px 8px;overflow:visible;
+    display:flex;flex-direction:column;min-height:0
   }
-  #menu #pProfile[data-ptab="looks"] #secLoadout > h3{display:none!important}
+  #menu #pProfile[data-ptab="looks"] #secLoadout > h3{
+    display:block!important;margin:0 0 4px!important;flex:none;
+    font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--c)
+  }
   #menu #pProfile[data-ptab="looks"] #loadout{
+    flex:1 1 auto;min-height:0;
     grid-template-columns:repeat(6,minmax(0,1fr));
     grid-template-rows:minmax(0,1fr);
-    height:100%;align-content:stretch
+    height:auto;align-content:stretch;gap:6px
   }
-  #menu #pProfile[data-ptab="looks"] #loadout div{min-width:0;overflow:hidden}
-  #menu #pProfile[data-ptab="looks"] #loadout b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #menu #pProfile[data-ptab="looks"] #loadout div{
+    min-width:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center;padding:4px 6px
+  }
+  #menu #pProfile[data-ptab="looks"] #loadout b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
   #menu #pProfile[data-ptab="looks"] #secLooks{
-    grid-column:2;grid-row:2;overflow:visible;padding:10px 12px 12px
+    grid-column:2;grid-row:2;overflow:visible;padding:8px 10px 10px;
+    display:flex;flex-direction:column;min-height:0
+  }
+  #menu #pProfile[data-ptab="looks"] #secLooks > h3{margin:0 0 6px!important;flex:none}
+  #menu #pProfile[data-ptab="looks"] #lookCats{
+    display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr));
+    gap:4px;padding:4px 2px;margin:0;flex:none;overflow:visible
+  }
+  #menu #pProfile[data-ptab="looks"] #lookCats .chip{
+    min-height:36px;padding:2px 2px;font-size:10px;letter-spacing:0;justify-content:center;width:100%
   }
   #pProfile[data-ptab="looks"] #lookCats,
   #pProfile[data-ptab="looks"] #looks,
   #pProfile[data-ptab="looks"] #looks .cat,
   #pProfile[data-ptab="looks"] #looks .chips{overflow:visible}
-  #pProfile[data-ptab="looks"] #looks .chips{padding:10px 8px}
+  #menu #pProfile[data-ptab="looks"] #looks{
+    flex:1 1 auto;min-height:0;display:flex;flex-direction:column
+  }
+  #menu #pProfile[data-ptab="looks"] #looks{
+    overflow:visible;padding:4px 6px 8px
+  }
+  #menu #pProfile[data-ptab="looks"] #looks .cat{
+    flex:1 1 auto;min-height:0;display:flex;flex-direction:row;flex-wrap:wrap;align-content:flex-start;align-items:stretch;gap:8px
+  }
+  #menu #pProfile[data-ptab="looks"] #looks .cat .prev,
+  #menu #pProfile[data-ptab="looks"] #looks .cat .prev.big{
+    flex:1 0 100%;min-height:56px;max-height:64px;height:64px;width:100%;aspect-ratio:auto
+  }
+  #menu #pProfile[data-ptab="looks"] #looks .chips{
+    flex:1 1 auto;display:flex;flex-wrap:wrap;align-content:flex-start;
+    gap:8px;padding:6px 4px;margin:0;overflow:visible;min-width:0
+  }
+  #menu #pProfile[data-ptab="looks"] #looks .chip{
+    min-height:40px;padding:6px 12px;font-size:13px;justify-content:center;width:auto;flex:0 1 auto
+  }
   #pProfile #xsRow{display:none!important}
 
   /* medals / badges: readable wrap grid, vertical scroll */
