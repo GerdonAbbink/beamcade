@@ -31,7 +31,7 @@ const game = new Function(...Object.keys(env), `let mode = 0;\n${html.slice(from
     // the hitboxes the models were made for, before the sim map replaces them
     drawn(map) {
       world.clear(); [items, movers, towers, boxes, ramps, floaters, portals, pads, spawns].forEach(a => { a.length = 0; });
-      layoutRnd = seededRnd(map.seed); try { buildModels(); } finally { layoutRnd = null; }
+      layoutRnd = seededRnd(map.seed); try { buildModels(); solidPortalFrames(arena, portals, solid); } finally { layoutRnd = null; }
       return {boxes: [...boxes], ramps: [...ramps], towers: [...towers], pads: [...pads], portals: [...portals]};
     }};`)(...Object.values(env));
 

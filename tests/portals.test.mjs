@@ -77,6 +77,13 @@ function testAnySide() {
       assert(e.vx * q.nx + e.vz * q.nz > 0, l + ' throws you back in');
       assert(-Math.sin(e.yaw) * q.nx - Math.cos(e.yaw) * q.nz > .999, l + ' does not make you look out of the front');
     }
+    if (wall) return;
+    for (const s of [1.9, -1.9]) {
+      const e = ent({x: p.x + p.nz * Math.sign(s) * 3.5, y: p.y, z: p.z - p.nx * Math.sign(s) * 3.5, vx: -p.nz * Math.sign(s) * 8, vz: p.nx * Math.sign(s) * 8});
+      e.yaw = Math.atan2(-e.vx, -e.vz);
+      for (let n = 0; n < 30; n++) physics(map, e, TICK_DT);
+      assert(!e.prtCd, `${label}: portal ${i} opened from the side at ${s}`);
+    }
   }));
 }
 

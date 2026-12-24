@@ -180,20 +180,37 @@ const PORTALS = [
   [[0, 18, 0, -1, 0], [0, -18, 0, 1, 0]], // you run out onto the middle jump pad
   [[39.2, 12, -1, 0, 0], [-18.4, 16, 1, 0, 6], [-39.2, -12, 1, 0, 0], [18.4, -16, -1, 0, 6]], // hole in the wall, out on a high deck
   [[-24, 36.5, 0, -1, 5], [24, -36.5, 0, 1, 5]], // on the long worktops: from one high counter to the other
-  [[36, 0, 0, -1, 0], [-36, 0, 0, 1, 0]] // behind the side decks
+  [[36.15, 0, 0, -1, 0], [-36.15, 0, 0, 1, 0]] // behind the side decks, room to walk on both sides
 ];
 const portalSpots = (arena, race) => (!race || arena === 8) && PORTALS[arena] || PORTAL_ENDS; // a map without a row uses the two ends. The Factory has its main line there, also in a race
-// portal frames: solid sides of the models round a ring, so you walk in from the front or the back. Wall holes already have the wall. Same in index.html and sim.js
-function portalFrames(portals, add) {
-  for (const p of portals) {
-    if (Math.abs(p.x) > 39 || Math.abs(p.z) > 39) continue;
-    const along = 1.7, thick = .5, gap = 2.05, h = 3.5;
-    const bw = Math.abs(p.nx) * along + Math.abs(p.nz) * thick;
-    const bd = Math.abs(p.nz) * along + Math.abs(p.nx) * thick;
-    for (const s of [-1, 1]) add(p.x + p.nz * s * gap, p.z - p.nx * s * gap, bw, bd, p.y, h);
-  }
-}
 // end of portals
+
+// portal frames: solid sides, posts and tops of each portal model. The middle stays open. Same in index.html and sim.js (tests/portal-collision.test.mjs).
+// [lx, lz, side size, along size, y0, height] in portal space, facing +along
+const PORTAL_FRAME = [
+  [[-2.55, 0, .75, 1.25, 0, 3.4], [2.55, 0, .75, 1.25, 0, 3.4], [0, 0, 4.3, .8, 3.35, .85]], // Neon crystal gate
+  [[-2.25, -.1, .85, 1.25, 0, 3.45], [2.25, -.1, .85, 1.25, 0, 3.45], [0, -.08, 5.3, .9, 3.48, .7]], // Playroom books
+  [[-1.92, 0, .5, 1.25, 0, 3.4], [1.92, 0, .5, 1.25, 0, 3.4], [-2.05, 0, .5, 1.25, 0, 1.2], [2.05, 0, .5, 1.25, 0, 1.2], [0, 0, 3.5, .9, 3.35, .5]], // Battlefield pipe and sandbags
+  [[-2.12, 0, .5, 1.25, 0, 3.5], [2.12, 0, .5, 1.25, 0, 3.5], [0, 0, 4.6, .7, 3.5, .9]], // Rooftops lift
+  [[-2.2, 0, .7, 1.25, 0, 3.3], [2.2, 0, .7, 1.25, 0, 3.3], [-2.5, 0, .85, 1.25, 0, 2.85], [2.5, 0, .85, 1.25, 0, 2.85], [0, 0, 4.2, .55, 3.3, 1]], // Dock arch
+  [[-1.9, 0, .48, 1.7, 0, 3.4], [1.9, 0, .48, 1.7, 0, 3.4], [-2.45, 0, .7, 1.3, 0, 1.35], [2.45, 0, .7, 1.3, 0, 1.35], [0, 0, 3.5, .9, 3.38, .45]], // Skatepark pipe
+  [[-2, 0, .55, 1.25, 0, 1.9], [2, 0, .55, 1.25, 0, 1.9], [-1.88, 0, .32, 1.25, .15, 3.2], [1.88, 0, .32, 1.25, .15, 3.2], [0, 0, 1.2, .3, 3.55, .4]], // Pinball hoop
+  [[-2.1, 0, .7, 1.25, 0, 3.3], [2.1, 0, .7, 1.25, 0, 3.3], [0, 0, 3.6, .9, 3.35, .85]], // Kitchen doughnut
+  [[-2, 0, .55, 1.25, 0, 3.4], [2, 0, .55, 1.25, 0, 3.4], [0, 0, 4.2, .9, 3.4, .9]] // Factory scanner
+];
+const PORTAL_WALL = {
+  1: [[-2.25, -.1, .85, 1.25, 0, 3.5], [2.25, -.1, .85, 1.25, 0, 3.5], [0, -.08, 5.3, .9, 3.48, .7]],
+  6: [[-2.15, -.55, .7, 1.25, 0, 3.5], [2.15, -.55, .7, 1.25, 0, 3.5], [0, -.55, 4.4, .4, 3.4, .7]]
+};
+function portalFrameBoxes(arena, p) {
+  const rows = Math.abs(p.x) > 39 && PORTAL_WALL[arena] || PORTAL_FRAME[arena];
+  return rows.map(([lx, lz, sw, aw, y0, h]) => {
+    const onX = Math.abs(p.nx) > .5;
+    return [p.x + p.nz * lx + p.nx * lz, p.z - p.nx * lx + p.nz * lz, onX ? aw : sw, onX ? sw : aw, p.y + y0, h];
+  });
+}
+function solidPortalFrames(arena, portals, put) { for (const p of portals) for (const b of portalFrameBoxes(arena, p)) put(...b); }
+// end of portal frames
 
 // own layouts: a map with a row here gets its own places to stand in place of the towers, mid blocks and decks of the shared layout(). The centre stays the map's own.
 // A plan is numbers only, so index.html and sim.js use the same text (tests/map-plans.test.mjs). Rail race never uses one, so saved ghosts fit.
@@ -902,7 +919,6 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: {x: 11, y: 0, z: 0}};
     addMover(6, 6, .5, t => ({x: -8, y: 6, z: Math.sin(t * .25) * 28}));
   }
-
   const rampY = (r, x, z) => {
     const a = r.axis === 'x' ? x : z, c = r.axis === 'x' ? z : x;
     if (c < r.c0 || c > r.c1) return null;
@@ -915,7 +931,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     if (!boxes.some(b => b.max[1] > .6 && b.min[1] < 2 && x > b.min[0] - 1.2 && x < b.max[0] + 1.2 && z > b.min[2] - 1.2 && z < b.max[2] + 1.2) && !ramps.some(r => rampY(r, x, z) !== null)) waypoints.push({x, y: 0, z});
   }
   pads.forEach(p => { waypoints.push({x: p.x, y: 0, z: p.z}); waypoints.push({x: p.x, y: 0, z: p.z}); });
-  portals.filter(p => p.y < 1).forEach(p => waypoints.push({x: p.x - p.nx * .5, y: 0, z: p.z - p.nz * .5}));
+  portals.filter(p => p.y < 1).forEach(p => waypoints.push({x: p.x + p.nx * 1.4, y: 0, z: p.z + p.nz * 1.4}));
   const rampEnds = [];
   for (const r of ramps) {
     const m = (r.c0 + r.c1) / 2, d = Math.sign(r.a1 - r.a0);
@@ -953,8 +969,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     pts.push(pts[0]);
     race = pts.map(([x, y, z]) => ({x, y: y + 1.6, z}));
   }
-
-  portalFrames(portals, addBox);
+  solidPortalFrames(arena, portals, addBox);
   return {seed, arena, mode, boxes, ramps, vents, jets, belts, line, pads, portals, spawns, floaters, towers, movers, items, waypoints, rampEnds, towerTops, hills, hill, flags, race, rareSpot, cover, rng};
 }
 
@@ -1178,7 +1193,7 @@ export function physics(map, e, dt) {
   e.prtCd = Math.max(0, (e.prtCd || 0) - dt);
   if (e.prtCd <= 0) map.portals.forEach((p, i) => {
     const rx = e.x - p.x, rz = e.z - p.z, along = rx * p.nx + rz * p.nz, side = Math.abs(rx * p.nz - rz * p.nx);
-    // a box round the ring: in from any side, always out of the front of the other one, and you look straight out of it (G)
+    // a box round the ring: in from the front or the back, always out of the front of the other one, and you look straight out of it (G)
     if (Math.abs(along) < .6 && side < 1.3 && e.y < p.y + 1.6 && e.y > p.y - .5) {
       const into = e.vx * p.nx + e.vz * p.nz, w = into ? Math.sign(into) : along < 0 ? 1 : -1; // -1 = in from the front, 1 = from the back
       const q = map.portals[i ^ 1], rot = Math.atan2(q.nx, q.nz) - Math.atan2(w * p.nx, w * p.nz), c = Math.cos(rot), s = Math.sin(rot);
