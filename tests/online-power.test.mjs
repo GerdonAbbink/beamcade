@@ -113,7 +113,8 @@ assert(createMatch({seed: 1, matchLen: 90}).rare.next.length === 1 && !createMat
   const power = {items: ['ghost', null, 'style'], state: 0, kind: 'hunt', holder: 0, left: 11.7};
   for (const c of [null, ctf]) {
     const plain = new Uint8Array(encodeSnapshot({...snap, ctf: c})), full = new Uint8Array(encodeSnapshot({...snap, ctf: c, power})), got = decode(full.buffer);
-    assert(plain.every((b, i) => full[i] === b), 'only bytes at the end are new');
+    const look = 2 + snap.ents.length * 2;
+    assert(plain.slice(0, -look).every((b, i) => full[i] === b), 'only bytes at the end are new');
     assert(JSON.stringify(got.power) === JSON.stringify(power) && JSON.stringify(got.ctf) === JSON.stringify(c), 'round trip ' + JSON.stringify(got.power));
     assert(decode(plain.buffer).power === null, 'an old host sends none');
   }

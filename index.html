@@ -3161,6 +3161,16 @@ const PORTALS = [
   [[36, 0, 0, -1, 0], [-36, 0, 0, 1, 0]] // behind the side decks
 ];
 const portalSpots = (arena, race) => (!race || arena === 8) && PORTALS[arena] || PORTAL_ENDS; // a map without a row uses the two ends. The Factory has its main line there, also in a race
+// portal frames: solid sides of the models round a ring, so you walk in from the front or the back. Wall holes already have the wall. Same in index.html and sim.js
+function portalFrames(portals, add) {
+  for (const p of portals) {
+    if (Math.abs(p.x) > 39 || Math.abs(p.z) > 39) continue;
+    const along = 1.7, thick = .5, gap = 2.05, h = 3.5;
+    const bw = Math.abs(p.nx) * along + Math.abs(p.nz) * thick;
+    const bd = Math.abs(p.nz) * along + Math.abs(p.nx) * thick;
+    for (const s of [-1, 1]) add(p.x + p.nz * s * gap, p.z - p.nx * s * gap, bw, bd, p.y, h);
+  }
+}
 // end of portals
 
 // own layouts: a map with a row here gets its own places to stand in place of the towers, mid blocks and decks of the shared layout(). The centre stays the map's own.
@@ -6965,6 +6975,7 @@ if (document.fonts) document.fonts.ready.then(makeSigns);
 function seededRnd(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function buildModels(th) { // th: the Neon theme of the room, else your own pick
   if (arena === 1) arenaPlay(); else if (arena === 2) arenaWar(); else if (arena === 3) arenaRoof(); else if (arena === 4) arenaDock(); else if (arena === 5) arenaPark(); else if (arena === 6) arenaPin(); else if (arena === 7) arenaKitchen(); else if (arena === 8) arenaFactory(); else arenaNeon(THEMES[th || theme] || THEMES.neon);
+  portalFrames(portals, solid);
 }
 // night: the arena's own lights drop to almost nothing, so beams and glows light it
 function nightLook() {
@@ -7205,20 +7216,21 @@ function dashFx(e, dx, dz) {
   }
 }
 function updAfter(dt) { for (let i = after.length - 1; i >= 0; i--) { const a = after[i]; a.t -= dt; a.m.material.opacity = Math.max(0, a.t) * .8; if (a.t <= 0) { scene.remove(a.m); a.m.geometry.dispose(); a.m.material.dispose(); after.splice(i, 1); } } }
-// respawn effects from the shop (your own spawn only). Purely visual: spawn stays instant, grace and shield are untouched.
+// respawn effects from the shop. Own spawn uses your pick; online others show theirs. Purely visual: spawn stays instant, grace and shield are untouched.
 function respawnFx(e) {
-  const k = lk.rfx | 0, x = e.pos.x, y = e.pos.y, z = e.pos.z, col = player.base;
+  if (e.pw && e.pw.ghost) return; // ghost: no spawn look
+  const mine = e === player, k = (mine ? lk.rfx : e.rfx) | 0, x = e.pos.x, y = e.pos.y, z = e.pos.z, col = mine ? player.base : e.color;
   if (k === 1) { // Beam-in: a column of light drops onto you, then a ring on the floor
     for (let i = 0; i < 70; i++) { const hh = 2 + Math.random() * 16, a = (i % 7) / 7 * 6.283, r = i % 7 ? 1.8 : 0; spark(x + Math.cos(a) * r, y + hh, z + Math.sin(a) * r, 0, -hh / .35, 0, i % 3 ? 0xffffff : col, .35, 0); } // a center column and 6 around you, so you see it in first person
     fxq.push({t: .3, f: () => { for (let i = 0; i < 36; i++) { const a = i / 36 * 6.283; spark(x, y + .1, z, Math.cos(a) * 7, 0, Math.sin(a) * 7, i % 2 ? col : 0xffffff, .4, 0); } const fl = flashes[flashI++ % 4]; fl.color.set(0xffffff); fl.position.set(x, y + 2, z); fl.distance = 16; fl.intensity = 5; }});
-    tone(1400, 300, .3, 'sine', .07);
+    if (mine) tone(1400, 300, .3, 'sine', .07);
   } else if (k === 2) { // Portal: swirling rings open around you, from the floor up
     for (let s = 0; s < 4; s++) fxq.push({t: s * .07, f: () => { const yy = y + .15 + s * .5; for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283 + s; spark(x + Math.cos(a) * 1.5, yy, z + Math.sin(a) * 1.5, -Math.sin(a) * 5 + Math.cos(a) * 1.5, .6, Math.cos(a) * 5 + Math.sin(a) * 1.5, i % 2 ? 0x9b6bff : col, .45, 0); } }});
     const fl = flashes[flashI++ % 4]; fl.color.set(0x9b6bff); fl.position.set(x, y + 1, z); fl.distance = 14; fl.intensity = 4;
-    tone(200, 700, .35, 'sine', .08);
+    if (mine) tone(200, 700, .35, 'sine', .08);
   } else if (k === 3) { // Pixel build: your body is built from blocks, bottom to top
     for (let s = 0; s < 6; s++) fxq.push({t: s * .06, f: () => { const yy = y + .15 + s * .3; for (let gx = -2; gx <= 2; gx++) for (let gz = -2; gz <= 2; gz++) { if (Math.abs(gx) < 2 && Math.abs(gz) < 2) continue; spark(x + gx * .55, yy, z + gz * .55, 0, 0, 0, (gx + gz + s) % 2 ? col : 0xffffff, .3, 0); } }});
-    tone(500, 500, .05, 'square', .05); tone(700, 700, .05, 'square', .05, .12); tone(1000, 1000, .06, 'square', .05, .24);
+    if (mine) { tone(500, 500, .05, 'square', .05); tone(700, 700, .05, 'square', .05, .12); tone(1000, 1000, .06, 'square', .05, .24); }
   } else burst(scBurst.set(x, y + 1, z), e.color, 30, 4);
 }
 // kill effects from the shop: extra sparks when you beam someone. Some come in steps, kept in fxq.
@@ -8340,7 +8352,7 @@ function spawnFx(e) {
     respawnFx(e); sfx.spawn();
     const h = selfBody.mesh.children[1]; h.scale.setScalar(HITMUL > 1 ? 1.8 : 1); h.position.y = HITMUL > 1 ? 1.75 : 1.52;
     selfBody.color = e.color; selfBody.sp.t = 0; paintEnt(selfBody); bodyStart(selfBody, x, y, z, !lk.rfx); // effects from the shop bring their own light
-  } else { if (e.deaths > 0) spawnSound(e); bodyStart(e, x, y, z, true); } // no sound for everyone at once at the start of a match
+  } else { if (e.deaths > 0) spawnSound(e); if (e.rfx) respawnFx(e); bodyStart(e, x, y, z, !e.rfx); } // no sound for everyone at once at the start of a match
   spawnRing(x, y, z, e === player ? player.base : e.color);
 }
 function bodyStart(e, x, y, z, beam) {
@@ -13319,7 +13331,7 @@ requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
 // online the host picks day or night for the whole room (Random is rolled once, by the host). Rooms made by Quick play are day, but the lights event can start one at night (matchEvent in sim.js)
 function applyMatchLook(seed) { setWeather(false, seed); if (night) setTimeout(() => { if (state === 'play' && isDark()) { announce('Night battle', 'g'); say('Night battle', true); } }, 1200); } // not for who joins after it turned to day
-window.__bc = {poseTick, tiltEnt, paintEnt, facLine, pix, ents, player, updSteps, stepCam, stepLag, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, set roomMax(v) { roomMax = v; }, set roomLen(v) { roomLen = v; }, set roomRules(v) { roomRules = v; }, set evLive(v) { evLive = v; }, get evFlip() { return evFlip; }, get evPhase() { return evPhase; }, get maxScore() { return maxScore(); }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, addFeed, netFx, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
+window.__bc = {get rfx() { return lk.rfx | 0; }, poseTick, tiltEnt, paintEnt, facLine, pix, ents, player, updSteps, stepCam, stepLag, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, set roomMax(v) { roomMax = v; }, set roomLen(v) { roomLen = v; }, set roomRules(v) { roomRules = v; }, set evLive(v) { evLive = v; }, get evFlip() { return evFlip; }, get evPhase() { return evPhase; }, get maxScore() { return maxScore(); }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, addFeed, netFx, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
 }
 </script>
 <script type="module" src="./mp-client.js"></script>
