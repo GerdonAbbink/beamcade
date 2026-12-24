@@ -106,6 +106,14 @@ for (let arena = 0; arena < 9; arena++) {
   }
 }
 
+// Orbital Dock: bots find a way to every power-up from every start spot (speed and ghost used to be on the freight modules, no way up)
+for (const seed of [1, 7, 42]) {
+  const map = buildMap({seed, arena: 4, mode: 0}), nav = buildNav(map);
+  for (const it of map.items) for (const [x, z, y] of map.spawns) {
+    assert(nav.field(nav.nodeAt(it.x, it.y, it.z)).dist[nav.nodeAt(x, y || 0, z).i] < 1e8, `Orbital Dock seed ${seed}: no way from ${x},${z} to ${it.kind}`);
+  }
+}
+
 // same kind comes back on the same spot
 for (let arena = 0; arena < 9; arena++) {
   const m = createMatch({seed: 7, arena, mode: 0});
