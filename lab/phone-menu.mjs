@@ -106,6 +106,100 @@ export function applyPhoneMenu(html) {
     'fullscreen click'
   );
 
+  swap(
+    '<button type="button" class="chip" data-ptab="looks">Looks &amp; Loadout</button>',
+    '<button type="button" class="chip" data-ptab="looks">Kit &amp; Loadout</button>',
+    'profile looks tab label'
+  );
+  swap(
+    '<section class="psec" id="secLooks"><h3 class="hrow"><span>Looks</span>',
+    '<section class="psec" id="secLooks"><h3 class="hrow"><span>Kit</span>',
+    'profile looks heading'
+  );
+  swap(
+    'STYLE BANK ${bank.toLocaleString()}',
+    'STYLE ${bank.toLocaleString()}',
+    'profile style label'
+  );
+  swap(
+    "tile(bank.toLocaleString(), 'Style to spend', 'bank')",
+    "tile(bank.toLocaleString(), 'Style', 'bank')",
+    'profile style tile'
+  );
+
+  after('#menu #pPause #pdiff button,#menu #pPause #ptrainDiff button{min-height:40px}\n}', `
+@media (max-height:519px) and (min-width:680px){
+  /* play: Play is 1/3 of the right column; level card is 1/4 of the left */
+  #menu:not(.over) #pMain .hero{grid-template-rows:minmax(0,1.5fr) minmax(0,1.5fr) minmax(0,1fr)}
+  #menu:not(.over) #pMain #play{flex:0 0 33.333%;min-height:0;height:auto}
+  #menu:not(.over) #pMain :is(#homeMode,#navCustom){flex:1 1 0}
+
+  /* online: taller host / key / join; drop the player + loadout row */
+  #pMulti .mpact .btn,#pMulti #lobbyCode{min-height:56px;font-size:16px;padding:8px 12px}
+  #mpPlayerRow{display:none!important}
+
+  /* me: centered sidebar, kit + loadout stacked, glow not clipped */
+  #menu #profTabs .chip{justify-content:center;text-align:center;align-items:center}
+  #menu #pProfile[data-ptab="looks"] .pbody{
+    grid-template-columns:128px minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr) minmax(0,2fr);
+    overflow:visible
+  }
+  #menu #pProfile[data-ptab="looks"] #secLoadout{
+    grid-column:2;grid-row:1;padding:8px 10px;overflow:visible
+  }
+  #menu #pProfile[data-ptab="looks"] #secLoadout > h3{display:none!important}
+  #menu #pProfile[data-ptab="looks"] #loadout{
+    grid-template-columns:repeat(6,minmax(0,1fr));
+    grid-template-rows:minmax(0,1fr);
+    height:100%;align-content:stretch
+  }
+  #menu #pProfile[data-ptab="looks"] #loadout div{min-width:0;overflow:hidden}
+  #menu #pProfile[data-ptab="looks"] #loadout b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #menu #pProfile[data-ptab="looks"] #secLooks{
+    grid-column:2;grid-row:2;overflow:visible;padding:10px 12px 12px
+  }
+  #pProfile[data-ptab="looks"] #lookCats,
+  #pProfile[data-ptab="looks"] #looks,
+  #pProfile[data-ptab="looks"] #looks .cat,
+  #pProfile[data-ptab="looks"] #looks .chips{overflow:visible}
+  #pProfile[data-ptab="looks"] #looks .chips{padding:10px 8px}
+  #pProfile #xsRow{display:none!important}
+
+  /* medals / badges: readable wrap grid, vertical scroll */
+  #pProfile[data-ptab="medals"] #medalGrid{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    grid-template-rows:none;
+    grid-auto-flow:row;
+    grid-auto-columns:auto;
+    overflow-x:hidden;overflow-y:auto;
+    scroll-snap-type:none;
+    padding:4px
+  }
+  #pProfile[data-ptab="medals"] #medalGrid button{min-height:52px;padding:6px 4px}
+  #pProfile[data-ptab="medals"] #medalGrid button div:last-child{
+    white-space:normal;overflow:visible;text-overflow:unset;font-size:11px!important;line-height:1.2
+  }
+  #pProfile[data-ptab="medals"] #badges ul{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:none;
+    grid-auto-flow:row;
+    grid-auto-columns:auto;
+    overflow-x:hidden;overflow-y:auto;
+    scroll-snap-type:none
+  }
+  #pProfile[data-ptab="medals"] #badges li{font-size:12px;padding:8px 6px;min-height:40px}
+  #pProfile[data-ptab="medals"] #badges li b{
+    font-size:12px;white-space:normal;overflow:visible;text-overflow:unset
+  }
+
+  /* settings: centered tabs; audio segs keep a border */
+  #menu #pSettings #setTabs .chip{justify-content:center;text-align:center;align-items:center}
+  #pSettings .pane[data-pane="audio"] .seg{border:1px solid #ffffff33}
+  #pSettings .pane[data-pane="audio"] .seg button{border:1px solid #ffffff33}
+}
+`, 'phone layout tweaks');
+
   after('</body>', `<script>
 {
   const lab = document.getElementById('lab'), back = document.getElementById('labBack');
