@@ -210,7 +210,8 @@ function bindTransport(t) {
     snapHz = w.snapHz || 30;
     const map = buildMap({seed: w.seed, arena: w.arena, mode: w.mode});
     const rules = cleanRules(w.mode, w.rules);
-    const event = matchEvent(w.arena, w.mode, w.seed, rules.night);
+    const event = matchEvent(w.arena, w.mode, w.seed, rules.night, rules);
+    if (rules.power === 'off') map.items.length = 0; // no spots to draw
     bc.roomRules = {...rules, seed: w.seed};
     bc.buildArenaFromSim(map, event.night, rules.theme);
     if (bc.syncViewport) bc.syncViewport({resetFov: true});

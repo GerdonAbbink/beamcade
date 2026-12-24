@@ -1,6 +1,6 @@
 // The rules of an online room (night, bot skill, teams, theme) go from the host to every guest, and the match plays by them.
 import fs from 'node:fs';
-import {cleanRules, clampRoundLen, buildMap, hillAt, ROOM_RULES, TICK_DT, SPAWNLOCK, createMatch, matchEvent, ROOM_THEMES, SK, CTF_BOTS} from '../sim.js';
+import {cleanRules, clampRoundLen, buildMap, hillAt, ROOM_RULES, TICK_DT, SPAWNLOCK, createMatch, matchEvent, EVENTS, ROOM_THEMES, SK, CTF_BOTS} from '../sim.js';
 import {HostMatch, P2PHost, mpMatchXp} from '../p2p.js';
 
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
@@ -8,7 +8,7 @@ const same = (a, b, msg) => assert(JSON.stringify(a) === JSON.stringify(b), msg 
 const read = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'), html = read('index.html');
 
 // wrong or missing values give the normal game
-const normal = {night: null, diff: 1, theme: null, teams: 2, size: 0, beam: 1.1, resp: 1.4, shield: 3, lives: 3, back: 20, hill: true};
+const normal = {night: null, diff: 1, theme: null, teams: 2, size: 0, beam: 1.1, resp: 1.4, shield: 3, lives: 3, back: 20, hill: true, power: 'all', event: 'chance', zone: true, press: 'normal'};
 for (const junk of [undefined, null, 5, 'x', [], {night: 1, diff: 3, theme: '__proto__', teams: 9, size: -1}, {diff: '2', teams: NaN}]) same(cleanRules(0, junk), normal, 'junk');
 assert(cleanRules(1, {teams: 4, size: 4}).size === 2 && cleanRules(1, {teams: 3, size: 4}).size === 2 && cleanRules(1, {teams: 2, size: 4}).size === 4, 'never more than 8 seats');
 assert(cleanRules(2, {teams: 4, size: 3}).teams === 2, 'capture the flag has 2 teams');
@@ -80,13 +80,21 @@ assert([90, 180, 300].every(n => clampRoundLen(n) === n) && clampRoundLen(299) =
 
 // the page has the same choices, and tells the players what changed
 const cut = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert(i >= 0 && j > i, 'found ' + a); return html.slice(i, j); };
-const page = new Function(cut('const PLAYMODES', 'let adv =').replace(/const oddRoom[^\n]*/, '') + cut('const segRow', '// draw again') + 'return {ADV, advChanged, advText, advClean, advTab, advHTML, advTap};')();
+const page = new Function('EVENTS', cut('const PLAYMODES', 'let adv =').replace(/const oddRoom[^\n]*/, '') + cut('const segRow', '// draw again') + 'return {ADV, advChanged, advText, advClean, advTab, advHTML, advTap};')(EVENTS);
 same(page.ADV.map(a => a.k).sort(), Object.keys(ROOM_RULES).sort(), 'same rules');
 for (const a of page.ADV) { assert(a.normal === ROOM_RULES[a.k][0], a.k + ' normal'); same(a.list.map(c => c[0]).sort(), [...ROOM_RULES[a.k]].sort(), a.k + ' choices'); assert(a.list.every(c => c[0] === a.normal || c[2]), a.k + ': players can read it'); }
 assert(page.advText(page.advClean(null), 0) === '' && page.advText({beam: .45, lives: 1}, 0) === 'Fast beam' && page.advText({beam: .45, lives: 1}, 3) === 'Fast beam · 1 life', 'text');
-assert(page.advTab({beam: 1.6}, 0) === 'Advanced (1)' && page.advTab({beam: 1.6}, 0, true) === 'Advanced', 'count on the tab');
+assert(page.advTab({beam: 1.6}, 0) === 'Advanced (1)' && page.advTab({beam: 1.6}, 0, 0, true) === 'Advanced', 'count on the tab');
 same(page.advClean({beam: 7, hill: 'false', lives: 5}), page.advClean({lives: 5}), 'a bad saved value');
-assert(!page.advHTML({}, 0, true).includes('data-k') && !page.advHTML({}, 5).includes('data-k'), 'public room and rail race: nothing to pick');
+assert(!page.advHTML({}, 0, 0, true).includes('data-k') && !page.advHTML({}, 5).includes('data-k'), 'public room and rail race: nothing to pick');
+// rules that only fit some maps, or that another rule switches off: no row, not counted, not told
+const rows = (r, m, map) => [...page.advHTML(page.advClean(r), m, map).matchAll(/data-k="(\w+)"/g)].map(q => q[1]), has = (k, r, m, map) => rows(r, m, map).includes(k);
+assert(!has('event', {}, 0, 0) && has('event', {}, 0, 1) && has('event', {}, 0, 8) && !has('press', {}, 0, 1) && has('press', {}, 0, 8), 'event and press only on their maps');
+assert(!has('event', {press: 'off'}, 0, 8) && has('event', {press: 'off'}, 0, 1), 'no press, no box event to pick');
+assert(!has('back', {power: 'off'}, 0, 0) && has('back', {power: 'common'}, 0, 0), 'no power-ups, no time to pick');
+assert(!has('zone', {}, 2, 0) && [0, 1, 3, 4].every(m => has('zone', {}, m, 0)), 'no zone in capture the flag');
+const all = {power: 'off', back: 10, event: 'always', zone: false, press: 'off'};
+assert(page.advText(all, 0, 8) === 'No power-ups · No closing zone · No press, no boxes' && page.advText(all, 2, 1) === 'No power-ups · Big event for sure' && page.advTab(all, 0, 0) === 'Advanced (2)', 'only what counts: ' + page.advText(all, 0, 8));
 for (const f of ['chalAdd', 'chalMark', 'trialAdd', 'earn', 'stat']) assert(new RegExp('function ' + f + '\\([^)]*\\) \\{\\s*if \\(oddRoom\\(\\)\\) return;').test(html), f + ' skips rooms with changed rules');
 
 // the page: every host button goes along

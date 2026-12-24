@@ -89,7 +89,7 @@ function testBots() {
 }
 function testPage() {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert(html.includes("facLine.rush = evLive && EVENTS[arena] === 'boxes' && mode < 5 ? boxRush(eventStart(roundLen)) : null;"), 'offline: the same plan as sim.js');
+  assert(html.includes("facLine.rush = pressPlan('normal', evLive && EVENTS[arena] === 'boxes' && mode < 5 ? eventStart(roundLen) : null);"), 'offline: the same plan as sim.js');
   assert(html.includes('facLine.t0 = gt - (hold ? -cdLeft : roundLen - timeLeft);'), 'offline: on the match clock');
 }
 

@@ -1940,6 +1940,10 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
 #pCustom #custTabs{grid-template-columns:repeat(2,minmax(0,1fr));flex:none;margin-bottom:12px}
 #pCustom:not([data-step="4"]) #custAdv,#pCustom[data-step="4"] .cust-card:not(#custAdv){display:none}
 #pCustom :is(#custAdv,#custRoom) .seg,#roundTabs{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+@media (min-width:1000px) and (min-height:501px){
+  #pCustom[data-step="4"] #custAdv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
+  #pCustom #custAdv .advtop{grid-column:1 / -1}
+}
 #roundTabs{display:grid;margin-top:12px}
 #roundTabs button{min-height:40px}
 .advtop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
@@ -2055,7 +2059,7 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
   #menu #pCustom[data-step="2"] #custWorld,
   #menu #pCustom[data-step="3"] #custRules,
   #menu #pCustom[data-step="4"] #custAdv{display:grid;min-height:0}
-  #menu #pCustom[data-step="4"] #custAdv{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;align-content:center}
+  #menu #pCustom[data-step="4"] #custAdv{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;align-content:safe center;flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
   #menu #pCustom #custAdv .advtop{grid-column:1 / -1;margin:0}
   #menu #pCustom #custAdv .row{grid-template-columns:96px minmax(0,1fr)}
   #menu #pCustom #custAdv .seg button{font-size:13px;padding:0;letter-spacing:0}
@@ -3545,12 +3549,14 @@ const FACTORY_STAMPS = [[21, 5, 1], [5, 21, 0], [-21, -5, 1], [-5, -21, 0]];
 // the big press in the middle, [x, z, w, d, y, h]: two decks beside the main line, four posts and the crown
 const FACTORY_PRESS = [[4, 0, 4, 12, 0, 2.5], [-4, 0, 4, 12, 0, 2.5], [2.5, 2.6, .9, .9, 2.5, 6.9], [-2.5, 2.6, .9, .9, 2.5, 6.9], [2.5, -2.6, .9, .9, 2.5, 6.9], [-2.5, -2.6, .9, .9, 2.5, 6.9], [0, 0, 6, 6.2, 9.4, 1.4]];
 // its head, a moving platform of w x d x h with its top at `top` when it hangs up; it comes down to the belt. On top of it there is room to ride along.
-// One beat is up, down, up again: PRESS_SLOW seconds, or PRESS_FAST in a rush. A rush {from, to} (match clock) counts per slow beat, so the head never jumps
+// One beat is up, down, up again: PRESS_SLOW seconds, or PRESS_FAST in a rush. A rush {from, to} (match clock) counts per slow beat, so the head never jumps.
+// {up: true} = it hangs up all match, a host can turn it off
 const PRESS = {w: 3.6, d: 4, h: 1.7, top: 7.5, low: 1.76}, PRESS_SLOW = 8, PRESS_FAST = 2;
 function pressTop(t, rush) {
+  if (rush && rush.up) return PRESS.top;
   const slot = Math.floor(t / PRESS_SLOW) * PRESS_SLOW, P = rush && slot >= rush.from && slot < rush.to ? PRESS_FAST : PRESS_SLOW, q = (t - slot) % P / P;
   const k = q < .4 ? 0 : q < .65 ? (q - .4) / .25 : q < .72 ? 1 : (1 - q) / .28;
-  const low = P === PRESS_FAST && slot >= rush.box ? PRESS.h + BOX.flat : PRESS.low; // on a box instead of on the belt
+  const low = P === PRESS_FAST && slot >= rush.box && slot < rush.box + BOX.n * PRESS_FAST ? PRESS.h + BOX.flat : PRESS.low; // on a box instead of on the belt
   return PRESS.top - (PRESS.top - low) * (q < .65 ? k * k : k * k * (3 - 2 * k));
 }
 // the boxes of the big event: they come in through the big door on the main line, one per fast beat, each is under the head when that comes down, and they leave flat by the hatch.
@@ -3560,6 +3566,12 @@ const BOX = {w: 2, flat: .5, n: 8, hit: 1.37}; // width and height, height once 
 function boxRush(start) {
   const from = Math.ceil(start / PRESS_SLOW) * PRESS_SLOW, box = from + PRESS_SLOW;
   return {from, to: box + BOX.n * PRESS_FAST, box};
+}
+// what the press does this match: the host's pick ('normal', 'fast' or 'off'), and start = when the boxes come, null = no boxes
+function pressPlan(pick, start) {
+  if (pick === 'off') return {up: true};
+  const rush = start == null ? null : boxRush(start);
+  return pick === 'fast' ? {...rush, from: 0, to: Infinity} : rush;
 }
 // box i at time t: {z, top}, or null when it is not in the hall
 function boxAt(t, rush, i) {
@@ -8759,6 +8771,7 @@ bots.forEach(b => { const c = new THREE.Mesh(new THREE.ConeGeometry(1.6, 10, 16,
 bots.forEach(b => { b.shieldMesh = new THREE.Mesh(); b.shieldMesh.position.y = .95; b.shieldMesh.visible = false; b.mesh.add(b.shieldMesh); }); // gets its bubble in the spawn look part
 let mode = 0;
 const TM = () => mode === 1 || mode === 2, LS = () => mode === 3, SOLO = () => mode >= 5, TRAINING = () => mode === 6 || mode === 7;
+const zoneOn = () => !(window.__mpOn && roomRules) || roomRules.zone; // the host can turn the closing zone off
 const LIVES = 3, livesMax = () => window.__mpOn && roomRules ? roomRules.lives : LIVES;
 const TEAMC = [0, 0x22f0ff, 0xff3355, 0xc6ff3d, 0xff9a2e], TEAMN = ['', 'Cyan', 'Red', 'Lime', 'Orange'];
 const PALETTE = [[0x22f0ff, 'Cyan'], [0xff3355, 'Red'], [0xc6ff3d, 'Lime'], [0xff2bd6, 'Pink'], [0xff9a2e, 'Orange'], [0x9b6bff, 'Violet']];
@@ -9563,7 +9576,7 @@ const netFx = {
   },
   // changed rules: everyone reads them when the round starts, and in the match menu
   showRules() {
-    const t = advText(roomRules, mode), el = $('ruleCard');
+    const t = advText(roomRules, mode, arena), el = $('ruleCard');
     el.textContent = t; el.hidden = !t; clearTimeout(ruleT);
     if (t) ruleT = setTimeout(() => { el.hidden = true; }, 7000);
   },
@@ -9735,7 +9748,7 @@ zoneMesh.position.y = 8; zoneMesh.visible = false; scene.add(zoneMesh);
 // online too, only to see it: there the host decides who dies
 function updZone(dt) {
   const len = window.__mpOn ? roomLen : roundLen;
-  if (state !== 'play' || mode === 2 || SOLO()) zoneR = 999;
+  if (state !== 'play' || mode === 2 || SOLO() || !zoneOn()) zoneR = 999;
   else if (LS()) zoneR = Math.max(9, 60 - (len - timeLeft) * 51 / Math.max(1, len - 30));
   else zoneR = timeLeft < 30 ? 15 + 45 * timeLeft / 30 : 999;
   zoneMesh.visible = zoneR < 58;
@@ -10982,7 +10995,7 @@ function resetMatch() {
   caps[1] = caps[2] = 0; resetFlags(true); hillOwner = null; resetHillCap(); if (hills.length) placeHill(hills[0]); hillMoveT = HILLMOVE; trainReset(); pixReset(); $('spec').hidden = true; $('board').hidden = SOLO();
   itemAnn.boot = 1.2; itemAnn.kinds = []; itemAnn.rare = false; itemAnn.last = -99; lastTauntAt = -99;
   items.forEach(it => rollItem(it, true, it.kind)); itemAnn.kinds = items.map(it => it.kind).filter(Boolean); buildRace();
-  $('goal').textContent = ['First to ' + maxScore() + ' frags', 'First team to ' + maxScore() + ' frags', 'First team to ' + maxScore() + ' flag captures', livesMax() + (livesMax() === 1 ? ' life' : ' lives') + ' each, the zone shrinks', 'King of the hill: first to ' + maxScore(), 'Rail race', 'Training · ' + TRAIN_DIFFN[trainDiff] + ': hit the targets', 'Pixel range · ' + TRAIN_DIFFN[trainDiff] + ': shoot the lit pixels'][mode];
+  $('goal').textContent = ['First to ' + maxScore() + ' frags', 'First team to ' + maxScore() + ' frags', 'First team to ' + maxScore() + ' flag captures', livesMax() + (livesMax() === 1 ? ' life' : ' lives') + ' each' + (zoneOn() ? ', the zone shrinks' : ''), 'King of the hill: first to ' + maxScore(), 'Rail race', 'Training · ' + TRAIN_DIFFN[trainDiff] + ': hit the targets', 'Pixel range · ' + TRAIN_DIFFN[trainDiff] + ': shoot the lit pixels'][mode];
   timeLeft = mode === 6 ? TRAIN : mode === 7 ? PIXTIME : roundLen; endT = 0; drawBoard();
   $('feed').innerHTML = ''; $('ann').innerHTML = '';
   if (typeof cdClear === 'function') cdClear();
@@ -11148,32 +11161,37 @@ let hostCust = false;
 let hostPublic = false;
 // ---------- Advanced: extra rules for a private room ----------
 // Each rule: key as in ROOM_RULES (sim.js), name, the choices [value, button, what the players read], the normal value, and the modes it is for.
+// maps = only on these maps, needs = only with these other rules. A rule that is not for this round has no row and does not count as changed.
 // A new rule needs a row here and in ROOM_RULES; the tab, the next round dialog, the message at the start and the room itself follow.
 const PLAYMODES = [0, 1, 2, 3, 4];
 const ADV = [
   {k: 'beam', name: 'Beam recharge', normal: 1.1, modes: PLAYMODES, list: [[1.6, 'Slow', 'Slow beam'], [1.1, 'Normal'], [.45, 'Fast', 'Fast beam']]},
   {k: 'resp', name: 'Respawn', normal: 1.4, modes: PLAYMODES, list: [[.5, 'Fast', 'Fast respawn'], [1.4, 'Normal'], [3, 'Slow', 'Slow respawn']]},
   {k: 'shield', name: 'Spawn shield', normal: 3, modes: PLAYMODES, list: [[0, 'Off', 'No spawn shield'], [1, '1 s', 'Short spawn shield'], [3, '3 s']]},
-  {k: 'back', name: 'New power-ups', normal: 20, modes: PLAYMODES, list: [[10, '10 s', 'Power-ups come back fast'], [20, '20 s'], [40, '40 s', 'Power-ups come back slow']]},
+  {k: 'power', name: 'Power-ups', normal: 'all', modes: PLAYMODES, list: [['off', 'Off', 'No power-ups'], ['common', 'Common', 'No rare power-ups'], ['all', 'All']]},
+  {k: 'back', name: 'New power-ups', normal: 20, modes: PLAYMODES, needs: r => r.power !== 'off', list: [[10, '10 s', 'Power-ups come back fast'], [20, '20 s'], [40, '40 s', 'Power-ups come back slow']]},
   {k: 'lives', name: 'Lives', normal: 3, modes: [3], list: [[1, '1', '1 life'], [3, '3'], [5, '5', '5 lives']]},
-  {k: 'hill', name: 'Hill', normal: true, modes: [4], list: [[true, 'Moves'], [false, 'Stays', 'The hill stays']]}
+  {k: 'hill', name: 'Hill', normal: true, modes: [4], list: [[true, 'Moves'], [false, 'Stays', 'The hill stays']]},
+  {k: 'zone', name: 'Closing zone', normal: true, modes: [0, 1, 3, 4], list: [[true, 'On'], [false, 'Off', 'No closing zone']]},
+  {k: 'event', name: 'Big event', normal: 'chance', modes: PLAYMODES, maps: Object.keys(EVENTS).map(Number), needs: (r, map) => EVENTS[map] !== 'boxes' || r.press !== 'off', list: [['off', 'Off', 'No big event'], ['chance', 'By chance'], ['always', 'Always', 'Big event for sure']]},
+  {k: 'press', name: 'Big press', normal: 'normal', modes: PLAYMODES, maps: [8], list: [['off', 'Off', 'No press, no boxes'], ['normal', 'Normal'], ['fast', 'Fast', 'Fast press']]}
 ];
-const advFor = m => ADV.filter(a => a.modes.includes(m));
-const advChanged = (r, m) => advFor(m).filter(a => r[a.k] != null && r[a.k] !== a.normal);
-const advText = (r, m) => advChanged(r, m).map(a => (a.list.find(c => c[0] === r[a.k]) || [])[2]).filter(Boolean).join(' · ');
-const advTab = (r, m, pub) => { const n = pub ? 0 : advChanged(r, m).length; return 'Advanced' + (n ? ' (' + n + ')' : ''); };
+const advFor = (r, m, map) => ADV.filter(a => a.modes.includes(m) && (!a.maps || a.maps.includes(map)) && (!a.needs || a.needs(r, map)));
+const advChanged = (r, m, map) => advFor(r, m, map).filter(a => r[a.k] != null && r[a.k] !== a.normal);
+const advText = (r, m, map) => advChanged(r, m, map).map(a => (a.list.find(c => c[0] === r[a.k]) || [])[2]).filter(Boolean).join(' · ');
+const advTab = (r, m, map, pub) => { const n = pub ? 0 : advChanged(r, m, map).length; return 'Advanced' + (n ? ' (' + n + ')' : ''); };
 // only what is chosen and allowed, so an old saved pick can't do harm
 const advClean = r => Object.fromEntries(ADV.map(a => [a.k, r && a.list.some(c => c[0] === r[a.k]) ? r[a.k] : a.normal]));
 // a room with changed rules pays XP, but does not count for daily, weekly trials and badges
-const oddRoom = () => !!window.__mpOn && !!roomRules && advChanged(roomRules, mode).length > 0;
+const oddRoom = () => !!window.__mpOn && !!roomRules && advChanged(roomRules, mode, arena).length > 0;
 let adv = advClean(null);
 try { adv = advClean(JSON.parse(localStorage.getItem('beamcade-adv') || 'null')); } catch (e) {}
 const segRow = (key, name, list, on, w, cls) => `<div class="row${cls || ''}"><span>${name}</span><div class="seg" role="group" aria-label="${name}" style="--w:${w}px">${list.map(([v, n]) => `<button type="button" data-k="${key}" data-v="${v}" aria-pressed="${v === on}"${v === on ? ' class="on"' : ''}>${n}</button>`).join('')}</div></div>`;
-function advHTML(r, m, pub) {
+function advHTML(r, m, map, pub) {
   if (pub) return '<div class="advtop"><p class="note">Only for private rooms. In a public room everyone plays by the normal rules.</p></div>';
-  const rows = advFor(m);
+  const rows = advFor(r, m, map);
   if (!rows.length) return '<div class="advtop"><p class="note">This mode has no extra rules.</p></div>';
-  return `<div class="advtop"><p class="note">Changed rules still give XP, but do not count for daily, weekly trials and badges.</p><button type="button" data-adv="normal"${advChanged(r, m).length ? '' : ' disabled'}>Back to normal</button></div>`
+  return `<div class="advtop"><p class="note">Changed rules still give XP, but do not count for daily, weekly trials and badges.</p><button type="button" data-adv="normal"${advChanged(r, m, map).length ? '' : ' disabled'}>Back to normal</button></div>`
     + rows.map(a => segRow(a.k, a.name, a.list, r[a.k], 80, r[a.k] === a.normal ? '' : ' changed')).join('');
 }
 // a tap in the Advanced rows changes r. True when something changed
@@ -11190,9 +11208,9 @@ function drawAdvTab() {
   $('custTabs').hidden = !hostCust;
   const step = $('custSteps').querySelector('[data-step="4"]'); step.hidden = !hostCust;
   if (!hostCust) { if ($('pCustom').dataset.step === '4') custStep(1); return; }
-  const t = advTab(adv, mode, hostPublic);
+  const t = advTab(adv, mode, arena, hostPublic);
   step.textContent = '4 ' + t; $('custTabs').querySelector('[data-step="4"]').textContent = t;
-  $('custAdv').innerHTML = advHTML(adv, mode, hostPublic);
+  $('custAdv').innerHTML = advHTML(adv, mode, arena, hostPublic);
 }
 $('custAdv').addEventListener('click', e => {
   if (!advTap(e, adv)) return;
@@ -11321,7 +11339,7 @@ function menuBots() {
     else if (!e.alive) e.respT = Math.min(e.respT || .5, .5);
   });
 }
-function startMatch() { if (window.__mpWait) window.__mpLeave(); /* your own game: out of the room */ if (typeof endXpStop === 'function') endXpStop(); night = rollNight(nightPick); if (mode === 7) night = false; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(mode !== 7); if (mode === 7) RECHARGE = PIXCHARGE; if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; if (mode === 7) pixRoom(); else { buildArena(); setWeather(); } evLive = Math.random() < EVCHANCE; facLine.rush = evLive && EVENTS[arena] === 'boxes' && mode < 5 ? boxRush(eventStart(roundLen)) : null; resetMatch(); state = 'play'; hideMenu(); syncViewport({resetFov: true}); capturePlay(); musicStart();
+function startMatch() { if (window.__mpWait) window.__mpLeave(); /* your own game: out of the room */ if (typeof endXpStop === 'function') endXpStop(); night = rollNight(nightPick); if (mode === 7) night = false; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(mode !== 7); if (mode === 7) RECHARGE = PIXCHARGE; if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; if (mode === 7) pixRoom(); else { buildArena(); setWeather(); } evLive = Math.random() < EVCHANCE; facLine.rush = pressPlan('normal', evLive && EVENTS[arena] === 'boxes' && mode < 5 ? eventStart(roundLen) : null); resetMatch(); state = 'play'; hideMenu(); syncViewport({resetFov: true}); capturePlay(); musicStart();
   // the voice reads out today's mutator, night and weather as the match starts; Fight waits for GO
   if (mode !== 7) say([mutLive ? mut[0] : '', night ? 'Night battle' : '', {rain: 'Rain', fog: 'Thick fog', storm: 'Thunderstorm', snow: 'Snow', wind: 'Strong wind'}[weather] || ''].filter(Boolean).join('. '), true);
   cdStart(); }
@@ -11525,8 +11543,8 @@ function drawRound() {
   const solo = rnd.mode >= 5, tm = rnd.mode === 1 || rnd.mode === 2, caps = MAX_SCORES[rnd.mode], big = Math.floor(8 / (rnd.mode === 1 ? rnd.teams : 2));
   rnd.size = Math.min(rnd.size, big);
   const row = segRow;
-  $('roundTabs').innerHTML = [['round', 'Round'], ['adv', advTab(rnd.adv, rnd.mode, rnd.pub)], ['room', 'Players']].map(([k, n]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${rnd.tab === k}"${rnd.tab === k ? ' class="on"' : ''}>${n}</button>`).join('');
-  if (rnd.tab === 'adv') { $('roundRows').innerHTML = advHTML(rnd.adv, rnd.mode, rnd.pub); return; }
+  $('roundTabs').innerHTML = [['round', 'Round'], ['adv', advTab(rnd.adv, rnd.mode, rnd.arena, rnd.pub)], ['room', 'Players']].map(([k, n]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${rnd.tab === k}"${rnd.tab === k ? ' class="on"' : ''}>${n}</button>`).join('');
+  if (rnd.tab === 'adv') { $('roundRows').innerHTML = advHTML(rnd.adv, rnd.mode, rnd.arena, rnd.pub); return; }
   if (rnd.tab === 'room') { $('roundRows').innerHTML = row('cap', 'Max players', CAPS, rnd.cap, 36) + '<div class="people" id="roundPeople"></div>'; drawPeople(); return; }
   $('roundRows').innerHTML = row('mode', 'Mode', PICKS.map(([i, n]) => [i, n]), rnd.mode, 118) + row('arena', 'Map', ANAMES.map((n, i) => [i, n]), rnd.arena, 96) + row('next', 'Next map', NEXTS, rnd.next, 90)
     + (rnd.arena ? '' : row('theme', 'Theme', Object.keys(THEMES).map(k => [k, k[0].toUpperCase() + k.slice(1)]), rnd.theme, 80))
@@ -13748,7 +13766,7 @@ function drawPause() {
   $('restart').hidden = online || overHeld;
   if (online || overHeld) $('pdiff').parentElement.hidden = $('ptrainRow').hidden = true; // offline: setTrainDiffUI
   $('pauseNote').hidden = online || overHeld;
-  const rules = online && roomRules ? advText(roomRules, mode) : '';
+  const rules = online && roomRules ? advText(roomRules, mode, arena) : '';
   $('pauseRules').hidden = !rules; $('pauseRules').textContent = rules;
   drawPauseRoom();
 }
