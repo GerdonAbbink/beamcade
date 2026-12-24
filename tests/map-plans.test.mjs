@@ -345,7 +345,7 @@ function testPinTable() {
 function testKitchen() {
   for (let i = 1; i <= 12; i++) {
     const map = buildMap({seed: i * 7919, arena: 7, mode: 0});
-    assert(map.towers.length === 2 && map.ramps.length === 4 && map.pads.length === 6, `seed ${i * 7919}: kitchen plan counts`);
+    assert(map.towers.length === 2 && map.ramps.length === 4 && map.pads.length === 4, `seed ${i * 7919}: kitchen plan counts`);
     for (const p of map.portals) assert(Math.abs(p.y - 5) < .01, 'doughnut portals stay on the high decks');
     for (const p of map.pads.filter(q => q.x)) {
       const e = ent({x: p.x, z: p.z}); let flew = false, n = 0;

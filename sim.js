@@ -339,7 +339,7 @@ PLANS[3] = rnd => {
     p.ramps.push(['z', s * 16, s * 24, -2, 2, SIDE], ['x', s * 16, s * 24, -2, 2, MID]);
     p.pads.push([0, s * 11, 0, -s, 15, 8, 0], [0, s * 14, 0, s, 16, 10, 0], [16 * s, 16 * s, s * .7071, s * .7071, 18, 11, s > 0 ? 1 : 2], [16 * s, -16 * s, s * .7071, -s * .7071, 18, 11, s > 0 ? 3 : 4]);
     p.spawns.push([s * 8, s * 8], [s * 12, s * -6], [s * 6, s * -13]);
-    p.open.push([0, s * 18, 3], [s * 18, 0, 3], [s * 16, s * 16, 3], [s * 16, s * -16, 3], [0, s * 6, 3.2], [0, s * 8, 3.2], [0, s * 11, 3.2], [0, s * 14, 3], [0, s * 15, 3]);
+    p.open.push([0, s * 18, 3], [s * 18, 0, 3], [s * 16, s * 16, 3], [s * 16, s * -16, 3], [0, s * 6, 3.2], [0, s * 8, 3.2], [0, s * 11, 3.2], [0, s * 14, 3], [0, s * 15, 3], [s * 14, 9.2, 1.3], [s * 17.5, 9.2, 1.1]);
   }
   return p;
 };
@@ -388,7 +388,7 @@ PLANS[5] = rnd => {
     lane: {w: 4.2, d: 3.2, y: 5.7, at: a => [Math.sin(a) * 20, -8 + Math.cos(a) * 6]}
   };
   for (const s of [1, -1]) {
-    p.boxes.push([0, s * ZD, DW, DD, H - .5, .5], [s * SX, 0, SD, SL, SH - .4, .4]);
+    p.boxes.push([0, s * ZD, DW, DD, 0, H - .5], [0, s * ZD, DW, DD, H - .5, .5], [s * SX, 0, SD, SL, 0, SH - .4], [s * SX, 0, SD, SL, SH - .4, .4]);
     p.ramps.push(['z', s * 26, s * (ZD - DD / 2), -32, 32, H], ['x', s * 26, s * (SX - SD / 2), -6, 6, SH]);
     p.pads.push([0, s * 11, 0, -s, 15, 7, 0], [0, s * 23.2, 0, s, 18, 11, 0], [s * 23, 0, s, 0, 16, 11, 1], [s * -10, s * 10, s * -.7071, s * .7071, 18, 7, s > 0 ? 2 : 3]);
     p.floaters.push([0, s * ZD, H], [s * SX, 0, SH]);
@@ -426,7 +426,7 @@ PLANS[6] = rnd => {
   for (const s of [1, -1]) for (const [x, z, h] of [[0, 24, 3.5], [-9, 19, 4], [9, 19, 4]]) {
     const X = s * x, Z = s * z, q = 2.2;
     p.boxes.push([X, Z, 4.4, 4.4, 0, h]); p.bumps.push([X, Z, 4.4, h]); p.spawns.push([X, Z, h]);
-    p.ramps.push(['z', Z - s * (q + 2 * h), Z - s * q, X - 1.6, X + 1.6, h]);
+    p.ramps.push(['z', Z - s * (h === 4 ? 6.8 : q + 2 * h), Z - s * q, X - 1.6, X + 1.6, h]);
   }
   // shooter lanes: two long rails on each flank
   for (const sx of [1, -1]) for (const x of [32, 35.2]) {
@@ -471,13 +471,13 @@ PLANS[7] = rnd => {
       const h = n * 1.1, d = 1.6, inn = OUT - W - d / 2 - d * (4 - n);
       p.boxes.push([sx * 22, sz * inn, 2.4, d, 0, h], [sx * inn, sz * 22, d, 2.4, 0, h]);
     }
-    p.pads.push([sx * 24, sz * 25.5, 0, sz, 18, 8, k + 1], [sx * 25.5, sz * 24, sx, 0, 18, 8, k + 3]);
+    p.pads.push([sx * 25.5, sz * 25.5, sx, 0, 18, 8, k + 1]); // one pad in the corner, aimed at the side worktop
     p.floaters.push([sx * (OUT - ARM / 2), zc, H], [xc, sz * (OUT - ARM / 2), H]);
     p.boxes.push([xc + sx * (W / 2 - 1.5), zc + sz * (W / 2 - 1.5), 3, 3, H, 1.2]);
     p.towers.push({x: xc, z: zc, h: H, S: W, i, sx, sz, look: true});
     p.spawns.push([xc, zc, H], [sx * 22, zc, H], [xc, sz * 22, H], [sx * 8, sz * -24], [sx * 4, sz * 22], [sx * 26, sz * -20]);
     for (const t of [16, 20, 24, 28]) p.open.push([sx * t, sz * (OUT - W - 5), 2.6], [sx * (OUT - W - 5), sz * t, 2.6]);
-    p.open.push([sx * 24, sz * 25.5, 3], [sx * 25.5, sz * 24, 3], [sx * 2, zc, 3], [xc, sz * 2, 3], [sx * 13, sz * 16, 3], [sx * 16, sz * 13, 3], [sx * 8, sz * -24, 2.4], [sx * 4, sz * 22, 2.4], [sx * 26, sz * -20, 2.4]);
+    p.open.push([sx * 25.5, sz * 25.5, 3], [sx * 2, zc, 3], [xc, sz * 2, 3], [sx * 13, sz * 16, 3], [sx * 16, sz * 13, 3], [sx * 8, sz * -24, 2.4], [sx * 4, sz * 22, 2.4], [sx * 26, sz * -20, 2.4]);
   });
   p.pads.push([0, 11, 0, -1, 15, 7, 0], [0, -11, 0, 1, 15, 7, 0]);
   for (const s of [1, -1]) p.open.push([s * 9, s * 6, 3.2], [s * 6, s * 9, 3.2], [s * 9, s * -6, 3.2], [s * 6, s * -9, 3.2]);
@@ -587,7 +587,7 @@ const COVER = [
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.5, 9], keep: [[11, 0, 3]], lane: {w: 6, d: 6, y: 5.5, at: a => [-8, Math.sin(a) * 28]}},
   {mid: [-14, 11.6, 6], wall: [6, 2, 4], pillar: [2.5, 9], crates: [[38, -20, 2.56], [-38, 22, 2.24], [6, 38, 1.92], [-37, -4, 1.76]], keep: [[13.5, 0, 3], [-16, 0, 3]], lane: {w: 3.2, d: 3.2, y: 0, at: a => [Math.cos(a) * 20, Math.sin(a) * 20]}},
   {mid: [-8.2, 8.2, 3.8], wall: [8, 1.2, 1.6], pillar: [2.5, 7], crates: [[8, 22, 2], [-8, -22, 2], [22, -8, 2], [-22, 8, 2]], keep: [[9.5, -1.5, 3]], lane: {w: 5.4, d: 5.4, y: 0, at: () => [-8, -8]}},
-  {mid: [-8.2, 8.2, 3], wall: [6, 2, 1.6], pillar: [2.5, 7], keep: [[9.5, -1.5, 3]], lane: {w: 4, d: 3, y: 7, at: a => [Math.sin(a) * 22, -6]}},
+  {mid: [-8.2, 8.2, 3], wall: [6, 2, 1.6], pillar: [2.5, 7], keep: [[9.5, -1.5, 3], [14, 9.2, 1.3], [-14, 9.2, 1.3], [17.5, 9.2, 1.1], [-17.5, 9.2, 1.1], [28, -5.8, 1.3], [-28, -5.8, 1.3], [31.5, -5.8, 1.1], [-31.5, -5.8, 1.1]], lane: {w: 4, d: 3, y: 7, at: a => [Math.sin(a) * 22, -6]}},
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], keep: [[11, 0, 3]], lane: {w: 5.4, d: 3.2, y: 4.35, at: a => [Math.sin(a) * 18, Math.cos(a) * 10]}},
   {mid: [-8.2, 8.2, 3], wall: [8, 1.1, 1.15], pillar: [1.2, 8], keep: [[9.5, -1.5, 3]], lane: {w: 4.2, d: 3.2, y: 5.7, at: a => [Math.sin(a) * 20, -8 + Math.cos(a) * 6]}},
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], keep: [[11, 0, 3], [-19.5, 9.5, 2.5], [-15, 9.5, 4], [19.5, -9.5, 2.5], [15, -9.5, 4]], lane: {w: 5.6, d: 1.2, y: 4.1, at: a => [Math.sin(a) * 16, 14]}},
@@ -1195,6 +1195,17 @@ function collide(map, e, dt) {
     if (y === null) continue;
     if (e.vy > .5) { if (e.y < y && e.y > y - .7) { stepped(e, y - e.y, .1 + Math.hypot(e.vx, e.vy, e.vz) * dt); e.y = y; } continue; } // still rising (dash, jump): slide up the ramp, don't sink in and get stuck
     if (e.y < y + (g0 ? .35 : 0) && e.y > y - .7) { stepped(e, y - e.y, .1 + Math.hypot(e.vx, e.vy, e.vz) * dt); e.y = y; e.vy = Math.min(0, e.vy); e.ground = true; }
+  }
+  // after the slope snap: centre still inside a ramp and well below it means the body is in the wedge, so push out
+  for (const r of map.ramps) {
+    const y = rampY(r, e.x, e.z);
+    if (y == null || e.y >= y - .6) continue;
+    const onX = r.axis === 'x', a = onX ? e.x : e.z, c = onX ? e.z : e.x, lo = Math.min(r.a0, r.a1), hi = Math.max(r.a0, r.a1);
+    const d0 = c - r.c0, d1 = r.c1 - c, da0 = a - lo, da1 = hi - a, m = Math.min(d0, d1, da0, da1);
+    if (m === d0) { if (onX) e.z = r.c0 - RAD - 1e-4; else e.x = r.c0 - RAD - 1e-4; e.vz = onX ? 0 : e.vz; e.vx = onX ? e.vx : 0; }
+    else if (m === d1) { if (onX) e.z = r.c1 + RAD + 1e-4; else e.x = r.c1 + RAD + 1e-4; e.vz = onX ? 0 : e.vz; e.vx = onX ? e.vx : 0; }
+    else if (m === da0) { if (onX) e.x = lo - RAD - 1e-4; else e.z = lo - RAD - 1e-4; if (onX) e.vx = 0; else e.vz = 0; }
+    else { if (onX) e.x = hi + RAD + 1e-4; else e.z = hi + RAD + 1e-4; if (onX) e.vx = 0; else e.vz = 0; }
   }
   for (const b of map.boxes) {
     if (!overlap(e, b)) continue;
