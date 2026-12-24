@@ -656,6 +656,92 @@ function shuffleCover(arena, race, map, rnd) {
   };
 }
 // end of shuffled cover
+// loose props: a few themed solids on the floor, new spots every round. Rail race keeps none, so saved ghosts fit.
+// Own dice, so shuffleCover, plans, waypoints and the match keep the same numbers. Same block in index.html and sim.js.
+function propDice(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function scatterProps(arena, mode, seed, map) {
+  if (mode === 5) return [];
+  const rnd = propDice((seed ^ 0x9e3779b1 ^ arena * 7919) >>> 0), team = mode === 1 || mode === 2, GAP = 2.2;
+  const nOf = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+  const bag = [];
+  const add = (kind, n, w, d, h, lie) => { for (let i = 0; i < n; i++) bag.push({kind, w, d, h, lie: !!lie}); };
+  if (arena === 0) { add('holo', nOf(3, 4), 1.6, 1.6, 1.2); add('slab', 2, 2.4, 1.2, .8, 1); add('crystal', 2, 1.2, 1.2, 1.4); }
+  else if (arena === 1) {
+    add('abc', nOf(2, 3), 1.6, 1.6, 1.6);
+    const np = nOf(3, 4), up = Math.round(np / 2);
+    for (let i = 0; i < np; i++) bag.push(i < up ? {kind: 'pencil', w: .7, d: .7, h: 2.6, lie: false} : {kind: 'pencil', w: 3.2, d: .8, h: .8, lie: true});
+    add('ball', 2, 1.8, 1.8, 2.2);
+  } else if (arena === 2) { add('ammo', 3, 1.6, 1.6, 1.6); add('drum', 2, 1.4, 1.4, 1.6); add('bags', 2, 2, 1.2, 1); add('rubble', 2, 1.6, 1.6, .8, 1); }
+  else if (arena === 3) { add('crate', 3, 1.6, 1.6, 1.6); add('vent', 2, 1.8, 1.8, 1.2); add('pipe', 2, 2.8, .8, .8, 1); add('reel', nOf(1, 2), 1.6, 1.6, 1.2); }
+  else if (arena === 4) { add('cargo', 3, 1.8, 1.8, 1.8); add('can', 2, 1.2, 1.2, 1.8); add('bottle', 2, 2.4, .8, .8, 1); add('boxcar', 1, 3, 1.6, 1.6); }
+  else if (arena === 5) { add('cone', 4, .8, .8, 1); add('sbox', 3, 2, 1.2, .8, 1); add('rail', nOf(1, 2), 3, .6, .8, 1); add('mramp', 2, 2, 1.6, 1); }
+  else if (arena === 6) { add('bump', 3, 1.8, 1.8, 1.2); add('pegs', 3, 1.2, 1.2, 1.4); add('pinball', nOf(2, 3), 1.4, 1.4, 1.4); add('drop', 2, 2.4, .6, 1.4); }
+  else if (arena === 7) { add('mug', 3, 1.4, 1.4, 1.6); add('tin', 2, 1.2, 1.2, 1.6); add('carton', 2, 1.4, 1.4, 2); add('spoon', 2, 3, .8, .8, 1); }
+  else { add('pallet', 3, 2, 1.6, 1.2); add('drum', 2, 1.4, 1.4, 1.6); add('crate', 2, 1.5, 1.5, 1.5); add('pipe', 2, 3, .8, .8, 1); }
+  const o = COVER[arena], plan = map.plan, lane = plan ? plan.lane : o.lane;
+  const solids = [];
+  for (const b of map.boxes) if (!b.mover && b.max[1] > .3) solids.push([b.min[0], b.max[0], b.min[2], b.max[2]]);
+  for (const r of map.ramps) {
+    const up = Math.sign(r.a1 - r.a0), lo = Math.min(r.a0 - up * 1.5, r.a1), hi = Math.max(r.a0 - up * 1.5, r.a1);
+    solids.push(r.axis === 'x' ? [lo, hi, r.c0, r.c1] : [r.c0, r.c1, lo, hi]);
+  }
+  const open = [...floorEnds(arena, plan).map(p => [...p, 3]), ...map.portals.filter(p => p.y < 1).flatMap(p => [5, 4, 3].map((r, i) => [p.x + p.nx * i * 5, p.z + p.nz * i * 5, r])), ...o.keep, ...map.pads.map(p => [p.x, p.z, 3]), ...map.spawns.filter(s => !s[2]).map(s => [s[0], s[1], 2]), ...itemSpotsFor(arena, false).map(([, x, z]) => [x, z, 3])];
+  if (plan) open.push(...plan.open);
+  else if (arena === 4) for (const x of [19, 21, 23, 25]) for (const z of [3.9, -3.9]) open.push([x, z, 2.2], [-x, z, 2.2]);
+  if (arena === 8) open.push([0, 0, 8], [4.2, 11, 4], [-4.2, -11, 4], [4.2, -11, 4], [-4.2, 11, 4]);
+  const rare = map.rareSpot || {x: 0, z: 0};
+  const gap2 = (a, b) => Math.max(a[0] - b[1], b[0] - a[1], a[2] - b[3], b[2] - a[3]);
+  const free = (x, z, w, d, h) => {
+    const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2;
+    const far = (px, pz) => Math.hypot(Math.max(x0 - px, 0, px - x1), Math.max(z0 - pz, 0, pz - z1));
+    const hits = (cx, cz, hw, hd) => x0 < cx + hw && x1 > cx - hw && z0 < cz + hd && z1 > cz - hd;
+    if (Math.max(-x0, x1, -z0, z1) > 36) return false;
+    if (surfaceTop(map.boxes, map.ramps, x, z) !== 0) return false;
+    for (const [cx, cz] of [[x0, z0], [x0, z1], [x1, z0], [x1, z1]]) if (surfaceTop(map.boxes, map.ramps, cx, cz) !== 0) return false;
+    if (map.ramps.some(r => onRamp(r, x, z, w / 2, d / 2))) return false;
+    if (solids.some(s => x0 < s[1] + GAP && x1 > s[0] - GAP && z0 < s[3] + GAP && z1 > s[2] - GAP)) return false;
+    if (open.some(([px, pz, r]) => far(px, pz) < r)) return false;
+    if (itemSpotsFor(arena, false).some(([, px, pz]) => far(px, pz) < 3)) return false;
+    if (far(rare.x, rare.z) < RARE_EXCL) return false;
+    if (hillSpots(arena, plan).some(([hx, hz]) => hits(hx, hz, 4.2, 3.2))) return false;
+    for (const t of map.towers || []) if (gap2([x0, x1, z0, z1], [t.x - t.S / 2, t.x + t.S / 2, t.z - t.S / 2, t.z + t.S / 2]) < 3) return false;
+    for (const p of map.pads) for (let t = .05; t < p.vy / 12; t += .05) if (p.vy * t - 12 * t * t < h + .3 && far(p.x + p.dx * p.push * t, p.z + p.dz * p.push * t) < .9) return false;
+    if (o.flat && o.flat.some(([bx, bz, bw, bd]) => hits(bx, bz, bw / 2 + .8, bd / 2 + .8))) return false;
+    if (h + 2 > lane.y) for (let i = 0; i < 128; i++) { const [mx, mz] = lane.at(i / 128 * Math.PI * 2); if (hits(mx, mz, lane.w / 2 + 1.4, lane.d / 2 + 1.4)) return false; }
+    for (const j of map.jets || []) for (let k = 0; k < 9; k++) if (far(j.x + j.nx * k, j.z + (j.nz || 0) * k) < 2.2) return false;
+    return true;
+  };
+  const put = (p, x, z, w, d) => {
+    solids.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2]);
+    return {kind: p.kind, x, z, w, d, h: p.h, lie: p.lie};
+  };
+  const got = [], first = Math.floor(rnd() * 4);
+  bag.forEach((p, i) => {
+    const q = (first + i) % 4, sx = q % 2 ? -1 : 1, sz = q === 0 || q === 3 ? 1 : -1;
+    for (let n = 0; n < 400; n++) {
+      let w = p.w, d = p.d;
+      if (p.lie && rnd() < .5) { w = p.d; d = p.w; }
+      const any = n > 200, x = Math.round(rnd() * 34 * 4) / 4 * (any && rnd() < .5 ? -sx : sx), z = Math.round(rnd() * 34 * 4) / 4 * (any && rnd() < .5 ? -sz : sz);
+      if (!free(x, z, w, d, p.h)) continue;
+      if (team) {
+        if (!free(-x, -z, w, d, p.h)) continue;
+        if (gap2([x - w / 2, x + w / 2, z - d / 2, z + d / 2], [-x - w / 2, -x + w / 2, -z - d / 2, -z + d / 2]) < GAP) continue;
+        got.push(put(p, x, z, w, d), put(p, -x, -z, w, d));
+      } else got.push(put(p, x, z, w, d));
+      return;
+    }
+  });
+  return got;
+}
+// end of loose props
 // a hill with a gap in the middle has a deck on both sides, `beside` from the centre: bots stand on the one they are nearest to
 const hillSide = (h, x) => h.beside ? (x < h.x ? -h.beside : h.beside) : 0;
 
@@ -995,7 +1081,9 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     race = pts.map(([x, y, z]) => ({x, y: y + 1.6, z}));
   }
   solidPortalFrames(arena, portals, addBox);
-  return {seed, arena, mode, boxes, ramps, vents, jets, belts, line, pads, portals, spawns, floaters, towers, movers, items, waypoints, rampEnds, towerTops, hills, hill, flags, race, rareSpot, cover, rng};
+  const props = scatterProps(arena, mode, seed, {boxes, ramps, pads, portals, spawns, plan, towers, jets, rareSpot});
+  for (const p of props) { const b = addBox(p.x, p.z, p.w, p.d, 0, p.h); b.prop = true; }
+  return {seed, arena, mode, boxes, ramps, vents, jets, belts, line, pads, portals, spawns, floaters, towers, movers, items, waypoints, rampEnds, towerTops, hills, hill, flags, race, rareSpot, cover, props, rng};
 }
 
 function overlap(e, b) {
@@ -1716,16 +1804,19 @@ export function createMatch(opts = {}) {
     if (rare.state !== 2 || !b.ai.wantRare || mode === 2 || ents.some(e => e.rare)) return;
     const s = map.rareSpot, low = b.ground && b.y < s.y - 1;
     // up by a pad beside the middle; a hill with a gap has one pad per deck, so take the one on the side of the rare one
-    const pz = map.hill.beside ? (s.x < 0 ? -11 : 11) : b.z < 0 ? -11 : 11, to = low ? map.pads.find(p => p.z === pz && Math.abs(p.x) < 5) || {x: 0, z: pz} : s;
-    let gx = to.x, gz = to.z;
-    if (low && arena === 2) { // Battlefield trenches sit on the straight walk to the pad
+    const pz = map.hill.beside ? (s.x < 0 ? -11 : 11) : b.z < 0 ? -11 : 11;
+    const midPads = map.pads.filter(p => Math.abs(p.x) < 5), to = low ? map.pads.find(p => p.z === pz && Math.abs(p.x) < 5) || midPads.sort((a, c) => Math.abs(a.z - pz) - Math.abs(c.z - pz))[0] || {x: 0, z: pz} : s;
+    let gx = to.x, gz = to.z, hop = false;
+    if (low) { // walk round loose props to the pad; a pad only works with your feet on it
       const way = b.ai.rareWay ||= {x: 0, z: 0}, r = routeTo('rare' + pz, {x: to.x, y: 0, z: to.z});
       nav.step(r, b, way);
-      gx = way.x; gz = way.z;
+      gx = way.x; gz = way.z; hop = !!way.jump;
+      if (arena === 8 && Math.hypot(b.x - to.x, b.z - to.z) > 1.4) { gx = to.x - Math.sign(to.x || 1) * 1.8; gz = to.z; }
     }
     const dx = gx - b.x, dz = gz - b.z, l = Math.hypot(dx, dz) || 1, sy = Math.sin(b.yaw), cy = Math.cos(b.yaw);
     b.inp.fwd = (dx * -sy + dz * -cy) / l; b.inp.side = (dx * cy + dz * -sy) / l;
-    if (low) b.inp.jump = false; // a pad only works with your feet on it
+    if (low) b.inp.jump = hop && Math.hypot(b.x - to.x, b.z - to.z) > 2.5;
+    if (low && Math.hypot(b.x - to.x, b.z - to.z) < 1.2) { b.inp.fwd = 1; b.inp.side = 0; }
   }
 
   // the way up a tower: the foot of its ramp, then the top of the ramp
@@ -1789,6 +1880,7 @@ export function createMatch(opts = {}) {
       if (nuker) ai.fw = 1; // walk close before the blast
       const mv = Math.min(1, skill.move * (pe.move || 1));
       inp.side = ai.sd * mv; inp.fwd = ai.fw * mv; inp.jump = ai.hop;
+      if (b.ground && map.props && map.props.some(p => p.h <= 1.4 && Math.hypot(b.x - Math.sin(b.yaw) * 1.3 - p.x, b.z - Math.cos(b.yaw) * 1.3 - p.z) < Math.max(p.w, p.d) / 2 + RAD)) inp.jump = true;
       if (b.dashCd <= 0 && rng() < dt * .3 * skill.move * (pe.dash || 1)) inp.dash = true;
       const face = dirOf(b.yaw, b.pitch);
       const aimDot = (face.x * dx + face.y * dy + face.z * dz) / (dist || 1);

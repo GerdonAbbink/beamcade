@@ -48,9 +48,10 @@ const key = b => [...b.min, ...b.max].map(n => n.toFixed(4)).join();
 function testHitboxes() {
   for (const seed of seeds) {
     const park = build(seed), sim = buildMap({seed, arena: 5, mode: 0});
-    const want = new Set(sim.boxes.map(key)), extra = park.boxes.filter(b => !want.has(key(b)));
+    const simBoxes = sim.boxes.filter(b => !b.prop);
+    const want = new Set(simBoxes.map(key)), extra = park.boxes.filter(b => !want.has(key(b)));
     assert(!extra.length, 'seed ' + seed + ': box not in sim.js: ' + extra.map(key)[0]);
-    assert(park.boxes.length === sim.boxes.length - 2, 'seed ' + seed + ': ' + park.boxes.length + ' boxes, sim.js has ' + sim.boxes.length + ' (with floor and mover)');
+    assert(park.boxes.length === simBoxes.length - 2, 'seed ' + seed + ': ' + park.boxes.length + ' boxes, sim.js has ' + simBoxes.length + ' (with floor and mover)');
     assert(JSON.stringify(park.ramps) === JSON.stringify(sim.ramps), 'seed ' + seed + ': ramps differ from sim.js');
   }
 }
