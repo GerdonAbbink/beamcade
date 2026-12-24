@@ -807,6 +807,7 @@ h1 span{color:var(--c)}
 #roomNote{grid-column:1/-1;margin:0;text-align:center;font-size:13px;color:var(--muted)}#roomNote[hidden]{display:none}
 /* pixel range: you only look and shoot, so no walk, jump or dash controls */
 body.pixels #bJump,body.pixels #bDash,body.pixels #stick,body.pixels #dashbar,body.pixels #dashlbl,body.pixels #dring{display:none!important}
+body.nodash #bDash,body.nodash #dashbar,body.nodash #dashlbl,body.nodash #dring{display:none!important}
 body.pixels #sty{font-size:0}body.pixels #sty::after{content:' points';font-size:13px}
 body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
 .pixcard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
@@ -1918,6 +1919,7 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
 #pCustom #custTabs{grid-template-columns:repeat(2,minmax(0,1fr));flex:none;margin-bottom:12px}
 #pCustom:not([data-step="4"]) #custAdv,#pCustom[data-step="4"] .cust-card:not(#custAdv){display:none}
 #pCustom #custAdv .seg,#roundTabs{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+#pCustom #custAdv .wide .seg{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}
 #roundTabs{display:grid;margin-top:12px}
 #roundTabs button{min-height:40px}
 .advtop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
@@ -2033,9 +2035,11 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
   #menu #pCustom[data-step="2"] #custWorld,
   #menu #pCustom[data-step="3"] #custRules,
   #menu #pCustom[data-step="4"] #custAdv{display:grid;min-height:0}
-  #menu #pCustom[data-step="4"] #custAdv{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;align-content:center}
+  #menu #pCustom[data-step="4"] #custAdv{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;align-content:safe center;flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;padding:2px}
   #menu #pCustom #custAdv .advtop{grid-column:1 / -1;margin:0}
   #menu #pCustom #custAdv .row{grid-template-columns:96px minmax(0,1fr)}
+  #menu #pCustom #custAdv .wide{grid-column:1 / -1}
+  #menu #pCustom #custAdv .wide .seg{grid-template-columns:repeat(4,minmax(0,1fr));height:84px!important}
   #menu #pCustom #custAdv .seg button{font-size:13px;padding:0;letter-spacing:0}
   #menu #pCustom[data-step="1"] #roomVisRow{flex:none}
   #menu #pCustom :is(#custMode,#custWorld,#custRules){flex:1 1 auto}
@@ -8763,6 +8767,7 @@ const netFx = {
     d.divideScalar(len);
     if (rk === 'rail') railFx(sh, o, d, len); else shotFx(sh, o, d, end, len, hit, rk);
   },
+  bodyHit() { tone(170, 110, .09, 'square', .07); }, // headshots only: a dull thud, this one did not count
   blocked(x, y, z) { burst(scNetE.set(x, y, z), 0xffffff, 20, 4); },
   shieldBreak(e) {
     burst(scBurst.set(e.pos.x, e.pos.y + 1, e.pos.z), 0xffd166, 40, 7); tone(900, 300, .25, 'square', .1);
@@ -8812,6 +8817,7 @@ const netFx = {
   },
   // changed rules: everyone reads them when the round starts, and in the match menu
   showRules() {
+    roomMut();
     const t = advText(roomRules, mode), el = $('ruleCard');
     el.textContent = t; el.hidden = !t; clearTimeout(ruleT);
     if (t) ruleT = setTimeout(() => { el.hidden = true; }, 7000);
@@ -10390,7 +10396,7 @@ let hostCust = false;
 let hostPublic = false;
 // ---------- Advanced: extra rules for a private room ----------
 // Each rule: key as in ROOM_RULES (sim.js), name, the choices [value, button, what the players read], the normal value, and the modes it is for.
-// A new rule needs a row here and in ROOM_RULES; the tab, the next round dialog, the message at the start and the room itself follow.
+// wide = many choices, over the full width. A new rule needs a row here and in ROOM_RULES; the tab, the next round dialog, the message at the start and the room itself follow.
 const PLAYMODES = [0, 1, 2, 3, 4];
 const ADV = [
   {k: 'beam', name: 'Beam recharge', normal: 1.1, modes: PLAYMODES, list: [[1.6, 'Slow', 'Slow beam'], [1.1, 'Normal'], [.45, 'Fast', 'Fast beam']]},
@@ -10398,8 +10404,14 @@ const ADV = [
   {k: 'shield', name: 'Spawn shield', normal: 3, modes: PLAYMODES, list: [[0, 'Off', 'No spawn shield'], [1, '1 s', 'Short spawn shield'], [3, '3 s']]},
   {k: 'back', name: 'New power-ups', normal: 20, modes: PLAYMODES, list: [[10, '10 s', 'Power-ups come back fast'], [20, '20 s'], [40, '40 s', 'Power-ups come back slow']]},
   {k: 'lives', name: 'Lives', normal: 3, modes: [3], list: [[1, '1', '1 life'], [3, '3'], [5, '5', '5 lives']]},
-  {k: 'hill', name: 'Hill', normal: true, modes: [4], list: [[true, 'Moves'], [false, 'Stays', 'The hill stays']]}
+  {k: 'hill', name: 'Hill', normal: true, modes: [4], list: [[true, 'Moves'], [false, 'Stays', 'The hill stays']]},
+  {k: 'heads', name: 'Headshots only', normal: false, modes: PLAYMODES, list: [[false, 'Off'], [true, 'On', 'Headshots only']]},
+  {k: 'dash', name: 'Dash', normal: 2.2, modes: PLAYMODES, list: [[0, 'Off', 'No dash'], [2.2, 'Normal'], [1, 'Fast', 'Fast dash']]},
+  // today = the mutator of the day. The host's page turns it into the real one before it goes to the room (advSend)
+  {k: 'mut', name: 'Mutator', normal: 'none', modes: PLAYMODES, wide: true, list: [['none', 'None'], ['today', 'Today\'s'], ['gravity', 'Low gravity', 'Low gravity'], ['speed', 'Double speed', 'Double speed'], ['charge', 'Quick charge', 'Quick charge'], ['heads', 'Big heads', 'Big heads'], ['pads', 'Super pads', 'Super pads'], ['rails', 'Mega rail jumps', 'Mega rail jumps']]}
 ];
+const MUTKEYS = ['gravity', 'speed', 'charge', 'heads', 'pads', 'rails']; // the mutators of MUTS, in that order
+const advSend = r => ({...r, mut: r.mut === 'today' ? MUTKEYS[mutIdx] : r.mut});
 const advFor = m => ADV.filter(a => a.modes.includes(m));
 const advChanged = (r, m) => advFor(m).filter(a => r[a.k] != null && r[a.k] !== a.normal);
 const advText = (r, m) => advChanged(r, m).map(a => (a.list.find(c => c[0] === r[a.k]) || [])[2]).filter(Boolean).join(' · ');
@@ -10416,7 +10428,7 @@ function advHTML(r, m, pub) {
   const rows = advFor(m);
   if (!rows.length) return '<div class="advtop"><p class="note">This mode has no extra rules.</p></div>';
   return `<div class="advtop"><p class="note">Changed rules still give XP, but do not count for daily, weekly trials and badges.</p><button type="button" data-adv="normal"${advChanged(r, m).length ? '' : ' disabled'}>Back to normal</button></div>`
-    + rows.map(a => segRow(a.k, a.name, a.list, r[a.k], 80, r[a.k] === a.normal ? '' : ' changed')).join('');
+    + rows.map(a => segRow(a.k, a.name, a.list, r[a.k], a.wide ? 112 : 80, (a.wide ? ' wide' : '') + (r[a.k] === a.normal ? '' : ' changed'))).join('');
 }
 // a tap in the Advanced rows changes r. True when something changed
 function advTap(e, r) {
@@ -10441,7 +10453,7 @@ $('custAdv').addEventListener('click', e => {
   try { localStorage.setItem('beamcade-adv', JSON.stringify(adv)); } catch (er) {}
   advKeep($('custAdv'), e, drawAdvTab);
 });
-function hostCustOpts() { return {arena, mode, botCount, bots: botCount > 0, isPublic: !!hostPublic, matchLen: clampRoundLen(roundLen), maxScore: clampMaxScore(mode, maxPick[mode]), seed: roomSeed(wxPick, arena), rules: {night: rollNight(nightPick), diff: roomDiff(), theme, teams: tcount, size: tsize, ...(hostPublic ? {} : adv)}}; }
+function hostCustOpts() { return {arena, mode, botCount, bots: botCount > 0, isPublic: !!hostPublic, matchLen: clampRoundLen(roundLen), maxScore: clampMaxScore(mode, maxPick[mode]), seed: roomSeed(wxPick, arena), rules: {night: rollNight(nightPick), diff: roomDiff(), theme, teams: tcount, size: tsize, ...(hostPublic ? {} : advSend(adv))}}; }
 // Auto follows how one player plays, and a room has more of them: there it is Normal
 const roomDiff = () => diff === 3 ? 1 : diff;
 // everyone in the room gets the weather from the match seed, so a picked weather is a seed that gives it
@@ -10734,7 +10746,7 @@ $('roundRows').addEventListener('click', e => {
 $('roundBack').addEventListener('click', () => $('roundDlg').close());
 $('roundStart').addEventListener('click', () => {
   $('roundDlg').close(); initAudio(); roomWx = rnd.wx; roomNight = rnd.night;
-  window.__mpNext({mode: rnd.mode, arena: rnd.arena, botCount: rnd.bots, bots: rnd.bots > 0, matchLen: rnd.len, maxScore: clampMaxScore(rnd.mode, rnd.max[rnd.mode]), seed: roomSeed(rnd.wx, rnd.arena), rules: {night: rollNight(rnd.night), diff: rnd.diff, theme: rnd.theme, teams: rnd.teams, size: rnd.size, ...(rnd.pub ? {} : rnd.adv)}});
+  window.__mpNext({mode: rnd.mode, arena: rnd.arena, botCount: rnd.bots, bots: rnd.bots > 0, matchLen: rnd.len, maxScore: clampMaxScore(rnd.mode, rnd.max[rnd.mode]), seed: roomSeed(rnd.wx, rnd.arena), rules: {night: rollNight(rnd.night), diff: rnd.diff, theme: rnd.theme, teams: rnd.teams, size: rnd.size, ...(rnd.pub ? {} : advSend(rnd.adv))}});
 });
 function dropHeld() { overHeld = false; $('menu').classList.remove('held'); $('pPause').hidden = true; }
 // leave the match without results
@@ -10833,7 +10845,15 @@ let mutOn = true, mutLive = false;
 function applyMut(on) {
   G = 24; MAXS = 9.5; GACC = 11; RECHARGE = 1.1; HITMUL = 1; PADMUL = 1; RAILMUL = 1;
   mutLive = on; if (on) mut[1]();
-  bots.forEach(b => { const h = b.mesh.children[1]; h.scale.setScalar(HITMUL > 1 ? 1.8 : 1); h.position.y = HITMUL > 1 ? 1.75 : 1.52; });
+  headSize();
+}
+function headSize() { bots.forEach(b => { const h = b.mesh.children[1]; h.scale.setScalar(HITMUL > 1 ? 1.8 : 1); h.position.y = HITMUL > 1 ? 1.75 : 1.52; }); }
+// online the numbers live in sim.js (tuneOf). This page only shows big heads, and the voice says which mutator it is
+function roomMut() {
+  applyMut(false);
+  const m = MUTS[MUTKEYS.indexOf(roomRules.mut)];
+  if (roomRules.mut === 'heads') { m[1](); headSize(); }
+  if (m) say(m[0], true);
 }
 function drawMut() { $('mutName').classList.remove('loading'); $('mutName').innerHTML = `<div class="ic">!</div><div><small>Today's mutator, in every match</small><b>${mut[0]}</b><span>${mut[2]}</span></div>`; }
 
@@ -12673,7 +12693,7 @@ function frame(now) {
     else if (GUNS[lk.gun][3] === 'beam') gunMat.emissiveIntensity = .6 + .4 * Math.sin(gt * 6);
     else if (GUNS[lk.gun][3] === 'rainbow') { gunMat.emissive.setHSL((gt * .25) % 1, 1, .5); gunMat.color.setHSL((gt * .25 + .5) % 1, .8, .6); }
     const xh = $('xh'); xh.style.setProperty('--k', ch.toFixed(3)); xh.classList.toggle('full', ch >= 1); xh.classList.toggle('wait', player.lock > 0); xh.classList.toggle('out', player.alive && player.sp.t < SPHOLD); aimClose(xh, rdt);
-    const dk = 1 - player.dashCd / DASHCD; $('dashb').style.width = (dk * 100).toFixed(0) + '%'; $('dring').style.setProperty('--d', dk.toFixed(3)); $('dring').classList.toggle('full', dk >= 1);
+    const dashMax = window.__mpOn && roomRules ? roomRules.dash : DASHCD, dk = 1 - player.dashCd / (dashMax || 1); document.body.classList.toggle('nodash', !dashMax); $('dashb').style.width = (dk * 100).toFixed(0) + '%'; $('dring').style.setProperty('--d', dk.toFixed(3)); $('dring').classList.toggle('full', dk >= 1);
     if (mode !== 5) $('timer').textContent = fmt(timeLeft);
     else if (cdOn) $('timer').textContent = '0.0';
     const baseFov = Math.min(100, 2 * Math.atan(Math.tan(50 * Math.PI / 180) / camera.aspect) * 180 / Math.PI);
