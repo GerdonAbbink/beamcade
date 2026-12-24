@@ -90,8 +90,10 @@ export const MUTATORS = {gravity: {g: 11}, speed: {maxs: 15, gacc: 16}, charge: 
 // The Advanced rules: the choices, the normal one first. Same choices in ADV in index.html (tests/room-rules.test.mjs)
 // beam: seconds to recharge, resp: seconds you are out, shield: seconds safe after the spawn animation, lives: Last standing, back: seconds until a power-up is back, hill: does it move,
 // mut: mutator, heads: only headshots count, dash: seconds between two dashes, 0 = no dash
+// power: which power-ups there are (common = no rare ones), event: the big event of the map, zone: does the closing zone come, press: the big press of the Factory
 export const ROOM_RULES = {beam: [RECHARGE, 1.6, .45], resp: [1.4, .5, 3], shield: [3, 1, 0], lives: [LIVES, 1, 5], back: [20, 10, 40], hill: [true, false],
-  mut: ['none', ...Object.keys(MUTATORS)], heads: [false, true], dash: [DASHCD, 0, 1]};
+  mut: ['none', ...Object.keys(MUTATORS)], heads: [false, true], dash: [DASHCD, 0, 1],
+  power: ['all', 'common', 'off'], event: ['chance', 'always', 'off'], zone: [true, false], press: ['normal', 'fast', 'off']};
 export function cleanRules(mode, r) {
   const x = r && typeof r === 'object' ? r : {}, pick = (v, list, normal) => list.includes(v) ? v : normal;
   const adv = {};
@@ -540,12 +542,14 @@ const FACTORY_STAMPS = [[21, 5, 1], [5, 21, 0], [-21, -5, 1], [-5, -21, 0]];
 // the big press in the middle, [x, z, w, d, y, h]: two decks beside the main line, four posts and the crown
 const FACTORY_PRESS = [[4, 0, 4, 12, 0, 2.5], [-4, 0, 4, 12, 0, 2.5], [2.5, 2.6, .9, .9, 2.5, 6.9], [-2.5, 2.6, .9, .9, 2.5, 6.9], [2.5, -2.6, .9, .9, 2.5, 6.9], [-2.5, -2.6, .9, .9, 2.5, 6.9], [0, 0, 6, 6.2, 9.4, 1.4]];
 // its head, a moving platform of w x d x h with its top at `top` when it hangs up; it comes down to the belt. On top of it there is room to ride along.
-// One beat is up, down, up again: PRESS_SLOW seconds, or PRESS_FAST in a rush. A rush {from, to} (match clock) counts per slow beat, so the head never jumps
+// One beat is up, down, up again: PRESS_SLOW seconds, or PRESS_FAST in a rush. A rush {from, to} (match clock) counts per slow beat, so the head never jumps.
+// {up: true} = it hangs up all match, a host can turn it off
 const PRESS = {w: 3.6, d: 4, h: 1.7, top: 7.5, low: 1.76}, PRESS_SLOW = 8, PRESS_FAST = 2;
 function pressTop(t, rush) {
+  if (rush && rush.up) return PRESS.top;
   const slot = Math.floor(t / PRESS_SLOW) * PRESS_SLOW, P = rush && slot >= rush.from && slot < rush.to ? PRESS_FAST : PRESS_SLOW, q = (t - slot) % P / P;
   const k = q < .4 ? 0 : q < .65 ? (q - .4) / .25 : q < .72 ? 1 : (1 - q) / .28;
-  const low = P === PRESS_FAST && slot >= rush.box ? PRESS.h + BOX.flat : PRESS.low; // on a box instead of on the belt
+  const low = P === PRESS_FAST && slot >= rush.box && slot < rush.box + BOX.n * PRESS_FAST ? PRESS.h + BOX.flat : PRESS.low; // on a box instead of on the belt
   return PRESS.top - (PRESS.top - low) * (q < .65 ? k * k : k * k * (3 - 2 * k));
 }
 // the boxes of the big event: they come in through the big door on the main line, one per fast beat, each is under the head when that comes down, and they leave flat by the hatch.
@@ -555,6 +559,12 @@ const BOX = {w: 2, flat: .5, n: 8, hit: 1.37}; // width and height, height once 
 function boxRush(start) {
   const from = Math.ceil(start / PRESS_SLOW) * PRESS_SLOW, box = from + PRESS_SLOW;
   return {from, to: box + BOX.n * PRESS_FAST, box};
+}
+// what the press does this match: the host's pick ('normal', 'fast' or 'off'), and start = when the boxes come, null = no boxes
+function pressPlan(pick, start) {
+  if (pick === 'off') return {up: true};
+  const rush = start == null ? null : boxRush(start);
+  return pick === 'fast' ? {...rush, from: 0, to: Infinity} : rush;
 }
 // box i at time t: {z, top}, or null when it is not in the hall
 function boxAt(t, rush, i) {
@@ -1544,9 +1554,10 @@ function bigEvent(arena, mode, len, timeLeft) {
 }
 // end of big events
 // online the match seed decides, so it is the same for everyone: live = this match has its event, night = it starts at night and turns to day (online matches are day otherwise)
-// pick = the host chose day (false) or night (true), and that wins
-export function matchEvent(arena, mode, seed, pick) {
-  const rnd = mulberry32((seed ^ 0x2b1e7e47) >>> 0), live = !!EVENTS[arena] && mode < 5 && rnd() < EVCHANCE;
+// pick = the host chose day (false) or night (true), and that wins. rules.event = by chance, always or off. The boxes need the press, so without it they stay away
+export function matchEvent(arena, mode, seed, pick, rules = {}) {
+  const rnd = mulberry32((seed ^ 0x2b1e7e47) >>> 0), k = EVENTS[arena], luck = rnd() < EVCHANCE;
+  const live = !!k && mode < 5 && (luck || rules.event === 'always') && rules.event !== 'off' && !(k === 'boxes' && rules.press === 'off');
   return {live, night: pick == null ? live && EVENTS[arena] === 'lights' && rnd() < .5 : pick};
 }
 export {bigEvent, eventStart, EVENTS, EVCHANCE, EVWARN, EVLEN, DARKSEE};
@@ -1573,6 +1584,7 @@ export function createMatch(opts = {}) {
   const matchLen = mode === 6 ? TRAIN : clampRoundLen(opts.matchLen == null ? MATCH : opts.matchLen);
   const maxScore = clampMaxScore(mode, opts.maxScore), rules = cleanRules(mode, opts.rules);
   const tune = map.tune = tuneOf(rules);
+  if (rules.power === 'off') map.items.length = 0;
   let tick = 0, gt = 0, timeLeft = matchLen, ended = false, winner = null;
   let zoneR = 999, hill = map.hill, hillOwner = null, hillCap = 0, hillCapper = null, hillMoves = 0;
   const caps = [0, 0, 0];
@@ -1585,7 +1597,7 @@ export function createMatch(opts = {}) {
   const TM = mode === 1 || mode === 2, LS = mode === 3, SOLO = mode === 5 || mode === 6;
   const skill = SK[rules.diff], ctfBot = CTF_BOTS[rules.diff];
 
-  if (!SOLO) rare.next = [40 + rareRnd() * 30, 110 + rareRnd() * 30].filter(t => t < matchLen - 20);
+  if (!SOLO && rules.power === 'all') rare.next = [40 + rareRnd() * 30, 110 + rareRnd() * 30].filter(t => t < matchLen - 20);
 
   function emit(kind, a, b, extra) { events.push({kind, a, b, extra: extra || {}, tick}); }
 
@@ -1856,8 +1868,8 @@ export function createMatch(opts = {}) {
   // hunter sight looks through fog and walls, for bots up to HUNTSEE m
   const hunts = (e, b) => !!b.rare && b.rare.k === 'hunt' && Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) < HUNTSEE;
   // lights off, by the event or because the match started at night: bots see as far as in an offline night match
-  const event = matchEvent(arena, mode, seed, rules.night);
-  if (event.live && EVENTS[arena] === 'boxes') map.line.rush = boxRush(eventStart(matchLen));
+  const event = matchEvent(arena, mode, seed, rules.night, rules);
+  if (map.line) map.line.rush = pressPlan(rules.press, event.live ? eventStart(matchLen) : null);
   const darkSight = () => { const ev = event.live && bigEvent(arena, mode, matchLen, timeLeft), flip = !!ev && ev.on && ev.k === 'lights'; return event.night !== flip ? DARKSEE : Infinity; };
   const inFog = (e, b) => Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) > Math.min(sight, darkSight()) && !hunts(e, b);
 
@@ -1999,7 +2011,7 @@ export function createMatch(opts = {}) {
   }
 
   function updZone(dt) {
-    if (mode === 2 || SOLO) zoneR = 999;
+    if (mode === 2 || SOLO || !rules.zone) zoneR = 999;
     else if (LS) zoneR = Math.max(9, 60 - (matchLen - timeLeft) * 51 / Math.max(1, matchLen - 30));
     else zoneR = timeLeft < 30 ? 15 + 45 * timeLeft / 30 : 999;
     for (const e of ents) {
