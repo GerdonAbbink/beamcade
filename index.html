@@ -2644,10 +2644,13 @@ function syncViewport(opt) {
   if (window.vmFit) vmFit();
 }
 function resize() { syncViewport(); }
+function resizeSoon() { resize(); requestAnimationFrame(resize); setTimeout(resize, 300); }
 addEventListener('resize', resize);
 addEventListener('orientationchange', resize);
 document.addEventListener('fullscreenchange', resize);
 document.addEventListener('webkitfullscreenchange', resize);
+document.addEventListener('fullscreenchange', resizeSoon);
+document.addEventListener('webkitfullscreenchange', resizeSoon);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncViewport(); });
 if (window.visualViewport) {
   visualViewport.addEventListener('resize', resize);
@@ -11117,7 +11120,7 @@ function trainAsk(go) { trainGo = go; drawTrainTypes(); setTrainDiffUI(); if (!$
 // Customize and a rematch use your own picks. The menus only know Training (6), so keep that one aside and put it back after the match
 function useTrain(t) { if (t !== mode && TRAINS.includes(t)) { cust = custVals(); mode = t; } }
 $('trainTypes').addEventListener('click', e => { const b = e.target.closest('[data-tt]'); if (!b) return; trainType = +b.dataset.tt; drawTrainTypes(); $('trainTypes').querySelector('.on').focus(); save(); });
-$('trainStart').addEventListener('click', () => { const go = trainGo; $('trainDlg').close(); initAudio(); if (go) go(trainType); });
+$('trainStart').addEventListener('click', () => { const go = trainGo; $('trainDlg').close(); initAudio(); if (window.bcEnterFs) window.bcEnterFs(); if (go) go(trainType); });
 $('trainBack').addEventListener('click', () => $('trainDlg').close());
 $('trainDlg').addEventListener('close', () => { trainGo = null; });
 let hostCust = false;
@@ -11215,6 +11218,7 @@ $('roomVis') && $('roomVis').addEventListener('click', e => {
 });
 $('custPlay').addEventListener('click', () => {
   initAudio();
+  if (window.bcEnterFs) window.bcEnterFs();
   if (hostCust) {
     hostCust = false; drawHostCustUI();
     const opt = hostCustOpts(); roomWx = wxPick; roomNight = nightPick;
@@ -11467,7 +11471,7 @@ $('roundRows').addEventListener('click', e => {
 });
 $('roundBack').addEventListener('click', () => $('roundDlg').close());
 $('roundStart').addEventListener('click', () => {
-  $('roundDlg').close(); initAudio(); roomWx = rnd.wx; roomNight = rnd.night;
+  $('roundDlg').close(); initAudio(); if (window.bcEnterFs) window.bcEnterFs(); roomWx = rnd.wx; roomNight = rnd.night;
   window.__mpNext({mode: rnd.mode, arena: rnd.arena, botCount: rnd.bots, bots: rnd.bots > 0, matchLen: rnd.len, maxScore: clampMaxScore(rnd.mode, rnd.max[rnd.mode]), seed: roomSeed(rnd.wx, rnd.arena), rules: {night: rollNight(rnd.night), diff: rnd.diff, theme: rnd.theme, teams: rnd.teams, size: rnd.size, ...(rnd.pub ? {} : rnd.adv)}});
 });
 function dropHeld() { overHeld = false; $('menu').classList.remove('held'); $('pPause').hidden = true; }
@@ -11492,7 +11496,7 @@ $('play').addEventListener('click', () => {
 });
 // Desktop: mode chips sit on the main menu, so Play starts right away. Phones hide the chips and keep the mode screen.
 function modeOnMain() { const q = $('quickModes'); const phone = matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) < 600; return !!q && !phone && !$('pMain').hidden && getComputedStyle(q).display !== 'none' && q.getClientRects().length > 0; }
-$('restart').addEventListener('click', () => { initAudio(); startMatch(); });
+$('restart').addEventListener('click', () => { initAudio(); if (window.bcEnterFs) window.bcEnterFs(); startMatch(); });
 $('mode').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   mode = +b.dataset.m; setModeUI(); save();
@@ -13675,7 +13679,7 @@ $('pauseRoomCopy') && $('pauseRoomCopy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(t); $('pauseRoomCopy').textContent = 'Copied!'; setTimeout(() => { if ($('pauseRoomCopy')) $('pauseRoomCopy').textContent = 'Copy'; }, 1200); } catch (e) {}
 });
 $('pdiff') && $('pdiff').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; diff = +b.dataset.d; setDiffUI(); save(); drawPause(); });
-$('pauseResume') && $('pauseResume').addEventListener('click', () => { if (overHeld) { initAudio(); dropHeld(); } else $('play').click(); });
+$('pauseResume') && $('pauseResume').addEventListener('click', () => { if (window.bcEnterFs) window.bcEnterFs(); if (overHeld) { initAudio(); dropHeld(); } else $('play').click(); });
 
 function mpNetMode() {
   try {
@@ -13720,13 +13724,14 @@ function drawMpLobby() {
   if (emptyL) emptyL.hidden = lobbies.length > 0;
 }
 window.__mpDrawLobby = drawMpLobby;
-$('mpHost') && $('mpHost').addEventListener('click', () => { initAudio(); hostCust = true; hostPublic = false; backTo = 'pMulti'; custStep(1); panel('pCustom'); drawHostCustUI(); });
-$('mpJoin') && $('mpJoin').addEventListener('click', () => { initAudio(); if (window.__mpJoin) window.__mpJoin(); });
-$('mpQuick') && $('mpQuick').addEventListener('click', () => { initAudio(); if (window.__mpQuick) window.__mpQuick(); else { $('mpNote').hidden = false; $('mpNote').textContent = 'Multiplayer client still loading…'; } });
+$('mpHost') && $('mpHost').addEventListener('click', () => { initAudio(); if (window.bcEnterFs) window.bcEnterFs(); hostCust = true; hostPublic = false; backTo = 'pMulti'; custStep(1); panel('pCustom'); drawHostCustUI(); });
+$('mpJoin') && $('mpJoin').addEventListener('click', () => { initAudio(); if (window.bcEnterFs) window.bcEnterFs(); if (window.__mpJoin) window.__mpJoin(); });
+$('mpQuick') && $('mpQuick').addEventListener('click', () => { initAudio(); if (window.bcEnterFs) window.bcEnterFs(); if (window.__mpQuick) window.__mpQuick(); else { $('mpNote').hidden = false; $('mpNote').textContent = 'Multiplayer client still loading…'; } });
 $('mpRefresh') && $('mpRefresh').addEventListener('click', () => { if (window.__mpRefreshLobbies) window.__mpRefreshLobbies(); });
 $('mpLobbies') && $('mpLobbies').addEventListener('click', e => {
   const b = e.target.closest('[data-joinlobby]'); if (!b) return;
   initAudio();
+  if (window.bcEnterFs) window.bcEnterFs();
   if (window.__mpJoinCode) window.__mpJoinCode(b.dataset.joinlobby);
 });
 $('lobbyCode') && $('lobbyCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase(); });
@@ -13785,7 +13790,7 @@ function drawLastScore() {
   if (!lastRound) { el.innerHTML = '<p class="note">No finished round yet. Play a match, then come back for the podium and rematch.</p>'; return; }
   el.innerHTML = (lastRound.card || podiumHTML(lastRound.rank) + scoreTable(lastRound.rank, lastRound)) + `<div class="playrow"><button class="btn alt" id="scoreMenu">Main Menu</button><button class="btn volt" id="scoreRematch">Again</button></div>`;
   const menuBtn = $('scoreMenu'); if (menuBtn) menuBtn.onclick = () => { initAudio(); if (overOnline) $('overMenu').click(); else panel('pMain'); };
-  const btn = $('scoreRematch'); if (btn) { if (overOnline) againBtn(btn); btn.onclick = () => { initAudio(); if (overOnline) againOnline(); else rematchNow(); }; }
+  const btn = $('scoreRematch'); if (btn) { if (overOnline) againBtn(btn); btn.onclick = () => { initAudio(); if (window.bcEnterFs) window.bcEnterFs(); if (overOnline) againOnline(); else rematchNow(); }; }
 }
 function drawTabBoard() {
   const list = ents.filter(e => e.inMatch).sort(scoreCmp);
@@ -13958,26 +13963,50 @@ window.__bc = {get rfx() { return lk.rfx | 0; }, poseTick, tiltEnt, paintEnt, fa
   };
   const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
   const landPhone = () => {
-    try { return matchMedia('(max-height:360px) and (min-width:680px)').matches; }
+    try { return matchMedia('(max-height:519px) and (min-width:680px)').matches; }
     catch (e) { return false; }
   };
+  const fsEnv = () => ({
+    nav: navigator,
+    matchMedia: q => { try { return matchMedia(q).matches; } catch (e) { return false; } }
+  });
+  const wantAuto = () => typeof bcWantAutoFs === 'function' && bcWantAutoFs(fsEnv());
+  let fsPending = false;
   window.bcEnterFs = function (force) {
     if (!canFs || standalone() || isFs()) return;
-    if (!force && typeof bcWantAutoFs === 'function' && !bcWantAutoFs({
-      nav: navigator,
-      matchMedia: q => { try { return matchMedia(q).matches; } catch (e) { return false; } }
-    })) return;
-    try { const r = req.call(root); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+    if (!force && !wantAuto()) return;
+    const apply = opts => {
+      const r = opts ? req.call(root, opts) : req.call(root);
+      if (r && r.catch) r.catch(() => { fsPending = false; });
+      return r;
+    };
+    try {
+      fsPending = true;
+      let r;
+      try { r = apply({ navigationUI: 'hide' }); }
+      catch (e) { r = apply(); }
+      if (r && r.then) r.then(() => { fsPending = false; }, () => { fsPending = false; });
+      else fsPending = false;
+    } catch (e) { fsPending = false; }
   };
   const btn = document.getElementById('bcFs');
   const sync = () => {
     if (!btn) return;
-    const show = canFs && !standalone() && landPhone();
+    const show = canFs && !standalone() && (wantAuto() || landPhone());
     btn.hidden = !show;
     btn.classList.toggle('avail', show);
     btn.setAttribute('aria-label', isFs() ? 'Exit fullscreen' : 'Fullscreen');
     btn.title = isFs() ? 'Exit fullscreen' : 'Fullscreen';
   };
+  const recoverFs = e => {
+    if (typeof state === 'undefined' || state !== 'play') return;
+    const t = e && e.target;
+    if (t && (t.id === 'bPause' || (t.closest && t.closest('#bPause')))) return;
+    if (!canFs || standalone() || isFs() || fsPending) return;
+    window.bcEnterFs();
+  };
+  const touchEl = document.getElementById('touch');
+  if (touchEl) touchEl.addEventListener('pointerdown', recoverFs, {passive: true});
   if (btn) btn.addEventListener('click', () => {
     if (!canFs) return;
     if (isFs()) { try { const r = exit && exit.call(document); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
@@ -13994,8 +14023,8 @@ window.__bc = {get rfx() { return lk.rfx | 0; }, poseTick, tiltEnt, paintEnt, fa
       else kb.unlock();
     } catch (e) {}
   };
-  document.addEventListener('fullscreenchange', () => { sync(); kbSync(); });
-  document.addEventListener('webkitfullscreenchange', () => { sync(); kbSync(); });
+  document.addEventListener('fullscreenchange', () => { fsPending = false; sync(); kbSync(); });
+  document.addEventListener('webkitfullscreenchange', () => { fsPending = false; sync(); kbSync(); });
   addEventListener('resize', sync);
   sync();
 })();
