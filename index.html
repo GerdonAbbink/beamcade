@@ -3215,6 +3215,31 @@ PLANS[4] = rnd => {
   }
   return p;
 };
+// Skatepark: no corner towers, two long banks along the north and south walls, two side decks, low skate props on the floor
+PLANS[5] = rnd => {
+  const H = 3.8, ZD = 37.6, DW = 72, DD = 3.2, SH = rnd() < .5 ? 2.2 : 2.4, SX = 36.8, SD = 4, SL = 16, diag = rnd() < .5 ? [0, 1] : [2, 3];
+  const p = {
+    boxes: [], ramps: [], pads: [], towers: [], floaters: [], jets: [], tanks: [], legs: [], spawns: [], open: [], diag,
+    ends: [[18, 12], [-18, -12]], hills: [[-18, 12], [18, -12]],
+    lane: {w: 4.2, d: 3.2, y: 5.7, at: a => [Math.sin(a) * 20, -8 + Math.cos(a) * 6]}
+  };
+  for (const s of [1, -1]) {
+    p.boxes.push([0, s * ZD, DW, DD, H - .5, .5], [s * SX, 0, SD, SL, SH - .4, .4]);
+    p.ramps.push(['z', s * 26, s * (ZD - DD / 2), -32, 32, H], ['x', s * 26, s * (SX - SD / 2), -6, 6, SH]);
+    p.pads.push([0, s * 11, 0, -s, 15, 7, 0], [0, s * 23.2, 0, s, 18, 11, 0], [s * 23, 0, s, 0, 16, 11, 1], [s * -10, s * 10, s * -.7071, s * .7071, 18, 7, s > 0 ? 2 : 3]);
+    p.floaters.push([0, s * ZD, H], [s * SX, 0, SH]);
+    p.boxes.push([s * 14, s * 6, 5.2, 1.6, 0, 1.1], [s * 8, s * -16, 6, 1.4, 0, .7]);
+    p.ramps.push(['x', s * 18, s * 22, s > 0 ? -19.4 : 16.6, s > 0 ? -16.6 : 19.4, 1.2]);
+    p.spawns.push([s * 22, s * 8], [s * 8, s * -22], [s * 30, s * 14], [s * 14, s * -8], [s * 10, s * 16], [0, s * ZD, H], [s * SX, s * 4, SH]);
+    p.open.push([0, s * 23.2, 3.4], [s * 23, 0, 3.4], [0, s * 24, 3.2], [s * 24, 0, 3.2], [s * 14, s * 6, 2.6], [s * 8, s * -16, 2.6], [s * 20, s * -18, 2.8], [18, s * 12, 3], [-18, s * 12, 3], [0, s * 8, 4.2], [s * 9.5, s * -1.5, 4]);
+  }
+  for (const [x, z, sx, sz, i] of [[0, ZD, 0, 1, diag[0]], [0, -ZD, 0, -1, diag[1]]]) {
+    p.towers.push({x, z, h: H, S: 6, i, sx, sz, look: false});
+    p.spawns.push([x + 8, z, H], [x - 8, z, H]);
+  }
+  if (rnd() < .55) for (const s of [1, -1]) p.boxes.push([s * 28, s * -14, 2.4, 2.4, 0, 2.2]);
+  return p;
+};
 const planOf = (arena, race, rnd) => !race && PLANS[arena] ? PLANS[arena](rnd) : null;
 // end of own layouts
 
@@ -5569,6 +5594,26 @@ function arenaPark() {
     put(steel, x, z, ry, [[pipe([a, y + .95, off], [b, y + .95, off], .06), CHROME], [tube([a, y + .5, off], [b, y + .5, off], .04), DARK],
       ...Array.from({length: n + 1}, (_, i) => [tube([a + (b - a) * i / n, y, off], [a + (b - a) * i / n, y + .95, off], .055), DARK])]);
   };
+  if (plan) { // own layout: concrete banks, coping decks, grind boxes and ledges, all on the hitboxes of PLANS[5]
+    for (const [x, z, w, d, y, h] of plan.boxes) {
+      const top = y + h, alongX = w >= d;
+      if (y > 1) { // coping deck against a wall: slab, painted rim, steel coping, posts down to the floor
+        put(matte, x, z, 0, [[box(w, h, d, 0, y + h / 2, 0), CONC], [box(w - .2, .1, d - .2, 0, top - .05, 0), CONC2]]);
+        put(trim, x, z, 0, [[box(w - .4, .04, .18, 0, top + .01, alongX ? d / 2 - .2 : 0), alongX ? TEAL : ORANGE]]);
+        const hw = w / 2 - .12, hd = d / 2 - .12;
+        put(steel, x, z, 0, alongX
+          ? [[pipe([-hw, top - .08, hd], [hw, top - .08, hd], .07), CHROME], [pipe([-hw, top - .08, -hd], [hw, top - .08, -hd], .07), CHROME],
+            ...[-.35, 0, .35].map(t => [post([t * w, 0, Math.sign(z) * hd], [t * w, y, Math.sign(z) * hd], .1), DARK])]
+          : [[pipe([hw, top - .08, -hd], [hw, top - .08, hd], .07), CHROME], [pipe([-hw, top - .08, -hd], [-hw, top - .08, hd], .07), CHROME],
+            ...[-.35, 0, .35].map(t => [post([Math.sign(x) * hw, 0, t * d], [Math.sign(x) * hw, y, t * d], .1), DARK])]);
+      } else { // floor props: grind box, ledge or kicker block, with a steel grind rail on top
+        put(matte, x, z, 0, [[box(w, h, d, 0, h / 2, 0), CONC], [box(w - .16, .08, d - .16, 0, h - .04, 0), TOP]]);
+        put(steel, x, z, 0, alongX
+          ? [[pipe([-w / 2 + .2, h + .06, 0], [w / 2 - .2, h + .06, 0], .06), CHROME]]
+          : [[pipe([0, h + .06, -d / 2 + .2], [0, h + .06, d / 2 - .2], .06), CHROME]]);
+      }
+    }
+  } else {
   // bleacher towers: folded seat rows round the top, a framed mural on the open inner side, struts at the back, rails on the two outer edges
   // the concrete block fills the hitbox; seats, frame and struts stick out at most .1
   for (const {x, z, S, h, i, sx, sz, look} of towers) {
@@ -5662,6 +5707,7 @@ function arenaPark() {
     put(trim, s * 10, s * 10, 0, [[box(6, .2, 6, 0, 1.9, 0), s > 0 ? ORANGE : TEAL]]);
     put(steel, s * 10, s * 10, 0, [-1, 1].flatMap(k => [[tube([-3, 1.95, k * 2.96], [3, 1.95, k * 2.96], .08), CHROME], [tube([k * 2.96, 1.95, -3], [k * 2.96, 1.95, 3], .08), CHROME]]));
   }
+  }
   // portals: a short piece of full pipe round each ring, sprayed on the outside, on steel feet
   const PIPE = 1.7, shells = [];
   for (const p of portals) {
@@ -5747,7 +5793,7 @@ function arenaPark() {
     rig.add(deck, new THREE.Mesh(LP.mergeGeos(head), LP.flatVertexMat(both)), tally, blades);
     addMover(4.2, 3.2, .5, (t, o) => o.set(Math.sin(t * .2) * 20, 6.2, -8 + Math.cos(t * .2) * 6), ED, null, rig);
   }
-  spawns.push([3, -2, 2.5]);
+  spawns.push(plan ? [0, 0, 2.5] : [3, -2, 2.5]);
   hill = {x: 0, z: 0, w: 10, d: 6, top: 2.5, ap: new V(9.5, 0, -1.5)};
   signFn = () => [wallSign('SKATEPARK', -40.9, 0, '#ff2bd6', false, 3.2, 22), wallSign('BEAMCADE', 40.9, Math.PI, '#22f0ff', false, 3.2, 22)];
 }

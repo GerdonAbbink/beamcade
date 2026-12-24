@@ -1,11 +1,11 @@
-// Own layouts (PLANS): same text in index.html and sim.js, fair for both teams, never in a rail race. Orbital Dock: a ring you can run round, with four ramps and four pads up to it.
+// Own layouts (PLANS): same text in index.html and sim.js, fair for both teams, never in a rail race. Orbital Dock: a ring you can run round, with four ramps and four pads up to it. Skatepark: no corner towers, two long banks and two side decks.
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {buildMap, buildNav, physics, TICK_DT} from '../sim.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const OWN = [4]; // maps with their own layout
+const OWN = [4, 5]; // maps with their own layout
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
 const ent = o => ({y: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, ground: true, dashCd: 9, pw: {}, prtCd: 0, inp: {fwd: 0, side: 0, jump: false, dash: false}, ...o});
 const rounds = (n, fn, mode = 0) => { for (const arena of OWN) for (let i = 1; i <= n; i++) fn(buildMap({seed: i * 7919, arena, mode}), `map ${arena} seed ${i * 7919}`); };
@@ -33,7 +33,9 @@ function testFair() {
 function testRaceKeepsOld() {
   for (const arena of OWN) for (let seed = 1; seed <= 40; seed++) {
     const race = buildMap({seed, arena, mode: 5});
-    assert(race.ramps.length === race.towers.length + 2 && race.floaters.some(f => f.x === -16 && f.z === 16 && f.top === 6), `map ${arena}: rail race must keep the shared layout`);
+    assert(race.floaters.some(f => f.x === -16 && f.z === 16 && f.top === 6), `map ${arena}: rail race must keep the shared layout`);
+    if (arena === 4) assert(race.ramps.length === race.towers.length + 2, `map ${arena}: rail race must keep the shared layout`);
+    else assert(race.towers.length >= 2 && race.towers.every(t => Math.max(Math.abs(t.x), Math.abs(t.z)) > 20), `map ${arena}: rail race must keep the corner towers`);
   }
 }
 
@@ -84,8 +86,76 @@ function testFlagWay() {
   }, 2);
 }
 
+// Skatepark: no corner towers, long banks on ±z, side decks on ±x, flags on the two long banks
+function testParkBanks() {
+  for (let i = 1; i <= 20; i++) {
+    const map = buildMap({seed: i * 7919, arena: 5}), label = `seed ${i * 7919}`;
+    assert(map.towers.length === 2 && map.towers.every(t => Math.abs(t.x) < 1 && Math.abs(t.z) > 36 && t.h >= 3.5 && t.h <= 4), label + ': flags must sit on the long banks');
+    assert(!map.boxes.some(b => b.min[1] === 0 && b.w >= 8 && b.d >= 8 && Math.abs(b.x) > 20 && Math.abs(b.z) > 20), label + ': corner tower left on the park');
+    assert(map.ramps.filter(r => r.axis === 'z' && r.h >= 3.5).length === 2, label + ': two long bank ramps');
+    assert(map.ramps.filter(r => r.axis === 'x' && r.h >= 2.2 && r.h <= 2.6).length === 2, label + ': two side deck ramps');
+    const decks = map.boxes.filter(b => b.min[1] > 1 && b.h < .6);
+    assert(decks.some(b => b.w > 70 && Math.abs(b.z) > 36) && decks.some(b => b.d > 14 && Math.abs(b.x) > 35), label + ': missing a bank deck');
+  }
+}
+
+// run each long bank and each side deck, both ways, without falling off
+function testRunBanks() {
+  for (let i = 1; i <= 8; i++) for (const s of [1, -1]) {
+    const map = buildMap({seed: i * 7919, arena: 5});
+    for (const [x0, z0, x1, z1, y] of [[0, s * 27, 0, s * 37.6, 3.8], [s * 27, 0, s * 36.8, 0, map.floaters.find(f => Math.abs(f.x) > 36).top]]) {
+      const e = ent({x: x0, y: 0, z: z0});
+      let n = 0;
+      while (Math.hypot(e.x - x1, e.z - z1) > .9 && n++ < 500) {
+        e.yaw = Math.atan2(e.x - x1, e.z - z1); e.inp.fwd = 1; physics(map, e, TICK_DT);
+      }
+      assert(n < 500 && Math.abs(e.y - y) < .15, `seed ${i * 7919}: bank run ended at ${e.x.toFixed(1)}, ${e.y.toFixed(2)}, ${e.z.toFixed(1)}`);
+    }
+  }
+}
+
+// park pads: long-bank pads land on the coping deck, side pads land on the side deck
+function testParkPads() {
+  for (let i = 1; i <= 8; i++) {
+    const map = buildMap({seed: i * 7919, arena: 5});
+    for (const p of map.pads.filter(p => Math.abs(p.x) < 1 && Math.abs(p.z) > 20 || Math.abs(p.z) < 1 && Math.abs(p.x) > 20)) {
+      const e = ent({x: p.x, z: p.z}); let flew = false, n = 0;
+      while (n++ < 220) { physics(map, e, TICK_DT); if (!e.ground) flew = true; else if (flew) break; }
+      const want = Math.abs(p.z) > 20 ? 3.8 : map.floaters.find(f => Math.abs(f.x) > 36).top;
+      assert(flew && Math.abs(e.y - want) < .15, `seed ${i * 7919}: pad at ${p.x}, ${p.z} drops you at height ${e.y.toFixed(2)}`);
+    }
+  }
+}
+
+// spawns, items, pads and portals stay clear of each other
+function testParkClear() {
+  for (let i = 1; i <= 20; i++) {
+    const map = buildMap({seed: i * 7919, arena: 5}), label = `seed ${i * 7919}`;
+    for (const s of map.spawns) {
+      assert(map.pads.every(p => Math.hypot(s[0] - p.x, s[1] - p.z) > 1.8), label + ': spawn on a pad');
+      assert(map.portals.every(p => Math.hypot(s[0] - p.x, s[1] - p.z) > 1.6), label + ': spawn in a portal');
+    }
+    for (const it of map.items) assert(map.pads.every(p => Math.hypot(it.x - p.x, it.z - p.z) > 1.6), label + ': item on a pad');
+  }
+}
+
+// bots can walk from the middle to every pad, portal, item and flag
+function testParkNav() {
+  for (let i = 1; i <= 8; i++) {
+    const map = buildMap({seed: i * 7919, arena: 5}), nav = buildNav(map), from = nav.nodeAt(0, 2.5, 0), label = `seed ${i * 7919}`;
+    const reach = (x, y, z, what) => {
+      const n = nav.nodeAt(x, y, z);
+      assert(n && nav.field(n).dist[from.i] < 1e9, `${label}: no way to the ${what} at ${x}, ${z}`);
+    };
+    for (const p of map.pads) reach(p.x, 0, p.z, 'pad');
+    for (const p of map.portals) reach(p.x + p.nx, p.y, p.z + p.nz, 'portal');
+    for (const it of map.items) reach(it.x, it.y, it.z, 'item');
+    for (const t of [1, 2]) reach(map.flags[t].home.x, map.flags[t].home.y, map.flags[t].home.z, 'flag');
+  }
+}
+
 let failed = 0;
-for (const [name, fn] of [['same-text', testSameText], ['fair', testFair], ['race-keeps-old', testRaceKeepsOld], ['changes', testChanges], ['run-ring', testRunRing], ['pads-up', testPadsUp], ['flag-way', testFlagWay]]) {
+for (const [name, fn] of [['same-text', testSameText], ['fair', testFair], ['race-keeps-old', testRaceKeepsOld], ['changes', testChanges], ['run-ring', testRunRing], ['pads-up', testPadsUp], ['flag-way', testFlagWay], ['park-banks', testParkBanks], ['run-banks', testRunBanks], ['park-pads', testParkPads], ['park-clear', testParkClear], ['park-nav', testParkNav]]) {
   try { fn(); console.log('ok', name); } catch (e) { failed++; console.error('FAIL', name, e.message); }
 }
 if (failed) { console.error(failed + ' failed'); process.exit(1); }
