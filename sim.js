@@ -511,7 +511,7 @@ export const ITEM_SPOTS = [
   [['over', 18, 0], ['shield', -18, 0], ['speed', 32, 6], ['ghost', -32, -6], ['style', -16, -16]],
   [['over', 0, 8], ['shield', 0, -8], ['speed', 27, 27], ['ghost', -27, -27], ['style', 0, -26]],
   [['over', 12, 0], ['shield', -12, 0], ['speed', 28, 14], ['ghost', -28, -14], ['style', 0, 28]],
-  [['over', 0, 20], ['shield', 0, -20], ['speed', 37, 0], ['ghost', -37, 0], ['style', 12, 29]],
+  [['over', 0, 20], ['shield', 0, -20], ['speed', 20, 0], ['ghost', -20, 0], ['style', 12, 29]],
   [['over', 18, 12], ['shield', -18, -12], ['speed', 20, 37], ['ghost', -20, -37], ['style', -16, 12]],
   [['over', 11, 0], ['speed', 22, -8], ['ghost', -22, 8], ['style', 0, 24], ['shield', 0, -24]],
   [['over', 11, 0], ['speed', 22, 0], ['ghost', -24, 0], ['style', -16, 34], ['shield', 16, -34]],
