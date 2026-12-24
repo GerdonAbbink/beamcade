@@ -140,8 +140,10 @@ export class RoomManager {
         if (s && s.human && s.playerId === client.playerId) {
           s.ws = client.ws;
           s.disconnectedAt = 0;
+          s.rfx = client.rfx | 0;
           client.slot = i;
           client.room = room;
+          room.match.setRfx(i, client.rfx);
           return s;
         }
       }
@@ -153,8 +155,8 @@ export class RoomManager {
     client.slot = slot;
     client.room = room;
     const name = client.name || 'Player';
-    room.match.addPlayer({id: slot, name, bot: false, uid: client.uid || null});
-    const seat = {id: slot, human: true, name, bot: false, ws: client.ws, playerId, uid: client.uid || null, lastSeq: 0};
+    room.match.addPlayer({id: slot, name, bot: false, uid: client.uid || null, rfx: client.rfx | 0});
+    const seat = {id: slot, human: true, name, bot: false, ws: client.ws, playerId, uid: client.uid || null, lastSeq: 0, rfx: client.rfx | 0};
     room.seats[slot] = seat;
     room.emptyAt = 0;
     this.backfill(room);

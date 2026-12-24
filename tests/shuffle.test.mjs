@@ -10,7 +10,7 @@ const ROUNDS = 150;
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
 const rects = (arena, c) => {
   const p = [2.5, 2.5, 2.5, 2.5, 2.2, 1.2, 2.2, 2.5, 2.2][arena];
-  return [...c.walls.map(([x, z, w, d]) => ({x, z, w, d})), ...c.pillars.map(([x, z]) => ({x, z, w: p, d: p})), ...c.crates.map(([x, z, s]) => ({x, z, w: s, d: s}))];
+  return [...c.walls.map(([x, z, w, d]) => ({x, z, w, d, top: arena === 4 ? 1.6 : arena === 5 ? 1.15 : 99})), ...c.pillars.map(([x, z]) => ({x, z, w: p, d: p, top: 99})), ...c.crates.map(([x, z, s]) => ({x, z, w: s, d: s, top: 99}))];
 };
 const inside = (r, b) => (b.min[0] + b.max[0]) / 2 > r.x - r.w / 2 && (b.min[0] + b.max[0]) / 2 < r.x + r.w / 2 && (b.min[2] + b.max[2]) / 2 > r.z - r.d / 2 && (b.min[2] + b.max[2]) / 2 < r.z + r.d / 2;
 const dist = (r, x, z) => Math.hypot(Math.max(Math.abs(x - r.x) - r.w / 2, 0), Math.max(Math.abs(z - r.z) - r.d / 2, 0));
@@ -48,7 +48,8 @@ function testNothingBlocked() {
     for (const r of cover) {
       const at = ` at ${r.x}, ${r.z}`;
       assert(gap(r, -40, 40, -40, 40) <= -2 || Math.max(Math.abs(r.x) + r.w / 2, Math.abs(r.z) + r.d / 2) <= 38, label + at + ': too close to the arena wall');
-      for (const b of map.boxes) if (!b.mover && b.max[1] > .3 && !inside(r, b)) assert(gap(r, b.min[0], b.max[0], b.min[2], b.max[2]) > 2 * RAD + .5, label + at + ': no room to walk past a box');
+      const high = b => b.min[1] >= r.top + 2; // a deck to walk under, only on maps with their own layout
+      for (const b of map.boxes) if (!b.mover && b.max[1] > .3 && !inside(r, b) && !high(b)) assert(gap(r, b.min[0], b.max[0], b.min[2], b.max[2]) > 2 * RAD + .5, label + at + ': no room to walk past a box');
       for (const p of map.ramps) {
         const up = Math.sign(p.a1 - p.a0), lo = Math.min(p.a0 - up * 3, p.a1), hi = Math.max(p.a0 - up * 3, p.a1);
         assert((p.axis === 'x' ? gap(r, lo, hi, p.c0, p.c1) : gap(r, p.c0, p.c1, lo, hi)) > .6, label + at + ': blocks a ramp');
@@ -60,12 +61,12 @@ function testNothingBlocked() {
       }
       for (const p of map.portals) for (const k of p.y > 1 ? [0, 3] : [0, 3, 6]) assert(dist(r, p.x + p.nx * k, p.z + p.nz * k) > 2.5, label + at + ': in front of a portal');
       for (const i of map.items) assert(dist(r, i.x, i.z) > 2, label + at + ': on an item');
-      for (const s of map.spawns) assert(dist(r, s[0], s[1]) >= 2 - 1e-9, label + at + ': on a spawn');
+      for (const s of map.spawns) if (!(s[2] >= r.top + 2)) assert(dist(r, s[0], s[1]) >= 2 - 1e-9, label + at + ': on a spawn');
       for (const j of map.jets) for (let k = 0; k < 9; k++) assert(dist(r, j.x + j.nx * k, j.z) > 1.3, label + at + ': in the side wind');
     }
     // same floor spots for King of the hill as without shuffled cover
     const bare = map.boxes.filter(b => !cover.some(r => inside(r, b)));
-    for (const [x, z] of [...arena === 8 ? [[-6.5, 26], [6.5, -26]] : [[0, 26], [0, -26]], [26, 0], [-26, 0], [22, 22], [-22, -22]]) {
+    for (const [x, z] of arena === 4 ? [[12, 29], [-12, -29], [29, -12], [-29, 12]] : arena === 3 ? [[0, 15], [0, -15], [14, 8], [-14, -8], [8, -14], [-8, 14]] : arena === 5 ? [[18, 12], [-18, -12], [-18, 12], [18, -12]] : arena === 1 ? [[0, 31], [0, -31], [31, 8], [-31, -8], [8, -31], [-8, 31]] : arena === 2 ? [[0, 26], [0, -26], [26, 30], [-26, -30], [26, -30], [-26, 30]] : arena === 6 ? [[22, -8], [-22, 8], [0, 35], [0, -35], [20, 8], [-20, -8]] : arena === 7 ? [[0, 24], [0, -24], [24, 0], [-24, 0]] : [...arena === 8 ? [[-6.5, 26], [6.5, -26]] : [[0, 26], [0, -26]], [26, 0], [-26, 0], [22, 22], [-22, -22]]) {
       const hit = l => l.some(b => b.max[1] > .3 && b.min[1] < 3 && x + 4 > b.min[0] && x - 4 < b.max[0] && z + 3 > b.min[2] && z - 3 < b.max[2]);
       assert(hit(bare) === hit(map.boxes), label + ': cover on a hill spot');
     }

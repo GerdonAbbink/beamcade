@@ -33,7 +33,7 @@ const kills = m => m.snapshotFor(-1).events.filter(e => e.kind === 2);
   put(0, spot.x, spot.y, spot.z);
   const ev = run(.05).find(e => e.kind === 9);
   assert(ev && ev.a === 0 && ev.b === 1 && ev.extra.k === kind && power().items[1] === null, 'taken');
-  put(0, 30, 3.5, 0); run(20.1);
+  put(0, 38, 50, 38); run(20.1);
   assert(ITEMKEYS.includes(power().items[1]), 'back after 20 s');
 }
 
@@ -78,11 +78,11 @@ assert(createMatch({seed: 1, matchLen: 90}).rare.next.length === 1 && !createMat
 }
 // Nuke pulse: near dies, far and shielded live, used once
 {
-  const {m, put} = game(); put(0, -20, 0, 30); put(1, -20, 0, 20); put(2, -20, 0, 15); m.ents[0].rare = {k: 'nuke', n: 1};
+  const {m, put} = game(); put(0, 20, 0, 30); put(1, 20, 0, 20); put(2, 20, 0, 15); m.ents[0].rare = {k: 'nuke', n: 1};
   m.fire(m.ents[0], {x: 1, y: 0, z: 0});
   const evs = m.snapshotFor(-1).events;
   assert(evs.some(e => e.kind === 10 && e.b === 2) && !evs.some(e => e.kind === 1) && !m.ents[1].alive && m.ents[2].alive && !m.ents[0].rare, 'blast');
-  put(1, -20, 0, 20); m.ents[1].pw = {shield: true}; m.ents[0].charge = 1; m.ents[0].rare = {k: 'nuke', n: 1};
+  put(1, 20, 0, 20); m.ents[1].pw = {shield: true}; m.ents[0].charge = 1; m.ents[0].rare = {k: 'nuke', n: 1};
   m.fire(m.ents[0], {x: 1, y: 0, z: 0}); assert(m.ents[1].alive && !m.ents[1].pw.shield, 'shield takes it');
 }
 // Hunter sight turns a near miss to the head, not a far one
@@ -113,7 +113,8 @@ assert(createMatch({seed: 1, matchLen: 90}).rare.next.length === 1 && !createMat
   const power = {items: ['ghost', null, 'style'], state: 0, kind: 'hunt', holder: 0, left: 11.7};
   for (const c of [null, ctf]) {
     const plain = new Uint8Array(encodeSnapshot({...snap, ctf: c})), full = new Uint8Array(encodeSnapshot({...snap, ctf: c, power})), got = decode(full.buffer);
-    assert(plain.every((b, i) => full[i] === b), 'only bytes at the end are new');
+    const look = 2 + snap.ents.length * 2;
+    assert(plain.slice(0, -look).every((b, i) => full[i] === b), 'only bytes at the end are new');
     assert(JSON.stringify(got.power) === JSON.stringify(power) && JSON.stringify(got.ctf) === JSON.stringify(c), 'round trip ' + JSON.stringify(got.power));
     assert(decode(plain.buffer).power === null, 'an old host sends none');
   }

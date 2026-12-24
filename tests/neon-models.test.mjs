@@ -74,7 +74,7 @@ function testBudget() {
       assert(!o.geometry.attributes.position.array.some(Number.isNaN), th + ' broken model points');
     });
     if (!round) console.log('  ' + th, 'model draw calls', calls, 'triangles', tris);
-    assert(calls === 8, th + ' models should take 8 draw calls (2 for all fixed models, 2 for the shuttle, 4 for pad rings, pad discs, portal rings and portal discs), got ' + calls);
+    assert(calls === 9, th + ' models should take 9 draw calls (2 for all fixed models, 2 for the shuttle, 4 for pad rings, pad discs, portal rings and portal discs, 1 for loose props), got ' + calls);
     assert(tris > 4000 && tris < 14000, th + ' model triangles ' + tris);
   }
 }

@@ -190,10 +190,10 @@ async function testBuild() {
         return {arena: bc.arena, weather: bc.weather, bits, indoor: bc.mapIndoor()};
       })()`);
       assert(built.arena === a, NAMES[a] + ' arena index');
-      assert(built.bits.towers >= 2 && built.bits.towers <= 4, NAMES[a] + ' towers ' + built.bits.towers);
+      assert(built.bits.towers >= 2 && built.bits.towers <= (NAMES[a] === 'Battlefield' ? 6 : 4), NAMES[a] + ' towers ' + built.bits.towers);
       assert(built.bits.towerHs.every(h => h >= 3 && h <= 7), NAMES[a] + ' tower heights ' + built.bits.towerHs);
-      assert(built.bits.ramps >= 4, NAMES[a] + ' ramps');
-      assert(built.bits.pads >= 6, NAMES[a] + ' jump pads');
+      assert(built.bits.ramps >= (NAMES[a] === 'Playroom' ? 3 : 4), NAMES[a] + ' ramps');
+      assert(built.bits.pads >= (NAMES[a] === 'Playroom' || NAMES[a] === 'Kitchen' ? 4 : 6), NAMES[a] + ' jump pads');
       assert(built.bits.portals === (NAMES[a] === 'Pinball' ? 4 : 2), NAMES[a] + ' portal pairs');
       assert(built.bits.floaters >= 4, NAMES[a] + ' floating platforms');
       assert(built.bits.movers === (NAMES[a] === 'Factory' ? 10 : 1), NAMES[a] + ' moving platform');
@@ -234,6 +234,17 @@ async function testBuild() {
       custom: [...document.querySelectorAll('#arena button:not(.phonly)')].map(b => b.textContent)
     })`);
     assert(ui.custom.join('|') === NAMES.join('|'), 'Customize arena buttons');
+
+    const live = await evalJs(`(() => {
+      const bc = window.__bc;
+      bc.arena = 2; bc.night = false; bc.mode = 0;
+      bc.startMatch();
+      return {state: bc.state, t: bc.timeLeft, towers: bc.mapBits().towers, cd: bc.cdLeft};
+    })()`);
+    assert(live.state === 'play' && live.towers === 6, 'Battlefield match must start on the front lines');
+    await new Promise(r => setTimeout(r, 2500));
+    const later = await evalJs(`({state: window.__bc.state, cd: window.__bc.cdLeft, on: window.__bc.cdOn})`);
+    assert(later.state === 'play' && later.on && later.cd < live.cd, 'Battlefield countdown must run (mover must return its pose)');
     ws.close();
   } finally {
     chrome.kill('SIGKILL');

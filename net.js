@@ -52,7 +52,7 @@ export class NetTransport {
       ws.send(encodeHello({
         name: h.name, playerId: this.playerId || h.playerId || '',
         token: h.token || '', room: h.room || '', mode: h.mode,
-        bots: h.bots, privateRoom: h.privateRoom
+        bots: h.bots, privateRoom: h.privateRoom, rfx: h.rfx
       }));
       this.emit('status', 'connected');
       this._heartbeat();
