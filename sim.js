@@ -237,6 +237,55 @@ PLANS[4] = rnd => {
   }
   return p;
 };
+// Pinball: a real table, mirrored through the middle so both teams get the same. The centre island stays the map's own.
+// Each end: two high corner decks with inward ramps, a bumper triangle, two flippers with pivot blocks and slingshots. Both flanks: a shooter lane of two rails.
+PLANS[6] = rnd => {
+  const H = 5, S = 8, C = 28, corners = [[1, 1], [-1, -1], [1, -1], [-1, 1]], diag = rnd() < .5 ? [0, 1] : [2, 3];
+  const p = {
+    boxes: [], ramps: [], pads: [], towers: [], floaters: [], jets: [], bumps: [], rails: [], slings: [], pivots: [], legs: [], spawns: [], open: [], diag,
+    ends: [[22, -8], [-22, 8]], hills: [[0, 35], [0, -35], [20, 8], [-20, -8]],
+    lane: {w: 5.6, d: 1.2, y: 4.1, at: a => [Math.sin(a) * 16, 14]}
+  };
+  const lookOff = rnd() < .5;
+  corners.forEach(([sx, sz], i) => {
+    const look = diag.includes(i) || lookOff, x = C * sx, z = C * sz;
+    p.boxes.push([x, z, S, S, 0, H]);
+    if (look) p.boxes.push([(C + S / 2 - 1.5) * sx, (C + S / 2 - 1.5) * sz, 3, 3, H, 1.2]);
+    p.towers.push({x, z, h: H, S, i, sx, sz, look}); p.spawns.push([x, z, H]);
+    p.ramps.push(['z', sz * 14, sz * (C - S / 2), x - 2, x + 2, H]);
+    p.open.push([x, sz * 12, 3]);
+  });
+  // bumper triangle at each end, with a ramp up from the middle
+  for (const s of [1, -1]) for (const [x, z, h] of [[0, 24, 3.5], [-9, 19, 4], [9, 19, 4]]) {
+    const X = s * x, Z = s * z, q = 2.2;
+    p.boxes.push([X, Z, 4.4, 4.4, 0, h]); p.bumps.push([X, Z, 4.4, h]); p.spawns.push([X, Z, h]);
+    p.ramps.push(['z', Z - s * (q + 2 * h), Z - s * q, X - 1.6, X + 1.6, h]);
+  }
+  // shooter lanes: two long rails on each flank
+  for (const sx of [1, -1]) for (const x of [32, 35.2]) {
+    p.boxes.push([sx * x, 0, 1.1, 20, 0, 1.6]); p.rails.push([sx * x, 0, 1.1, 20, 1.6]);
+    p.open.push([sx * 33.6, 0, 2.4]);
+  }
+  // flippers at both ends, sloping up to the outer pivot, slingshots just in front of them
+  for (const sz of [1, -1]) for (const sx of [1, -1]) {
+    const c0 = sz * 30, c1 = sz * 33, px = sx * 20, pz = sz * 31.5, slx = sx * 8, slz = sz * 27;
+    p.ramps.push(['x', sx * 9, sx * 18.4, Math.min(c0, c1), Math.max(c0, c1), 1.8]);
+    p.boxes.push([px, pz, 3.2, 3.2, 0, 1.8]); p.pivots.push([px, pz, 3.2, 1.8]);
+    p.boxes.push([slx, slz, 2.4, 2.4, 0, 1.4]); p.slings.push([slx, slz, 2.4, 1.4]);
+    p.open.push([sx * 7, sz * 31.5, 2.6], [slx, slz, 2.4]);
+  }
+  // portal decks stay, plus the other diagonal so there are four high decks
+  for (const [x, z] of [[-16, 16], [16, -16], [16, 16], [-16, -16]]) {
+    p.boxes.push([x, z, 6, 6, 5.5, .5]); p.floaters.push([x, z, 6]);
+    for (const dx of [2.6, -2.6]) for (const dz of [2.6, -2.6]) { p.boxes.push([x + dx, z + dz, .28, .28, 0, 5.5]); p.legs.push([x + dx, z + dz]); }
+  }
+  p.pads.push([0, 11, 0, -1, 15, 7, 0], [0, -11, 0, 1, 15, 7, 0], [-10, 10, -.7071, .7071, 18, 7, 1], [10, -10, .7071, -.7071, 18, 7, 2], [10, 10, .7071, .7071, 18, 7, 3], [-10, -10, -.7071, -.7071, 18, 7, 4]);
+  for (const s of [1, -1]) p.spawns.push([s * 33.6, s * 6], [s * 6, s * -34], [s * 18, s * 4], [s * 4, s * 18], [s * -14, s * 8], [s * 24, s * -18]);
+  for (const [x, z] of p.ends) p.open.push([x, z, 3]);
+  for (const [x, z] of p.hills) p.open.push([x, z, 3.4]);
+  for (const q of p.pads) p.open.push([q[0], q[1], 3]);
+  return p;
+};
 const planOf = (arena, race, rnd) => !race && PLANS[arena] ? PLANS[arena](rnd) : null;
 // end of own layouts
 
@@ -560,12 +609,14 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 6 + .8 * i - .4; addBox(x, 0, .8, 4, 0, h); addBox(-x, 0, .8, 4, 0, h); }
     for (const [x, z] of pillars) addBox(x, z, 2.2, 2.2, 0, 9);
     for (const [x, z, w, d] of walls) addBox(x, z, w, d, 0, 1.6);
-    addRamp('x', -18, -12, 8, 11, 1.6); addRamp('x', 12, 18, -11, -8, 1.6);
-    for (const [x, z] of [[-16, 16], [16, -16]]) {
-      addFloat(x, z, 6, 6, 6);
-      for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .28, .28, 0, 5.5);
+    if (!plan) { // rail race: the shared layout, with its flippers, high decks and side lanes
+      addRamp('x', -18, -12, 8, 11, 1.6); addRamp('x', 12, 18, -11, -8, 1.6);
+      for (const [x, z] of [[-16, 16], [16, -16]]) {
+        addFloat(x, z, 6, 6, 6);
+        for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .28, .28, 0, 5.5);
+      }
+      for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
     }
-    for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
     addMover(5.6, 1.2, .5, t => ({x: Math.sin(t * .35) * 16, y: 4.6, z: 14}));
     spawns.push([0, 0, 2.5]);
     hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: {x: 11, y: 0, z: 0}};

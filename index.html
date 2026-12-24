@@ -3215,6 +3215,55 @@ PLANS[4] = rnd => {
   }
   return p;
 };
+// Pinball: a real table, mirrored through the middle so both teams get the same. The centre island stays the map's own.
+// Each end: two high corner decks with inward ramps, a bumper triangle, two flippers with pivot blocks and slingshots. Both flanks: a shooter lane of two rails.
+PLANS[6] = rnd => {
+  const H = 5, S = 8, C = 28, corners = [[1, 1], [-1, -1], [1, -1], [-1, 1]], diag = rnd() < .5 ? [0, 1] : [2, 3];
+  const p = {
+    boxes: [], ramps: [], pads: [], towers: [], floaters: [], jets: [], bumps: [], rails: [], slings: [], pivots: [], legs: [], spawns: [], open: [], diag,
+    ends: [[22, -8], [-22, 8]], hills: [[0, 35], [0, -35], [20, 8], [-20, -8]],
+    lane: {w: 5.6, d: 1.2, y: 4.1, at: a => [Math.sin(a) * 16, 14]}
+  };
+  const lookOff = rnd() < .5;
+  corners.forEach(([sx, sz], i) => {
+    const look = diag.includes(i) || lookOff, x = C * sx, z = C * sz;
+    p.boxes.push([x, z, S, S, 0, H]);
+    if (look) p.boxes.push([(C + S / 2 - 1.5) * sx, (C + S / 2 - 1.5) * sz, 3, 3, H, 1.2]);
+    p.towers.push({x, z, h: H, S, i, sx, sz, look}); p.spawns.push([x, z, H]);
+    p.ramps.push(['z', sz * 14, sz * (C - S / 2), x - 2, x + 2, H]);
+    p.open.push([x, sz * 12, 3]);
+  });
+  // bumper triangle at each end, with a ramp up from the middle
+  for (const s of [1, -1]) for (const [x, z, h] of [[0, 24, 3.5], [-9, 19, 4], [9, 19, 4]]) {
+    const X = s * x, Z = s * z, q = 2.2;
+    p.boxes.push([X, Z, 4.4, 4.4, 0, h]); p.bumps.push([X, Z, 4.4, h]); p.spawns.push([X, Z, h]);
+    p.ramps.push(['z', Z - s * (q + 2 * h), Z - s * q, X - 1.6, X + 1.6, h]);
+  }
+  // shooter lanes: two long rails on each flank
+  for (const sx of [1, -1]) for (const x of [32, 35.2]) {
+    p.boxes.push([sx * x, 0, 1.1, 20, 0, 1.6]); p.rails.push([sx * x, 0, 1.1, 20, 1.6]);
+    p.open.push([sx * 33.6, 0, 2.4]);
+  }
+  // flippers at both ends, sloping up to the outer pivot, slingshots just in front of them
+  for (const sz of [1, -1]) for (const sx of [1, -1]) {
+    const c0 = sz * 30, c1 = sz * 33, px = sx * 20, pz = sz * 31.5, slx = sx * 8, slz = sz * 27;
+    p.ramps.push(['x', sx * 9, sx * 18.4, Math.min(c0, c1), Math.max(c0, c1), 1.8]);
+    p.boxes.push([px, pz, 3.2, 3.2, 0, 1.8]); p.pivots.push([px, pz, 3.2, 1.8]);
+    p.boxes.push([slx, slz, 2.4, 2.4, 0, 1.4]); p.slings.push([slx, slz, 2.4, 1.4]);
+    p.open.push([sx * 7, sz * 31.5, 2.6], [slx, slz, 2.4]);
+  }
+  // portal decks stay, plus the other diagonal so there are four high decks
+  for (const [x, z] of [[-16, 16], [16, -16], [16, 16], [-16, -16]]) {
+    p.boxes.push([x, z, 6, 6, 5.5, .5]); p.floaters.push([x, z, 6]);
+    for (const dx of [2.6, -2.6]) for (const dz of [2.6, -2.6]) { p.boxes.push([x + dx, z + dz, .28, .28, 0, 5.5]); p.legs.push([x + dx, z + dz]); }
+  }
+  p.pads.push([0, 11, 0, -1, 15, 7, 0], [0, -11, 0, 1, 15, 7, 0], [-10, 10, -.7071, .7071, 18, 7, 1], [10, -10, .7071, -.7071, 18, 7, 2], [10, 10, .7071, .7071, 18, 7, 3], [-10, -10, -.7071, -.7071, 18, 7, 4]);
+  for (const s of [1, -1]) p.spawns.push([s * 33.6, s * 6], [s * 6, s * -34], [s * 18, s * 4], [s * 4, s * 18], [s * -14, s * 8], [s * 24, s * -18]);
+  for (const [x, z] of p.ends) p.open.push([x, z, 3]);
+  for (const [x, z] of p.hills) p.open.push([x, z, 3.4]);
+  for (const q of p.pads) p.open.push([q[0], q[1], 3]);
+  return p;
+};
 const planOf = (arena, race, rnd) => !race && PLANS[arena] ? PLANS[arena](rnd) : null;
 // end of own layouts
 
@@ -5848,7 +5897,7 @@ function arenaPin() {
     for (const s of [-1, 1]) glow(new THREE.PlaneGeometry(len - .1, .12).rotateX(-Math.PI / 2).translate(len / 2, .02, s * (W / 2 - .12)).rotateZ(Math.atan2(r.h, L)), 0xffe0f6);
   }
   // mid blocks with their jump step
-  for (const s of [1, -1]) {
+  if (!plan) for (const s of [1, -1]) {
     const m = s * 10.5, c = s > 0 ? PK : LM;
     put(plastic, block(6, 6, 2, .1), 0x4a2060, m, 2, m); put(plastic, block(2, 2, 1.2, .1), 0x4a2060, m, 1.2, s * 6.5);
     for (const u of [-1, 1]) {
@@ -5959,11 +6008,9 @@ function arenaPin() {
     at(neon, paint([[-2.6, .12], [-.3, -.34], [-.1, .02], [2.6, -.12], [.3, .34], [.1, -.02]]), 0xffffff, 0, 1.58);
   }
   // flipper ramps beside the centre: the wedge is the hitbox, a big flipper lies on the slope with its pivot at the high end
-  for (const [x, z, c, fill] of [[-15, 9.5, PK, 0x8a2f74], [15, -9.5, CY, 0x1f6f8c]]) {
-    bareRamp('x', x - 3, x + 3, z - 1.5, z + 1.5, 1.6, ED, 0x3a1848); wedge(ramps[ramps.length - 1], 0x3a1848);
-    const tilt = Math.atan2(1.6, 6), L = Math.hypot(1.6, 6), rot = [0, 0, tilt];
-    // u runs along the slope from its middle, up is how far a part sits above it
-    const on = (list, geo, col, u, dz, up = 0) => put(list, geo, col, x + u * Math.cos(tilt) - up * Math.sin(tilt), .8 + u * Math.sin(tilt) + up * Math.cos(tilt), z + dz, rot);
+  const dressFlipper = (x, z, c, fill, r) => {
+    const tilt = Math.atan2(r.h, Math.abs(r.a1 - r.a0)), L = Math.hypot(r.h, Math.abs(r.a1 - r.a0)), up = Math.sign(r.a1 - r.a0), rot = [0, up > 0 ? 0 : Math.PI, tilt];
+    const on = (list, geo, col, u, dz, lift = 0) => put(list, geo, col, x + u * up * Math.cos(tilt) - lift * Math.sin(tilt), r.h / 2 + u * Math.sin(tilt) + lift * Math.cos(tilt), z + dz, rot);
     const bat = (r1, r2) => paint([...Array.from({length: 7}, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 6; return [1.75 + Math.cos(a) * r1, Math.sin(a) * r1]; }), ...Array.from({length: 5}, (_, i) => { const a = Math.PI / 2 + i * Math.PI / 4; return [-2.45 + Math.cos(a) * r2, Math.sin(a) * r2]; })]);
     on(neon, bat(1.25, .58), c, 0, 0);
     on(plastic, bat(1.08, .42), 0xf4eeff, 0, 0, .02);
@@ -5971,30 +6018,31 @@ function arenaPin() {
     on(neon, cyl(.22, .22, .02, 6), c, 1.75, 0, .08);
     for (let i = 0; i < 3; i++) on(neon, paint([[-.2, -.24], [.06, -.24], [.26, 0], [.06, .24], [-.2, .24], [0, 0]]), c, -1.6 + i * .7, 0, .04);
     for (const s of [-1, 1]) {
-      // side cheek with a rubber edge along the slope
       const sh = new THREE.Shape(); sh.moveTo(-2.7, .06); sh.lineTo(2.96, .06); sh.lineTo(2.96, 1.5); sh.closePath();
       put(plastic, new THREE.ExtrudeGeometry(sh, {depth: .04, bevelEnabled: false}).translate(0, 0, -.02), fill, x, 0, z + s * 1.5);
       on(neon, new THREE.BoxGeometry(L - .1, .1, .1), c, 0, s * 1.46, -.03);
     }
-    // high end: chrome hub with a neon ring
-    put(chrome, cyl(.5, .5, .06, 10), 0xd8dcec, x + 3, .78, z, [0, 0, -Math.PI / 2]);
-    put(neon, hoop(.68, .1), c, x + 3, .78, z, [0, 0, -Math.PI / 2]);
+    put(chrome, cyl(.5, .5, .06, 10), 0xd8dcec, r.a1, r.h / 2 - .02, z, [0, 0, -Math.PI / 2]);
+    put(neon, hoop(.68, .1), c, r.a1, r.h / 2 - .02, z, [0, 0, -Math.PI / 2]);
+  };
+  if (!plan) for (const [x, z, c, fill] of [[-15, 9.5, PK, 0x8a2f74], [15, -9.5, CY, 0x1f6f8c]]) {
+    bareRamp('x', x - 3, x + 3, z - 1.5, z + 1.5, 1.6, ED, 0x3a1848); wedge(ramps[ramps.length - 1], 0x3a1848);
+    dressFlipper(x, z, c, fill, ramps[ramps.length - 1]);
   }
   // high decks: a small upper playfield on chrome posts, with two wire rails around the edge
-  for (const [x, z, c] of [[-16, 16, LM], [16, -16, 0xffd166]]) {
-    solid(x, z, 6, 6, 5.5, .5); floaters.push({x, z, top: 6});
+  const dressDeck = (x, z, c, hit) => {
+    if (hit) { solid(x, z, 6, 6, 5.5, .5); floaters.push({x, z, top: 6}); }
     put(plastic, slab(5.8, 5.8, .5, .25), 0x5c2a78, x, 6, z);
     for (const s of [-1, 1]) for (const y of [5.64, 5.86]) {
       put(chrome, tube(.07, .07, 5.9, 5), 0xd8dcec, x, y, z + s * 2.93, [0, 0, Math.PI / 2]);
       put(chrome, tube(.07, .07, 5.9, 5), 0xd8dcec, x + s * 2.93, y, z, [Math.PI / 2, 0, 0]);
     }
     for (const s of [-1, 1]) {
-      // trim light under the deck, and a wire hoop between the posts on each side
       put(neon, new THREE.BoxGeometry(5, .05, .12), c, x, 5.49, z + s * 2.3); put(neon, new THREE.BoxGeometry(.12, .05, 4.7), c, x + s * 2.3, 5.49, z);
       for (const [list, g, r] of [[chrome, [x, 4.3, z + s * 2.6], 0], [chrome, [x + s * 2.6, 4.3, z], Math.PI / 2]]) put(list, new THREE.TorusGeometry(2.6, .05, 3, 8, Math.PI).scale(1, .45, 1), 0xd8dcec, ...g, [0, r, 0]);
     }
     for (const dx of [2.6, -2.6]) for (const dz of [2.6, -2.6]) {
-      solid(x + dx, z + dz, .28, .28, 0, 5.5);
+      if (hit) solid(x + dx, z + dz, .28, .28, 0, 5.5);
       put(chrome, tube(.15, .15, 5.5, 6), 0xd8dcec, x + dx, 2.75, z + dz);
       put(plastic, cyl(.2, .3, .16, 6), 0x1c0a26, x + dx, .08, z + dz);
       put(neon, tube(.18, .18, .12, 6), c, x + dx, 1.6, z + dz);
@@ -6002,7 +6050,31 @@ function arenaPin() {
     }
     put(neon, hoop(2, .12), c, x, 6, z);
     put(neon, star(1.3, .55), 0xfff2a0, x, 6, z);
-  }
+  };
+  if (plan) {
+    const BC = [PK, CY, LM, 0xffd166, 0xff9a2e, 0xff5ec8];
+    plan.bumps.forEach(([x, z, w, h], i) => popBumper(x, z, 0, w, h, BC[i % 6]));
+    for (const [x, z, w, d, h] of plan.rails) {
+      put(plastic, block(w, d, h, .12), 0x4a2060, x, h, z);
+      put(chrome, tube(.08, .08, d - .2, 6), 0xd8dcec, x, h + .08, z, [Math.PI / 2, 0, 0]);
+      put(neon, new THREE.BoxGeometry(w - .08, .08, d - .2), x > 0 ? CY : PK, x, h + .02, z);
+    }
+    plan.pivots.forEach(([x, z, s, h], i) => {
+      const c = i % 2 ? CY : PK;
+      put(plastic, block(s, s, h, .2), 0x5c2a78, x, h, z);
+      put(chrome, cyl(.55, .62, .18, 10), 0xd8dcec, x, h + .08, z);
+      put(neon, hoop(.72, .1), c, x, h + .1, z);
+    });
+    plan.slings.forEach(([x, z, s, h], i) => {
+      const c = [PK, CY, LM, 0xffd166][i % 4];
+      put(plastic, block(s, s, .14, .3, .03), 0x1c0a26, x, .14, z);
+      put(plastic, block(s - .3, s - .3, h - .3, .2), 0x5c2a78, x, h - .16, z);
+      put(plastic, block(s, s, .22, .25, .06), c, x, h, z);
+      put(neon, paint([[-.7, .1], [-.1, -.28], [.1, .02], [.7, -.1], [.1, .28], [-.1, -.02]]), 0xffffff, x, h, z);
+    });
+    for (const r of ramps) if (r.h < 3) dressFlipper((r.a0 + r.a1) / 2, (r.c0 + r.c1) / 2, r.a1 > 0 ? CY : PK, r.a1 > 0 ? 0x1f6f8c : 0x8a2f74, r);
+    plan.floaters.forEach(([x, z], i) => dressDeck(x, z, [LM, 0xffd166, CY, PK][i % 4], false));
+  } else for (const [x, z, c] of [[-16, 16, LM], [16, -16, 0xffd166]]) dressDeck(x, z, c, true);
   // portals: on a wall a saucer hole with a ring of bulbs, elsewhere a chrome hoop on two feet
   for (const p of portals) {
     const turn = Math.atan2(p.nx, p.nz), at = (list, geo, color) => list.push({geo: geo.rotateY(turn).translate(p.x, p.y, p.z), color}), ring = p.disc.parent.children[0];
@@ -6025,7 +6097,7 @@ function arenaPin() {
     }
   }
   // side lanes: ramp-return housing with chrome corner posts, and a gate with a spinner over each end
-  for (const s of [-1, 1]) {
+  if (!plan) for (const s of [-1, 1]) {
     const x = s * 30, c = s > 0 ? CY : PK;
     solid(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5});
     put(plastic, block(5, 12, .4, .5), 0x1c0a26, x, .4, 0);

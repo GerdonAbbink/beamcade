@@ -1,11 +1,11 @@
-// Own layouts (PLANS): same text in index.html and sim.js, fair for both teams, never in a rail race. Orbital Dock: a ring you can run round, with four ramps and four pads up to it.
+// Own layouts (PLANS): same text in index.html and sim.js, fair for both teams, never in a rail race. Orbital Dock: a ring you can run round, with four ramps and four pads up to it. Pinball: a real table, mirrored through the middle.
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {buildMap, buildNav, physics, TICK_DT} from '../sim.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const OWN = [4]; // maps with their own layout
+const OWN = [4, 6]; // maps with their own layout
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
 const ent = o => ({y: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, ground: true, dashCd: 9, pw: {}, prtCd: 0, inp: {fwd: 0, side: 0, jump: false, dash: false}, ...o});
 const rounds = (n, fn, mode = 0) => { for (const arena of OWN) for (let i = 1; i <= n; i++) fn(buildMap({seed: i * 7919, arena, mode}), `map ${arena} seed ${i * 7919}`); };
@@ -33,14 +33,18 @@ function testFair() {
 function testRaceKeepsOld() {
   for (const arena of OWN) for (let seed = 1; seed <= 40; seed++) {
     const race = buildMap({seed, arena, mode: 5});
-    assert(race.ramps.length === race.towers.length + 2 && race.floaters.some(f => f.x === -16 && f.z === 16 && f.top === 6), `map ${arena}: rail race must keep the shared layout`);
+    if (arena === 4) assert(race.ramps.length === race.towers.length + 2 && race.floaters.some(f => f.x === -16 && f.z === 16 && f.top === 6), `map ${arena}: rail race must keep the shared layout`);
+    else assert(race.floaters.some(f => f.x === -16 && f.z === 16 && f.top === 6) && race.floaters.some(f => f.x === -30 && f.z === 0 && f.top === 3.5) && race.ramps.some(r => r.h === 1.6 && r.axis === 'x'), `map ${arena}: rail race must keep the shared layout`);
   }
 }
 
 function testChanges() {
   for (const arena of OWN) {
     const seen = new Set();
-    for (let seed = 1; seed <= 40; seed++) seen.add(JSON.stringify([buildMap({seed, arena}).towers.map(t => t.i), buildMap({seed, arena}).boxes.filter(b => b.h === 2.2).length]));
+    for (let seed = 1; seed <= 40; seed++) {
+      const map = buildMap({seed, arena});
+      seen.add(JSON.stringify([map.towers.diag, map.towers.map(t => t.look), map.boxes.filter(b => !b.mover).length]));
+    }
     assert(seen.size >= 4, `map ${arena}: rounds look the same, ${seen.size} kinds`);
   }
 }
@@ -84,8 +88,31 @@ function testFlagWay() {
   }, 2);
 }
 
+// Pinball: bumper triangles, shooter rails, flippers, and a clear lane down each flank
+function testPinTable() {
+  for (let i = 1; i <= 12; i++) {
+    const map = buildMap({seed: i * 7919, arena: 6, mode: 0}), label = `pinball seed ${i * 7919}`;
+    const bumps = map.boxes.filter(b => !b.mover && b.w === 4.4 && b.d === 4.4 && b.min[1] === 0 && b.max[1] >= 3.4);
+    assert(bumps.length === 6, `${label}: bumper platforms ${bumps.length}`);
+    assert(map.boxes.filter(b => !b.mover && Math.abs(b.w - 1.1) < .01 && b.d === 20).length === 4, `${label}: shooter rails`);
+    assert(map.ramps.filter(r => r.h === 1.8 && r.axis === 'x').length === 4, `${label}: flipper ramps`);
+    assert(map.pads.length >= 6 && map.floaters.length >= 4 && map.spawns.length >= 12, `${label}: pads, decks or spawns missing`);
+    for (const p of [...map.pads, ...map.spawns.filter(s => !s[2]).map(s => ({x: s[0], z: s[1]})), ...map.items.filter(it => !it.y)]) {
+      assert(!map.boxes.some(b => !b.mover && p.x > b.min[0] && p.x < b.max[0] && p.z > b.min[2] && p.z < b.max[2] && b.max[1] > .3 && b.min[1] < 1.6), `${label}: blocked spot ${p.x}, ${p.z}`);
+    }
+    for (const sx of [1, -1]) {
+      const e = ent({x: sx * 33.6, z: -8});
+      let n = 0;
+      while (e.z < 8 && n++ < 400) { e.yaw = Math.atan2(0, -1); e.inp.fwd = 1; physics(map, e, TICK_DT); }
+      assert(e.z >= 8 && Math.abs(e.x - sx * 33.6) < 1.2, `${label}: stuck in the shooter lane at ${e.x.toFixed(1)}, ${e.z.toFixed(1)}`);
+    }
+    const nav = buildNav(map), from = nav.nodeAt(0, 0, 20);
+    for (const p of map.portals.filter(q => q.y < 1)) assert(nav.field(nav.nodeAt(p.x + p.nx * .8, p.y, p.z + p.nz * .8)).dist[from.i] < 1e9, `${label}: no bot way to a portal`);
+  }
+}
+
 let failed = 0;
-for (const [name, fn] of [['same-text', testSameText], ['fair', testFair], ['race-keeps-old', testRaceKeepsOld], ['changes', testChanges], ['run-ring', testRunRing], ['pads-up', testPadsUp], ['flag-way', testFlagWay]]) {
+for (const [name, fn] of [['same-text', testSameText], ['fair', testFair], ['race-keeps-old', testRaceKeepsOld], ['changes', testChanges], ['run-ring', testRunRing], ['pads-up', testPadsUp], ['flag-way', testFlagWay], ['pin-table', testPinTable]]) {
   try { fn(); console.log('ok', name); } catch (e) { failed++; console.error('FAIL', name, e.message); }
 }
 if (failed) { console.error(failed + ' failed'); process.exit(1); }
