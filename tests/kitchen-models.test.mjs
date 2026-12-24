@@ -33,7 +33,7 @@ function testNoEmptyAir() {
     solid.forEach(o => { o.updateMatrixWorld(); });
     for (const b of boxes) {
       const [w, h, d] = [0, 1, 2].map(i => b.max[i] - b.min[i]);
-      if (b === movers[0].b || h > 8 || w < 1 || d < 1 || h === 2.6) continue; // walls, bottles and thin legs are looked at by eye; the water is behind the rim of the sink
+      if (b === movers[0].b || h > 8 || w < 1 || d < 1 || h === 2.6) continue; // walls, bottles and thin legs are looked at by eye; rail-race sink water sits behind the rim
       const x = (b.min[0] + b.max[0]) / 2, z = (b.min[2] + b.max[2]) / 2;
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const u of [-.7, 0, .7]) for (const v of [.15, .5, .9]) {
         const from = new THREE.Vector3(x + dx * (w / 2 + .3) + dz * w / 2 * u, b.min[1] + h * v, z + dz * (d / 2 + .3) + dx * d / 2 * u);
@@ -68,16 +68,22 @@ function testSteamToPan() {
     assert(e.ground && Math.abs(e.y - pan.y) < .01, `side ${s}: ended at ${e.x.toFixed(1)}, ${e.y.toFixed(2)}, ${e.z.toFixed(1)}, not on the pan`);
   }
 }
-// two steps up to the sink and the toaster, and out of the water again, with plain jumps
+// drawer stairs up onto each worktop, with jumps of about one drawer
 function testStepsUp() {
   const map = buildMap({seed: 5, arena: 7});
-  for (const s of [1, -1]) {
-    const e = ent(s * 26.4, 0, s * 6), go = (yaw, until, what) => { e.yaw = yaw; e.inp.fwd = 1; for (let i = 0; i < 150 && !until(); i++) { e.inp.jump = e.ground; physics(map, e, TICK_DT); } e.inp.fwd = 0; e.inp.jump = false; for (let i = 0; i < 30; i++) physics(map, e, TICK_DT); assert(until(), `side ${s}: can't get ${what} (${[e.x, e.y, e.z].map(n => n.toFixed(2))})`); };
-    const along = s > 0 ? 0 : Math.PI, out = s > 0 ? -Math.PI / 2 : Math.PI / 2;
-    go(along, () => e.y >= 1.19 && e.y < 1.3 && e.ground, 'on the low step');
-    go(along, () => e.y >= 2.39 && e.y < 2.5 && e.ground, 'on the high step');
-    go(out, () => e.ground && Math.abs(e.x) > 28 && e.y > 2.5, s > 0 ? 'on the toaster' : 'in the sink');
-    if (s < 0) go(-out, () => Math.abs(e.x) < 27 && e.y < 2.5, 'out of the sink');
+  for (const [x, z, yaw] of [[-22, 23.6, Math.PI], [22, -23.6, 0], [-23.6, 22, Math.PI / 2], [23.6, -22, -Math.PI / 2]]) {
+    const e = ent(x, 0, z);
+    e.yaw = yaw; e.inp.fwd = 1;
+    for (let i = 0; i < 360 && !(e.ground && e.y > 4.9); i++) {
+      const aheadX = e.x - Math.sin(yaw) * .9, aheadZ = e.z - Math.cos(yaw) * .9;
+      let floor = 0;
+      for (const b of map.boxes) if (aheadX > b.min[0] - .2 && aheadX < b.max[0] + .2 && aheadZ > b.min[2] - .2 && aheadZ < b.max[2] + .2 && b.max[1] > floor) floor = b.max[1];
+      e.inp.jump = e.ground && floor > e.y + .55 && floor < e.y + 1.35;
+      physics(map, e, TICK_DT);
+    }
+    e.inp.fwd = 0; e.inp.jump = false;
+    for (let i = 0; i < 20; i++) physics(map, e, TICK_DT);
+    assert(e.ground && e.y > 4.9, `drawers at ${x}, ${z}: ended at ${[e.x, e.y, e.z].map(n => n.toFixed(2))}`);
   }
 }
 // between the stove and the waffles you walk through on the floor, both ways, also when you don't aim well
@@ -94,18 +100,19 @@ function testWaysPast() {
     }
   }
 }
-// jump pad up to a baking tray, walk into the doughnut, come out standing on the other tray
+// jump pad up to a worktop, walk into the doughnut, come out standing on the other worktop
 function testPadToDoughnut() {
   for (const seed of seeds) for (const s of [1, -1]) {
-    const map = buildMap({seed, arena: 7}), e = ent(-10 * s, 0, 10 * s), p = map.portals.find(p => p.x * s < 0);
-    const to = (x, z) => { e.yaw = Math.atan2(e.x - x, e.z - z); e.inp.fwd = 1; };
+    const map = buildMap({seed, arena: 7}), pad = map.pads.find(p => p.x * s < 0 && Math.abs(p.z) > 20), p = map.portals.find(q => q.x * s < 0);
+    const e = ent(pad.x, 0, pad.z), to = (x, z) => { e.yaw = Math.atan2(e.x - x, e.z - z); e.inp.fwd = 1; };
     e.prtCd = 0; place(map, 0);
-    for (let i = 0; i < 90 && !(e.ground && e.y > 5.9); i++) { to(-16 * s, 16 * s); physics(map, e, TICK_DT); }
-    assert(e.ground && Math.abs(e.y - 6) < .05, `seed ${seed}: the pad does not bring you on the tray`);
-    for (let i = 0; i < 90 && !e.prtCd; i++) { to(p.x, p.z); physics(map, e, TICK_DT); }
+    for (let i = 0; i < 120 && !(e.ground && e.y > 4.9); i++) physics(map, e, TICK_DT);
+    assert(e.ground && Math.abs(e.y - 5) < .05, `seed ${seed}: the pad does not bring you on the worktop`);
+    for (let i = 0; i < 120 && !e.prtCd; i++) { to(p.x, p.z); physics(map, e, TICK_DT); }
     e.inp.fwd = 0;
     for (let i = 0; i < 30; i++) physics(map, e, TICK_DT);
-    assert(e.ground && Math.abs(e.y - 6) < .05 && Math.hypot(e.x - 16 * s, e.z + 16 * s) < 3.5, `seed ${seed}: not on the other tray but at ${[e.x, e.y, e.z].map(n => n.toFixed(1))}`);
+    const q = map.portals.find(o => o !== p);
+    assert(e.ground && Math.abs(e.y - 5) < .05 && Math.hypot(e.x - q.x, e.z - q.z) < 3.5, `seed ${seed}: not on the other worktop but at ${[e.x, e.y, e.z].map(n => n.toFixed(1))}`);
   }
 }
 function testPadRings() {
