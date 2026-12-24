@@ -3181,7 +3181,7 @@ function portalFrames(portals, add) {
 const PLANS = [];
 // Playroom: a high bunk bed in one corner and a stepped bookcase in the opposite one. Same flag height and distance; the centre table stays.
 PLANS[1] = rnd => {
-  const H = 5.4, C = 26, corners = [[1, 1], [-1, -1], [1, -1], [-1, 1]], diag = rnd() < .5 ? [0, 1] : [2, 3], bunkFirst = rnd() < .5;
+  const H = 5.4, C = 24, corners = [[1, 1], [-1, -1], [1, -1], [-1, 1]], diag = rnd() < .5 ? [0, 1] : [2, 3], bunkFirst = rnd() < .5;
   const p = {
     boxes: [], ramps: [], pads: [], towers: [], floaters: [], jets: [], spawns: [], open: [], cubes: [], diag, bunk: null, shelf: null,
     ends: [[0, 31], [0, -31]], hills: [[31, 8], [-31, -8], [8, -31], [-8, 31]],
@@ -3193,7 +3193,7 @@ PLANS[1] = rnd => {
     for (const px of [-1, 1]) for (const pz of [-1, 1]) p.boxes.push([cx + px * 5.7, cz + pz * 4.7, .65, .65, 0, H]);
     for (let k = 1; k <= 10; k++) p.boxes.push([cx, zIn - sz * (1.2 * (10.5 - k)), 3.6, 2.4, 0, .5 * k]);
     const xOut = cx + sx * 6;
-    p.ramps.push(['x', cx + sx * 12.4, xOut, cz - 1.7, cz + 1.7, H]);
+    p.ramps.push(['x', cx + sx * 14.4, xOut, cz - 2.3, cz + 2.3, H]);
     const nx = cx + sx * 10.4, nz = cz + sz * 8.4;
     p.boxes.push([nx, nz, 3.4, 3.2, 0, 2.4]);
     for (let k = 1; k <= 4; k++) p.boxes.push([nx - sx * (1.15 * (5 - k) + .4), nz, 2.2, 2.4, 0, .5 * k]);
@@ -3213,7 +3213,7 @@ PLANS[1] = rnd => {
     for (let k = 1; k <= 4; k++) p.boxes.push([tx, cz - sz * (1.7 + 1.2 * (4.5 - k)), 3.4, 2.4, 0, .5 * k]);
     p.boxes.push([tx, cz, 3.4, 3.4, 0, 2.5]);
     for (let k = 6; k <= 10; k++) p.boxes.push([cx - sx * (3 + 1.5 * (10 - k)), cz, 4, 3.4, 0, .5 * k]);
-    p.ramps.push(['x', cx + sx * 12.4, cx + sx * 4, cz - 1.7, cz + 1.7, H]);
+    p.ramps.push(['x', cx + sx * 12.4, cx + sx * 4, cz - 2.3, cz + 2.3, H]);
     p.floaters.push([cx, cz, H], [tx, cz, 2.5]);
     p.towers.push({x: cx, z: cz, h: H, S: 8, i, sx, sz, look: false, kind: 'shelf'});
     p.spawns.push([cx, cz, H], [cx - sx * 10, cz - sz * 10], [cx + sx * 8, cz - sz * 12]);
@@ -4123,24 +4123,61 @@ function playPortal(col, wall) {
   return m;
 }
 function playMesh(list, mat) { const g = LowPoly.mergeGeos(list); list.forEach(p => p.geo.dispose()); return new THREE.Mesh(g, mat); }
+// Playroom own layout: bunk, bookcase, toy blocks and wooden ramps, drawn inside the plan hitboxes
+function playPlanRoom(plan) {
+  const m = {matte: [], metal: [], glow: []}, WOOD = 0xc9843a, RED = 0xd23b4a, SHEET = 0xfff4dc, PILLOW = 0xffe08a;
+  const cols = [0xff5e78, 0x3a8dde, 0x2bb673, 0xffb000, 0x9b6bff, 0xff8a1f];
+  const add = (geo, color, x, y, z) => m.matte.push([geo.translate(x, y, z), color]);
+  const box = (w, h, d, color, x, y, z) => add(new THREE.BoxGeometry(w, h, d), color, x, y, z);
+  if (plan.bunk) {
+    const {x, z, sx, sz} = plan.bunk;
+    box(11.6, .28, 9.6, SHEET, x, 5.22, z); box(11.6, .28, 9.6, 0xffb000, x, 2.52, z);
+    box(2.2, .16, 1.4, PILLOW, x - sx * 3.6, 5.3, z + sz * 2.6);
+    box(11.8, .16, .28, WOOD, x, 5.02, z + 4.7); box(11.8, .16, .28, WOOD, x, 5.02, z - 4.7);
+    for (const px of [-1, 1]) for (const pz of [-1, 1]) box(.5, 5.3, .5, RED, x + px * 5.7, 2.65, z + pz * 4.7);
+  }
+  if (plan.shelf) {
+    const {x, z} = plan.shelf;
+    box(7.6, 5.2, 7.6, WOOD, x, 2.6, z);
+    for (let k = 0; k < 4; k++) box(7.2, .12, 7.2, cols[k], x, .7 + k * 1.15, z);
+    for (let k = 0; k < 5; k++) box(.7, .9, 1.6, cols[(k + 2) % 6], x - 2.4 + k * 1.2, 4.7, z);
+  }
+  for (const [x, z, w, h, i] of plan.cubes) box(w - .15, h - .08, w - .15, cols[i % 6], x, h / 2, z);
+  const cubeAt = new Set(plan.cubes.map(([x, z]) => x + ',' + z));
+  plan.boxes.forEach(([x, z, w, d, y, h], n) => {
+    if (y > 0 || w > 4.6 || cubeAt.has(x + ',' + z) || h > 5.05) return;
+    box(w - .08, Math.max(.08, h - .04), d - .08, cols[n % 6], x, y + h / 2, z);
+    if (h >= 1) box(Math.min(w, d) * .4, .06, Math.min(w, d) * .5, 0xfff4dc, x, y + h - .01, z);
+  });
+  for (const [axis, a0, a1, c0, c1, h] of plan.ramps) {
+    const r = {axis, a0, a1, c0, c1, h};
+    const len = Math.abs(r.a1 - r.a0), wide = r.c1 - r.c0 - .1, mid = (r.c0 + r.c1) / 2, n = 8;
+    for (let k = 1; k <= n; k++) {
+      const a = r.a0 + (r.a1 - r.a0) * (k - .5) / n, h = r.h * k / n;
+      if (r.axis === 'x') box(len / n, h, wide, WOOD, a, h / 2, mid); else box(wide, h, len / n, WOOD, mid, h / 2, a);
+    }
+  }
+  return m;
+}
 // draws the toys on the hitboxes that layout() made; more = everything else that stands still, as [toy, x, z, turn]
 function playToys(towers, ramps, drums, mesa, cols, lids, more) {
   const lists = {matte: [], metal: [], glow: []}, studs = [];
   const put = (m, x, y, z, ry = 0) => { const matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z); for (const k in lists) for (const [geo, color] of m[k]) lists[k].push({geo, color, matrix}); };
-  for (const t of towers) {
+  if (plan) put(playPlanRoom(plan), 0, 0, 0);
+  else for (const t of towers) {
     // the ramp is on the x side for the first two corners, on the z side for the others; the clasp goes on the other inner side
     const inX = -t.sx * Math.PI / 2, inZ = t.sz > 0 ? Math.PI : 0, rampX = t.i < 2, q = t.S / 2 - 1.5;
     put(playChest(t.S, t.h, cols[t.i], lids[t.i], rampX ? inZ : inX, rampX ? inX : inZ), t.x, 0, t.z);
     if (t.look) { const x = t.x + t.sx * q, z = t.z + t.sz * q; put(playLego(3, 3, 1.2, [[cols[(t.i + 1) % 4]]], 1.5, studs, x, t.h, z), x, t.h, z); }
   }
-  for (const r of ramps) {
+  if (!plan) for (const r of ramps) {
     const up = r.a1 > r.a0, mid = (r.c0 + r.c1) / 2, m = playTrack(Math.abs(r.a1 - r.a0), r.c1 - r.c0, r.h);
     if (r.axis === 'x') put(m, r.a0, 0, mid, up ? 0 : Math.PI); else put(m, mid, 0, r.a0, up ? -Math.PI / 2 : Math.PI / 2);
   }
   for (const [x, z, c] of drums) put(playDrum(c), x, 0, z);
   for (const [m, x, z, turn] of more) put(m, x, 0, z, turn);
   const [R, B, Y, G, V] = cols;
-  for (const s of [1, -1]) {
+  if (!plan) for (const s of [1, -1]) {
     const x = s * mesa, z = s * (mesa - 4);
     put(playLego(6, 6, 2, s > 0 ? [[B, Y], [V, R]] : [[R, G], [B, V]], 1.5, studs, x, 0, x), x, 0, x);
     put(playLego(2, 2, 1.2, [[s > 0 ? G : Y]], 1, studs, x, 0, z), x, 0, z);
@@ -4173,11 +4210,13 @@ function arenaPlay() {
   const {walls, pillars, crates: balls} = shuffled();
   // models go in after layout(): three.js takes ids from Math.random, and Rail race seeds that for its course
   const toys = [];
-  // clouds hung from the ceiling, and stools by the walls
-  for (const [x, z] of [[-16, 16], [16, -16]]) { solid(x, z, 6, 6, 5.5, .5); floaters.push({x, z, top: 6}); toys.push([playCloud(x), x, z]); }
-  for (const x of [-30, 30]) {
-    solid(x, 0, 5, 5, 3, .5); floaters.push({x, z: 0, top: 3.5}); toys.push([playStool(), x, 0]);
-    for (const [dx, dz] of [[2, 2], [-2, 2], [2, -2], [-2, -2]]) solid(x + dx, dz, .4, .4, 0, 3);
+  // clouds hung from the ceiling, and stools by the walls. The bunk layout uses those corners instead.
+  if (!plan) {
+    for (const [x, z] of [[-16, 16], [16, -16]]) { solid(x, z, 6, 6, 5.5, .5); floaters.push({x, z, top: 6}); toys.push([playCloud(x), x, z]); }
+    for (const x of [-30, 30]) {
+      solid(x, 0, 5, 5, 3, .5); floaters.push({x, z: 0, top: 3.5}); toys.push([playStool(), x, 0]);
+      for (const [dx, dz] of [[2, 2], [-2, 2], [2, -2], [-2, -2]]) solid(x + dx, dz, .4, .4, 0, 3);
+    }
   }
   // bouncy balls
   balls.forEach(([x, z, w], i) => { solid(x, z, w, w, 0, w * 1.25); toys.push([playBall(w / 1.6, [0xff5e78, 0x3a8dde, 0xffb000, 0x2bb673][i], i * 1.3), x, z]); });

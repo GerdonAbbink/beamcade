@@ -203,7 +203,7 @@ function portalFrames(portals, add) {
 const PLANS = [];
 // Playroom: a high bunk bed in one corner and a stepped bookcase in the opposite one. Same flag height and distance; the centre table stays.
 PLANS[1] = rnd => {
-  const H = 5.4, C = 26, corners = [[1, 1], [-1, -1], [1, -1], [-1, 1]], diag = rnd() < .5 ? [0, 1] : [2, 3], bunkFirst = rnd() < .5;
+  const H = 5.4, C = 24, corners = [[1, 1], [-1, -1], [1, -1], [-1, 1]], diag = rnd() < .5 ? [0, 1] : [2, 3], bunkFirst = rnd() < .5;
   const p = {
     boxes: [], ramps: [], pads: [], towers: [], floaters: [], jets: [], spawns: [], open: [], cubes: [], diag, bunk: null, shelf: null,
     ends: [[0, 31], [0, -31]], hills: [[31, 8], [-31, -8], [8, -31], [-8, 31]],
@@ -215,7 +215,7 @@ PLANS[1] = rnd => {
     for (const px of [-1, 1]) for (const pz of [-1, 1]) p.boxes.push([cx + px * 5.7, cz + pz * 4.7, .65, .65, 0, H]);
     for (let k = 1; k <= 10; k++) p.boxes.push([cx, zIn - sz * (1.2 * (10.5 - k)), 3.6, 2.4, 0, .5 * k]);
     const xOut = cx + sx * 6;
-    p.ramps.push(['x', cx + sx * 12.4, xOut, cz - 1.7, cz + 1.7, H]);
+    p.ramps.push(['x', cx + sx * 14.4, xOut, cz - 2.3, cz + 2.3, H]);
     const nx = cx + sx * 10.4, nz = cz + sz * 8.4;
     p.boxes.push([nx, nz, 3.4, 3.2, 0, 2.4]);
     for (let k = 1; k <= 4; k++) p.boxes.push([nx - sx * (1.15 * (5 - k) + .4), nz, 2.2, 2.4, 0, .5 * k]);
@@ -235,7 +235,7 @@ PLANS[1] = rnd => {
     for (let k = 1; k <= 4; k++) p.boxes.push([tx, cz - sz * (1.7 + 1.2 * (4.5 - k)), 3.4, 2.4, 0, .5 * k]);
     p.boxes.push([tx, cz, 3.4, 3.4, 0, 2.5]);
     for (let k = 6; k <= 10; k++) p.boxes.push([cx - sx * (3 + 1.5 * (10 - k)), cz, 4, 3.4, 0, .5 * k]);
-    p.ramps.push(['x', cx + sx * 12.4, cx + sx * 4, cz - 1.7, cz + 1.7, H]);
+    p.ramps.push(['x', cx + sx * 12.4, cx + sx * 4, cz - 2.3, cz + 2.3, H]);
     p.floaters.push([cx, cz, H], [tx, cz, 2.5]);
     p.towers.push({x: cx, z: cz, h: H, S: 8, i, sx, sz, look: false, kind: 'shelf'});
     p.spawns.push([cx, cz, H], [cx - sx * 10, cz - sz * 10], [cx + sx * 8, cz - sz * 12]);
