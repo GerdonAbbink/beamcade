@@ -15,25 +15,35 @@
 #lab .opt button,#lab .top button,#labBack{min-height:40px;padding:0 12px;border:1px solid #ffffff38;border-radius:9px;background:#1d1738;color:#fff;font:600 14px "Chakra Petch",sans-serif;cursor:pointer}
 #lab .opt button.on{background:#22f0ff;color:#0a0818;border-color:#22f0ff}
 [data-p="pMulti"]{display:none!important} /* the lab has no online part */
+#labView{position:fixed;inset:0;z-index:61;background:#120a26;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#labView[hidden]{display:none}
+#labView iframe{flex:1;border:0;width:100%;min-height:0}
+#labViewBack{align-self:center;margin:6px;min-height:40px;padding:0 14px;border:0;border-radius:9px;background:#ffc933;color:#1a1330;font:600 14px "Chakra Petch",sans-serif;cursor:pointer}
 #labBack{position:fixed;z-index:59;left:50%;transform:translateX(-50%);top:max(6px,env(safe-area-inset-top));background:#ffc933;color:#1a1330}
 @media(max-height:519px){#lab .in{gap:8px}#lab h2{font-size:19px}#lab .cards{gap:8px}#lab .cards button{padding-bottom:6px}#lab .cards img{aspect-ratio:auto;height:21vh}#lab .cards b{font-size:15px}#lab .cards span{display:none}#lab .opts{gap:6px 14px}#lab .opt{gap:4px;font-size:13px}#lab .opt button{padding:0 8px;font-size:13px}}
 @media(max-width:600px){#lab .cards{grid-template-columns:1fr}}
 </style>
 <div id="lab"><div class="in">
-  <div class="top"><h2>Test lab</h2><button type="button" id="labMenu">Normal menu</button></div>
+  <div class="top"><h2>Test lab</h2><button type="button" id="labBody">New body</button><button type="button" id="labMenu">Normal menu</button></div>
   <div class="opts" id="labOpts"></div>
   <div class="cards" id="labCards"></div>
 </div></div>
 <button type="button" id="labBack" hidden>Test lab</button>
+<div id="labView" hidden><button type="button" id="labViewBack">Back to test lab</button></div>
 <script>
 {
   const el = id => document.getElementById(id), lab = el('lab'), pick = {bots: 4, mode: 0, sky: 'day'};
   const OPTS = [['bots', 'Bots', [[0, 'None'], [4, '4'], [7, '7']]], ['mode', 'Mode', [[0, 'Free-for-all'], [2, 'Capture flag'], [4, 'Hill']]], ['sky', 'Sky', [['day', 'Day'], ['night', 'Night'], ['storm', 'Storm']]]];
   const draw = () => { el('labOpts').innerHTML = OPTS.map(([k, n, list]) => `<div class="opt"><span>${n}</span>${list.map(([v, t]) => `<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${pick[k] === v}" class="${pick[k] === v ? 'on' : ''}">${t}</button>`).join('')}</div>`).join(''); };
-  el('labCards').innerHTML = LabMaps.map((m, i) => `<button type="button" data-i="${i}"><img alt="" src="maps/${m.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.jpg"><b>${m.name}</b><span>${m.note}</span></button>`).join('');
+  // maps of the real game that just got a new layout, as [map number, name, note]; they come before the drafts
+  const NEW = [[4, 'Orbital Dock', 'New: one high ring to run round, 4 ramps, no corner towers']];
+  el('labCards').innerHTML = [...NEW.map(([n, name, note]) => ({i: n - window.__lab.first, name, note})), ...LabMaps.map((m, i) => ({i, name: m.name, note: m.note}))].map(({i, ...m}) => `<button type="button" data-i="${i}"><img alt="" src="maps/${m.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.jpg"><b>${m.name}</b><span>${m.note}</span></button>`).join('');
   draw();
   el('labOpts').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; pick[k] = k === 'sky' ? b.dataset.v : +b.dataset.v; draw(); });
   el('labCards').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; lab.hidden = true; el('labBack').hidden = true; window.__lab.go(+b.dataset.i, pick); });
+  // old and new player body side by side; the frame goes away again, so it takes no power during a match
+  el('labBody').addEventListener('click', () => { const f = document.createElement('iframe'); f.src = 'body.html'; f.title = 'Old and new player body'; el('labView').append(f); el('labView').hidden = false; });
+  el('labViewBack').addEventListener('click', () => { el('labView').querySelector('iframe').remove(); el('labView').hidden = true; });
   el('labMenu').addEventListener('click', () => { lab.hidden = true; el('labBack').hidden = false; });
   el('labBack').addEventListener('click', () => { lab.hidden = false; el('labBack').hidden = true; });
   // after a match the score stays in view, with the button back to the lab on top
