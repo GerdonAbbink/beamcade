@@ -136,7 +136,7 @@ for (const dash of ROOM_RULES.dash) {
 
 // the page has the same choices, and tells the players what changed
 const cut = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert(i >= 0 && j > i, 'found ' + a); return html.slice(i, j); };
-const page = new Function('EVENTS', cut('const PLAYMODES', 'let adv =').replace(/const oddRoom[^\n]*/, '') + cut('const segRow', '// draw again') + 'return {ADV, MUTKEYS, advSend, advChanged, advText, advClean, advTab, advHTML, advTap};')(EVENTS);
+const page = new Function('EVENTS', cut('const PLAYMODES', 'let adv =').replace(/const oddRoom[^\n]*/, '') + cut('const segRow', '// draw again') + 'return {ADV, MUTKEYS, advSend, advChanged, advText, advClean, advTab, advHTML, advTap, PRESETS, presetsFor, presetOn, presetTap};')(EVENTS);
 same(page.ADV.map(a => a.k).sort(), Object.keys(ROOM_RULES).sort(), 'same rules');
 for (const a of page.ADV) { assert(a.normal === ROOM_RULES[a.k][0], a.k + ' normal'); same(a.list.map(c => c[0]).filter(v => v !== 'today').sort(), [...ROOM_RULES[a.k]].sort(), a.k + ' choices'); assert(a.list.every(c => c[0] === a.normal || c[0] === 'today' || c[2]), a.k + ': players can read it'); }
 assert(page.advText(page.advClean(null), 0) === '' && page.advText({beam: .45, lives: 1}, 0) === 'Fast beam' && page.advText({beam: .45, lives: 1}, 3) === 'Fast beam · 1 life', 'text');
@@ -152,6 +152,26 @@ assert(!has('zone', {}, 2, 0) && [0, 1, 3, 4].every(m => has('zone', {}, m, 0)),
 const all = {power: 'off', back: 10, event: 'always', zone: false, press: 'off'};
 assert(page.advText(all, 0, 8) === 'No power-ups · No closing zone · No press, no boxes' && page.advText(all, 2, 1) === 'No power-ups · Big event for sure' && page.advTab(all, 0, 0) === 'Advanced (2)', 'only what counts: ' + page.advText(all, 0, 8));
 for (const f of ['chalAdd', 'chalMark', 'trialAdd', 'earn', 'stat']) assert(new RegExp('function ' + f + '\\([^)]*\\) \\{\\s*if \\(oddRoom\\(\\)\\) return;').test(html), f + ' skips rooms with changed rules');
+
+// presets: one tap sets all the rules, the room takes them, and the button of the rules you have is lit
+{
+  const tap = (k, r, s, m = 0, map = 1) => page.advTap({target: {closest: () => ({dataset: {k: 'preset', v: k}})}}, r, m, map, s), lit = (r, s, m = 0, map = 1) => (page.presetOn(r, m, map, s) || {}).k;
+  same(page.PRESETS.map(p => p.name), ['Classic', 'Duel', 'Sniper', 'Party', 'Moon'], 'names');
+  for (const m of [0, 1, 2, 3, 4]) for (let map = 0; map < 9; map++) for (const p of page.presetsFor(m)) {
+    const r = page.advClean({lives: 5, dash: 0, zone: false, back: 10, mut: 'pads'}), s = {cap: 6, bots: 3};
+    assert(tap(p.k, r, s, m, map) && lit(r, s, m, map) === p.k, `${p.k} is lit, mode ${m} map ${map}`);
+    same(r, page.advClean(p.rules), p.k + ' clears the old rules');
+    const c = cleanRules(m, r); for (const k in ROOM_RULES) assert(c[k] === r[k], p.k + ': the room takes ' + k);
+    assert(page.advHTML(r, m, map, false, s).includes(`data-v="${p.k}" aria-pressed="true"`), p.k + ' button');
+  }
+  assert(![1, 2].some(m => page.presetsFor(m).some(p => p.k === 'duel')), 'no duel with teams: bots fill the seats');
+  const r = page.advClean(null), s = {cap: 6, bots: 3};
+  tap('duel', r, s); assert(s.cap === 2 && s.bots === 0 && r.power === 'off' && r.event === 'off', 'a duel is for two');
+  tap('duel', r, s); tap('party', r, s); assert(s.cap === 6 && s.bots === 3, 'after the duel the old seats are back');
+  const late = {cap: 2, bots: 0}; tap('duel', r, late); late.back = null; tap('moon', r, late); assert(late.cap === 8 && late.bots === 4, 'a duel from before a reload');
+  const two = {cap: 2, bots: 0}; tap('classic', r, two); tap('sniper', r, two); assert(two.cap === 2 && two.bots === 0, 'your own two seats stay');
+  r.dash = 0; assert(lit(r, two) === undefined, 'your own mix: no preset is lit');
+}
 
 // the page knows the same mutators with the same numbers, and today's one goes out as the real one
 {
