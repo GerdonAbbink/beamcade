@@ -63,7 +63,7 @@ export function applyPhoneMenu(html) {
     `  const btn = document.getElementById('bcFs');
   const sync = () => {
     if (!btn) return;
-    const show = canFs && !standalone() && landPhone();
+    const show = canFs && !standalone() && (wantAuto() || landPhone());
     btn.hidden = !show;
     btn.classList.toggle('avail', show);
     btn.setAttribute('aria-label', isFs() ? 'Exit fullscreen' : 'Fullscreen');
@@ -72,21 +72,20 @@ export function applyPhoneMenu(html) {
     `  const btn = document.getElementById('bcFs');
   const setBtn = document.getElementById('setFs');
   const setRow = document.getElementById('setFsRow');
-  const phoneLand = () => { try { return matchMedia('(max-height:519px) and (min-width:680px)').matches; } catch (e) { return false; } };
   const toggleFs = () => {
     if (!canFs) return;
     if (isFs()) { try { const r = exit && exit.call(document); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
     else window.bcEnterFs(true);
   };
   const sync = () => {
-    const show = canFs && !standalone() && landPhone();
+    const show = canFs && !standalone() && (wantAuto() || landPhone());
     if (btn) {
       btn.hidden = !show;
       btn.classList.toggle('avail', show);
       btn.setAttribute('aria-label', isFs() ? 'Exit fullscreen' : 'Fullscreen');
       btn.title = isFs() ? 'Exit fullscreen' : 'Fullscreen';
     }
-    if (setRow) setRow.hidden = !(canFs && !standalone() && phoneLand());
+    if (setRow) setRow.hidden = !(canFs && !standalone() && landPhone());
     if (setBtn) {
       setBtn.textContent = isFs() ? 'On' : 'Off';
       setBtn.classList.toggle('on', isFs());
