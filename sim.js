@@ -17,7 +17,7 @@ export const MAX_REWIND_MS = 267; // 0.2 s of lag, plus the 4 ticks (67 ms) that
 export const G = 24, MAXS = 9.5, GACC = 11, RECHARGE = 1.1;
 export const JUMP = 8.2, FRIC = 6.5, STOP = 2.5, AACC = 12, AIRCAP = 1.0;
 export const DASH = 12, DASHCD = 2.2;
-export const SPAWNLOCK = 0.8, SPAWNPROT = SPAWNLOCK + 3, MATCH = 180, MATCH_SHORT = 90;
+export const SPAWNLOCK = 0.8, SPAWNPROT = SPAWNLOCK + 3, MATCH = 180, MATCH_SHORT = 90, MATCH_LONG = 300;
 export const RAD = 0.55, HGT = 1.8, EYE = 1.6;
 export const LIVES = 3, HILLCAP = 3, HILLH = HGT * 2, HILLMOVE = 20;
 export const TRAIN = 60;
@@ -70,8 +70,8 @@ export const PERS = {
   Ion: {kind: 'sniper', near: 20, far: 44, aim: .7, move: .8, dash: .6},
   Flux: {kind: 'rail jumper', rail: true}
 };
-// Capture the flag, same numbers as Normal in index.html: how often a bot goes for the flag, and how near it notices its own
-export const CTF_BOT = {commit: .66, grab: .8, near: 18, react: .45};
+// Capture the flag, same numbers as CTF in index.html, per bot skill: how often a bot goes for the flag, and how near it notices its own
+export const CTF_BOTS = [{commit: .34, grab: .5, near: 10, react: 1.2}, {commit: .66, grab: .8, near: 18, react: .45}, {commit: .96, grab: .98, near: 32, react: .1}];
 export const BOT_TAUNTS = ['Too slow!', 'Beam cleaned!', 'Sit down.', 'Next!', 'Outplayed.', 'Stay down.', 'Gotcha!', 'Nice try.', 'Arcade rules.', 'Keep up!'];
 export const TAUNT_GAP = 8;
 export const ITEM_SPAWN_LABEL = {
@@ -81,8 +81,25 @@ export const ITEM_SPAWN_LABEL = {
 // the score that ends a match, per mode: the default first, then the choices in Customize. Same table in index.html
 export const MAX_SCORES = {0: [15, 10, 15, 20, 30], 1: [20, 10, 20, 30, 50], 2: [3, 2, 3, 5, 10], 4: [60, 30, 60, 90, 120]};
 export function clampMaxScore(m, n) { const c = MAX_SCORES[m]; return !c ? 0 : c.indexOf(n | 0, 1) > 0 ? n | 0 : c[0]; }
+// The rules of an online room. The host picks them, the welcome message carries them to every guest, and whatever comes in goes through here,
+// so an old version or a wrong value simply gives the normal game. A new rule: add it here, and use it below in createMatch or in the page.
+// night: true, false, or null = day, unless the lights event starts at night. size: players per team, 0 = the number of bots counts. theme: null = your own pick
+export const ROOM_THEMES = ['neon', 'sunset', 'ice', 'lava'];
+// The Advanced rules: the choices, the normal one first. Same choices in ADV in index.html (tests/room-rules.test.mjs)
+// beam: seconds to recharge, resp: seconds you are out, shield: seconds safe after the spawn animation, lives: Last standing, back: seconds until a power-up is back, hill: does it move
+export const ROOM_RULES = {beam: [RECHARGE, 1.6, .45], resp: [1.4, .5, 3], shield: [3, 1, 0], lives: [LIVES, 1, 5], back: [20, 10, 40], hill: [true, false]};
+export function cleanRules(mode, r) {
+  const x = r && typeof r === 'object' ? r : {}, pick = (v, list, normal) => list.includes(v) ? v : normal;
+  const adv = {};
+  for (const k in ROOM_RULES) adv[k] = pick(x[k], ROOM_RULES[k], ROOM_RULES[k][0]);
+  const teams = mode === 1 ? pick(x.teams, [2, 3, 4], 2) : 2;
+  return {
+    night: pick(x.night, [true, false], null), diff: pick(x.diff, [0, 1, 2], 1), theme: pick(x.theme, ROOM_THEMES, null),
+    teams, size: mode === 1 || mode === 2 ? Math.min(pick(x.size, [1, 2, 3, 4], 0), Math.floor(MAX_PLAYERS / teams)) : 0, ...adv
+  };
+}
 export function clampRoundLen(n) {
-  return (n | 0) === MATCH_SHORT ? MATCH_SHORT : MATCH;
+  return [MATCH_SHORT, MATCH_LONG].includes(n | 0) ? n | 0 : MATCH;
 }
 export function botTauntOk(killerBot, vsPlayer, streak, now, lastAt) {
   if (!killerBot) return false;
@@ -168,6 +185,51 @@ const PORTALS = [
 const portalSpots = (arena, race) => (!race || arena === 8) && PORTALS[arena] || PORTAL_ENDS; // a map without a row uses the two ends. The Factory has its main line there, also in a race
 // end of portals
 
+// own layouts: a map with a row here gets its own places to stand in place of the towers, mid blocks and decks of the shared layout(). The centre stays the map's own.
+// A plan is numbers only, so index.html and sim.js use the same text (tests/map-plans.test.mjs). Rail race never uses one, so saved ghosts fit.
+// boxes [x, z, w, d, y, h], ramps [axis, a0, a1, c0, c1, h], pads [x, z, dx, dz, vy, push, colour number], towers = the two flag bases and where bots camp (diag = their numbers i),
+// floaters [x, z, top] (lower than 4: an item lies there), jets = side vents, spawns [x, z, y], ends = two floor spots for an item and the hill, hills = more hill spots,
+// open [x, z, radius] = keep cover away, lane = the path of the moving platform (see COVER). Mirror everything through the middle, so both teams get the same.
+const PLANS = [];
+// Orbital Dock: one high ring to walk on round the centre, a ramp in the middle of each side, control rooms on two corners
+PLANS[4] = rnd => {
+  const H = 5, R = 20, W = 4, corners = [[1, 1], [-1, -1], [1, -1], [-1, 1]], diag = rnd() < .5 ? [0, 1] : [2, 3];
+  const p = {
+    boxes: [], ramps: [], pads: [], towers: [], floaters: [], jets: [], tanks: [], legs: [], spawns: [], open: [], diag,
+    ends: [[12, 29], [-12, -29]], hills: [[29, -12], [-29, 12]],
+    lane: {w: 5.4, d: 3.2, y: 4.35, at: a => [Math.sin(a) * 14.6, Math.cos(a) * 14.5]}
+  };
+  for (const s of [1, -1]) {
+    p.boxes.push([0, s * R, 2 * R - W, W, H - .5, .5], [s * R, 0, W, 2 * R - W, H - .5, .5]);
+    for (const t of [9, -9]) p.legs.push([t, s * R, 1.2], [s * R, t, 1.2]);
+    p.ramps.push(['z', s * 32, s * 22, -2, 2, H], ['x', s * 32, s * 22, -2, 2, H]);
+    p.pads.push([0, s * 11, 0, -s, 15, 7, 0]);
+    p.floaters.push([0, s * R, H], [s * R, 0, H], [s * 37.5, 0, 3.5]);
+    // freight modules against the side walls, their vents blow beside the ramp towards the middle
+    p.boxes.push([s * 37.5, 0, 5, 12, 0, 3.5]);
+    for (const z of [3.9, -3.9]) { p.jets.push({x: s * 35, y: 1.65, z, nx: -s, nz: 0}); for (const x of [33, 31, 29, 27]) p.open.push([s * x, z, 2.2]); }
+    p.spawns.push([s * 33.5, s * 9], [s * 9, s * -34], [s * 30, s * 20], [s * 7, s * 14], [s * 14, s * -7], [s * R, s * -10, H], [s * 10, s * R, H]);
+  }
+  corners.forEach(([sx, sz], i) => {
+    p.pads.push([12.75 * sx, 12.75 * sz, sx * .7071, sz * .7071, 18, 9, i + 1]); // up onto the ring
+    if (diag.includes(i)) {
+      const S = 8, c = R - W / 2 + S / 2;
+      p.boxes.push([c * sx, c * sz, S, S, 0, H], [(c + S / 2 - 1.5) * sx, (c + S / 2 - 1.5) * sz, 3, 3, H, 1.2]);
+      p.towers.push({x: c * sx, z: c * sz, h: H, S, i, sx, sz, look: true}); p.spawns.push([c * sx, c * sz, H]);
+    } else { p.boxes.push([R * sx, R * sz, W, W, H - .5, .5]); p.legs.push([R * sx, R * sz, 2.4]); }
+  });
+  for (const [x, z, w] of p.legs) p.boxes.push([x, z, w, w, 0, H - .5]);
+  // fuel tanks out in the corners: always one pair, often two, each pair at a new spot
+  const first = rnd() < .5 ? 0 : 2, both = rnd() < .6;
+  for (const k of [0, 2]) {
+    const a = 31.5 + rnd() * 2.5, b = 31.5 + rnd() * 2.5;
+    if (k === first || both) for (const i of [k, k + 1]) { const x = a * corners[i][0], z = b * corners[i][1]; p.tanks.push([x, z, i]); p.boxes.push([x, z, 5.2, 5.2, 0, 2.2]); }
+  }
+  return p;
+};
+const planOf = (arena, race, rnd) => !race && PLANS[arena] ? PLANS[arena](rnd) : null;
+// end of own layouts
+
 // shuffled cover: walls, pillars and crates get a new spot every round. Rail race keeps the old spots, so saved ghosts fit.
 // This block must be the same in index.html and sim.js (tests/shuffle.test.mjs): online, both draw from the match seed right after layout().
 // lane = the path of the moving platform (a runs one round), w and d its size, y its underside; keep = spots [x, z, radius] to leave open
@@ -184,21 +246,48 @@ const PRESS = {w: 3.6, d: 4, h: 1.7, top: 7.5, low: 1.76}, PRESS_SLOW = 8, PRESS
 function pressTop(t, rush) {
   const slot = Math.floor(t / PRESS_SLOW) * PRESS_SLOW, P = rush && slot >= rush.from && slot < rush.to ? PRESS_FAST : PRESS_SLOW, q = (t - slot) % P / P;
   const k = q < .4 ? 0 : q < .65 ? (q - .4) / .25 : q < .72 ? 1 : (1 - q) / .28;
-  return PRESS.top - (PRESS.top - PRESS.low) * (q < .65 ? k * k : k * k * (3 - 2 * k));
+  const low = P === PRESS_FAST && slot >= rush.box ? PRESS.h + BOX.flat : PRESS.low; // on a box instead of on the belt
+  return PRESS.top - (PRESS.top - low) * (q < .65 ? k * k : k * k * (3 - 2 * k));
+}
+// the boxes of the big event: they come in through the big door on the main line, one per fast beat, each is under the head when that comes down, and they leave flat by the hatch.
+// All by the clock, so it is the same for everyone. A tall box pushes who stands in front of it, a flat one is low enough to step on
+const BOX = {w: 2, flat: .5, n: 8, hit: 1.37}; // width and height, height once flat, how many, and when in its beat a box is right under the head
+// start = when the event begins (match clock). The press goes fast at the next slow beat, and one slow beat later the first box is there
+function boxRush(start) {
+  const from = Math.ceil(start / PRESS_SLOW) * PRESS_SLOW, box = from + PRESS_SLOW;
+  return {from, to: box + BOX.n * PRESS_FAST, box};
+}
+// box i at time t: {z, top}, or null when it is not in the hall
+function boxAt(t, rush, i) {
+  if (!rush || rush.box === undefined) return null;
+  const beat = t - rush.box - i * PRESS_FAST, z = (beat - BOX.hit) * BELT_V;
+  if (z < -43.9 || z > 41.5) return null;
+  return {z, top: beat < 0 ? BOX.w : beat >= PRESS_FAST * .65 ? BOX.flat : Math.min(BOX.w, pressTop(t, rush) - PRESS.h)};
+}
+// the front of a tall box b against someone at x, y, z (feet): the z it pushes them to, or null
+function boxPush(b, x, y, z) {
+  const deep = b.max[2] + RAD - z;
+  return deep > 0 && deep < .5 && Math.abs(x - (b.min[0] + b.max[0]) / 2) < BOX.w / 2 + RAD && b.max[1] - y > .6 && y + HGT > b.min[1] ? b.max[2] + RAD + .001 : null;
+}
+// height of the box someone at x, y, z stands on or hangs over, else the belt: 0
+function boxUnder(movers, x, y, z) {
+  for (const {box, b} of movers) if (box && y > b.max[1] - .3 && x > b.min[0] - RAD && x < b.max[0] + RAD && z > b.min[2] - RAD && z < b.max[2] + RAD) return Math.max(0, b.max[1]);
+  return 0;
 }
 // someone at x, y, z (feet) and the head b. Beside it or on top: null, the normal walls and floors do the rest. Under it: dead = pressed onto the belt,
-// else where to go: down with the head while in the air, or out from under its edge when only a shoulder is caught
-function pressOn(b, x, y, z) {
+// else where to go: down with the head while in the air, or out from under its edge when only a shoulder is caught. floor = the belt, or the top of a box
+function pressOn(b, x, y, z, floor = 0) {
   const sx = x - (b.min[0] + b.max[0]) / 2, sz = z - (b.min[2] + b.max[2]) / 2, ox = Math.abs(sx) - PRESS.w / 2, oz = Math.abs(sz) - PRESS.d / 2;
   if (ox >= RAD || oz >= RAD || y >= b.min[1] || y + HGT <= b.min[1]) return null;
   if (ox > 0 || oz > 0) return ox > oz ? {x: x + Math.sign(sx) * (RAD - ox + .001), y, z} : {x, y, z: z + Math.sign(sz) * (RAD - oz + .001)};
   const ny = b.min[1] - HGT - .001;
-  return ny < 0 ? {dead: true} : {x, y: ny, z};
+  return ny < floor ? {dead: true} : {x, y: ny, z};
 }
 // bots stay out when the head is low or comes down within 1.2 s: which way to run along the belt, 0 = no need
 function pressShy(t, rush, x, y, z) {
-  if (y > .8 || Math.abs(x) > 1.9 || z > 2.9 || z < -4.5) return 0;
-  for (let k = 0; k <= 1.2; k += .2) if (pressTop(t + k, rush) - PRESS.h < 2.2) return z > -.6 ? 1 : -1;
+  const onBox = Math.abs(y - BOX.w) < .1;
+  if (y > .8 && !onBox || Math.abs(x) > 1.9 || z > 2.9 || z < -4.5) return 0;
+  for (let k = 0; k <= 1.2; k += .2) if (pressTop(t + k, rush) - PRESS.h < (onBox ? BOX.w : 0) + 2.2) return z > -.6 ? 1 : -1;
   return 0;
 }
 const COVER_WALLS = [[-14, 24, 0], [14, -24, 0], [24, 14, 1], [-24, -14, 1]], COVER_PILLARS = [[16, 0], [-16, 0], [0, 16], [0, -16]];
@@ -214,37 +303,42 @@ const COVER = [
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], crates: [[6.5, 26.5, 2], [-6.5, -26.5, 2], [35, 12, 2], [-35, -12, 2]], racePillars: [[16, 0], [-16, 0], [4.5, 16], [-4.5, -16]], ends: [-6.5, 26], keep: [[11, 0, 3]], flat: FACTORY_BELTS, lane: {w: 4, d: 4, y: 5.5, at: a => [8 * Math.cos(a) ** 3 - 10.5 * Math.sin(a) ** 3, Math.sin(a) * 16]}}
 ];
 // the two floor spots near the ends of the map, for an item and for King of the hill: in the middle, or beside the main line of the Factory
-const floorEnds = arena => { const [x, z] = COVER[arena].ends || [0, 26]; return [[x, z], [-x, -z]]; };
-// map = {boxes, ramps, pads, portals, spawns} as layout() left them. Gives walls [x, z, w, d], pillars [x, z] and crates [x, z, size].
+const floorEnds = (arena, plan) => { if (plan) return plan.ends; const [x, z] = COVER[arena].ends || [0, 26]; return [[x, z], [-x, -z]]; };
+// every floor spot King of the hill may use; the map builder leaves out those that are not free
+const hillSpots = (arena, plan) => [...floorEnds(arena, plan), ...plan ? plan.hills : [[26, 0], [-26, 0], [22, 22], [-22, -22]]];
+// map = {boxes, ramps, pads, portals, spawns, plan} as layout() left them. Gives walls [x, z, w, d], pillars [x, z] and crates [x, z, size].
 function shuffleCover(arena, race, map, rnd) {
-  const o = COVER[arena], [long, thick, tall] = o.wall, GAP = 2.2;
+  const o = COVER[arena], plan = map.plan, lane = plan ? plan.lane : o.lane, [long, thick, tall] = o.wall, GAP = 2.2;
   const walls = COVER_WALLS.map(([x, z, turn]) => turn ? [x, z, thick, long] : [x, z, long, thick]), pillars = COVER_PILLARS.map(p => [...p]), crates = (o.crates || []).map(p => [...p]);
   if (race) return {walls, pillars: o.racePillars ? o.racePillars.map(p => [...p]) : pillars, crates};
   // what every map has at a fixed spot: centre with its steps, high decks, side decks. Then towers, ramps (with room to run up) and the rest.
-  const solids = [[o.mid[0], o.mid[1], -o.mid[2], o.mid[2]], [-19, -13, 13, 19], [13, 19, -19, -13], [-32.5, -27.5, -6, 6], [27.5, 32.5, -6, 6]];
-  for (const b of map.boxes) if (b.max[1] > .3) solids.push([b.min[0], b.max[0], b.min[2], b.max[2]]);
+  // A map with its own layout has only the centre there; its decks have a fifth number, the underside: low cover may stand below.
+  const solids = [[o.mid[0], o.mid[1], -o.mid[2], o.mid[2]]];
+  if (!plan) solids.push([-19, -13, 13, 19], [13, 19, -19, -13], [-32.5, -27.5, -6, 6], [27.5, 32.5, -6, 6]);
+  for (const b of map.boxes) if (b.max[1] > .3) solids.push([b.min[0], b.max[0], b.min[2], b.max[2], plan ? b.min[1] : 0]);
   for (const r of map.ramps) {
     const up = Math.sign(r.a1 - r.a0), lo = Math.min(r.a0 - up * 1.5, r.a1), hi = Math.max(r.a0 - up * 1.5, r.a1);
     solids.push(r.axis === 'x' ? [lo, hi, r.c0, r.c1] : [r.c0, r.c1, lo, hi]);
   }
   // open spots: portals and the way out of them, items, jump pads, floor spawns, and in front of the side vents of the dock
-  const open = [...floorEnds(arena).map(p => [...p, 3]), ...map.portals.filter(p => p.y < 1).flatMap(p => [5, 4, 3].map((r, i) => [p.x + p.nx * i * 5, p.z + p.nz * i * 5, r])), ...o.keep, ...map.pads.map(p => [p.x, p.z, 3]), ...map.spawns.filter(s => !s[2]).map(s => [s[0], s[1], 2])];
-  if (arena === 4) for (const x of [19, 21, 23, 25]) for (const z of [3.9, -3.9]) open.push([x, z, 2.2], [-x, z, 2.2]);
+  const open = [...floorEnds(arena, plan).map(p => [...p, 3]), ...map.portals.filter(p => p.y < 1).flatMap(p => [5, 4, 3].map((r, i) => [p.x + p.nx * i * 5, p.z + p.nz * i * 5, r])), ...o.keep, ...map.pads.map(p => [p.x, p.z, 3]), ...map.spawns.filter(s => !s[2]).map(s => [s[0], s[1], 2])];
+  if (plan) open.push(...plan.open);
+  else if (arena === 4) for (const x of [19, 21, 23, 25]) for (const z of [3.9, -3.9]) open.push([x, z, 2.2], [-x, z, 2.2]);
   const free = (x, z, w, d, h) => {
     const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2;
     const far = (px, pz) => Math.hypot(Math.max(x0 - px, 0, px - x1), Math.max(z0 - pz, 0, pz - z1));
     const hits = (cx, cz, hw, hd) => x0 < cx + hw && x1 > cx - hw && z0 < cz + hd && z1 > cz - hd;
     if (Math.max(-x0, x1, -z0, z1) > 36) return false;
-    if (solids.some(s => x0 < s[1] + GAP && x1 > s[0] - GAP && z0 < s[3] + GAP && z1 > s[2] - GAP)) return false;
+    if (solids.some(s => !(h + 2 <= s[4]) && x0 < s[1] + GAP && x1 > s[0] - GAP && z0 < s[3] + GAP && z1 > s[2] - GAP)) return false;
     if (open.some(([px, pz, r]) => far(px, pz) < r)) return false;
     // floor spots of King of the hill
-    if ([...floorEnds(arena), [26, 0], [-26, 0], [22, 22], [-22, -22]].some(([hx, hz]) => hits(hx, hz, 4.2, 3.2))) return false;
+    if (hillSpots(arena, plan).some(([hx, hz]) => hits(hx, hz, 4.2, 3.2))) return false;
     // jump pad flights (gravity 24): nothing to bump into on the way
     for (const p of map.pads) for (let t = .05; t < p.vy / 12; t += .05) if (p.vy * t - 12 * t * t < h + .3 && far(p.x + p.dx * p.push * t, p.z + p.dz * p.push * t) < .9) return false;
     // conveyor belts stay free, with a little room beside them
     if (o.flat && o.flat.some(([bx, bz, bw, bd]) => hits(bx, bz, bw / 2 + .8, bd / 2 + .8))) return false;
     // moving platform, with headroom for whoever stands under it
-    if (h + 2 > o.lane.y) for (let i = 0; i < 128; i++) { const [mx, mz] = o.lane.at(i / 128 * Math.PI * 2); if (hits(mx, mz, o.lane.w / 2 + 1.4, o.lane.d / 2 + 1.4)) return false; }
+    if (h + 2 > lane.y) for (let i = 0; i < 128; i++) { const [mx, mz] = lane.at(i / 128 * Math.PI * 2); if (hits(mx, mz, lane.w / 2 + 1.4, lane.d / 2 + 1.4)) return false; }
     return true;
   };
   // each group is spread over the four quarters of the map, so no side ends up empty
@@ -283,7 +377,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   const addPad = (x, z, dx, dz, vy, push) => { pads.push({x, z, dx, dz, vy, push}); };
   const addPortal = (x, z, nx, nz, y) => { portals.push({x, y, z, nx, nz}); };
   const addFloat = (x, z, w, d, top) => { addBox(x, z, w, d, top - .5, .5); floaters.push({x, z, top}); };
-  const line = {rush: null}; // the Factory: {from, to} on the match clock makes the press fast
+  const line = {rush: null}; // the Factory: {from, to} on the match clock makes the press fast, with box also boxes, see boxRush()
   const addMover = (w, d, h, fn) => {
     const cur = fn(0);
     const b = {min: [cur.x - w / 2, cur.y - h, cur.z - d / 2], max: [cur.x + w / 2, cur.y, cur.z + d / 2]};
@@ -292,7 +386,18 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     movers.push({b, fn, w, d, h, last: {...cur}, cur: {...cur}});
   };
 
+  let plan = null; // the map's own layout, see PLANS
   const layout = (o = {}) => {
+    plan = planOf(arena, mode === 5, rng);
+    if (plan) {
+      for (const b of plan.boxes) addBox(...b);
+      for (const r of plan.ramps) addRamp(...r);
+      for (const p of plan.pads) addPad(...p);
+      for (const [x, z, top] of plan.floaters) floaters.push({x, z, top});
+      towers.push(...plan.towers); towers.diag = plan.diag; jets.push(...plan.jets); spawns.push(...plan.spawns);
+      for (const p of portalSpots(arena, false)) addPortal(...p);
+      return;
+    }
     const corners = [[1, 1, 'x'], [-1, -1, 'x'], [1, -1, 'z'], [-1, 1, 'z']];
     const diag = rng() < .5 ? [0, 1] : [2, 3], pick = new Set(diag), n = 2 + Math.floor(rng() * 3);
     const rest = [0, 1, 2, 3].filter(i => !pick.has(i)).sort(() => rng() - .5);
@@ -333,7 +438,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
 
   // walls, pillars and crates of this round; call right after layout()
   let cover;
-  const shuffled = () => cover = shuffleCover(arena, mode === 5, {boxes, ramps, pads, portals, spawns}, rng);
+  const shuffled = () => cover = shuffleCover(arena, mode === 5, {boxes, ramps, pads, portals, spawns, plan}, rng);
   let hill;
   let rareXZ = [0, 0], rareLift = 0;
   if (arena === 1) {
@@ -405,12 +510,15 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 6 + .8 * i - .4; addBox(x, 0, .8, 4, 0, h); addBox(-x, 0, .8, 4, 0, h); }
     for (const [x, z] of pillars) addBox(x, z, 2.2, 2.2, 0, 9);
     for (const [x, z, w, d] of walls) addBox(x, z, w, d, 0, 1.6);
-    for (const [x, z] of [[-16, 16], [16, -16]]) {
-      addFloat(x, z, 6, 6, 6);
-      for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .3, .3, 0, 5.5);
+    if (plan) addMover(5.4, 3.2, .7, t => ({x: Math.sin(t * .22) * 14.6, y: 5.4 + Math.sin(t * .7) * .35, z: Math.cos(t * .22) * 14.5})); // round the inside of the ring
+    else { // rail race: the shared layout, with its high decks and freight modules
+      for (const [x, z] of [[-16, 16], [16, -16]]) {
+        addFloat(x, z, 6, 6, 6);
+        for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .3, .3, 0, 5.5);
+      }
+      for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); for (const z of [-3.9, 3.9]) jets.push({x: x - Math.sign(x) * 2.5, y: 1.65, z, nx: -Math.sign(x), nz: 0}); }
+      addMover(5.4, 3.2, .7, t => ({x: Math.sin(t * .22) * 18, y: 5.4 + Math.sin(t * .7) * .35, z: Math.cos(t * .22) * 10}));
     }
-    for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); for (const z of [-3.9, 3.9]) jets.push({x: x - Math.sign(x) * 2.5, y: 1.65, z, nx: -Math.sign(x), nz: 0}); }
-    addMover(5.4, 3.2, .7, t => ({x: Math.sin(t * .22) * 18, y: 5.4 + Math.sin(t * .7) * .35, z: Math.cos(t * .22) * 10}));
     spawns.push([0, 0, 2.5]);
     hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: {x: 11, y: 0, z: 0}};
   } else if (arena === 5) {
@@ -506,6 +614,11 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     }
     for (const x of [-30, 30]) { solid(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
     addMover(4, 4, .5, t => ({x: 8 * Math.cos(t * .25) ** 3 - 10.5 * Math.sin(t * .25) ** 3, y: 6, z: Math.sin(t * .25) * 16}));
+    // the boxes of the big event wait far below the floor
+    if (mode < 5) for (let i = 0; i < BOX.n; i++) {
+      addMover(BOX.w, BOX.w, BOX.w, t => { const q = boxAt(t, line.rush, i); return {x: 0, y: q ? q.top : -50, z: q ? q.z : 0}; });
+      movers[movers.length - 1].box = true;
+    }
     // in a rail race the head stays up: a checkpoint hangs under it
     addMover(PRESS.w, PRESS.d, PRESS.h, t => ({x: 0, y: mode >= 5 ? PRESS.top : pressTop(t, line.rush), z: 0}));
     movers[movers.length - 1].press = true;
@@ -549,14 +662,14 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   const rareSpot = {x: rareXZ[0], y: surfaceTop(boxes, ramps, rareXZ[0], rareXZ[1]) + rareLift, z: rareXZ[1]};
   waypoints.push({x: rareSpot.x, y: rareSpot.y, z: rareSpot.z});
   const mid = hill && hill.ap ? [hill.ap.x, hill.ap.z, hill.ap.y || 0] : spawns[spawns.length - 1];
-  [...floorEnds(arena), ...floaters.filter(f => f.top < 4).map(f => [f.x, f.z, f.top]), mid].forEach(([x, z, y]) => {
+  [...floorEnds(arena, plan), ...floaters.filter(f => f.top < 4).map(f => [f.x, f.z, f.top]), mid].forEach(([x, z, y]) => {
     if (Math.hypot(x - rareSpot.x, z - rareSpot.z) < RARE_EXCL) return;
     const iy = y || 0;
     items.push({x, z, y: iy, kind: ITEMKEYS[Math.floor(rng() * ITEMKEYS.length)], t: 0});
     waypoints.push({x, y: iy, z});
   });
   const hills = [hill];
-  for (const [x, z] of [...floorEnds(arena), [26, 0], [-26, 0], [22, 22], [-22, -22]]) {
+  for (const [x, z] of hillSpots(arena, plan)) {
     if (boxes.some(b => b.max[1] > .3 && b.min[1] < 3 && x + 4 > b.min[0] && x - 4 < b.max[0] && z + 3 > b.min[2] && z - 3 < b.max[2]) || ramps.some(r => onRamp(r, x, z, 4, 3))) continue;
     hills.push({x, z, w: 8, d: 6, top: 0, ap: {x, y: 0, z}});
   }
@@ -882,7 +995,7 @@ export function buildNav(map) {
     for (const {r, y} of to.rs) if (!here.rs.some(t => t.r === r) && (r.axis === 'x' ? dj : di)) side = Math.max(side, y);
     for (const a of here.nodes) for (const b of to.nodes) {
       const rise = b.y - a.y, y = Math.max(a.y, b.y);
-      if (side > a.y + .6 && !(rise > .6)) continue;
+      if (side > a.y + (map.jets.length ? .35 : .6) && !(rise > .6)) continue; // side wind can blow you along a ramp, past where its side is still a low step
       if (rise > NAV_JUMP || rise < 0 && !fits(to, y)) continue; // room to walk over the edge
       if (rise < -.6 && to.bs.some(q => q.max[1] > b.y + .02 && q.max[1] <= y + .02)) continue; // no dropping through a deck to the floor under it
       if (rise > .6 && (di && dj || !fits(here, y))) continue;
@@ -1009,7 +1122,7 @@ export function fogSight(arena, seed) {
 
 // big events: with some luck, and at most once a match, the map does one big thing. Everything follows from the match clock, so everyone online has it at the same moment,
 // also who joins late. A new event: add its map here, and in index.html what it looks like (EVFX). This block must be the same in index.html and sim.js (tests/big-events.test.mjs).
-const EVENTS = {1: 'lights'}, EVWARN = 5, EVLEN = {lights: Infinity}; // map number: event. Seconds of warning, and how long each event lasts (Infinity = till the match ends)
+const EVENTS = {1: 'lights', 8: 'boxes'}, EVWARN = 5, EVLEN = {lights: Infinity, boxes: 25}; // map number: event. Seconds of warning, and how long each event lasts (Infinity = till the match ends)
 const EVCHANCE = .5; // about one match in two has its event
 const DARKSEE = 61.6; // lights off: how far bots see, as in a night match
 const eventStart = len => len >= 150 ? 80 : 15; // between the rare power-ups and before the zone shrinks
@@ -1020,11 +1133,20 @@ function bigEvent(arena, mode, len, timeLeft) {
 }
 // end of big events
 // online the match seed decides, so it is the same for everyone: live = this match has its event, night = it starts at night and turns to day (online matches are day otherwise)
-export function matchEvent(arena, mode, seed) {
+// pick = the host chose day (false) or night (true), and that wins
+export function matchEvent(arena, mode, seed, pick) {
   const rnd = mulberry32((seed ^ 0x2b1e7e47) >>> 0), live = !!EVENTS[arena] && mode < 5 && rnd() < EVCHANCE;
-  return {live, night: live && EVENTS[arena] === 'lights' && rnd() < .5};
+  return {live, night: pick == null ? live && EVENTS[arena] === 'lights' && rnd() < .5 : pick};
 }
 export {bigEvent, eventStart, EVENTS, EVCHANCE, EVWARN, EVLEN, DARKSEE};
+
+// King of the hill online: which of the count spots is the hill after n moves. From the match seed, so every screen knows it without asking
+export function hillAt(seed, n, count) {
+  const rnd = mulberry32((seed ^ 0x41c6ce57) >>> 0);
+  let i = 0;
+  for (let k = 0; k < n && count > 1; k++) { const j = Math.floor(rnd() * (count - 1)); i = j >= i ? j + 1 : j; }
+  return i;
+}
 
 function foe(a, b) { return !a.team || a.team !== b.team; }
 
@@ -1038,18 +1160,18 @@ export function createMatch(opts = {}) {
   const events = [];
   const history = [];
   const matchLen = mode === 6 ? TRAIN : clampRoundLen(opts.matchLen == null ? MATCH : opts.matchLen);
-  const maxScore = clampMaxScore(mode, opts.maxScore);
+  const maxScore = clampMaxScore(mode, opts.maxScore), rules = cleanRules(mode, opts.rules);
   let tick = 0, gt = 0, timeLeft = matchLen, ended = false, winner = null;
-  let zoneR = 999, hill = map.hill, hillOwner = null, hillCap = 0, hillCapper = null, hillMoveT = HILLMOVE;
+  let zoneR = 999, hill = map.hill, hillOwner = null, hillCap = 0, hillCapper = null, hillMoves = 0;
   const caps = [0, 0, 0];
   const flags = map.flags;
-  let recharge = mode === 5 ? 0.5 : mode === 6 ? 0.7 : RECHARGE;
+  let recharge = mode === 5 ? 0.5 : mode === 6 ? 0.7 : rules.beam;
   const train = {tg: [], hits: 0};
   // the rare power-up: once or twice a match, same times as offline. Its own dice, so the rest of the match rolls the same
   const rareRnd = mulberry32(seed ^ 0x5a4e);
   const rare = {next: [], state: 0, kind: null, life: 0, bag: []}; // state: 0 none, 1 coming, 2 there to take
   const TM = mode === 1 || mode === 2, LS = mode === 3, SOLO = mode === 5 || mode === 6;
-  const skill = SK[Math.max(0, Math.min(2, opts.diff == null ? 1 : opts.diff))];
+  const skill = SK[rules.diff], ctfBot = CTF_BOTS[rules.diff];
 
   if (!SOLO) rare.next = [40 + rareRnd() * 30, 110 + rareRnd() * 30].filter(t => t < matchLen - 20);
 
@@ -1072,7 +1194,7 @@ export function createMatch(opts = {}) {
     const s = scored[Math.floor(rng() * Math.min(2, scored.length))][1];
     e.x = s[0]; e.y = s[2] || 0; e.z = s[1]; e.vx = e.vy = e.vz = 0;
     e.yaw = Math.atan2(s[0], s[1]); e.pitch = 0;
-    e.pw = {}; e.alive = true; e.charge = 1; e.prot = SPAWNPROT; e.lock = SPAWNLOCK; e.fireBuf = 0; e.dashCd = 0; e.ground = false; e.jumpT = e.railT = 0;
+    e.pw = {}; e.alive = true; e.charge = 1; e.prot = SPAWNLOCK + rules.shield; e.lock = SPAWNLOCK; e.fireBuf = 0; e.dashCd = 0; e.ground = false; e.jumpT = e.railT = 0;
     e.ai.tgt = e.ai.fly = e.ai.wp = e.ai.top = null; e.ai.railT = 0; e.raceIdx = e.raceIdx || 0;
     emit(3, e.id, 255, {x: e.x, y: e.y, z: e.z});
   }
@@ -1086,7 +1208,7 @@ export function createMatch(opts = {}) {
   const atHome = f => f.carrier == null && Math.hypot(f.pos.x - f.home.x, f.pos.z - f.home.z) < .1 && Math.abs((f.pos.y || 0) - f.home.y) < .2;
 
   function down(v) {
-    v.pw = {}; v.rare = null; v.alive = false; v.respT = 1.4; v.deaths++; v.streak = 0; v.zoneT = 0;
+    v.pw = {}; v.rare = null; v.alive = false; v.respT = rules.resp; v.deaths++; v.streak = 0; v.zoneT = 0;
     if (v.flag) dropFlag(v);
     if (LS) {
       v.lives--;
@@ -1252,8 +1374,8 @@ export function createMatch(opts = {}) {
     const base = k => ({p: flags[k].home, r: routeTo('base' + k, flags[k].home)}), lying = f => atHome(f) ? base(f.team) : {p: f.pos, r: routeTo('drop' + f.team, f.pos)};
     if (b.flag) return base(t);
     const thief = mine.carrier == null ? null : ents.find(e => e.id === mine.carrier);
-    if (thief && near2(b, thief) < CTF_BOT.near && Math.abs(thief.y - b.y) < 2) return {p: thief, r: null};
-    if (mine.carrier == null && !atHome(mine) && (near2(b, mine.pos) < CTF_BOT.near || theirs.carrier != null)) return lying(mine);
+    if (thief && near2(b, thief) < ctfBot.near && Math.abs(thief.y - b.y) < 2) return {p: thief, r: null};
+    if (mine.carrier == null && !atHome(mine) && (near2(b, mine.pos) < ctfBot.near || theirs.carrier != null)) return lying(mine);
     if (thief && theirs.carrier != null) return base(3 - t); // the thief must come home some time: wait for him there
     if (theirs.carrier != null) return base(t);
     return lying(theirs);
@@ -1264,8 +1386,8 @@ export function createMatch(opts = {}) {
     ai.ctfR = (ai.ctfR || 0) - dt;
     if (ai.ctfR <= 0) {
       const urgent = !atHome(mine) || (theirs.carrier == null && !atHome(theirs));
-      ai.ctfR = urgent ? CTF_BOT.react : .9 + rng() * .8;
-      ai.ctfOn = rng() < (urgent ? CTF_BOT.commit + .08 : CTF_BOT.grab);
+      ai.ctfR = urgent ? ctfBot.react : .9 + rng() * .8;
+      ai.ctfOn = rng() < (urgent ? ctfBot.commit + .08 : ctfBot.grab);
     }
     if (!b.flag && !ai.ctfOn) { ai.fly = null; return null; }
     const way = ai.way ||= {x: 0, z: 0};
@@ -1309,7 +1431,8 @@ export function createMatch(opts = {}) {
   // hunter sight looks through fog and walls, for bots up to HUNTSEE m
   const hunts = (e, b) => !!b.rare && b.rare.k === 'hunt' && Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) < HUNTSEE;
   // lights off, by the event or because the match started at night: bots see as far as in an offline night match
-  const event = matchEvent(arena, mode, seed);
+  const event = matchEvent(arena, mode, seed, rules.night);
+  if (event.live && EVENTS[arena] === 'boxes') map.line.rush = boxRush(eventStart(matchLen));
   const darkSight = () => { const ev = event.live && bigEvent(arena, mode, matchLen, timeLeft), flip = !!ev && ev.on && ev.k === 'lights'; return event.night !== flip ? DARKSEE : Infinity; };
   const inFog = (e, b) => Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) > Math.min(sight, darkSight()) && !hunts(e, b);
 
@@ -1418,8 +1541,9 @@ export function createMatch(opts = {}) {
       }
       m.b.min[0] = p.x - m.w / 2; m.b.max[0] = p.x + m.w / 2; m.b.min[2] = p.z - m.d / 2; m.b.max[2] = p.z + m.d / 2; m.b.min[1] = p.y - m.h; m.b.max[1] = p.y;
       m.last.x = p.x; m.last.y = p.y; m.last.z = p.z;
+      if (m.box && p.y > 0) for (const e of ents) if (e.alive) { const z = boxPush(m.b, e.x, e.y, e.z); if (z !== null) e.z = z; }
       if (m.press) for (const e of ents) if (e.alive) {
-        const q = pressOn(m.b, e.x, e.y, e.z); e.pressed = !!(q && q.dead);
+        const q = pressOn(m.b, e.x, e.y, e.z, boxUnder(map.movers, e.x, e.y, e.z)); e.pressed = !!(q && q.dead);
         if (!q) continue;
         if (!q.dead) { e.x = q.x; e.z = q.z; if (q.y !== e.y) { e.y = q.y; e.vy = Math.min(e.vy, 0); } }
         else if (!guess && e.inMatch) { down(e); emit(2, 255, e.id, {crush: true}); lastOne(); }
@@ -1469,7 +1593,7 @@ export function createMatch(opts = {}) {
         if (!touchItem(e.x, e.y, e.z, it, ITEM_R)) continue;
         const d = ITEMS[it.kind]; e.pw = e.pw || {};
         if (it.kind === 'shield') e.pw.shield = true; else e.pw[it.kind] = d.dur;
-        it.t = 20;
+        it.t = rules.back;
         emit(9, e.id, map.items.indexOf(it), {k: it.kind});
         break;
       }
@@ -1496,11 +1620,10 @@ export function createMatch(opts = {}) {
   }
   function updHill(dt) {
     if (mode !== 4 || !hill) return;
-    hillMoveT -= dt;
-    if (hillMoveT <= 0 && map.hills.length > 1) {
-      hillMoveT = HILLMOVE;
-      const nx = map.hills.filter(h => h !== hill);
-      hill = nx[Math.floor(rng() * nx.length)];
+    const moves = rules.hill ? Math.floor((matchLen - timeLeft) / HILLMOVE) : 0;
+    if (moves !== hillMoves && map.hills.length > 1) {
+      hillMoves = moves;
+      hill = map.hills[hillAt(seed, moves, map.hills.length)];
       hillOwner = null; hillCap = 0; hillCapper = null;
     }
     const on = ents.filter(e => e.inMatch && onHill(e)), solo = on.length === 1 ? on[0] : null;
@@ -1559,7 +1682,8 @@ export function createMatch(opts = {}) {
     if (ents.some(e => e.id === slot)) return null;
     const e = mkEnt(slot, name || (bot ? BOT_NAMES[slot % BOT_NAMES.length] : 'Player'), bot);
     e.uid = uid || null;
-    if (TM) e.team = (slot % 2) + 1;
+    if (TM) e.team = (slot % rules.teams) + 1;
+    e.lives = rules.lives;
     ents.push(e);
     if (bot && mode === 2) for (const t of [1, 2]) routeTo('base' + t, flags[t].home); // now, not in the middle of the match
     spawn(e);
@@ -1729,13 +1853,14 @@ export function createMatch(opts = {}) {
   recordHistory();
 
   return {
-    map, ents, flags, caps, rare, mode, arena, seed,
+    map, ents, flags, caps, rare, mode, arena, seed, rules,
     get tick() { return tick; },
     get gt() { return gt; },
     get timeLeft() { return timeLeft; },
     get ended() { return ended; },
     get winner() { return winner; },
     get zoneR() { return zoneR; },
+    get hill() { return hill; },
     addPlayer, removePlayer, applyInput, queueInput, consumeInputs, step, fire, snapshotFor, localPhysics, hashState, spawn,
     syncToTick, predictLocal, placeMovers, updMovers,
     rewindEnts, physics: (e, dt) => physics(map, e, dt)

@@ -21,7 +21,7 @@ for (let a = 0; a < 9; a++) assert(!!bigEvent(a, 0, 180, 90) === a in EVENTS, 'm
 
 // every event in the table has its look and a voice clip on the page
 for (const k of new Set(Object.values(EVENTS))) assert(new RegExp(`const EVFX = \\{[\\s\\S]*?\\n  ${k}: \\{`).test(html), k + ' has a look');
-assert(html.includes("'Lights out': 'lights', 'Lights on': 'lightson'") && html.includes('const VO_DATA = {"lightson":"') && html.includes('"lights":"'), 'voice clips');
+assert(html.includes("'Lights out': 'lights', 'Lights on': 'lightson'") && html.includes('"lightson":"') && html.includes('"lights":"') && html.includes("'Boxes incoming': 'boxes'") && html.includes('"boxes":"'), 'voice clips');
 
 // everyone's flashlight is on in the dark, and nobody can turn it off
 assert(!/bLight|KeyF|torchOn/.test(html), 'no button, no key');
@@ -32,7 +32,7 @@ for (let s = 1; s <= 2000; s++) { const e = matchEvent(1, 0, s); n += e.live; ni
 assert(Math.abs(n / 2000 - EVCHANCE) < .05 && Math.abs(nights / n - .5) < .07, 'half and half: ' + n + ' ' + nights);
 for (let s = 1; s <= 50; s++) assert(!matchEvent(0, 0, s).live && !matchEvent(1, 5, s).live && !matchEvent(1, 6, s).live, 'other maps and modes: none');
 assert(html.includes('evLive = Math.random() < EVCHANCE;'), 'offline: own dice');
-assert(/const event = matchEvent\(w\.arena, w\.mode, w\.seed\);\n\s*bc\.buildArenaFromSim\(map, event\.night\);[\s\S]{0,600}bc\.evLive = event\.live;/.test(read('mp-client.js')), 'online: the page asks the same dice as the rules');
+assert(/const event = matchEvent\(w\.arena, w\.mode, w\.seed, rules\.night\);[\s\S]{0,80}bc\.buildArenaFromSim\(map, event\.night, rules\.theme\);[\s\S]{0,600}bc\.evLive = event\.live;/.test(read('mp-client.js')), 'online: the page asks the same dice as the rules');
 const find = f => { for (let s = 1; ; s++) if (f(matchEvent(1, 0, s))) return s; };
 const yes = find(e => e.live && !e.night), night = find(e => e.night), no = find(e => !e.live);
 

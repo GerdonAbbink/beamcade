@@ -37,7 +37,7 @@ function testJumpBoost() {
 }
 function testOutside() {
   const map = dock(5), j = map.jets[0];
-  for (const [x, y, z] of [[j.x + j.nx * 2, 0, j.z + 3], [j.x + j.nx * 11, 0, j.z], [-30, 3.5, j.z]]) {
+  for (const [x, y, z] of [[j.x + j.nx * 2, 0, j.z + 3], [j.x + j.nx * 11, 0, j.z], [-37.5, 3.5, j.z]]) {
     const e = ent(x, y, z); run(map, e, 1);
     assert(Math.hypot(e.x - x, e.z - z) < .01, 'no wind at ' + [x, y, z]);
   }

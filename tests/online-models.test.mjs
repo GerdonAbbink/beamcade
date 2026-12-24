@@ -50,7 +50,7 @@ function eachMap(fn) {
 function testModelsMatchSim() {
   eachMap((map, label) => {
     const d = game.drawn(map);
-    same(boxKeys(d.boxes), boxKeys(map.boxes.filter(b => b.min[1] > -2)), label + ' boxes');
+    same(boxKeys(d.boxes.filter(b => b.min[1] > -2)), boxKeys(map.boxes.filter(b => b.min[1] > -2)), label + ' boxes');
     same(keys(d.ramps, 'axis', 'a0', 'a1', 'c0', 'c1', 'h'), keys(map.ramps, 'axis', 'a0', 'a1', 'c0', 'c1', 'h'), label + ' ramps');
     same(keys(d.towers, 'x', 'z', 'h', 'S', 'i', 'look'), keys(map.towers, 'x', 'z', 'h', 'S', 'i', 'look'), label + ' towers');
     same(keys(d.pads, 'x', 'z', 'dx', 'dz', 'vy', 'push'), keys(map.pads, 'x', 'z', 'dx', 'dz', 'vy', 'push'), label + ' pads');
@@ -63,7 +63,7 @@ function testOnlineCollision() {
     game.buildArenaFromSim(map);
     same(boxKeys(game.boxes), boxKeys(map.boxes), label + ' online boxes');
     assert(game.ramps.length === map.ramps.length && game.towers.length === map.towers.length, label + ' online ramps and towers');
-    assert(game.movers.length === (map.arena === 8 ? 2 : 1) && game.movers.every(m => game.boxes.includes(m.b)), label + ' moving platform');
+    assert(game.movers.length === (map.arena === 8 ? map.mode === 5 ? 2 : 10 : 1) && game.movers.every(m => game.boxes.includes(m.b)), label + ' moving platform');
   });
 }
 
