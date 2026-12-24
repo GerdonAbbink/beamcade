@@ -58,11 +58,13 @@ function testSimArenas() {
         assert(d3 >= 1.6, NAMES[arena] + ' 3D overlap item/rare d=' + d3);
         assert(it.y > 0 || Math.abs(it.y) < 1e-9, 'item y');
       }
-      const mid = map.items.find(it => Math.hypot(it.x - map.hill.ap.x, it.z - map.hill.ap.z) < 0.05);
-      assert(mid, NAMES[arena] + ' relocated mid item missing at hill.ap');
-      assert(Math.abs(mid.y - (map.hill.ap.y || 0)) < 1e-9, NAMES[arena] + ' mid item y');
-      const wp = map.waypoints.find(w => Math.hypot(w.x - mid.x, w.z - mid.z) < 0.05);
-      assert(wp && Math.abs((wp.y || 0) - mid.y) < 1e-9, NAMES[arena] + ' item waypoint must use real y');
+      assert(map.items.length === 5, NAMES[arena] + ' mode ' + mode + ' must have 5 items');
+      for (const it of map.items) {
+        const top = surfaceTop(map.boxes, map.ramps, it.x, it.z);
+        assert(Math.abs(it.y - top) < 1e-9, NAMES[arena] + ' item y must equal surfaceTop');
+        const wp = map.waypoints.find(w => Math.hypot(w.x - it.x, w.z - it.z) < 0.05);
+        assert(wp && Math.abs((wp.y || 0) - it.y) < 1e-9, NAMES[arena] + ' item waypoint must use real y');
+      }
       assert(Math.hypot(p.x, p.z) < 9, NAMES[arena] + ' rareSpot must stay inside Last Standing min zone');
       assert(Math.hypot(p.x - map.hill.x, p.z - map.hill.z) < 22, NAMES[arena] + ' rareSpot must stay in KOTH range');
     }

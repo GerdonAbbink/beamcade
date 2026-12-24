@@ -116,6 +116,7 @@ async function handleWs(ws, req, presetCode) {
         client.hello = true;
         client.name = String(hello.name || 'Player').slice(0, 20);
         client.playerId = hello.playerId || null;
+        client.rfx = Math.max(0, Math.min(3, hello.rfx | 0));
         const token = hello.token || '';
         if (token) {
           const user = await verifyIdToken(token);
@@ -149,7 +150,7 @@ async function handleWs(ws, req, presetCode) {
           snapHz: SNAP_HZ
         }));
         // everyone in the room gets the new name list
-        const names = room.seats.map(s => s ? {id: s.id, name: s.name, bot: !s.human} : null);
+        const names = room.seats.map(s => s ? {id: s.id, name: s.name, bot: !s.human, rfx: s.rfx | 0} : null);
         for (const s of room.seats) if (s && s.ws && s.ws._send) s.ws._send(encodeMatch({
           seed: room.seed, arena: room.arena, mode: room.mode, code: room.code || '', slot: s.id, names
         }));

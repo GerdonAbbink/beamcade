@@ -31,12 +31,15 @@ function build(seed, mode = 0, plain = false) {
   const env = {
     THREE, LowPoly: globalThis.LowPoly, V: THREE.Vector3, scene: {background: new THREE.Color(), fog: {color: new THREE.Color()}}, world: new THREE.Group(), window: globalThis,
     boxes: [], ramps: [], towers: [], floaters: [], spawns: [], mode, night: false, lampCol: c => c, glowTex: new THREE.Texture(), canvasTex: () => new THREE.Texture(),
-    floorPlane() {}, wallSign() {}, addMover() {}, portals: [], arena: 5, pads: []
+    floorPlane() {}, wallSign() {}, addMover() {}, portals: [], arena: 5, pads: [], jets: []
   };
   env.addMover = (w, d, h, fn, col, fill, rig) => { env.drone = {w, d, h, rig}; };
   env.addPortal = (x, z, nx, nz, y, col) => env.portals.push({x, y, z, nx, nz, col});
   env.addPad = (x, z, dx, dz, vy, push) => env.pads.push({x, z, dx, dz, vy, push});
   new Function(...Object.keys(env), 'seed', 'let solidMat, hill, signFn;\n' + src.replace('let layoutRnd = null', 'let layoutRnd = seed ? seededRnd(seed) : null') + '\narenaPark();')(...Object.values(env), seed);
+  const frames = html.slice(html.indexOf('// portal frames:'), html.indexOf('// end of portal frames'));
+  const solidPortalFrames = new Function(frames + '\nreturn solidPortalFrames;')();
+  solidPortalFrames(5, env.portals, (x, z, w, d, y, h) => env.boxes.push({min: [x - w / 2, y, z - d / 2], max: [x + w / 2, y + h, z + d / 2]}));
   return env;
 }
 const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -45,9 +48,10 @@ const key = b => [...b.min, ...b.max].map(n => n.toFixed(4)).join();
 function testHitboxes() {
   for (const seed of seeds) {
     const park = build(seed), sim = buildMap({seed, arena: 5, mode: 0});
-    const want = new Set(sim.boxes.map(key)), extra = park.boxes.filter(b => !want.has(key(b)));
+    const simBoxes = sim.boxes.filter(b => !b.prop);
+    const want = new Set(simBoxes.map(key)), extra = park.boxes.filter(b => !want.has(key(b)));
     assert(!extra.length, 'seed ' + seed + ': box not in sim.js: ' + extra.map(key)[0]);
-    assert(park.boxes.length === sim.boxes.length - 2, 'seed ' + seed + ': ' + park.boxes.length + ' boxes, sim.js has ' + sim.boxes.length + ' (with floor and mover)');
+    assert(park.boxes.length === simBoxes.length - 2, 'seed ' + seed + ': ' + park.boxes.length + ' boxes, sim.js has ' + simBoxes.length + ' (with floor and mover)');
     assert(JSON.stringify(park.ramps) === JSON.stringify(sim.ramps), 'seed ' + seed + ': ramps differ from sim.js');
   }
 }
@@ -57,9 +61,13 @@ function testNoEmptyAir() {
   for (const seed of seeds.slice(0, 3)) {
     const park = build(seed), ray = new THREE.Raycaster();
     const meshes = []; park.world.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.geometry.attributes.color) { o.updateMatrixWorld(); meshes.push(o); } });
-    const targets = [...park.towers.map(t => [t.x, t.z, t.S / 2, t.S / 2, t.h]), [-30, 0, 2.5, 6, 3.5], [30, 0, 2.5, 6, 3.5]];
-    for (const [x, z, hw, hd, h] of targets) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const u of [-.9, 0, .9]) for (const v of [.1, .5, .95]) {
-      const from = new THREE.Vector3(x + dx * (hw + .5) + dz * hw * u, h * v, z + dz * (hd + .5) + dx * hd * u);
+    const plan = park.towers.length === 2 && park.towers.every(t => t.h === 3.8);
+    const decks = park.boxes.filter(b => b.min[1] > 1 && b.max[1] - b.min[1] < .6 && (b.max[0] - b.min[0] > 10 || b.max[2] - b.min[2] > 10));
+    const targets = plan
+      ? decks.map(b => [(b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2, (b.max[0] - b.min[0]) / 2, (b.max[2] - b.min[2]) / 2, b.min[1], b.max[1]])
+      : [...park.towers.map(t => [t.x, t.z, t.S / 2, t.S / 2, 0, t.h]), [-30, 0, 2.5, 6, 0, 3.5], [30, 0, 2.5, 6, 0, 3.5]];
+    for (const [x, z, hw, hd, y0, h] of targets) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const u of [-.9, 0, .9]) for (const v of [.1, .5, .95]) {
+      const from = new THREE.Vector3(x + dx * (hw + .5) + dz * hw * u, y0 + (h - y0) * v, z + dz * (hd + .5) + dx * hd * u);
       ray.set(from, new THREE.Vector3(-dx, 0, -dz)); ray.far = .75;
       assert(ray.intersectObjects(meshes).length, 'seed ' + seed + ': hole in the model at ' + from.toArray().map(n => n.toFixed(2)));
     }

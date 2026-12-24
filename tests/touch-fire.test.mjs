@@ -62,5 +62,6 @@ for (const lefty of [false, true]) {
 }
 const saves = html.match(/if \(s\.lefty != null\) lefty = !!s\.lefty/g) || [];
 assert(saves.length === 2 && /sens, vol, lefty,/.test(html), 'gun hand is saved, loaded at start and after profile sync');
-for (const b of ['bJump', 'bDash', 'bFire', 'bPause']) assert(new RegExp('body\\.lefty[^{]*#' + b + '[^{]*\\{').test(html), b + ' swaps side');
+for (const b of ['bJump', 'bDash', 'bFire']) assert(new RegExp('body\\.lefty[^{]*#' + b + '[^{]*\\{').test(html), b + ' swaps side');
+assert(!/body\.lefty[^{]*#bPause/.test(html), 'bPause stays top-right in lefty');
 console.log('touch-fire: all passed');
