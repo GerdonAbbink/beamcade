@@ -140,13 +140,6 @@ body.touch #bDash:not(.full){opacity:.72}
 .psec{text-align:left;margin:0 0 14px;padding:12px 14px}.psec>h3{margin:0 0 10px!important;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--c);opacity:.9}
 #xsRow{margin:8px 0 0}#secBadges details{margin:0}
 /* desktop profile: three columns (stats and badges left, looks middle, match history right) in a wide card, so there is little scrolling */
-@media (min-width:900px) and (min-height:520px){
-.card.wide{width:min(1320px,96vw)}.card.wide .panel>.back,.card.wide .stick{width:min(440px,100%);margin-left:auto;margin-right:auto}
-#pProfile .pbody{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr) minmax(0,320px);column-gap:22px;align-items:start}
-#pProfile .pbody>*{grid-column:1}#pProfile .pbody>#secLooks{grid-column:2;grid-row:1/span 8}#pProfile .pbody>#secHist{grid-column:3;grid-row:1/span 8;position:sticky;top:0}#secLooks #looks{margin-top:0}
-#looks .cat{margin:0 0 10px}#looks .cat .prev{aspect-ratio:5/1}
-}
-@media (min-width:1240px) and (min-height:520px){#looks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 22px;align-items:start}#looks .cat .prev{aspect-ratio:4/1}}
 /* profile section headers: title left, small icon buttons right */
 .psec>h3.hrow{display:flex;align-items:center;gap:8px;min-height:32px}.hrow>span{flex:1}
 .hbtn{width:36px;height:32px;display:grid;place-items:center;border:1px solid #ffffff33;border-radius:10px;background:#ffffff0d;color:var(--ink);cursor:pointer;padding:0;flex:none}
@@ -178,7 +171,6 @@ input[type=range]{width:55%;accent-color:var(--c);height:44px}
 #hist li.won i{background:var(--l);color:#07040f}#hist li.lost i{background:#ff2bd62e;color:#ff9aea}
 .hsn{color:var(--p);font-weight:700}
 #hist .empty{text-align:center;padding:18px 8px;opacity:.7;font-size:14px}
-@media (min-width:900px) and (min-height:520px){#hist{max-height:62vh;overflow-y:auto}}
 #prof .lv{display:flex;align-items:center;gap:12px}#prof .lv i{flex:none;width:52px;height:52px;display:grid;place-items:center;border-radius:14px;border:2px solid var(--c);color:var(--c);font-style:normal;font-size:22px;font-weight:700;box-shadow:0 0 14px #22f0ff55 inset,0 0 10px #22f0ff44}
 #prof .lv b{display:block;font-size:18px}#prof .lv small{opacity:.7}#prof .xp{height:8px!important;margin:10px 0 4px!important}#prof .xp i{box-shadow:0 0 8px var(--c)}
 #prof .tiles b{display:block;font-size:18px;font-variant-numeric:tabular-nums;line-height:1.1}#prof .tiles small{font-size:11px;opacity:.65;text-transform:uppercase;letter-spacing:.05em}#prof .tiles .bank b{color:var(--p)}
@@ -314,20 +306,10 @@ body.touch #pw{bottom:auto;top:calc(76px + env(safe-area-inset-top))}
 #shot img{max-width:100%;max-height:65vh;border-radius:10px;border:1px solid #ffffff33;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 #shot p{font-size:14px;opacity:.85}
 #board li.tm{font-weight:700;border-bottom:1px solid #ffffff22;margin-top:2px}
-#result h2{margin:0 0 8px;font-size:28px;color:var(--l);text-shadow:0 0 14px var(--l)}
-#result ol{margin:0 auto;padding:0;list-style:none;max-width:300px}
-#result li{display:flex;gap:10px;padding:3px 0;border-bottom:1px solid #ffffff14}
-#result li b{margin-left:auto}
-#result li.me{color:var(--c);font-weight:700}
 #result p{margin:8px 0 0;opacity:.8;font-size:14px}
 #end{margin:8px auto 0;width:min(640px,100%)}
 #end[hidden]{display:none!important}
 #end .endbox{padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#101026;box-shadow:0 0 18px rgba(0,240,255,.18);text-align:left}
-#end .endhd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 6px}
-#end .endhd b{font-size:13px;letter-spacing:.12em;color:var(--l);text-shadow:0 0 10px var(--l)}
-#end .endhd span{font-size:12px;color:var(--c);font-weight:800}
-#end .endlab{display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--muted)}
-#end .endlab b{color:var(--ink);font-weight:800}
 #end .endbar{height:10px;margin:3px 0 8px;border-radius:6px;background:#ffffff1a;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff14}
 #end .endbar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,var(--c),#fff 70%,var(--p));box-shadow:0 0 10px var(--c)}
 #end .endbar.go i{background-size:200% 100%;animation:endShine .6s linear infinite;box-shadow:0 0 16px var(--c),0 0 4px #fff}
@@ -349,13 +331,13 @@ body.touch:not(.pixels) #sty,body.touch:not(.pixels) #meters{display:none}
 body.touch.pixels #meters{bottom:calc(16px + env(safe-area-inset-bottom))}
 @media (max-width:560px){#goal{display:none}#board{font-size:13px;min-width:110px}}
 @media (prefers-reduced-motion:reduce){#ann .a{animation:none;opacity:1}}
-/* big screens (G, 2026-12-19): menus scale up with the screen and use the room (phones and tablets untouched). --z = scale, Profile (.wide) keeps its own layout */
+/* big screens (G, 2026-12-19): menus scale up with the screen and use the room (phones and tablets untouched). --z = scale */
 @media (min-width:1500px) and (min-height:860px){#menu{--z:1.2}}
 @media (min-width:1900px) and (min-height:1000px){#menu{--z:1.35}}
 @media (min-width:2400px) and (min-height:1300px){#menu{--z:1.7}}
 @media (min-width:3200px) and (min-height:1700px){#menu{--z:2.2}}
 @media (min-width:1500px) and (min-height:860px){
-#menu .card:not(.wide),#menu .corner{zoom:var(--z)}
+#menu .card,#menu .corner{zoom:var(--z)}
 #hud #top,#hud #board,#hud #feed,#hud #fpsHud,#hud #meters,#hud #pw,#hud #spec,#hud #zw{zoom:var(--hz,1.25)}
 #hud #ann{zoom:var(--hz,1.25)}
 }
@@ -377,7 +359,6 @@ body.touch.pixels #meters{bottom:calc(16px + env(safe-area-inset-bottom))}
 #shop .cat .prev{aspect-ratio:5/1}
 /* quick play: all modes in view */
 #pMode .pick{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}#pMode .pick button{min-height:96px;padding:12px 14px;display:flex;flex-direction:column;justify-content:flex-start;border-radius:var(--bevel);background:rgba(255,42,133,.16);border:1px solid var(--p);box-shadow:none}#pMode .pick button b{font-size:18px;margin-bottom:4px}#pMode .pick button.on{background:rgba(255,42,133,.16);border-color:var(--p);box-shadow:none}
-#pMode .row{justify-content:center;gap:18px}#pMode .pbody>.note{max-width:520px;margin-left:auto;margin-right:auto}
 #ptrainRow[hidden],#diffRow[hidden],#pPause .row[hidden]{display:none!important}
 .trainDiffSeg{flex:none}
 /* customize: equal-width mode tabs; indoor weather lock */
@@ -385,15 +366,9 @@ body.touch.pixels #meters{bottom:calc(16px + env(safe-area-inset-bottom))}
 #wxPick button{padding:0 8px}
 #wxRow.locked #wxPick button:disabled{opacity:.38;cursor:not-allowed;filter:grayscale(.55);box-shadow:none;transform:none}
 /* weekly track: more tiers in view */
-#pWeek .pbody>.note{max-width:560px;margin-left:auto;margin-right:auto}
 .wt{flex-basis:132px}.wcard{height:148px}
 /* settings: options left, controls right */
-#pSettings .pbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);column-gap:30px;align-items:start;align-content:start}
-#pSettings .pbody>*{grid-column:1}#pSettings .pbody>h2{grid-column:1/-1}
-#pSettings .pbody>#help::before{content:'Controls';display:block;margin:0 0 8px -16px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
-#pSettings .pbody>#help{grid-column:2;grid-row:2/span 9;margin:14px 0 0;padding:12px 14px 12px 30px;border:1px solid #ffffff1a;border-radius:14px;background:#0b0618aa;font-size:15px}
 /* match finished list */
-#result ol{max-width:380px}
 }
 /* force landscape (G, 2026-12-19): phones in portrait get a rotate screen, game pauses */
 #rotate{position:fixed;top:0;left:0;right:0;bottom:auto;width:100%;height:100%;height:100vh;height:100dvh;z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0b0618;color:#e9e4ff;font:700 20px system-ui,sans-serif;text-align:center;padding:24px}
@@ -502,20 +477,19 @@ html,body{height:100%;height:100vh;height:100dvh;background:var(--bg);color:var(
   min-height:48px;font-size:11px;font-weight:800;letter-spacing:.06em
 }
 :is(#bcDock button,#medalGrid button,.navrail button,.mpcard).on{border-color:var(--c)}
-#bcDock button.on,#medalGrid button.on{background:var(--sel-tint);color:var(--c)}
+#bcDock button.on{background:var(--sel-tint);color:var(--c)}
 #menu .card{
   width:min(1180px,100%);max-width:100%;margin:0 auto;padding:12px 16px 16px;
   overflow:auto;align-self:stretch;justify-self:stretch;text-align:left
 }
 #menu .card.sub{overflow:hidden;display:flex;flex-direction:column;min-height:0}
 #menu.pause .card.sub{overflow:auto;display:block}
-#menu .card.wide{width:min(1320px,100%)}
 .corner{display:none}
 h1{margin:0;font-size:clamp(40px,8vw,72px);line-height:1;font-weight:700;color:#fff;text-shadow:0 0 22px rgba(0,240,255,.45);letter-spacing:-.02em}
 h1 span{color:var(--c)}
 .tag{margin:8px 0 12px;font-size:19px;color:var(--l);font-weight:700;letter-spacing:.06em}
 .kicker{font-size:10px;font-weight:800;letter-spacing:.2em;color:var(--p);margin:0 0 6px}
-.btn,.chip,.modechip,.buy button,#dringBtn,.panel .back{
+.btn,.chip,.modechip,.buy button,.panel .back{
   min-height:48px;border-radius:var(--bevel);font-weight:800;letter-spacing:.08em;text-transform:uppercase
 }
 .buy button{letter-spacing:normal;text-transform:none}
@@ -536,7 +510,7 @@ h1 span{color:var(--c)}
   background:var(--surface-90);color:var(--ink);border:1px solid rgba(255,255,255,.16);
   padding:8px 12px;font-size:11px;white-space:nowrap
 }
-:is(.chip,.modechip,#dringBtn).on{
+:is(.chip,.modechip).on{
   background:var(--c);color:var(--bg);border-color:var(--c)
 }
 .chip.on,.modechip.on{
@@ -553,7 +527,7 @@ h1 span{color:var(--c)}
 .chip:focus:not(:focus-visible),.modechip:focus:not(:focus-visible){outline:none}
 .chip.on i,.modechip.on i{box-shadow:0 0 0 2px rgba(7,7,18,.85),0 0 0 3px rgba(255,255,255,.4)}
 .panel h2,.stick h2{color:#fff;text-shadow:0 0 14px var(--p);letter-spacing:.04em}
-.psec,.hero,.mpcard,.trial,.pod,.lobby,.setpane,#shop .cat,#prof .tiles div,#badges{
+.psec,.hero,.mpcard,.trial,.pod,.lobby,.setpane,#shop .cat,#prof .tiles div{
   background:var(--surface-88);border:1px solid var(--border);border-radius:10px
 }
 .hero{
@@ -571,7 +545,7 @@ h1 span{color:var(--c)}
 .navrail button b{font-size:12px;letter-spacing:.06em}
 .navrail button small{font-size:10px;font-weight:800}
 .navrail button.on{background:rgba(0,240,255,.14)}
-.modechips,.shopcats,.settabs{display:flex;flex-wrap:wrap;gap:6px}
+.modechips,.shopcats{display:flex;flex-wrap:wrap;gap:6px}
 .playrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 #pMain .playrow{
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%
@@ -606,17 +580,6 @@ h1 span{color:var(--c)}
 #looks .chip,#shop .chip{border-radius:999px;min-height:38px;padding:6px 12px}
 #shop .shoppicks,#shop .grp{display:contents}
 @media (pointer:coarse){#looks .chip,#shop .chip{min-height:48px;padding:8px 12px}}
-.wkhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
-#wkReset{
-  font-variant-numeric:tabular-nums;font-size:11px;font-weight:800;color:var(--l);
-  padding:6px 10px;border-radius:6px;border:1px solid var(--l);background:rgba(217,255,0,.08)
-}
-.mile{padding:12px;margin:8px 0 12px}
-.mile .bar{width:100%;height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
-.mile .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--c),var(--p),var(--l));box-shadow:0 0 12px var(--c)}
-.milegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;font-size:10px}
-.milegrid div{text-align:center;padding:6px 4px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:var(--muted)}
-.milegrid div.got{background:rgba(0,240,255,.15);border-color:var(--c);color:var(--l)}
 #trials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
 .trial{padding:12px;display:flex;flex-direction:column;gap:8px}
 #trials .trial:last-child:nth-child(odd){grid-column:1/-1} /* odd number of cards: the last one fills the row */
@@ -627,15 +590,6 @@ h1 span{color:var(--c)}
 .trial.done{border-color:var(--l)}
 .trial.claimed{border-color:var(--ok)}
 .wt.next .wcard{border-color:var(--c);box-shadow:0 0 14px rgba(0,240,255,.35)}
-.banner{
-  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:14px;
-  background:linear-gradient(100deg,rgba(0,240,255,.18),var(--surface-95) 55%,rgba(139,92,246,.22));
-  border:1px solid var(--c);border-radius:10px;margin-bottom:12px
-}
-.banner .av{
-  width:48px;height:48px;border-radius:10px;display:grid;place-items:center;font-weight:900;color:var(--bg);
-  background:linear-gradient(135deg,var(--c),var(--p))
-}
 #secAccount{margin-bottom:12px}
 #secAccount .acctrow{
   display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-width:0
@@ -673,14 +627,6 @@ h1 span{color:var(--c)}
 #prof .tiles b{font-size:20px;line-height:1.15}
 #prof .tiles small{display:block;margin-top:4px;white-space:nowrap;letter-spacing:.06em}
 #prof .tiles .bank{margin:0}
-#medalGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-#medalGrid button{min-height:48px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--ink)}
-#medalNote{font-size:12px;padding:8px 10px;border-radius:6px;background:rgba(4,4,11,.7);border-left:3px solid var(--c);color:var(--muted);margin-top:8px}
-#loadout{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;font-size:12px}
-#loadout div{background:rgba(255,255,255,.04);padding:8px;border-radius:6px}
-#loadout small{display:block;font-size:9px;color:var(--muted);letter-spacing:.08em}
-.setlayout{display:grid;grid-template-columns:200px 1fr;gap:14px}
-.settabs{flex-direction:column}
 .setpane{padding:14px;display:flex;flex-direction:column;gap:12px}
 .setpane h3{margin:0;color:var(--c);letter-spacing:.08em;font-size:14px}
 .setpane .pane{display:none}
@@ -782,7 +728,6 @@ h1 span{color:var(--c)}
   border:1px dashed #ffffff22;border-radius:8px;background:#0b061866
 }
 #roomVisRow[hidden]{display:none!important}
-.setlayout{grid-template-columns:minmax(180px,220px) minmax(0,1fr)}
 .setpane{min-width:0}
 #pSettings .row{flex-wrap:wrap}
 #mpNote{font-size:12px;color:var(--l);padding:8px 12px;border-radius:6px;background:rgba(217,255,0,.1);border:1px solid var(--l)}
@@ -834,11 +779,9 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
 .pixcard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
 .pixcard .pod b{display:block;font-size:clamp(24px,4vw,40px);line-height:1.15;font-variant-numeric:tabular-nums}
 .pixcard .pod .note{margin:2px 0 0}
-#podium{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 12px}
 .pod{padding:12px;text-align:center}
 .pod .aw{font-size:10px;font-weight:900;letter-spacing:.14em}
 #result{text-align:center}
-#result ol{max-width:520px}
 #tabBoard{
   position:fixed;inset:0;z-index:6;display:grid;place-items:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
   background:rgba(4,4,11,.55);pointer-events:none
@@ -934,8 +877,7 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
 }
 #menu.over #pMain .hero > :not(.playrow),
 #menu.over #pMain .navrail,
-#menu.over #pMain #pwaPrompt,
-#menu.over #result ol{display:none}
+#menu.over #pMain #pwaPrompt{display:none}
 #menu.over .homegrid{grid-template-columns:1fr}
 #menu.over #pMain .hero{background:transparent;border:0;padding:0}
 #menu.over #pMain .playrow{
@@ -954,8 +896,6 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
 #menu.over #offlinePlay,
 #menu.over #navCustom{display:none}
 #overMenu[hidden]{display:none!important}
-#menu.over #result{width:min(980px,100%);margin:0 auto}
-#menu.over #end{width:min(980px,100%);margin-left:auto;margin-right:auto}
 #scoreRematch{width:100%}
 #scoreLast .playrow{
   display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;
@@ -965,13 +905,11 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
 #pPause .playrow{display:grid;grid-template-columns:1fr 1fr;width:100%}
 #pPause .playrow .btn{width:100%}
 #pPause .pauseacts{display:contents}
-#menu.over #result,#menu.over #pMain{width:min(980px,100%);margin-left:auto;margin-right:auto}
 @media (max-height:519px){
-  #podium{grid-template-columns:repeat(3,minmax(0,1fr))}
   #pPause .pausebox{max-height:calc(100dvh - 72px);overflow:auto}
   #pPause #pauseResume .keycap{display:none}
 }
-#shopTabs,#setTabs,.shopcats,.settabs,.modechips{overflow:visible}
+#shopTabs,.shopcats,.modechips{overflow:visible}
 .wtop{overflow:visible;padding:10px 8px;margin:-10px -8px}
 .mpmodes,.navrail,#shop,#trials{overflow:visible;padding:8px;margin:-8px}
 .panel .back,
@@ -984,41 +922,16 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
   box-shadow:none
 }
 .card.sub .panel.framed .back{width:100%;max-width:none}
-#setTabs .chip{
-  width:100%;
-  justify-content:flex-start;
-  padding:10px 14px;
-  font-weight:800
-}
-#dringBtn{
-  padding:0 16px;
-  border:1px solid var(--p);
-  background:rgba(255,42,133,.16);
-  color:var(--ink)
-}
-#pSettings .seg{border:0;overflow:visible}
 #menu .card > h1, #menu .card > .tag {display:none}
 #pMain h1, #pMain .tag, #pMain .kicker {display:block}
 .card.nohead #pMain h1, .card.nohead #pMain .tag, .card.nohead #pMain .kicker {display:none}
 @media (min-width:1100px) and (min-height:600px){
-  #pSettings .pbody{display:block}
   #shop{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 
 @media (min-width:900px) and (min-height:520px){
   #bcDock{display:none}
   .navrail{display:flex}
-  #pProfile .pbody > #profBanner,
-  #pProfile .pbody > #secAccount,
-  #pProfile .pbody > #secStats{grid-column:1 / -1}
-  #pProfile .pbody > #profBanner{grid-row:1}
-  #pProfile .pbody > #secAccount{grid-row:2}
-  #pProfile .pbody > #secStats{grid-row:3}
-  #pProfile .pbody > #secMedals{grid-column:1;grid-row:4}
-  #pProfile .pbody > #secLoadout{grid-column:1;grid-row:5}
-  #pProfile .pbody > #secBadges{grid-column:1;grid-row:6}
-  #pProfile .pbody > #secLooks{grid-column:2;grid-row:4 / span 8}
-  #pProfile .pbody > #secHist{grid-column:3;grid-row:4 / span 8}
   #prof .tiles div{flex:1 1 0;min-width:0}
 }
 @media (max-width:899px), (max-height:519px){
@@ -1029,7 +942,6 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
   .homegrid{grid-template-columns:1fr}
   .navrail{display:none}
   #menu:has(> #bcDock:not([hidden])) .panel .back{display:none}
-  #podium{grid-template-columns:repeat(3,minmax(0,1fr))}
   .pod{padding:8px}
   .pod .aw{font-size:9px}
   #play{width:100%;min-height:56px}
@@ -1057,79 +969,6 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
   .playrow{flex-direction:column;align-items:stretch}
 }
 @media (max-width:639px){
-  .setlayout{grid-template-columns:1fr}
-  .settabs{flex-direction:row;overflow-x:auto;overflow-y:visible;flex-wrap:nowrap;padding:12px 10px;margin:-12px -10px}
-  #setTabs .chip{width:auto;justify-content:center}
-}
-/* Settings landscape phones: keep the two-column rail and fit every pane with no scroll */
-@media (max-height:519px) and (min-width:640px){
-  #menu .card:has(#pSettings:not([hidden])){padding:6px 12px 8px}
-  #menu.pause .card.sub:has(#pSettings:not([hidden])){
-    overflow:hidden;display:flex;flex-direction:column;min-height:0;height:100%
-  }
-  #pSettings.panel.framed:not([hidden]){min-height:0;overflow:hidden}
-  #pSettings .pbody{
-    padding:8px 12px 8px;
-    overflow:hidden;
-  }
-  #pSettings .setlayout{
-    grid-template-columns:156px minmax(0,1fr);
-    gap:8px;
-    align-items:stretch;
-    min-height:0;
-    height:100%;
-  }
-  #pSettings .settabs{
-    flex-direction:column;
-    flex-wrap:nowrap;
-    overflow:visible;
-    gap:6px;
-    padding:8px 6px;
-    margin:-8px -6px;
-    height:100%;
-    justify-content:stretch;
-  }
-  #pSettings #setTabs .chip{
-    width:100%;
-    justify-content:flex-start;
-    min-height:40px;
-    height:auto;
-    flex:1 1 0;
-    padding:0 8px;
-  }
-  #pSettings .setpane{
-    padding:8px 10px;
-    gap:6px;
-    min-height:0;
-    overflow:hidden;
-  }
-  #pSettings .setpane .pane.on{gap:6px;min-height:0}
-  #pSettings .row{margin-top:6px}
-  #pSettings .help{margin:6px 0 0}
-  #pSettings .note{margin-top:6px}
-  #pSettings .pane[data-pane="crosshair"].on{
-    display:grid;
-    grid-template-columns:minmax(0,1fr) minmax(168px,240px);
-    grid-template-areas:
-      "title title"
-      "note preview"
-      "slider preview";
-    column-gap:12px;
-    row-gap:6px;
-    align-items:center;
-  }
-  #pSettings .pane[data-pane="crosshair"] h3{grid-area:title}
-  #pSettings .pane[data-pane="crosshair"] .note{grid-area:note;margin:0}
-  #pSettings .pane[data-pane="crosshair"] #xsRowSet{grid-area:slider;margin-top:0;flex-wrap:nowrap}
-  #pSettings .pane[data-pane="crosshair"] #xsRowSet input[type=range]{flex:1 1 auto;width:auto;min-width:96px}
-  #pSettings .pane[data-pane="crosshair"] #xhPrev{
-    grid-area:preview;
-    height:auto;
-    min-height:96px;
-    max-height:132px;
-    align-self:stretch;
-  }
-  #pSettings > .back{margin-top:6px}
 }
 @media (max-height:519px) and (min-width:680px){
   #pMulti.panel.framed:not([hidden]){display:flex;flex-direction:column;min-height:0;overflow:hidden}
@@ -1252,7 +1091,7 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
   #scoreLast th,
   #scoreLast td{padding:6px}
 }
-/* Finished-round scoreboard: keep podium, table, and actions on short landscape phones */
+/* Finished-round scoreboard: keep table and actions on short landscape phones */
 @media (max-height:519px) and (min-width:680px){
   #menu.over .card:has(#pMain:not([hidden])){
     display:flex;flex-direction:column;overflow:hidden;
@@ -1269,13 +1108,8 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
   #menu.over #pMain .hero{
     display:block;height:auto;min-height:0;padding:0;overflow:visible
   }
-  #menu.over #podium{gap:6px;margin:0 0 6px}
   #menu.over .pod{padding:4px 6px}
   #menu.over .pod .aw{font-size:8px}
-  #menu.over #podium .pod > div:nth-child(2){font-size:13px!important;margin-top:2px!important}
-  #menu.over #podium .pod .note{font-size:10px}
-  #menu.over #result h2{font-size:16px;margin:4px 0 0}
-  #menu.over #result p{display:none}
   #menu.over #result table,
   #menu.over .scoreboard{font-size:11px}
   #menu.over .scoreboard.teams{gap:6px}
@@ -1288,11 +1122,8 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
   #menu.over #play{position:static;z-index:auto}
   #pScore.panel.framed:not([hidden]){overflow:hidden}
   #pScore .pbody{overflow:hidden;padding-top:4px;padding-bottom:4px}
-  #pScore #podium{gap:6px;margin:0 0 6px}
   #pScore .pod{padding:4px 6px}
   #pScore .pod .aw{font-size:8px}
-  #pScore #podium .pod > div:nth-child(2){font-size:13px!important;margin-top:2px!important}
-  #pScore #podium .pod .note{font-size:10px}
   #scoreLast table,
   #scoreLast .scoreboard{font-size:11px}
   #scoreLast .scoreboard.teams{gap:6px}
@@ -1309,9 +1140,6 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
   #tabBoard .scoreboard .teamhead{padding:4px 8px;font-size:10px}
   #tabBoard .scoreboard.teams th,
   #tabBoard .scoreboard.teams td{padding:3px 5px}
-}
-@media (max-height:400px) and (min-width:680px){
-  #menu.over #result h2{display:none}
 }
 /* browser-bar landscape (~300–340px): keep Play/Customize/Practice below the cards */
 @media (max-height:360px) and (min-width:680px){
@@ -1349,8 +1177,6 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
   #pMulti .mplayout{min-height:0;overflow:hidden}
   #pShop #shopTabs{overflow-x:hidden;overflow-y:auto}
   #pShop #shopTabs .chip{min-height:28px;max-height:32px}
-  #pSettings .setlayout{grid-template-columns:140px minmax(0,1fr)}
-  #pProfile .pbody{padding:8px 8px 8px 12px}
 }
 @media (max-height:360px) and (min-width:680px) and (pointer:coarse){
   #pMulti .mprow{min-height:30px}
@@ -1359,21 +1185,13 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
 @media (max-height:519px){
   #end{margin:4px auto 0}
   #end .endbox{padding:5px 8px;border-radius:8px}
-  #end .endhd{margin:0 0 3px}
-  #end .endhd b,#end .endhd span,#end .endlab{font-size:10px}
   #end .endbar{height:7px;margin:2px 0 4px}
   #endWkDone{min-height:24px;margin:0 0 2px;font-size:10px}
   #endReward{min-height:1.15em;font-size:11px}
 }
 @media (max-height:519px) and (min-width:680px){
   #menu.over #end{flex:none;width:100%;margin:3px 0 0}
-  #menu.over #podium{margin:0 0 4px}
   #menu.over #result{overflow:auto}
-}
-@media (max-height:430px) and (min-width:680px){
-  #menu.over #podium{display:none}
-  #menu.over #end .endhd{margin:0 0 2px}
-  #menu.over #endReward{min-height:1.05em;font-size:10px}
 }
 @media (max-width:679px){
   #menu.over #overMenu,
@@ -1395,15 +1213,6 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
   #menu button,.mpcard{min-height:48px}
   #bPause{width:48px;height:48px}
   body.touch #board{right:calc(72px + env(safe-area-inset-right))}
-}
-/* Profile account strip: keep landscape phones compact with no overflow */
-@media (max-height:519px){
-  #secAccount{padding:8px 10px;margin-bottom:8px}
-  #secAccount>h3{margin-bottom:4px!important}
-  #secAccount .acctrow{gap:8px;flex-wrap:nowrap}
-  #secAccount .acctwho{font-size:14px}
-  #secAccount .acctsub{font-size:11px}
-  #secAccount .btn{min-height:40px;padding:6px 12px;font-size:12px}
 }
 /* short landscape phones: slim shared chrome, card padding, and dock */
 @media (max-height:519px){
@@ -1484,310 +1293,6 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
   }
   #pPause .seg{width:100%}
   #pPause .seg button{flex:1 1 0;min-width:0;padding:0 6px}
-}
-/* Profile / Me: hide landscape-only controls on every other layout, including desktop */
-#profTabs,#lookCats{display:none!important}
-
-/* mobile landscape Profile: left tab rail + one focused pane, no page scroll */
-@media (max-height:519px) and (min-width:680px){
-  #pProfile.framed{min-height:0;height:100%}
-  #pProfile .pbody{
-    display:grid;
-    grid-template-columns:152px minmax(0,1fr) minmax(0,1fr);
-    grid-template-rows:minmax(0,1fr);
-    column-gap:8px;row-gap:6px;
-    height:100%;min-height:0;
-    overflow:hidden;
-    padding:12px 10px 12px 16px;
-  }
-  #profTabs{
-    display:flex!important;
-    grid-column:1;grid-row:1;
-    flex-direction:column;flex-wrap:nowrap;
-    height:100%;min-height:0;
-    gap:6px;
-    overflow:visible!important;
-    padding:8px;
-    margin:0;
-  }
-  #profTabs .chip{
-    width:100%;
-    justify-content:flex-start;
-    padding:8px 10px;
-    font-weight:800;
-    white-space:normal;
-    line-height:1.15;
-    text-align:left;
-    min-height:0;
-    flex:1 1 0;
-  }
-  #pProfile .pbody > .psec,
-  #pProfile .pbody > #profBanner{display:none;margin:0;min-height:0;overflow:hidden}
-  #pProfile[data-ptab="overview"] #profBanner,
-  #pProfile[data-ptab="overview"] #secAccount,
-  #pProfile[data-ptab="overview"] #secStats,
-  #pProfile[data-ptab="looks"] #secLoadout,
-  #pProfile[data-ptab="looks"] #secLooks,
-  #pProfile[data-ptab="medals"] #secMedals,
-  #pProfile[data-ptab="medals"] #secBadges,
-  #pProfile[data-ptab="history"] #secHist{display:flex;flex-direction:column}
-
-  /* Tab 1 — Overview: banner card + sign-in beside it + full-width stats */
-  #pProfile[data-ptab="overview"] .pbody{
-    grid-template-columns:152px minmax(0,1fr) auto;
-    grid-template-rows:48px minmax(0,1fr)
-  }
-  #pProfile[data-ptab="overview"] #profTabs{grid-row:1 / span 2}
-  #pProfile[data-ptab="overview"] #profBanner{
-    grid-column:2;grid-row:1;
-    display:flex;flex-direction:row;
-    height:48px;min-height:48px;max-height:48px;
-    padding:4px 10px;margin:0;gap:8px;flex-wrap:nowrap;align-items:center;
-    overflow:hidden
-  }
-  #pProfile[data-ptab="overview"] #profBanner .av{width:32px;height:32px;border-radius:8px;font-size:12px}
-  #pProfile[data-ptab="overview"] #profBanner > div:first-child{gap:8px!important;min-width:0;flex:1 1 auto}
-  #pProfile[data-ptab="overview"] #profBanner > div:first-child > div > div:first-child{font-size:14px!important;line-height:1.1}
-  #pProfile[data-ptab="overview"] #profBanner > div:last-child{flex:none;font-size:12px;white-space:nowrap}
-  #pProfile[data-ptab="overview"] #secAccount{
-    display:flex;flex-direction:row;align-items:center;justify-content:center;
-    grid-column:3;grid-row:1;
-    justify-self:stretch;align-self:center;
-    width:auto;max-width:min(42vw,220px);
-    height:48px;min-height:48px;max-height:48px;
-    margin:0;padding:0;
-    background:transparent;border:0;border-radius:0;
-    overflow:hidden
-  }
-  #pProfile[data-ptab="overview"] #secAccount:has(#fbOutProf){
-    max-width:min(48vw,280px)
-  }
-  #pProfile[data-ptab="overview"] #secAccount > h3,
-  #pProfile[data-ptab="overview"] #secAccount .acctst,
-  #pProfile[data-ptab="overview"] #secAccount .acctsub{display:none}
-  #pProfile[data-ptab="overview"] #secAccount .acctsync{font-size:10px;margin-top:1px}
-  #pProfile[data-ptab="overview"] #secAccount.guest .acctmeta{display:none}
-  #pProfile[data-ptab="overview"] #secAccount #acctCard{width:100%;min-width:0}
-  #pProfile[data-ptab="overview"] #secAccount .acctrow{
-    gap:8px;flex-wrap:nowrap;justify-content:flex-end;align-items:center;min-width:0
-  }
-  #pProfile[data-ptab="overview"] #secAccount .acctmeta{flex:1 1 auto;min-width:0}
-  #pProfile[data-ptab="overview"] #secAccount .acctwho{margin:0;font-size:12px}
-  #pProfile[data-ptab="overview"] #secAccount .btn{
-    min-height:44px;height:44px;padding:0 12px;font-size:12px;white-space:nowrap
-  }
-  #pProfile[data-ptab="overview"] #secStats{
-    grid-column:2 / span 2;grid-row:2;
-    padding:8px 10px
-  }
-  #pProfile[data-ptab="overview"] #secStats > h3,
-  #pProfile[data-ptab="overview"] #prof .lv,
-  #pProfile[data-ptab="overview"] #prof .xp{display:none}
-  #pProfile[data-ptab="overview"] #prof,
-  #pProfile[data-ptab="overview"] #prof .tiles{flex:1 1 auto;min-height:0;height:100%}
-  #pProfile[data-ptab="overview"] #prof .tiles{
-    display:grid;
-    grid-template-columns:repeat(3,minmax(0,1fr));
-    grid-template-rows:repeat(2,minmax(0,1fr));
-    gap:6px;margin:0;padding:0;
-    overflow:hidden
-  }
-  #pProfile[data-ptab="overview"] #prof .tiles div{
-    flex:none;min-width:0;min-height:0;padding:6px 4px
-  }
-
-  /* Tab 2 — Looks & Loadout */
-  #pProfile[data-ptab="looks"] #secLoadout{grid-column:2;grid-row:1;padding:8px 10px}
-  #pProfile[data-ptab="looks"] #secLooks{grid-column:3;grid-row:1;padding:8px 10px 10px;overflow:visible}
-  #pProfile[data-ptab="looks"] #secLoadout > h3,
-  #pProfile[data-ptab="looks"] #secLooks > h3{margin:0 0 6px!important;flex:none}
-  #pProfile[data-ptab="looks"] #loadout{
-    flex:1 1 auto;min-height:0;
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:4px;align-content:start
-  }
-  #pProfile[data-ptab="looks"] #loadout div{padding:5px 6px}
-  #pProfile[data-ptab="looks"] #xsRow{margin:6px 0 0;flex:none;gap:8px;flex-wrap:nowrap;white-space:nowrap}
-  #pProfile[data-ptab="looks"] #xsRow input[type=range]{width:42%;height:32px;min-height:32px}
-  #lookCats{
-    display:grid!important;
-    grid-template-columns:repeat(4,minmax(0,1fr)); /* 4 columns: 7 tabs fit in 2 rows (Respawn added) */
-    flex:none;gap:6px;
-    margin:0;
-    padding:6px 4px;
-    overflow:visible
-  }
-  #lookCats .chip{min-height:26px;padding:2px 6px;font-size:10px;justify-content:center;width:100%}
-  #pProfile[data-ptab="looks"] #looks{
-    flex:1 1 auto;min-height:0;margin:0;
-    display:flex;flex-direction:column;overflow:visible
-  }
-  #pProfile[data-ptab="looks"] #looks .cat{
-    flex:1 1 auto;min-height:0;margin:0;
-    display:flex;flex-direction:row;flex-wrap:wrap;align-content:flex-start;align-items:center;
-    gap:4px 8px;overflow:visible
-  }
-  #pProfile[data-ptab="looks"] #looks .cat h3,
-  #pProfile[data-ptab="looks"] #looks .cat h4{display:none}
-  #pProfile[data-ptab="looks"] #looks .cat .prev,
-  #pProfile[data-ptab="looks"] #looks .cat .prev.big{
-    flex:1 0 100%;min-height:32px;max-height:36px;aspect-ratio:auto;height:34px;width:100%
-  }
-  #pProfile[data-ptab="looks"] #looks .chips{
-    flex:0 1 auto;flex-wrap:wrap;margin:0;padding:8px 8px;
-    overflow:visible
-  }
-  #pProfile[data-ptab="looks"] #looks .chip{min-height:26px;padding:2px 8px}
-
-  /* Tab 3 — Medals & Badges */
-  #pProfile[data-ptab="medals"] #secMedals{grid-column:2;grid-row:1;padding:8px 10px}
-  #pProfile[data-ptab="medals"] #secBadges{grid-column:3;grid-row:1;padding:8px 10px}
-  #pProfile[data-ptab="medals"] #secMedals > h3,
-  #pProfile[data-ptab="medals"] #secBadges > h3{margin:0 0 6px!important;flex:none}
-  #pProfile[data-ptab="medals"] #medalGrid{
-    flex:1 1 auto;min-height:0;min-width:0;
-    grid-template-columns:none;
-    grid-template-rows:repeat(2,minmax(0,1fr));
-    grid-auto-flow:column;
-    grid-auto-columns:calc((100% - 12px) / 3);
-    gap:6px;
-    overflow-x:auto;overflow-y:hidden;
-    padding:4px 2px 8px;
-    touch-action:pan-x;
-    -webkit-overflow-scrolling:touch;
-    scroll-snap-type:x mandatory;
-    scroll-padding-inline:2px
-  }
-  #pProfile[data-ptab="medals"] #medalGrid button{
-    min-height:0;padding:6px 6px;overflow:visible;width:100%;
-    scroll-snap-align:start
-  }
-  #pProfile[data-ptab="medals"] #medalGrid button div:last-child{
-    white-space:nowrap;line-height:1.15;overflow:hidden;text-overflow:ellipsis
-  }
-  #pProfile[data-ptab="medals"] #medalNote{flex:none;margin:0 0 6px}
-  #pProfile[data-ptab="medals"] #badges{
-    flex:1 1 auto;min-height:0;min-width:0;margin:0;padding:6px 8px;overflow:hidden;
-    display:flex;flex-direction:column
-  }
-  #pProfile[data-ptab="medals"] #badges summary{flex:none;min-height:0}
-  #pProfile[data-ptab="medals"] #badges ul{
-    flex:1 1 auto;min-height:0;min-width:0;margin:4px 0 0;
-    grid-template-columns:none;
-    grid-template-rows:repeat(2,minmax(0,1fr));
-    grid-auto-flow:column;
-    grid-auto-columns:calc((100% - 12px) / 3);
-    gap:6px;
-    overflow-x:auto;overflow-y:hidden;
-    align-content:stretch;
-    padding:2px 0 6px;
-    touch-action:pan-x;
-    -webkit-overflow-scrolling:touch;
-    scroll-snap-type:x mandatory;
-    scroll-padding-inline:0
-  }
-  #pProfile[data-ptab="medals"] #badges li{
-    padding:6px 4px;font-size:0;line-height:1.2;
-    display:flex;align-items:center;justify-content:center;text-align:center;
-    scroll-snap-align:start
-  }
-  #pProfile[data-ptab="medals"] #badges li b{
-    display:block;font-size:10px;margin:0;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%
-  }
-
-  #pProfile[data-ptab="overview"] #prof .tiles .bank{grid-column:span 2}
-
-  /* Tab 4 — Match history */
-  #pProfile[data-ptab="history"] #secHist{
-    grid-column:2 / span 2;grid-row:1;padding:6px 8px
-  }
-  #pProfile[data-ptab="history"] #secHist > h3{margin:0 0 4px!important;flex:none;min-height:0}
-  #pProfile[data-ptab="history"] #hist{flex:1 1 auto;min-height:0;overflow-y:auto}
-  #pProfile[data-ptab="history"] #hist ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-  #pProfile[data-ptab="history"] #hist li{margin:0;padding:4px 8px}
-  #pProfile[data-ptab="history"] #hist li b{font-size:12px;line-height:1.15}
-  #pProfile[data-ptab="history"] #hist li small{font-size:10px;line-height:1.2}
-}
-@media (pointer:coarse) and (max-height:519px) and (min-width:680px){
-  #pProfile #profTabs .chip,
-  #pProfile #lookCats .chip,
-  #pProfile #looks .chip,
-  #pProfile #medalGrid button{min-height:28px}
-  #pProfile #xsRow input[type=range]{min-height:32px;height:32px}
-  #pProfile[data-ptab="overview"] #secAccount .btn{min-height:44px;height:44px}
-}
-
-/* desktop Profile keeps the 3-column bento; landscape rail stays hidden */
-@media (min-width:900px) and (min-height:520px){
-  #profTabs{display:none!important}
-  #pProfile .pbody > #profTabs{display:none!important}
-  /* desktop Looks card: one tab per category (G, 2026-12-20) */
-  #lookCats{display:flex!important;flex-wrap:wrap;gap:6px;margin:0 0 10px;padding:6px 4px}
-  #lookCats .chip{min-height:34px;padding:4px 14px;font-weight:700}
-  #pProfile #looks{display:block}
-  #pProfile #looks .cat>h3{display:none}
-  #pProfile #looks .cat .prev,#pProfile #looks .cat .prev.big{aspect-ratio:3/1}
-}
-
-/* Weekly Trials: compact two-tab layout on short landscape screens only */
-#pWeek .wkland{display:none}
-#wkLandReset{
-  font-variant-numeric:tabular-nums;font-size:11px;font-weight:800;color:var(--l);
-  padding:6px 10px;border-radius:6px;border:1px solid var(--l);background:rgba(217,255,0,.08);
-  flex:none;white-space:nowrap
-}
-.wklandsum{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
-.wklandsum span{font-size:11px;font-weight:800;color:var(--l);white-space:nowrap;font-variant-numeric:tabular-nums}
-.wklandbar{flex:1 1 72px;min-width:48px;height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
-.wklandbar i{display:block;height:100%;background:linear-gradient(90deg,var(--c),var(--p),var(--l));box-shadow:0 0 12px var(--c)}
-@media (max-height:519px) and (min-width:680px){
-  #pWeek.panel.framed:not([hidden]){overflow:hidden}
-  #pWeek > .stick{width:100%;max-width:none;padding:0;margin:0}
-  #pWeek > .stick > .bank{display:none}
-  #pWeek .wkland{
-    display:flex;align-items:center;gap:8px;width:100%;min-height:40px
-  }
-  #pWeek .wkland .seg{flex:none}
-  #pWeek .wkland .seg button{white-space:nowrap}
-  #pWeek .wklandnav{margin:0;padding:2px;gap:6px;flex:none}
-  #pWeek .wklandnav button{width:40px;height:40px}
-  #pWeek[data-wkview="trials"] .wklandnav{display:none}
-  #pWeek .pbody{
-    display:flex;flex-direction:column;overflow:hidden;padding:0;margin:0
-  }
-  #pWeek .wkhead,#pWeek .mile,#pWeek .pbody > .wtop{display:none}
-  #pWeek[data-wkview="track"] #trials{display:none}
-  #pWeek[data-wkview="trials"] .wtrack{display:none}
-  #pWeek .wtrack{
-    flex:1 1 auto;min-height:0;align-items:center;
-    overflow-x:auto;overflow-y:hidden;padding:8px 0;margin:0
-  }
-  #pWeek #trials{
-    display:flex;flex-direction:row;align-items:stretch;
-    flex:1 1 auto;min-height:0;margin:0;padding:8px 0 4px;
-    gap:8px;overflow-x:auto;overflow-y:hidden;
-    scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch
-  }
-  #pWeek #trials .trial{
-    flex:0 0 248px;width:248px;min-height:0;overflow:hidden;
-    padding:8px;gap:6px;scroll-snap-align:start;
-    display:flex;flex-direction:column
-  }
-  #pWeek #trials .trialhd{min-width:0}
-  #pWeek #trials .trial > .note{
-    margin:0;min-width:0;overflow:hidden;
-    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical
-  }
-  #pWeek #trials .trial > .prog{position:static;width:auto}
-  #pWeek #trials .trialft{
-    display:flex;flex-direction:column;align-items:stretch;gap:6px;
-    margin-top:auto
-  }
-  #pWeek #trials .trialft small{min-width:0}
-  #pWeek #trials .trialft button{width:100%}
-  #pWeek .wtrack .wt:first-child .wcard{margin-left:0}
-  #pWeek .wtrack .wt:last-child .wcard{margin-right:0}
 }
 /* Shop mobile landscape: left category rail + right master-detail. Desktop unchanged. */
 #pShop .shoplayout{display:contents}
@@ -1871,11 +1376,10 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
 }
 
 /* one menu width (G, 2026-12-20): home, quick play, Shop, Profile, Customize, Settings and Weekly all use --menu-w (screen pixels), Back fills it on every page.
-   Zoomed cards (big screens) divide by --z so they end up the same size on screen as Profile, which is not zoomed. */
+   Zoomed cards (big screens) divide by --z. */
 @media (min-width:900px){
 #menu{--menu-w:min(calc(1180px * var(--z,1)),94vw)}
 #menu .card{width:calc(var(--menu-w) / var(--z,1))!important;max-width:none}
-#menu .card.wide{width:var(--menu-w)!important;padding-left:calc(16px * var(--z,1));padding-right:calc(16px * var(--z,1))}
 #menu .card.sub .panel>.back{width:100%;max-width:none;margin-left:0;margin-right:0}
 }
 /* Customize footer (G, 2026-12-21): Back and Play side by side, half width each; Play fills the row when Back is hidden (phone dock) */
@@ -1984,19 +1488,6 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
   #menu .card.sub .pbody{padding:4px;margin:0}
   #menu .card.sub .panel.framed{padding:0;margin:0;width:100%}
   #menu .card.sub .stick{padding:0 4px}
-  /* narrower pages beside the side bar */
-  #menu #pProfile .pbody{grid-template-columns:128px minmax(0,.8fr) minmax(0,1.2fr)}
-  #menu #pProfile[data-ptab="overview"] .pbody{grid-template-columns:128px minmax(0,1fr) auto}
-  #menu #pProfile[data-ptab="medals"] .pbody{grid-template-columns:128px minmax(0,1fr) minmax(0,1fr)}
-  #menu #profTabs{padding:0}
-  #menu #pProfile[data-ptab="looks"] #xsRow{flex-wrap:wrap}
-  #menu #pProfile[data-ptab="looks"] #xsRow input[type=range]{width:100%}
-  #menu #lookCats .chip{padding:2px;letter-spacing:0;min-height:32px;font-size:11px}
-  #menu #pSettings .setlayout{grid-template-columns:128px minmax(0,1fr)}
-  #menu #pSettings .settabs{padding:0;margin:0}
-  #menu #pSettings .setpane{overflow-y:auto}
-  #menu #pSettings .setpane .seg button{font-size:14px;padding:0 10px}
-
   /* home: today's cards on the left, mode, Customize and a big Play under the right thumb */
   #menu:not(.over) #pMain{overflow:hidden}
   #menu:not(.over) #pMain .homegrid{display:block;height:100%}
@@ -2060,7 +1551,7 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
   #menu #pCustom[data-step="4"] #custAdv{display:grid;min-height:0}
   #menu #pCustom[data-step="4"] #custAdv{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;align-content:safe center;flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:2px}
   #menu #pCustom #custAdv .advtop{grid-column:1 / -1;margin:0}
-  #menu #pCustom #custAdv .row{grid-template-columns:96px minmax(0,1fr)}
+  #menu #pCustom #custAdv .row{grid-template-columns:108px minmax(0,1fr)}
   #menu #pCustom #custAdv :is(.wide,.presets){grid-column:1 / -1}
   #menu #pCustom #custAdv .wide .seg{grid-template-columns:repeat(4,minmax(0,1fr));height:84px!important}
   #menu #pCustom #custAdv .seg button{font-size:13px;padding:0;letter-spacing:0}
@@ -2172,6 +1663,210 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
 #pauseBadge{font-size:15px;font-weight:700;color:var(--l)}
 #pauseBadge[data-on=live]{color:var(--c)}
 #pauseBadge[data-on=over]{color:var(--p)}
+/* clean pages (G, 2026-12-24): Settings, Profile, Weekly, Shop, Quick play and the match end look like the host room page.
+   .tabs = one row of pages on top, .box = a card, .boxhd = name left and number right. Sizes for phones are at the end. */
+#menu{--box:#101026c4;--gap:14px}
+#menu .tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);flex:none;width:100%;margin:0}
+#menu .tabs button{min-width:0;min-height:46px;padding:0 4px;font-size:15px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.box{box-sizing:border-box;min-width:0;padding:14px 18px;border:1px solid var(--border);border-radius:12px;background:var(--box)}
+.boxhd{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-width:0}
+.boxhd b{font-size:17px;font-weight:700}
+.boxhd span,.boxhd small{font-size:14px;color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums}
+.boxhd b span{font-size:inherit;color:inherit;font-weight:inherit}
+.box .xp,.tile .xp,.trial .prog,#end .endbar{height:9px;margin:9px 0 0;border-radius:9px;background:#ffffff1f;box-shadow:none;overflow:hidden}
+.box .xp i,.tile .xp i{display:block;height:100%;border-radius:9px;background:var(--c)}
+#menu :is(#pSettings,#pProfile,#pWeek,#pMode,#pShop) .pbody{display:flex;flex-direction:column;gap:var(--gap)}
+#menu :is(#pSettings,#pProfile,#pWeek,#pMode,#pShop) .pbody>*{flex:none;margin:0}
+#menu .card.sub .panel>.back{width:220px}
+
+/* Settings: name left, choices right */
+#pSettings .setpane{padding:18px 20px}
+#pSettings .pane.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 32px}
+#pSettings .row{display:grid;grid-template-columns:132px minmax(0,1fr);align-items:center;gap:12px;margin:0;min-height:48px}
+#pSettings label.row{grid-template-columns:132px minmax(0,1fr) 48px}
+#pSettings .row input{width:100%;min-width:0;margin:0}
+#pSettings .row .val,#looks .row .val{margin:0;text-align:right}
+#pSettings .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%}
+#pSettings .seg button{min-width:0;min-height:42px;padding:0 4px;font-size:15px}
+#pSettings .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#pSettings .two .btn{width:100%;margin:0;padding:0 6px;background:rgba(0,240,255,.08);border-color:var(--border);font-size:15px;font-weight:500;letter-spacing:0;text-transform:none}
+#pSettings .pane:not([data-pane="video"]) .row,#pSettings :is(.help,.note,#xhPrev){grid-column:1 / -1}
+#pSettings :is(.help,.note){margin:0}
+
+/* Profile */
+#profBanner{display:grid;grid-template-columns:60px minmax(0,1fr);gap:0 18px;align-items:center}
+#profBanner .av{grid-row:1 / span 2;width:60px;height:60px;display:grid;place-items:center;border-radius:2px 14px;background:linear-gradient(135deg,var(--c),var(--p));color:var(--bg);font-style:normal;font-weight:700;font-size:26px}
+#profBanner b{font-size:20px}#profBanner em{font-style:normal;color:var(--c)}
+#menu #prof .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(130px,1fr);gap:12px;margin:0;padding:0;overflow:visible}
+#menu #prof .tiles div{min-width:0;border-radius:2px 14px;background:var(--box);border-color:#ffffff2b}
+#menu #prof .tiles b{font-size:32px}#menu #prof .tiles .bank b{color:var(--l)}
+#menu #prof .tiles small{font-size:14px;letter-spacing:0;text-transform:none;color:var(--muted);opacity:1}
+#medalGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tile{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;align-content:center;min-height:92px;padding:10px 14px;border:1px solid #ffffff2b;border-radius:2px 14px;background:var(--box)}
+.tile b{font-size:16px;font-weight:700}.tile span,.tile small{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tile small,.tile .xp{grid-column:1 / -1}
+.tile.got{border-color:var(--l)}.tile.got span{color:var(--l)}.tile.got .xp i{background:var(--l)}
+#hist ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#hist li{margin:0}
+/* Looks: big preview left, what you own right */
+#looks .cat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-rows:auto 1fr;gap:12px 16px;margin:0}
+#looks .cat[hidden]{display:none}
+#looks .cat h3{display:none}
+#looks .cat :is(.prev,.prev.big){grid-column:1;grid-row:1;aspect-ratio:16/9;height:auto}
+#looks .cat .shoppicks{grid-column:2;grid-row:1 / span 2}
+#looks .cat h4{margin:0 0 6px}#menu #looks .cat .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;padding:2px;overflow:visible;-webkit-mask-image:none;mask-image:none}
+#looks>.btn{width:220px;margin:12px 0 0}
+#looks #xsRow{grid-column:1;grid-row:2;display:grid;grid-template-columns:auto minmax(0,1fr) 48px;align-self:start;margin:0}
+#looks #xsRow input{width:100%}
+
+/* Weekly */
+#wkNow{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:0 10px;align-items:center}
+#wkNow>*{grid-column:1}
+#wkNow button{grid-row:1 / span 2;width:44px;height:44px;border-radius:2px 12px;border:1px solid var(--border);background:rgba(0,240,255,.08);color:var(--c);font-size:22px;line-height:1;cursor:pointer}
+#wkNow #wkPrev{grid-column:2}#wkNow #wkNext{grid-column:3}
+#wkNow[hidden]{display:none}
+#menu #pWeek .wtrack{gap:12px;padding:2px;scroll-padding:2px;scrollbar-width:thin}
+#menu #pWeek .wt{flex:0 0 calc((100% - 48px)/5)}
+#menu #pWeek .wcard{height:230px;margin:0;border-radius:2px 14px;background:var(--box);border-color:#ffffff2b;font-size:14px;color:var(--muted);gap:8px}
+.wcard em{font-style:normal}
+#menu #pWeek .wcard b{font-size:24px;line-height:1;color:var(--ink)}
+#menu #pWeek .wcard small{font-size:14px}
+#menu #pWeek .wt.next .wcard{border-color:var(--c);background:var(--sel-tint)}#menu #pWeek .wt.next b{color:var(--c)}
+#menu #pWeek .wcard.item{border-color:#ffc23d}#menu #pWeek .wcard.item span{color:#ffc23d;font-weight:700;font-size:16px}
+#menu #pWeek #trials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0;overflow:visible}
+#menu #pWeek #trials[hidden]{display:none}
+#menu #pWeek .trial{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-content:center;min-height:104px;padding:10px 14px;border-radius:2px 14px;background:var(--box);border-color:#ffffff2b}
+#menu #pWeek #trials .trial:last-child:nth-child(odd){grid-column:auto}
+.trialhd{display:contents}
+.trialhd b{grid-column:1;grid-row:1;font-size:16px;font-weight:700}
+.trial small{grid-column:2;grid-row:1;font-size:14px;font-weight:700;color:var(--l);text-align:right}
+.trial .note{grid-column:1;grid-row:2;margin:0;font-size:14px;opacity:1;color:var(--muted)}
+.trialhd span{grid-column:2;grid-row:2;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.trial .prog{grid-column:1 / -1}.trial .prog i{border-radius:9px;background:var(--l)}
+#menu #pWeek .trial.claimed{border-color:var(--l)}
+#menu #pWeek .trial.lock{opacity:.6}#menu #pWeek .trial.lock small{color:var(--muted)}
+
+/* Quick play: a tile picks, Play starts */
+#menu #pMode .pick{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(150px,1fr);gap:12px}
+#menu #pMode .pick button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;padding:10px;text-align:center;border-color:#ffffff2e;border-radius:2px 14px;background:var(--box);box-shadow:none}
+#menu #pMode .pick button.on{border-color:var(--c);background:var(--sel-tint);box-shadow:0 0 16px rgba(0,240,255,.3)}
+#menu #pMode .pick .ic{width:32px;height:32px;flex:none}
+#menu #pMode .pick button b{font-size:17px;font-weight:700;letter-spacing:0;text-transform:none}
+#menu #pMode .pick button span{font-size:14px;line-height:1.25;color:var(--muted);opacity:1}
+#menu #pMode .pick button.on :is(.ic,b){color:var(--c)}
+#pMode .qrows{display:grid;grid-template-columns:1fr 1fr;gap:12px 32px;padding:14px 18px;border:1px solid var(--border);border-radius:12px;background:var(--box)}
+#pMode .qrows:not(:has(.row:not([hidden]))){display:none}
+#pMode .qrows .row{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;margin:0}
+#pMode .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%}
+#pMode .seg button{min-width:0;padding:0 4px;font-size:15px}
+
+/* Shop on big screens: the same page as on a phone */
+#menu #shopTabs .chip{font-size:15px;font-weight:500;letter-spacing:0;text-transform:none}
+#menu #shopTabs .chip.on{font-weight:700}
+@media (min-height:520px) and (min-width:680px){
+  #menu #pShop .shoplayout{display:flex;flex-direction:column;gap:var(--gap);flex:1 1 auto;min-height:0}
+  #menu #pShop .pbody{overflow:hidden}
+  #menu #shopTabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;flex:none;padding:2px;margin:0;border:1px solid #ffffff33;border-radius:var(--bevel)}
+  #menu #shopTabs .chip{width:100%;min-width:0;min-height:46px;padding:0 4px;justify-content:center;border-color:transparent;background:none;box-shadow:none}
+  #menu #shopTabs .chip.on{background:var(--p);color:#07040f;border-color:transparent;box-shadow:none}
+  #pShop[data-shop="feat"] #shop,#pShop[data-shop="cat"] #shopFeat{display:none}
+  #menu #shopTabs{order:-1}
+  #menu #pShop #shopFeat{flex:0 1 430px;margin:0;padding:18px 28px 18px 18px;flex-wrap:nowrap;gap:28px}
+  #menu #pShop #shopFeat canvas{display:block!important;flex:0 0 46%;width:46%;height:100%;aspect-ratio:auto}
+  #menu #pShop #shopFeat>div{flex:1 1 auto}
+  #menu #pShop #shopFeat .btn{flex:none}
+  #menu #pShop #shop{display:block;flex:1 1 auto;min-height:0;padding:0;margin:0}
+  #menu #pShop #shop .cat{display:grid;height:100%;max-height:600px;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-rows:auto minmax(0,1fr) 50px;grid-template-areas:"prev tabs" "prev picks" "buy picks";gap:12px 18px;padding:16px;background:var(--box)}
+  #menu #pShop #shop .cat:not(:has(.subtabs)){grid-template-areas:"prev picks" "prev picks" "buy picks"}
+  #menu #pShop #shop :is(h3,h4){display:none}
+  #menu #pShop #shop .cat :is(.prev,.prev.big){grid-area:prev;width:100%;height:100%;min-height:0;aspect-ratio:auto}
+  #menu #pShop #shop .subtabs{grid-area:tabs;display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%}
+  #menu #pShop #shop .buy{grid-area:buy;margin:0;font-size:18px}
+  #menu #pShop #shop .shoppicks{grid-area:picks;display:block;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin}
+  #menu #pShop #shop .grp{display:none}#menu #pShop #shop .grp.on{display:block}
+  #menu #pShop #shop .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:74px;gap:10px;margin:0;padding:2px 6px 4px 2px;overflow:visible}
+  #menu #pShop #shop .chip{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-content:center;align-items:center;justify-items:start;width:100%;height:74px;min-height:0;margin:0;padding:0 14px;border-radius:2px 14px;text-align:left;font-size:15px;line-height:1.1;letter-spacing:0;text-transform:none;white-space:normal}
+  #menu #pShop #shop .chip:not(:has(i)){grid-template-columns:minmax(0,1fr)}
+  #menu #pShop #shop .chip i{grid-row:1 / span 2;width:20px;height:20px;margin:0}
+  #menu #pShop #shop .chip small{margin:0;font-size:13px;letter-spacing:0;text-transform:none}
+  #menu #pShop #shop .chip:has(i) small{grid-column:2}
+  #menu #pShop #shop .chip.on small{color:#04222a}
+}
+
+/* Match end: your place and prizes, a straight table, two bars */
+.endhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 12px}
+#menu .endhead h2{display:block;margin:0;font-size:32px;line-height:1.1;color:var(--ink);text-shadow:none;letter-spacing:0}
+#menu .endhead p{display:block;margin:0;font-size:18px;opacity:1;white-space:nowrap;color:var(--l)}
+#endGain{color:var(--c);margin-left:6px}
+#menu :is(#result,#scoreLast) .scoreboard:not(.teams){border-radius:12px}
+#menu :is(#result,#scoreLast) table{font-size:17px;font-variant-numeric:tabular-nums}
+#menu :is(#result,#scoreLast) :is(th,td){padding:9px 16px;text-align:right}
+#menu :is(#result,#scoreLast) th{font-size:14px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted)}
+#menu :is(#result,#scoreLast) :is(th,td):nth-child(1){width:48px;text-align:left;color:var(--muted)}
+#menu :is(#result,#scoreLast) :is(th,td):nth-child(2){text-align:left}
+#menu :is(#result,#scoreLast) .teams :is(th,td){padding:7px 8px}
+#menu :is(#result,#scoreLast) .teams :is(th,td):nth-child(1){width:34px;text-overflow:clip}
+#menu :is(#result,#scoreLast) tr.me td{color:var(--c);font-weight:700}
+#menu.over #end{width:100%;margin:0 0 14px}
+#end .endbox{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0;border:0;background:none;box-shadow:none}
+#menu #end.flash .endbox{box-shadow:none}#menu #end.flash .endbox .box:last-child{border-color:var(--l)}
+#end .endbar i{background:var(--c)}#end .endbar.wk i{background:var(--l)}
+#endReward{margin:8px 0 0}#menu #endReward:empty{display:none}
+#menu.over #play{background:var(--c);color:var(--bg);box-shadow:0 0 22px rgba(0,240,255,.45)}
+
+/* host room page: longer names stay on one line */
+@media (min-height:520px){#pCustom[data-step="4"]{--cust-lw:128px}#pCustom #roomVisRow .cust-hd{display:none}}
+
+@media (max-height:519px) and (min-width:680px){
+  #menu{--gap:8px}
+  #menu .tabs button{min-height:38px;font-size:14px}
+  .box{padding:9px 14px}.boxhd b{font-size:15px}.boxhd span,.boxhd small{font-size:13px}
+  .box .xp,.tile .xp,.trial .prog,#end .endbar{height:8px;margin-top:6px}
+  #menu :is(#pSettings,#pProfile,#pWeek,#pMode) .pbody{height:100%}
+  #pSettings .setpane{flex:1 1 auto!important;min-height:0;padding:8px 14px;overflow-y:auto}
+  #pSettings .pane.on{gap:8px 20px}
+  #pSettings .row{grid-template-columns:104px minmax(0,1fr);gap:8px;min-height:44px;font-size:15px}
+  #pSettings label.row{grid-template-columns:104px minmax(0,1fr) 44px}
+  #menu #pSettings .seg button,#menu #pSettings .two .btn{min-height:40px;font-size:14px;padding:0 2px}
+  #xhPrev{height:130px}
+  #profBanner{grid-template-columns:44px minmax(0,1fr);gap:0 14px}#profBanner .av{width:44px;height:44px;font-size:20px}#profBanner b{font-size:17px}
+  #menu #prof{flex:1 1 auto!important;min-height:0}
+  #menu #prof .tiles{height:100%;grid-auto-rows:minmax(0,1fr);gap:8px}#menu #prof .tiles b{font-size:23px}#menu #prof .tiles small{font-size:13px}
+  #menu #secAccount .btn{min-height:44px;padding:6px 14px;font-size:13px}
+  #medalGrid{gap:8px}.tile{min-height:78px;padding:6px 10px}.tile b{font-size:14px}.tile span,.tile small{font-size:12.5px;line-height:1.2}
+  #hist li b{font-size:13px}
+  #menu #lookCats button{font-size:13px}
+  #menu #looks .cat{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:8px 12px}
+  #menu #looks .chip{min-height:44px;padding:4px 12px;font-size:13px}
+  #menu #pWeek .wtrack{flex:1 1 auto!important;min-height:0;gap:8px}
+  #menu #pWeek .wt{flex-basis:calc((100% - 32px)/5)}
+  #menu #pWeek .wcard{height:100%;gap:4px;padding:4px}#menu #pWeek .wcard b{font-size:21px}#menu #pWeek :is(.wcard,.wcard small){font-size:13px}#menu #pWeek .wcard.item span{font-size:14px}
+  #menu #pWeek .wcard canvas{width:100%;height:60px}
+  #wkNow{grid-template-columns:minmax(0,1fr)}#wkNow button{display:none}
+  #menu #pWeek #trials{gap:8px}
+  #menu #pWeek .trial{min-height:88px;padding:8px 10px}.trialhd b{font-size:14px}.trial .note,.trialhd span,.trial small{font-size:12.5px;line-height:1.2}
+  /* quick play: tiles, then both choices and Play in one row */
+  #menu #pMode:not([hidden]){display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.8fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) 46px;gap:8px;padding:4px}
+  #menu #pMode :is(.pbody,.qrows,.backrow){display:contents}
+  #menu #pMode .pick{grid-column:1 / -1;grid-row:1;grid-auto-rows:minmax(0,1fr);gap:8px}
+  #menu #pMode .pick button{padding:4px;gap:4px}#menu #pMode .pick button b{font-size:15px}
+  #menu #pMode .row{display:block;margin:0}#menu #pMode .row[hidden]{display:none}
+  #menu #pMode .backrow .back{display:none}
+  #menu #pMode #modeGo{width:100%;margin:0}
+  .endhead{margin:0 0 6px}#menu .endhead h2{font-size:24px}#menu .endhead p{font-size:16px}
+  #menu :is(#result,#scoreLast) table{font-size:14px}
+  #menu :is(#result,#scoreLast) :is(th,td){padding:4px 14px}#menu :is(#result,#scoreLast) th{font-size:12.5px}
+  #menu :is(#result,#scoreLast) .teams :is(th,td){padding:3px 6px}
+  #menu.over #end{margin:0;padding-top:8px}#end .endbox{gap:8px}
+  #menu #pScore .pbody{overflow-y:auto}
+}
+@media (max-width:679px){
+  #pSettings .pane.on,#pMode .qrows{grid-template-columns:minmax(0,1fr)}
+  #menu :is(#prof .tiles,#medalGrid,#pWeek #trials,#pMode .pick,#hist ol){grid-template-columns:repeat(2,minmax(0,1fr))}
+  #menu #pWeek .wt{flex-basis:44%}
+  #menu #lookCats{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}
+  #looks .cat{display:block}
+}
 </style>
 </head>
 <body>
@@ -2319,64 +2014,46 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
       </div>
     </div>
     <div id="pMode" class="panel" hidden>
-      <p class="note" style="margin-top:0">Random map, weather and night. 4 bots (team modes: 2 teams of 3). Use Customize to pick your own.</p>
-      <div class="row"><span>Bot skill</span><div class="seg" id="qdiff"><button data-d="0">Easy</button><button data-d="1">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
-      <div class="row" id="qroundRow"><span>Round</span><div class="seg" id="qroundLen"><button type="button" data-r="90">90s</button><button type="button" data-r="180" class="on">3:00</button></div></div>
       <div class="pick" id="modePick"></div>
-      <button type="button" class="btn phonly" id="modeGo">Play</button>
-      <button class="btn alt back">Back</button>
+      <div class="qrows">
+        <div class="row"><span>Bot skill</span><div class="seg" id="qdiff"><button data-d="0">Easy</button><button data-d="1">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
+        <div class="row" id="qroundRow"><span>Round</span><div class="seg" id="qroundLen"><button type="button" data-r="90">90s</button><button type="button" data-r="180" class="on">3:00</button></div></div>
+      </div>
+      <div class="backrow"><button class="btn alt back">Back</button><button type="button" class="btn" id="modeGo">Play</button></div>
     </div>
     <div id="pShop" class="panel" hidden>
       <div class="shoplayout">
         <p class="bank phonly" id="shopBank">0 STYLE</p>
         <div class="feat" id="shopFeat"></div>
-        <div class="glowpad shopcats" id="shopTabs"></div>
+        <div class="shopcats" id="shopTabs"></div>
         <div id="shop"></div>
       </div>
       <button class="btn alt back">Back</button>
     </div>
     <div id="pWeek" class="panel" hidden data-wkview="track">
-      <div class="stick">
-        <p class="bank" id="wkHead"></p>
-        <div class="wkland" id="wkLand" hidden>
-          <div class="seg" id="wkTabs" role="tablist" aria-label="Weekly Trials views">
-            <button type="button" class="on" role="tab" id="wkTabTrack" data-wkview="track" aria-selected="true" aria-controls="wtrack" tabindex="0">Track (15)</button>
-            <button type="button" role="tab" id="wkTabTrials" data-wkview="trials" aria-selected="false" aria-controls="trials" tabindex="-1">Trials (12)</button>
-          </div>
-          <div class="wklandsum">
-            <span id="wkLandPts"></span>
-            <span class="wklandbar" aria-hidden="true"><i id="wkLandFill"></i></span>
-          </div>
-          <div class="wtop wklandnav" id="wkLandNav">
-            <button type="button" id="wkPrevLand" aria-label="Earlier tiers">&#8249;</button>
-            <button type="button" id="wkNextLand" aria-label="Later tiers">&#8250;</button>
-          </div>
-          <div id="wkLandReset">RESETS MON</div>
-        </div>
+      <div class="seg tabs" id="wkTabs" role="tablist" aria-label="Weekly Trials views">
+        <button type="button" class="on" role="tab" id="wkTabTrack" data-wkview="track" aria-selected="true" aria-controls="wtrack" tabindex="0">Track</button>
+        <button type="button" role="tab" id="wkTabTrials" data-wkview="trials" aria-selected="false" aria-controls="trials" tabindex="-1">Trials</button>
       </div>
-      <div class="wkhead"><p class="note" style="margin:0">Earn track points by finishing matches (same as your XP). Each tier gives style or a weekly-only item you can't buy in the shop. Track and trials start again every Monday.</p><div id="wkReset">RESETS MONDAY</div></div>
-      <div class="psec mile" id="wkMile"></div>
-      <div class="wtop"><button id="wkPrev" aria-label="Earlier tiers">&#8249;</button><span id="wkInfo"></span><button id="wkNext" aria-label="Later tiers">&#8250;</button></div>
-      <div class="wtrack" id="wtrack"></div>
-      <div id="trials"></div>
+      <div class="box" id="wkNow">
+        <div class="boxhd"><b id="wkHead"></b><span id="wkInfo"></span></div>
+        <div class="xp"><i id="wkFill"></i></div>
+        <button type="button" id="wkPrev" aria-label="Earlier tiers">&#8249;</button><button type="button" id="wkNext" aria-label="Later tiers">&#8250;</button>
+      </div>
+      <div class="wtrack" id="wtrack" role="tabpanel" aria-labelledby="wkTabTrack"></div>
+      <div id="trials" role="tabpanel" aria-labelledby="wkTabTrials"></div>
       <button class="btn alt back">Back</button>
     </div>
     <div id="pProfile" class="panel" hidden data-ptab="overview">
-      <div class="glowpad settabs" id="profTabs">
-        <button type="button" class="chip on" data-ptab="overview">Overview</button>
-        <button type="button" class="chip" data-ptab="looks">Looks &amp; Loadout</button>
-        <button type="button" class="chip" data-ptab="medals">Medals &amp; Badges</button>
-        <button type="button" class="chip" data-ptab="history">Match History</button>
-      </div>
-      <div class="banner" id="profBanner"></div>
-      <section class="psec" id="secAccount"><h3>Account</h3><div id="acctCard"></div></section>
-      <section class="psec" id="secStats"><h3>Stats</h3><div id="prof"></div></section>
-      <section class="psec" id="secMedals"><h3>Medal showcase</h3><div id="medalGrid"></div><div id="medalNote"></div></section>
-      <section class="psec" id="secLoadout"><h3>Equipped loadout</h3><div id="loadout"></div></section>
-      <section class="psec" id="secLooks"><h3 class="hrow"><span>Looks</span><button class="hbtn shop" data-p="pShop" data-from="pProfile" aria-label="Shop" title="Shop"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/></svg></button></h3><div class="glowpad shopcats" id="lookCats"></div><div id="looks"></div>
-      <label class="row" id="xsRow">Crosshair size <span class="val" id="xsv"></span><input id="xs" type="range" min="0.5" max="2" step="0.1" value="1"></label></section>
-      <section class="psec" id="secHist"><h3>Match history</h3><div id="hist"></div></section>
-      <section class="psec" id="secBadges"><h3>Badges</h3><details id="badges"><summary></summary><ul></ul></details></section>
+      <div class="seg tabs" id="profTabs" role="group" aria-label="Profile pages"><button type="button" class="on" data-ptab="overview">Overview</button><button type="button" data-ptab="looks">Looks</button><button type="button" data-ptab="medals">Medals</button><button type="button" data-ptab="history">History</button></div>
+      <div class="box" id="profBanner" data-in="overview"></div>
+      <div id="prof" data-in="overview"></div>
+      <section class="box" id="secAccount" data-in="overview" aria-label="Account"><div id="acctCard"></div></section>
+      <div class="seg tabs" id="lookCats" data-in="looks" role="group" aria-label="Looks"></div>
+      <div id="looks" data-in="looks"><label class="row" id="xsRow"><span>Size</span><input id="xs" type="range" min="0.5" max="2" step="0.1" value="1"><span class="val" id="xsv"></span></label></div>
+      <div class="boxhd" id="medalHead" data-in="medals"></div>
+      <div id="medalGrid" data-in="medals"></div>
+      <div id="hist" data-in="history"></div>
       <button class="btn alt back">Back</button>
     </div>
     <div id="pCustom" class="panel" hidden data-step="1">
@@ -2385,7 +2062,7 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
       <div class="cust-grid">
         <div class="cust-card full" id="roomVisRow" hidden>
           <div class="cust-hd"><span>Online Room</span><span class="cust-badge" id="custHostNote" hidden>ONLINE ROOM</span></div>
-          <div class="row"><span>Room Visibility</span><div class="seg" id="roomVis"><button type="button" data-v="private" class="on">Private</button><button type="button" data-v="public">Public</button></div></div>
+          <div class="row"><span>Room</span><div class="seg" id="roomVis"><button type="button" data-v="private" class="on">Private</button><button type="button" data-v="public">Public</button></div></div>
         </div>
         <div class="cust-card full" id="custMode">
           <div class="row" id="modeRow"><span>Mode</span><div class="seg" id="mode"><button data-m="0" class="on">Free-for-all</button><button data-m="1">Team battle</button><button data-m="2">Capture flag</button><button data-m="3">Last standing</button><button data-m="4">King of the hill</button><button data-m="5">Rail race</button><button data-m="6">Training</button></div></div>
@@ -2400,8 +2077,8 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
         <div class="cust-card" id="custRules">
           <div class="cust-hd"><span>Players &amp; AI</span></div>
           <div class="row" id="tcRow"><span>Teams</span><div class="seg" id="tcount"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
-          <label class="row" id="tsRow">Players per team <span class="val" id="tsizev"></span><input id="tsize" type="range" min="1" max="4" step="1" value="3"></label>
-          <label class="row" id="botsRow">Number of bots <span class="val" id="botsv"></span><input id="bots" type="range" min="0" max="7" step="1" value="4"></label>
+          <label class="row" id="tsRow">Team size <span class="val" id="tsizev"></span><input id="tsize" type="range" min="1" max="4" step="1" value="3"></label>
+          <label class="row" id="botsRow">Bots <span class="val" id="botsv"></span><input id="bots" type="range" min="0" max="7" step="1" value="4"></label>
           <div class="row" id="diffRow"><span>Bot skill</span><div class="seg" id="diff"><button data-d="0">Easy</button><button data-d="1" class="on">Normal</button><button data-d="2">Hard</button><button data-d="3">Auto</button></div></div>
           <div class="row" id="roundRow"><span>Round</span><div class="seg" id="roundLen"><button type="button" data-r="90">90s</button><button type="button" data-r="180" class="on">3:00</button><button type="button" data-r="300">5:00</button></div></div>
           <div class="row" id="maxRow"><span>Max score</span><div class="seg" id="maxScore"></div></div>
@@ -2414,44 +2091,29 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
       <div class="backrow"><button class="btn alt back">Back</button><span class="phonly" id="custSum"></span><button class="btn" id="custPlay">Play</button></div>
     </div>
     <div id="pSettings" class="panel" hidden>
-      <div class="setlayout">
-        <div class="glowpad settabs" id="setTabs">
-          <button type="button" class="chip on" data-tab="controls">Controls</button>
-          <button type="button" class="chip" data-tab="video">Video &amp; FX</button>
-          <button type="button" class="chip" data-tab="audio">Audio</button>
-          <button type="button" class="chip" data-tab="crosshair">Crosshair / HUD</button>
+      <div class="seg tabs" id="setTabs" role="group" aria-label="Settings pages"><button type="button" class="on" data-tab="controls">Controls</button><button type="button" data-tab="video">Video</button><button type="button" data-tab="audio">Audio</button><button type="button" data-tab="crosshair">Crosshair</button></div>
+      <div class="box setpane">
+        <div class="pane on" data-pane="controls">
+          <label class="row"><span>Look speed</span><input id="sens" type="range" min="0.3" max="3" step="0.1" value="1"><span class="val" id="sensv"></span></label>
+          <div class="row"><span>Gun hand</span><div class="seg" id="handSeg"><button type="button" data-h="left">Left</button><button type="button" data-h="right" class="on">Right</button></div></div>
+          <ul class="help" id="help"></ul>
         </div>
-        <div class="setpane">
-          <div class="pane on" data-pane="controls">
-            <h3>CONTROLS</h3>
-            <label class="row">Look speed <span class="val" id="sensv"></span><input id="sens" type="range" min="0.3" max="3" step="0.1" value="1"></label>
-            <div class="row"><span>Gun hand</span><div class="seg" id="handSeg"><button type="button" data-h="left">Left</button><button type="button" data-h="right" class="on">Right</button></div></div>
-            <ul class="help" id="help"></ul>
-          </div>
-          <div class="pane" data-pane="video">
-            <h3>VIDEO &amp; FX</h3>
-            <div class="row"><span>Dash ring around crosshair</span><div class="seg"><button id="dringBtn">Off</button></div></div>
-            <div class="row"><span>Show FPS</span><div class="seg"><button type="button" id="fpsBtn">On</button></div></div>
-            <div class="row"><span>Hide Room Key (Streamer Mode)</span><div class="seg"><button type="button" id="hideRoomBtn">Off</button></div></div>
-            <div class="row" id="setFsRow" hidden><span>Fullscreen</span><div class="seg"><button type="button" id="setFs">Off</button></div></div>
-            <p class="note" style="margin:0">Arena themes, night and weather stay in Customize so match setup stays in one place.</p>
-          </div>
-          <div class="pane" data-pane="audio">
-            <h3>AUDIO</h3>
-            <label class="row">Sound <span class="val" id="volv"></span><input id="vol" type="range" min="0" max="100" step="5" value="80"></label>
-            <p class="note" style="margin-top:0">0 is off. This slider controls music, announcer and effects together.</p>
-            <div class="row"><span>Charge sound</span><div class="seg" id="chgPack"></div></div>
-            <div class="row"><span>Kill sound</span><div class="seg" id="killPack"></div></div>
-            <div class="row"><span>Victory jingle</span><div class="seg"><button type="button" class="btn alt" id="winPrev">Preview</button></div></div>
-            <button class="btn alt" id="sndTest">Test sound</button>
-            <p class="note" id="sndNote" hidden></p>
-          </div>
-          <div class="pane" data-pane="crosshair">
-            <h3>CROSSHAIR / HUD</h3>
-            <p class="note" style="margin:0">Shape and color are equipped from owned looks. Size updates the live preview.</p>
-            <label class="row" id="xsRowSet">Crosshair size <span class="val" id="xsvSet"></span><input id="xsSet" type="range" min="0.5" max="2" step="0.1" value="1"></label>
-            <div id="xhPrev"><canvas id="xhPrevCv" width="240" height="120"></canvas></div>
-          </div>
+        <div class="pane" data-pane="video">
+          <div class="row"><span>Dash ring</span><div class="seg onoff" id="dringSeg" role="group" aria-label="Dash ring around crosshair"><button type="button" data-on="0">Off</button><button type="button" data-on="1">On</button></div></div>
+          <div class="row"><span>Show FPS</span><div class="seg onoff" id="fpsSeg" role="group" aria-label="Show FPS"><button type="button" data-on="0">Off</button><button type="button" data-on="1">On</button></div></div>
+          <div class="row" title="Hide Room Key (Streamer Mode)"><span>Hide room key</span><div class="seg onoff" id="hideRoomSeg" role="group" aria-label="Hide Room Key (Streamer Mode)"><button type="button" data-on="0">Off</button><button type="button" data-on="1">On</button></div></div>
+          <div class="row" id="setFsRow" hidden><span>Fullscreen</span><div class="seg onoff" id="setFs" role="group" aria-label="Fullscreen"><button type="button" data-on="0">Off</button><button type="button" data-on="1">On</button></div></div>
+        </div>
+        <div class="pane" data-pane="audio">
+          <label class="row"><span>Sound</span><input id="vol" type="range" min="0" max="100" step="5" value="80"><span class="val" id="volv"></span></label>
+          <div class="row"><span>Charge sound</span><div class="seg" id="chgPack"></div></div>
+          <div class="row"><span>Kill sound</span><div class="seg" id="killPack"></div></div>
+          <div class="row"><span>Listen</span><div class="two"><button type="button" class="btn alt" id="sndTest">Test sound</button><button type="button" class="btn alt" id="winPrev">Win jingle</button></div></div>
+          <p class="note" id="sndNote" hidden></p>
+        </div>
+        <div class="pane" data-pane="crosshair">
+          <label class="row" id="xsRowSet"><span>Crosshair size</span><input id="xsSet" type="range" min="0.5" max="2" step="0.1" value="1"><span class="val" id="xsvSet"></span></label>
+          <div id="xhPrev"><canvas id="xhPrevCv" width="240" height="120"></canvas></div>
         </div>
       </div>
       <button class="btn alt back">Back</button>
@@ -10285,7 +9947,7 @@ function pixResult() {
 function pixCard() {
   const s = player.style, best = pix.best && s > pix.best ? 'New best!' : pix.best ? 'Best ' + pix.best.toLocaleString() : 'First score';
   const box = (n, v, t, c) => `<div class="pod" style="border-color:${c}"><div class="aw" style="color:${c}">${n}</div><b>${v}</b><div class="note">${t}</div></div>`;
-  return `<h2>Pixel range · ${TRAIN_DIFFN[trainDiff]}</h2><div class="pixcard">${box('SCORE', s.toLocaleString(), best, 'var(--l)')}${box('ACCURACY', pixAcc() + '%', `${pix.hits} of ${pix.shots} shots hit`, 'var(--c)')}${box('MISSED PIXELS', pix.missed, `${pix.hits} pixels hit`, 'var(--p)')}</div><p>${pix.hits ? `Average hit time ${(pix.react / pix.hits).toFixed(2)} s · ` : ''}+${s} style for the shop</p>`;
+  return `<h2>Pixel range · ${TRAIN_DIFFN[trainDiff]}</h2><div class="pixcard">${box('SCORE', s.toLocaleString(), best, 'var(--l)')}${box('ACCURACY', pixAcc() + '%', `${pix.hits} of ${pix.shots} shots hit`, 'var(--c)')}${box('MISSED PIXELS', pix.missed, `${pix.hits} pixels hit`, 'var(--p)')}</div><p><b id="endGain"></b> · ${pix.hits ? `Average hit time ${(pix.react / pix.hits).toFixed(2)} s · ` : ''}+${s} style for the shop</p>`;
 }
 function bindTrainDiff(id) { const el = $(id); if (!el) return; el.addEventListener('click', e => { const b = e.target.closest('[data-td]'); if (!b) return; setTrainDiff(+b.dataset.td); }); }
 // ---------- rail race ----------
@@ -11072,7 +10734,7 @@ function cdTick(dt) {
 }
 let backTo = null; // page that Back returns to (Shop opened from Profile goes back to Profile)
 // one menu page at a time: main, mode picker, shop, profile, customize or settings
-function panel(id) { for (const p of document.querySelectorAll('#menu .panel')) p.hidden = p.id !== id; document.querySelector('#menu .card').classList.toggle('sub', id !== 'pMain'); document.querySelector('#menu .card').classList.toggle('wide', id === 'pProfile'); document.querySelector('#menu .corner').hidden = id !== 'pMain'; for (const b of document.querySelectorAll('.pbody')) b.scrollTop = 0; if (id === 'pShop') { shopSel = {}; drawShop(); } if (id === 'pProfile') { drawProfile(); drawLooks(); setProfTab(profTab); } if (id === 'pMode') { drawModePick(); setQdiffUI(); setTrainDiffUI(); setRoundUI(); } if (id === 'pCustom') { setTrainDiffUI(); setRoundUI(); drawArena(); if (typeof drawHostCustUI === 'function') drawHostCustUI(); } if (id === 'pWeek') drawWeek(true); if (id === 'pCustom' && wasQuick && !cust) { wasQuick = false; rebuild(); } $('menu').scrollTop = 0; }
+function panel(id) { for (const p of document.querySelectorAll('#menu .panel')) p.hidden = p.id !== id; document.querySelector('#menu .card').classList.toggle('sub', id !== 'pMain'); document.querySelector('#menu .corner').hidden = id !== 'pMain'; for (const b of document.querySelectorAll('.pbody')) b.scrollTop = 0; if (id === 'pShop') { shopSel = {}; drawShop(); } if (id === 'pProfile') { drawProfile(); drawLooks(); setProfTab(profTab); } if (id === 'pMode') { drawModePick(); setQdiffUI(); setTrainDiffUI(); setRoundUI(); } if (id === 'pCustom') { setTrainDiffUI(); setRoundUI(); drawArena(); if (typeof drawHostCustUI === 'function') drawHostCustUI(); } if (id === 'pWeek') drawWeek(true); if (id === 'pCustom' && wasQuick && !cust) { wasQuick = false; rebuild(); } $('menu').scrollTop = 0; }
 document.querySelector('#menu .corner').addEventListener('click', e => { const n = e.target.closest('[data-p]'); if (n) panel(n.dataset.p); });
 document.querySelector('#menu .card').addEventListener('click', e => {
   const n = e.target.closest('[data-p]'); if (n) { backTo = n.dataset.from || null; panel(n.dataset.p); return; }
@@ -11092,21 +10754,19 @@ const MODE_ICONS = ['<circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 1
   '<rect x="2" y="3" width="20" height="14" rx="1"/><path d="M8 21h8M12 17v4M6 7h3v3H6zM14 10h3v3h-3z"/>',
   '<path d="M8.5 8.5a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.2-1.5 2.3M12 18v.1"/><circle cx="12" cy="12" r="10"/>'];
 const modeIcon = i => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MODE_ICONS[i < 0 ? 8 : i]}</svg>`;
-let qmode = 0; // the mode PLAY starts on a phone, -1 is Surprise
+let qmode = 0; // the mode picked for quick play, -1 is Surprise
 // the pickers show one Training button (6), the dialog asks which one
 const PICKS = MODES.map(([n, d], i) => i === 6 ? [i, 'Training', 'Practice your aim, pick a type and a level'] : [i, n, d]).filter(([i]) => i === 6 || !TRAINS.includes(i));
 const okQmode = v => v === -1 || PICKS.some(([i]) => i === v) ? v : 0;
 function drawModePick() {
-  const ph = phoneUI(), list = PICKS.slice(); if (ph) list.push([-1, 'Surprise', 'A random mode']);
-  $('modePick').innerHTML = list.map(([i, n, d]) => `<button type="button" data-mode="${i}"${ph && i === qmode ? ' class="on"' : ''}>${ph ? modeIcon(i) : ''}<b>${n}</b><span>${d}</span></button>`).join('');
+  const list = [...PICKS, [-1, 'Surprise', 'A random mode']];
+  $('modePick').innerHTML = list.map(([i, n, d]) => `<button type="button" data-mode="${i}"${i === qmode ? ' class="on"' : ''}>${modeIcon(i)}<b>${n}</b><span>${d}</span></button>`).join('');
   drawQuick();
 }
-// phone only: the home mode card, and which quick play rows fit the picked mode
+// the home mode card on a phone, and which quick play rows fit the picked mode
 function drawQuick() {
   const solo = qmode >= 5, sur = qmode < 0;
-  if (phoneUI()) {
-    $('qdiff').closest('.row').hidden = solo; $('qroundRow').hidden = solo;
-  } else { $('qdiff').closest('.row').hidden = false; $('qroundRow').hidden = false; }
+  $('qdiff').closest('.row').hidden = solo; $('qroundRow').hidden = solo;
   const sub = qmode === 6 ? 'Pick type and level' : ['Random map', solo ? 'Solo' : DIFFN[qdiff] + ' bots', solo ? '' : lenName(clampRoundLen(qRoundLen))].filter(Boolean).join(' · ');
   $('homeMode').innerHTML = `${modeIcon(qmode)}<span><b>${sur ? 'Surprise' : PICKS.find(([i]) => i === qmode)[1]}</b><small>${sub}</small></span><i>Change</i>`;
 }
@@ -11114,8 +10774,7 @@ function quickGo() { quickPlay(qmode < 0 ? Math.floor(Math.random() * 6) : qmode
 function quickPlay(m) { const go = t => { panel('pMain'); quickStart(t); }; if (m === 6) trainAsk(go); else go(m); }
 $('modePick').addEventListener('click', e => {
   const b = e.target.closest('[data-mode]'); if (!b) return; initAudio();
-  if (phoneUI()) { qmode = +b.dataset.mode; save(); drawModePick(); return; }
-  quickPlay(+b.dataset.mode);
+  qmode = +b.dataset.mode; save(); drawModePick();
 });
 for (const b of $('mode').children) b.insertAdjacentHTML('afterbegin', modeIcon(+b.dataset.m).replace('class="ic"', 'class="ic phonly"'));
 $('modeGo').addEventListener('click', () => { initAudio(); if (window.bcEnterFs) window.bcEnterFs(); quickGo(); });
@@ -11180,7 +10839,7 @@ const ADV = [
   {k: 'resp', name: 'Respawn', normal: 1.4, modes: PLAYMODES, list: [[.5, 'Fast', 'Fast respawn'], [1.4, 'Normal'], [3, 'Slow', 'Slow respawn']]},
   {k: 'shield', name: 'Spawn shield', normal: 3, modes: PLAYMODES, list: [[0, 'Off', 'No spawn shield'], [1, '1 s', 'Short spawn shield'], [3, '3 s']]},
   {k: 'power', name: 'Power-ups', normal: 'all', modes: PLAYMODES, list: [['off', 'Off', 'No power-ups'], ['common', 'Common', 'No rare power-ups'], ['all', 'All']]},
-  {k: 'back', name: 'New power-ups', normal: 20, modes: PLAYMODES, needs: r => r.power !== 'off', list: [[10, '10 s', 'Power-ups come back fast'], [20, '20 s'], [40, '40 s', 'Power-ups come back slow']]},
+  {k: 'back', name: 'Item timer', normal: 20, modes: PLAYMODES, needs: r => r.power !== 'off', list: [[10, '10 s', 'Power-ups come back fast'], [20, '20 s'], [40, '40 s', 'Power-ups come back slow']]},
   {k: 'lives', name: 'Lives', normal: 3, modes: [3], list: [[1, '1', '1 life'], [3, '3'], [5, '5', '5 lives']]},
   {k: 'hill', name: 'Hill', normal: true, modes: [4], list: [[true, 'Moves'], [false, 'Stays', 'The hill stays']]},
   {k: 'zone', name: 'Closing zone', normal: true, modes: [0, 1, 3, 4], list: [[true, 'On'], [false, 'Off', 'No closing zone']]},
@@ -11460,8 +11119,11 @@ function resumeMatch() {
   if (state === 'paused') { state = 'play'; hideMenu(); capturePlay(); musicStart(); if (typeof resetSimClock === 'function') resetSimClock(); if (cdOn && typeof cdTeamShow === 'function') cdTeamShow(); }
 }
 const placeText = n => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th') + ' place';
-function resultHTML(title, rank) {
-  return `<h2>${title}</h2><ol>${rank.map((e, i) => `<li class="${e === player ? 'me' : ''}"><span>${i + 1}</span><span style="color:${e === player && nameCss() ? nameCss() : hex(e.color)}">${e === player ? selfNameHTML(e.name) : esc(e.name)}</span><b>${e.score}</b></li>`).join('')}</ol><p>${player.score} frags, ${player.deaths} deaths, ${player.style} style · +${player.style} style for the shop</p>`;
+// top line of a finished match: your place, the style you got and the XP (playEndXp counts it up in #endGain)
+const endHead = (title, style, xp) => `<div class="endhead"><h2>${title}</h2><p><b>+${style.toLocaleString()} style</b>${xp ? ' <b id="endGain"></b>' : ''}</p></div>`;
+function resultHTML(title) {
+  if (lastRound) Object.assign(lastRound, {title, style: player.style});
+  return endHead(title, player.style, true);
 }
 // put away everything that belongs to the match
 function clearMatch() {
@@ -11511,7 +11173,7 @@ function endMatch() {
   say(won ? 'Victory' : title.replace(/!/g, ''));
   if (won) sfx.win();
   musicStop(); applyMut(false);
-  $('result').innerHTML = mode === 7 ? pixCard() : resultHTML(title, rank);
+  $('result').innerHTML = mode === 7 ? pixCard() : resultHTML(title);
   showMenu('over');
   clearMatch();
   state = 'menu';
@@ -11532,7 +11194,7 @@ function endOnline(won, draw) {
     const teams = lastRound.teams.filter(t => rank.some(e => e.team === t.id)), tot = teams.map(t => t.total), top = teams[tot.indexOf(Math.max(...tot))];
     title = (won ? 'Your team wins' : draw ? 'Draw' : top.name + ' team wins') + ' ' + tot.join(' : ');
   }
-  const html = podiumHTML(lastRound.rank) + scoreTable(lastRound.rank, lastRound) + resultHTML(title, rank);
+  const html = resultHTML(title) + scoreTable(lastRound.rank, lastRound);
   if (window.__mpEnd) window.__mpEnd();
   cdClear(); musicStop(); applyMut(false); endT = 0; weather = 'clear';
   say(won ? 'Victory' : title.replace(/!/g, ''));
@@ -11757,9 +11419,11 @@ function stat(k) {
 }
 function drawBadges() {
   if (!bd.got) bd.got = {}; if (!bd.stats) bd.stats = {};
-  const n = BADGES.filter(b => bd.got[b[0]]).length;
-  $('badges').querySelector('summary').textContent = `Badges: ${n} of ${BADGES.length}`;
-  $('badges').querySelector('ul').innerHTML = BADGES.map(([id, name, how]) => `<li class="${bd.got[id] ? 'got' : ''}"><b>${name}</b>${how}${NEED[id] && !bd.got[id] ? ' (' + Math.min(bd.stats[id] || 0, NEED[id]) + '/' + NEED[id] + ')' : ''}</li>`).join('');
+  $('medalHead').innerHTML = `<b>${BADGES.filter(b => bd.got[b[0]]).length} of ${BADGES.length} badges</b>`;
+  $('medalGrid').innerHTML = BADGES.map(([id, name, how]) => {
+    const got = !!bd.got[id], need = NEED[id] || 1, n = got ? need : Math.min(bd.stats[id] || 0, need);
+    return `<div class="tile${got ? ' got' : ''}"><b>${name}</b><span>${got ? 'Got it' : n + ' / ' + need}</span><small>${how}</small><div class="xp"><i style="width:${n / need * 100}%"></i></div></div>`;
+  }).join('');
 }
 
 // ---------- synthwave music: Am F C G, faster with your streak ----------
@@ -12056,7 +11720,7 @@ function catHTML(k, title, list, ids, shop, idsOf) {
   if (SUB3[k]) { const [k3, n3] = SUB3[k]; parts.push([k3, n3, CATS.find(c => c[0] === k3)[2]]); }
   const sub = subOf(k), body = parts.map(([kk, n, l]) => { const h = (n ? `<h4>${n}</h4>` : '') + chipsHTML(kk, l, kk === k ? ids : idsOf(kk, l), shop); return shop ? `<div class="grp${kk === sub ? ' on' : ''}" data-g="${kk}">${h}</div>` : h; }).join('');
   const tabs = shop && parts.length > 1 ? `<div class="seg subtabs phonly">${parts.map(([kk, n]) => `<button type="button" data-sub="${kk}" class="${kk === sub ? 'on' : ''}">${n}</button>`).join('')}</div>` : '';
-  const picks = shop ? `${tabs}<div class="shoppicks">${body}</div>` : body;
+  const picks = shop ? `${tabs}<div class="shoppicks">${body}</div>` : `<div class="shoppicks">${body}</div>`;
   return `<section class="cat" data-cat="${k}"><h3>${title}</h3><canvas class="prev${k === 'beam' || k === 'xhair' ? '' : ' big'}" width="600" height="100" data-k="${k}"></canvas>` + (shop ? `<div class="buy"></div>` : '') + picks + `</section>`;
 }
 function drawBuy(k) {
@@ -12237,32 +11901,22 @@ function fbAccountBits(u) {
   const email = ((u && u.email) || pd.email || '').trim();
   return {name, email};
 }
-function fbProfLand() {
-  try { return matchMedia('(max-height:519px) and (min-width:680px)').matches; } catch (e) { return false; }
-}
 function drawAccount() {
   const sec = $('secAccount'), el = $('acctCard'); if (!sec || !el) return;
   sec.classList.remove('guest', 'wait');
-  const land = fbProfLand();
   if (fbFramed) {
     sec.classList.add('wait');
-    el.innerHTML = land
-      ? '<div class="acctrow"><div class="acctmeta"><div class="acctwho">Sign-in unavailable</div></div></div>'
-      : '<div class="acctrow"><div class="acctmeta"><div class="acctst">Sign-in unavailable here</div><div class="acctwho">Playing as guest</div><div class="acctsub">Google sign-in works on gerdonabbink.github.io/beamcade</div></div></div>';
+    el.innerHTML = '<div class="acctrow"><div class="acctmeta"><div class="acctst">Sign-in unavailable here</div><div class="acctwho">Playing as guest</div><div class="acctsub">Google sign-in works on gerdonabbink.github.io/beamcade</div></div></div>';
     return;
   }
   if (!FB_CONFIG) {
     sec.classList.add('wait');
-    el.innerHTML = land
-      ? '<div class="acctrow"><div class="acctmeta"><div class="acctwho">Guest</div></div></div>'
-      : '<div class="acctrow"><div class="acctmeta"><div class="acctst">Not signed in</div><div class="acctwho">Playing as guest</div><div class="acctsub">Online accounts are not set up yet.</div></div></div>';
+    el.innerHTML = '<div class="acctrow"><div class="acctmeta"><div class="acctst">Not signed in</div><div class="acctwho">Playing as guest</div><div class="acctsub">Online accounts are not set up yet.</div></div></div>';
     return;
   }
   if (!fb.ok) {
     sec.classList.add('wait');
-    el.innerHTML = land
-      ? `<div class="acctrow"><div class="acctmeta"><div class="acctwho">${esc(fb.err || 'Loading…')}</div></div></div>`
-      : `<div class="acctrow"><div class="acctmeta"><div class="acctst">${fb.err ? 'Sign-in unavailable' : 'Checking sign-in'}</div><div class="acctwho">${fb.err ? 'Playing as guest' : 'Loading account…'}</div><div class="acctsub">${esc(fb.err || 'Connecting to Firebase Authentication')}</div></div></div>`;
+    el.innerHTML = `<div class="acctrow"><div class="acctmeta"><div class="acctst">${fb.err ? 'Sign-in unavailable' : 'Checking sign-in'}</div><div class="acctwho">${fb.err ? 'Playing as guest' : 'Loading account…'}</div><div class="acctsub">${esc(fb.err || 'Connecting to Firebase Authentication')}</div></div></div>`;
     return;
   }
   if (fbSignedIn()) {
@@ -12275,12 +11929,7 @@ function drawAccount() {
   }
   sec.classList.add('guest');
   const guest = !!(fb.user && fb.user.isAnonymous);
-  if (land && fb.err) {
-    sec.classList.remove('guest');
-    el.innerHTML = `<div class="acctrow"><div class="acctmeta"><div class="acctwho">${esc(fb.err)}</div></div><button type="button" class="btn" id="fbInProf">Sign in</button></div>`;
-    return;
-  }
-  el.innerHTML = `<div class="acctrow"><div class="acctmeta"><div class="acctst">${guest ? 'Playing as guest' : 'Not signed in'}</div><div class="acctwho">${guest ? 'Guest session' : 'No account connected'}</div><div class="acctsub">${esc(fb.err || 'Sign in with Google to keep your progress on every device')}</div></div><button type="button" class="btn" id="fbInProf">${land ? 'Sign in' : 'Sign in with Google'}</button></div>`;
+  el.innerHTML = `<div class="acctrow"><div class="acctmeta"><div class="acctst">${guest ? 'Playing as guest' : 'Not signed in'}</div><div class="acctwho">${guest ? 'Guest session' : 'No account connected'}</div><div class="acctsub">${esc(fb.err || 'Sign in with Google to keep your progress on every device')}</div></div><button type="button" class="btn" id="fbInProf">Sign in with Google</button></div>`;
 }
 // ---------- player profile in Firestore (players/<uid>) for signed-in players ----------
 // Shop items, style bank, XP/rank, badges, looks, settings, weekly track, match history and records follow your Google account.
@@ -12465,10 +12114,7 @@ function drawProfile() {
   drawMatches();
   const st = bd.stats || {}, got = Object.keys(bd.got || {}).length;
   const tile = (v, l, c) => `<div class="${c || ''}"><b>${v}</b><small>${l}</small></div>`;
-  rk = normRank(rk);
-  const need = needXP(rk.lvl), left = Math.max(0, need - rk.xp);
-  $('prof').innerHTML = `<div class="lv"><i>${rk.lvl}</i><div><b>${rankOf(rk.lvl)} rank</b><small>Level ${rk.lvl} · ${rk.xp} / ${need} XP</small></div></div><div class="xp"><i style="width:${xpPct()}%"></i></div>` +
-    `<div class="tiles">${tile(bank.toLocaleString(), 'Style to spend', 'bank')}${tile(st.head || 0, 'Headshots')}${tile(st.midair || 0, 'Midair kills')}${tile(got + ' / ' + BADGES.length, 'Badges')}${tile(left.toLocaleString(), 'XP to level ' + (rk.lvl + 1))}</div>`;
+  $('prof').innerHTML = `<div class="tiles">${tile(bank.toLocaleString(), 'Style to spend', 'bank')}${tile(st.head || 0, 'Headshots')}${tile(st.midair || 0, 'Midair kills')}${tile(got + ' / ' + BADGES.length, 'Badges')}</div>`;
 }
 function applyLook() {
   player.base = beamColor(); if (!player.team) player.color = player.base; coilOn.set(player.base); tipGlow.material.color.set(player.base);
@@ -12610,12 +12256,12 @@ const endLvMs = (from, to) => Math.max(650, Math.min(1700, 450 + Math.abs(to - f
 const endXpMs = (from, to) => Math.max(180, Math.min(460, 150 + Math.abs(to - from) * 3.1));
 function endXpPaint() {
   const box = $('end'); if (!box) return;
-  box.innerHTML = `<div class="endbox"><div class="endhd"><b>MATCH XP</b><span id="endGain">+0 XP</span></div><div class="endlab"><b id="endLv">LEVEL 1</b><span id="endXpN">0 / 800</span></div><div class="endbar"><i id="endXpFill"></i></div><div id="endWk"><div class="endlab"><b id="endTier">TIER 0</b><span id="endWkN">0 / 700</span></div><div class="endbar wk"><i id="endWkFill"></i></div></div><div id="endWkDone" hidden>WEEKLY TRACK FINISHED</div><div id="endReward"> </div></div>`;
+  box.innerHTML = `<div class="endbox"><div class="box"><div class="boxhd"><b id="endLv"></b><span id="endXpN"></span></div><div class="endbar"><i id="endXpFill"></i></div></div><div class="box"><div id="endWk"><div class="boxhd"><b id="endTier"></b><span id="endWkN"></span></div><div class="endbar wk"><i id="endWkFill"></i></div></div><div id="endWkDone" hidden>Weekly track finished</div></div></div><div id="endReward"></div>`;
 }
 function endXpSetLv(lvl, xp) {
   const need = needXP(lvl), pct = Math.max(0, Math.min(100, xp / need * 100));
-  if ($('endLv')) $('endLv').textContent = 'LEVEL ' + lvl + ' · ' + rankOf(lvl).toUpperCase();
-  if ($('endXpN')) $('endXpN').textContent = Math.round(xp) + ' / ' + need;
+  if ($('endLv')) $('endLv').textContent = 'Level ' + lvl + ' · ' + rankOf(lvl);
+  if ($('endXpN')) $('endXpN').textContent = Math.round(xp).toLocaleString() + ' / ' + need.toLocaleString();
   if ($('endXpFill')) $('endXpFill').style.width = pct + '%';
   return pct;
 }
@@ -12629,7 +12275,7 @@ function endXpSetWk(p, fullTier) {
   if (fullTier) {
     endWkFinished(false);
     const need = wkNeed(fullTier);
-    if ($('endTier')) $('endTier').textContent = 'TIER ' + fullTier + ' / ' + WK_TIERS;
+    if ($('endTier')) $('endTier').textContent = 'Weekly tier ' + fullTier;
     if ($('endWkN')) $('endWkN').textContent = need + ' / ' + need;
     if ($('endWkFill')) $('endWkFill').style.width = '100%';
     if ($('end')) $('end').dataset.tier = String(fullTier);
@@ -12638,7 +12284,7 @@ function endXpSetWk(p, fullTier) {
   endWkFinished(done);
   const into = wkInto(pts), span = wkSpan(pts), pct = span ? into / span * 100 : 100;
   const showTier = done ? WK_TIERS : Math.min(WK_TIERS, wkTierOf(pts) + 1);
-  if ($('endTier')) $('endTier').textContent = done ? 'TIER ' + WK_TIERS + ' · TRACK DONE' : 'TIER ' + showTier + ' / ' + WK_TIERS;
+  if ($('endTier')) $('endTier').textContent = done ? 'Weekly track done' : 'Weekly tier ' + showTier;
   if ($('endWkN')) $('endWkN').textContent = done ? WK_TOTAL.toLocaleString() + ' PTS' : Math.round(into) + ' / ' + span;
   if ($('endWkFill')) $('endWkFill').style.width = pct + '%';
   if ($('end')) $('end').dataset.tier = String(wkTierOf(pts));
@@ -12659,7 +12305,7 @@ async function endXpRunLv(pre, gain, gen) {
     const need = needXP(lvl), room = need - xp, step = Math.min(remain, room);
     const from = xp / need * 100, to = (xp + step) / need * 100;
     if ($('end')) $('end').dataset.phase = 'fill';
-    if ($('endXpN')) $('endXpN').textContent = Math.round(xp) + ' / ' + need;
+    if ($('endXpN')) $('endXpN').textContent = Math.round(xp).toLocaleString() + ' / ' + need.toLocaleString();
     const bar = $('endXpFill') && $('endXpFill').parentNode, x0 = xp, g0 = gain.n - remain;
     if (bar) bar.classList.add('go');
     const ok = await endXpTween($('endXpFill'), from, to, endLvMs(from, to), gen, e => {
@@ -12669,10 +12315,10 @@ async function endXpRunLv(pre, gain, gen) {
     if (bar) bar.classList.remove('go');
     if (!ok) return;
     xp += step; remain -= step;
-    if ($('endXpN')) $('endXpN').textContent = Math.round(xp) + ' / ' + need;
+    if ($('endXpN')) $('endXpN').textContent = Math.round(xp).toLocaleString() + ' / ' + need.toLocaleString();
     if (xp >= need) {
       lvl++; xp = 0;
-      if ($('endLv')) { $('endLv').textContent = 'LEVEL ' + lvl + ' · ' + rankOf(lvl).toUpperCase() + ' · UP'; $('end').dataset.phase = 'level'; }
+      if ($('endLv')) { $('endLv').textContent = 'Level ' + lvl + ' · ' + rankOf(lvl) + ' · UP'; $('end').dataset.phase = 'level'; }
       try { tone(500, 1500, .22, 'triangle', .12); } catch (e) {}
       if (!await endXpLater(240, gen)) return;
       endXpSetLv(lvl, 0);
@@ -12713,7 +12359,7 @@ async function endXpRunWk(gain, gen) {
   endXpSetWk(gain.afterP);
   if ($('endReward')) {
     $('endReward').classList.remove('on');
-    $('endReward').textContent = rewards.length ? rewards.map(r => 'T' + r.t + ' ' + r.text).join(' · ').toUpperCase() : gain.afterP >= WK_TOTAL ? '' : ('+' + gain.n + ' WEEKLY PTS · TIER ' + gain.after);
+    $('endReward').textContent = rewards.length ? rewards.map(r => 'T' + r.t + ' ' + r.text).join(' · ').toUpperCase() : '';
   }
 }
 async function playEndXp() {
@@ -12731,7 +12377,7 @@ async function playEndXp() {
   if ((rankGain.n || 0) <= 0 && (wkGain.n || 0) <= 0) { box.dataset.phase = 'done'; return; }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     endXpSetLv(rankGain.afterLvl, rankGain.afterXp); endXpSetWk(wkGain.afterP);
-    if ($('endReward')) $('endReward').textContent = (wkGain.rewards || []).map(r => 'T' + r.t + ' ' + r.text).join(' · ').toUpperCase() || (wkGain.afterP >= WK_TOTAL ? '' : '+' + wkGain.n + ' WEEKLY PTS');
+    if ($('endReward')) $('endReward').textContent = (wkGain.rewards || []).map(r => 'T' + r.t + ' ' + r.text).join(' · ').toUpperCase();
     box.dataset.phase = 'done'; box.dataset.tier = String(wkGain.after); return;
   }
   await Promise.all([endXpRunLv(pre, rankGain, gen), endXpRunWk(wkGain, gen)]);
@@ -12741,25 +12387,23 @@ async function playEndXp() {
 function wkDaysLeft() { return Math.max(1, Math.ceil((wk.w + 7 * 864e5 - Date.now()) / 864e5)); }
 function drawWeek(scroll) {
   wkCheck(); const rws = wkRewards(wk.w), tr = wkTier();
-  $('wkHead').textContent = `Tier ${tr} of ${WK_TIERS} · ${wk.p.toLocaleString()} points`;
-  $('wkInfo').textContent = tr >= WK_TIERS ? `Track done! New one in ${wkDaysLeft()} days` : `${Math.max(0, wkNeed(tr + 1) - wkInto(wk.p)).toLocaleString()} to tier ${tr + 1} · ${wkDaysLeft()} days left`;
-  const fillOf = j => Math.max(0, Math.min(1, (wk.p - wkCum(j)) / wkNeed(j + 1))), filled = rws.reduce((s, _, j) => s + fillOf(j), 0);
-  // every tier paints its own slice of one gradient that runs over the whole filled part
-  const slice = (j, f) => f > 0 ? `;background-size:${filled / f * 100}% 100%;background-position:${filled > f ? j / (filled - f) * 100 : 0}% 0` : '';
+  $('wkHead').innerHTML = `Tier ${Math.min(WK_TIERS, tr + 1)} <small>of ${WK_TIERS}</small>`;
+  $('wkInfo').textContent = tr >= WK_TIERS ? `Track done! New one in ${wkDaysLeft()} days` : `${Math.max(0, wkNeed(tr + 1) - wkInto(wk.p)).toLocaleString()} points to go · ${wkDaysLeft()} days left`;
+  $('wkFill').style.width = (tr >= WK_TIERS ? 100 : wkInto(wk.p) / wkSpan(wk.p) * 100) + '%';
   $('wtrack').innerHTML = rws.map((rw, j) => {
-    const t = j + 1, fill = fillOf(j), cls = wk.got.includes(t) ? 'got' : t === tr + 1 ? 'next' : '';
+    const t = j + 1, cls = wk.got.includes(t) ? 'got' : t === tr + 1 ? 'next' : '';
     const own = rw.item && (owned[rw.k] || []).includes(rw.i) && !wk.got.includes(t);
     const body = rw.item ? `<canvas data-k="${rw.k}" data-i="${rw.i}"></canvas><span>${esc(rw.name)}</span><small>${own ? 'Owned: gives style' : 'Weekly only'}</small>` : `<b>+${rw.style.toLocaleString()}</b><span>style</span>`;
-    return `<div class="wt ${cls}"><div class="wcard${rw.item ? ' item' : ''}">${body}</div><div class="wbar"><i style="width:${fill * 100}%${slice(j, fill)}"></i></div><div class="wnum">Tier ${t}</div></div>`;
+    return `<div class="wt ${cls}"><div class="wcard${rw.item ? ' item' : ''}"><em>Tier ${t}</em>${body}</div></div>`;
   }).join('');
-  if (scroll) requestAnimationFrame(() => { const el = $('wtrack'), c = el.children[Math.max(0, tr - 1)]; if (c) el.scrollLeft = c.offsetLeft - el.offsetLeft; });
+  if (scroll) requestAnimationFrame(wkShow);
 }
-$('wkPrev').addEventListener('click', () => $('wtrack').scrollBy({left: -236, behavior: 'smooth'}));
-$('wkNext').addEventListener('click', () => $('wtrack').scrollBy({left: 236, behavior: 'smooth'}));
-$('wkPrevLand') && $('wkPrevLand').addEventListener('click', () => $('wkPrev').click());
-$('wkNextLand') && $('wkNextLand').addEventListener('click', () => $('wkNext').click());
+// scroll the track to the last tier you have
+function wkShow() { const el = $('wtrack'), c = el.children[Math.max(0, wkTier() - 1)]; if (c) el.scrollLeft = c.offsetLeft - el.children[0].offsetLeft; }
+$('wkPrev').addEventListener('click', () => $('wtrack').scrollBy({left: -$('wtrack').clientWidth * .8, behavior: 'smooth'}));
+$('wkNext').addEventListener('click', () => $('wtrack').scrollBy({left: $('wtrack').clientWidth * .8, behavior: 'smooth'}));
 $('wtrack').addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $('wtrack').scrollLeft += e.deltaY; e.preventDefault(); } }, {passive: false});
-document.addEventListener('keydown', e => { if ($('menu').hidden || $('pWeek').hidden) return; if (wkLandOn() && $('pWeek').dataset.wkview === 'trials') return; if (e.key === 'ArrowLeft') $('wkPrev').click(); if (e.key === 'ArrowRight') $('wkNext').click(); });
+document.addEventListener('keydown', e => { if ($('menu').hidden || $('pWeek').hidden) return; if ($('pWeek').dataset.wkview === 'trials' || e.target.closest('#wkTabs')) return; if (e.key === 'ArrowLeft') $('wkPrev').click(); if (e.key === 'ArrowRight') $('wkNext').click(); });
 wkCheck();
 // PWA: install to the home screen and play offline. Needs the game on its own web address; inside the Claude viewer this is off.
 let instEv = null;
@@ -13141,52 +12785,27 @@ $('xs').addEventListener('input', e => { xs = +e.target.value; try { localStorag
 applyXs();
 // profile: pick from what you own
 const xsRowEl = $('xsRow'); // kept by reference: drawLooks rebuilds the looks list
-const PROF_LAND = '(max-height:519px) and (min-width:680px)';
-const LOOK_TABS = [['beam', 'Beam'], ['trail', 'Trails'], ['xhair', 'Crosshair'], ['gun', 'Gun'], ['kfx', 'Kill FX'], ['dfx', 'Dash FX'], ['rfx', 'Respawn'], ['title', 'Profile']];
+const LOOK_TABS = [['beam', 'Beam'], ['trail', 'Trails'], ['xhair', 'Crosshair'], ['gun', 'Gun'], ['kfx', 'Kill'], ['dfx', 'Dash'], ['rfx', 'Respawn'], ['title', 'Profile']];
 let lookCat = 'beam', profTab = 'overview';
-const isProfLand = () => matchMedia(PROF_LAND).matches;
-const isProfDesk = () => matchMedia('(min-width:900px) and (min-height:520px)').matches; // desktop: Looks card has category tabs
+// one page at a time, on every screen
 function setProfTab(tab) {
-  profTab = tab || 'overview';
-  const panelEl = $('pProfile'); if (panelEl) panelEl.dataset.ptab = profTab;
+  profTab = tab || 'overview'; $('pProfile').dataset.ptab = profTab;
   for (const b of document.querySelectorAll('#profTabs [data-ptab]')) b.classList.toggle('on', b.dataset.ptab === profTab);
-  syncProfLand();
+  for (const el of document.querySelectorAll('#pProfile [data-in]')) el.hidden = el.dataset.in !== profTab;
+  document.querySelector('#pProfile .pbody').scrollTop = 0;
+  if (profTab === 'looks') requestAnimationFrame(() => showOn($('looks')));
 }
-function drawLookCats() {
-  const el = $('lookCats'); if (!el) return;
-  el.innerHTML = LOOK_TABS.map(([id, n]) => `<button type="button" class="chip${lookCat === id ? ' on' : ''}" data-lc="${id}">${n}</button>`).join('');
-}
-function placeXsRow() {
-  if (!xsRowEl) return;
-  if (isProfLand() && $('secLoadout')) { $('secLoadout').appendChild(xsRowEl); return; }
-  const xc = $('looks') && $('looks').querySelector('.cat canvas.prev[data-k="xhair"]');
-  if (xc) xc.closest('.cat').appendChild(xsRowEl);
-  else if ($('secLooks')) $('secLooks').appendChild(xsRowEl);
-}
-function placeMedalNote() {
-  const note = $('medalNote'), medals = $('secMedals'), badges = $('secBadges');
-  if (!note || !medals || !badges) return;
-  if (isProfLand()) badges.insertBefore(note, $('badges'));
-  else medals.appendChild(note);
-}
-function syncProfLand() {
-  const land = isProfLand();
-  drawLookCats();
-  const tabbed = land || isProfDesk();
-  for (const c of document.querySelectorAll('#looks .cat')) c.hidden = tabbed && c.dataset.cat !== lookCat;
-  const note = $('looks') && $('looks').querySelector('.note'); if (note) note.hidden = land;
-  placeXsRow();
-  placeMedalNote();
-  if ($('badges')) $('badges').open = land;
-  if ($('pProfile')) $('pProfile').dataset.ptab = profTab;
+function setLookCat() {
+  $('lookCats').innerHTML = LOOK_TABS.map(([id, n]) => `<button type="button" class="${lookCat === id ? 'on' : ''}" data-lc="${id}">${n}</button>`).join('');
+  for (const c of document.querySelectorAll('#looks .cat')) c.hidden = c.dataset.cat !== lookCat;
 }
 function drawLooks() {
   const mine = (k, list) => owned[k].slice().sort((a, b) => Math.abs(list[a][1]) - Math.abs(list[b][1]));
   $('looks').innerHTML = CATS.map(([k, title, list]) => catHTML(k, title, list, mine(k, list), false, mine)).join('') +
-    '<p class="note" style="margin:0">Buy more in the Shop.</p>';
+    '<button type="button" class="btn alt" data-p="pShop" data-from="pProfile">More in the shop</button>';
   // crosshair size lives in the crosshair section
   const xc = $('looks').querySelector('.cat canvas.prev[data-k="xhair"]'); if (xc) xc.closest('.cat').appendChild(xsRowEl);
-  syncProfLand();
+  setLookCat();
   requestAnimationFrame(() => showOn($('looks')));
 }
 $('secAccount').addEventListener('click', e => {
@@ -13198,8 +12817,7 @@ $('looks').addEventListener('click', e => {
   const k = b.dataset.ck; lk[k] = +b.dataset.ci; saveShop(); applyLook(); chipState($('looks'), k, lk[k], false);
 });
 $('profTabs') && $('profTabs').addEventListener('click', e => { const b = e.target.closest('[data-ptab]'); if (b) setProfTab(b.dataset.ptab); });
-$('lookCats') && $('lookCats').addEventListener('click', e => { const b = e.target.closest('[data-lc]'); if (!b) return; lookCat = b.dataset.lc; syncProfLand(); requestAnimationFrame(() => showOn($('looks'))); });
-addEventListener('resize', () => { if (!$('pProfile').hidden) { syncProfLand(); drawAccount(); } });
+$('lookCats') && $('lookCats').addEventListener('click', e => { const b = e.target.closest('[data-lc]'); if (!b) return; lookCat = b.dataset.lc; setLookCat(); requestAnimationFrame(() => showOn($('looks'))); });
 drawLooks(); applyLook();
 // wrap each sub page's middle in a scroll box, so nothing shows past the title or the Back button
 for (const p of document.querySelectorAll('#menu .panel')) {
@@ -13569,10 +13187,10 @@ function frame(now) {
 
 // ---------- BeamCade neon arcade UI wiring (keeps existing gameplay, shop, weekly track, Firebase) ----------
 const SCREEN_LABEL = {pMain:'MAIN MENU',pMode:'QUICK PLAY',pShop:'SHOP',pWeek:'WEEKLY TRIALS',pProfile:'PROFILE',pSettings:'SETTINGS',pCustom:'CUSTOMIZE',pPause:'MATCH MENU',pMulti:'MULTIPLAYER',pScore:'SCOREBOARD'};
-let shopCat = 'all', lastRound = null, medalSel = 'first', pwaDismissed = false;
+let shopCat = 'all', lastRound = null, pwaDismissed = false;
 try { pwaDismissed = localStorage.getItem('beamcade-pwa-hide') === '1'; } catch (e) {}
 const SHOP_TABS = [['all','All'],['beam','Beams'],['trail','Trails'],['xhair','Crosshairs'],['gun','Gun'],['kfx','Kill FX'],['dfx','Dash FX'],['rfx','Respawn'],['title','Profile']];
-const SHOP_LAND = matchMedia('(max-height: 519px) and (min-width: 680px)');
+const SHOP_LAND = matchMedia('(min-width: 680px)'); // one category at a time: every screen but a narrow window
 function shopLandscape() { return SHOP_LAND.matches; }
 function shopTabsForView() {
   if (!shopLandscape()) return SHOP_TABS;
@@ -13687,96 +13305,52 @@ function drawTrials() {
   wkCheck();
   const cards = [];
   drawChal(); trialCheck();
-  for (const e of [chalToday(), ...chalWait()]) { const c = chOf(e); cards.push({title: e.d === dl.last ? 'DAILY CHALLENGE' : 'MISSED DAILY', desc: c.t, p: Math.min(e.p, c.n), g: c.n, done: e.done, reward: '+' + c.pay.toLocaleString() + ' style'}); }
+  for (const e of [chalToday(), ...chalWait()]) { const c = chOf(e); cards.push({title: e.d === dl.last ? 'Daily challenge' : 'Missed daily', desc: c.t, p: Math.min(e.p, c.n), g: c.n, done: e.done, reward: '+' + c.pay.toLocaleString()}); }
   const tier = wkTier(), next = Math.min(WK_TIERS, tier + 1);
-  cards.push({title: 'WEEKLY TRACK', desc: tier >= WK_TIERS ? 'All 15 tiers unlocked this week.' : `Reach tier ${next} with match XP.`, p: tier >= WK_TIERS ? wkNeed(WK_TIERS) : wkInto(wk.p), g: tier >= WK_TIERS ? wkNeed(WK_TIERS) : wkSpan(wk.p), done: tier >= WK_TIERS, reward: 'Style or weekly-only look'});
+  cards.push({title: 'Weekly track', desc: tier >= WK_TIERS ? 'All 15 tiers unlocked this week.' : `Reach tier ${next} with match XP.`, p: tier >= WK_TIERS ? wkNeed(WK_TIERS) : wkInto(wk.p), g: tier >= WK_TIERS ? wkNeed(WK_TIERS) : wkSpan(wk.p), done: tier >= WK_TIERS, reward: 'Next tier'});
   for (const t of TRIALS) {
     const lock = t.id === 'boss' && !bossOpen(), text = trialText(t);
-    cards.push({title: t.name.toUpperCase(), desc: lock ? 'Do the others first, then: ' + text.toLowerCase() : text, p: Math.min(tr.n[t.id], t.n), g: t.n, done: tr.done.includes(t.id), lock, reward: '+' + t.pay.toLocaleString() + ' style'});
+    cards.push({title: t.name, desc: lock ? 'Do the others first, then: ' + text.toLowerCase() : text, p: Math.min(tr.n[t.id], t.n), g: t.n, done: tr.done.includes(t.id), lock, reward: '+' + t.pay.toLocaleString()});
   }
   $('wkTabTrials').textContent = `Trials (${cards.length})`;
   el.innerHTML = cards.map(t => {
     const pct = t.g > 0 ? Math.max(0, Math.min(100, Math.round(t.p / t.g * 100))) : 0, claimed = t.done;
-    return `<div class="trial bc-hover-card${claimed ? ' claimed' : ''}"><div class="trialhd"><b>${esc(t.title)}</b><span>${t.p.toLocaleString()}/${t.g.toLocaleString()}</span></div><div class="note" style="margin:0">${esc(t.desc)}</div><div class="prog"><i style="width:${pct}%;background:${claimed ? 'var(--ok)' : 'linear-gradient(90deg,var(--c),var(--p),var(--l))'}"></i></div><div class="trialft"><small style="color:var(--p)">${esc(t.reward)}</small><button type="button" class="btn alt" disabled>${claimed ? 'CLAIMED' : t.lock ? 'LOCKED' : 'IN PROGRESS'}</button></div></div>`;
+    return `<div class="trial bc-hover-card${claimed ? ' claimed' : ''}${t.lock ? ' lock' : ''}"><div class="trialhd"><b>${esc(t.title)}</b><span>${t.p.toLocaleString()}/${t.g.toLocaleString()}</span></div><div class="note">${esc(t.desc)}</div><small>${claimed ? 'Done' : t.lock ? 'Locked' : esc(t.reward)}</small><div class="prog"><i style="width:${pct}%"></i></div></div>`;
   }).join('');
 }
-function drawMile() {
-  const el = $('wkMile'); if (!el) return;
-  wkCheck();
-  const pct = WK_TOTAL > 0 ? Math.min(100, Math.round((+wk.p || 0) / WK_TOTAL * 100)) : 0;
-  const marks = [3, 6, 9, 15].map(t => `<div class="${wk.got.includes(t) || wkTier() >= t ? 'got' : ''}"><div>${wkCum(t).toLocaleString()}</div><div>TIER ${t}</div></div>`).join('');
-  el.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;margin-bottom:8px"><span style="color:var(--c)">WEEKLY MILESTONE TRACK</span><span style="color:var(--l)">${(+wk.p || 0).toLocaleString()} / ${WK_TOTAL.toLocaleString()} PTS</span></div><div class="bar"><i style="width:${pct}%"></i></div><div class="milegrid">${marks}</div>`;
-  const resetTxt = 'RESETS IN ' + wkDaysLeft() + ' DAY' + (wkDaysLeft() > 1 ? 'S' : '');
-  if ($('wkReset')) $('wkReset').textContent = resetTxt;
-  if ($('wkLandReset')) $('wkLandReset').textContent = resetTxt;
-  if ($('wkLandPts')) $('wkLandPts').textContent = `${(+wk.p || 0).toLocaleString()} / ${WK_TOTAL.toLocaleString()} PTS`;
-  if ($('wkLandFill')) $('wkLandFill').style.width = pct + '%';
-}
-const WK_LAND_MQ = '(max-height: 519px) and (min-width: 680px)';
-function wkLandOn() { return matchMedia(WK_LAND_MQ).matches; }
 function setWeekView(view) {
   const track = view !== 'trials';
-  const pane = $('pWeek'); if (!pane) return;
-  pane.dataset.wkview = track ? 'track' : 'trials';
-  const tabTrack = $('wkTabTrack'), tabTrials = $('wkTabTrials');
-  if (tabTrack) { tabTrack.classList.toggle('on', track); tabTrack.setAttribute('aria-selected', track ? 'true' : 'false'); tabTrack.tabIndex = track ? 0 : -1; }
-  if (tabTrials) { tabTrials.classList.toggle('on', !track); tabTrials.setAttribute('aria-selected', track ? 'false' : 'true'); tabTrials.tabIndex = track ? -1 : 0; }
-  const wtrack = $('wtrack'), trials = $('trials');
-  if (wtrack) { wtrack.setAttribute('role', 'tabpanel'); wtrack.setAttribute('aria-labelledby', 'wkTabTrack'); wtrack.hidden = wkLandOn() && !track; }
-  if (trials) { trials.setAttribute('role', 'tabpanel'); trials.setAttribute('aria-labelledby', 'wkTabTrials'); trials.hidden = wkLandOn() && track; }
-  if (wkLandOn() && track) requestAnimationFrame(() => { const el = $('wtrack'), c = el && el.children[Math.max(0, wkTier() - 1)]; if (c) el.scrollLeft = c.offsetLeft - el.offsetLeft; });
-}
-function syncWeekLand() {
-  const land = wkLandOn();
-  const landBar = $('wkLand');
-  if (landBar) landBar.hidden = !land;
-  if (!land) {
-    const wtrack = $('wtrack'), trials = $('trials');
-    if (wtrack) wtrack.hidden = false;
-    if (trials) trials.hidden = false;
-    return;
-  }
-  setWeekView($('pWeek')?.dataset.wkview || 'track');
+  $('pWeek').dataset.wkview = track ? 'track' : 'trials';
+  for (const [id, on] of [['wkTabTrack', track], ['wkTabTrials', !track]]) { const b = $(id); b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; }
+  $('wtrack').hidden = $('wkNow').hidden = !track; $('trials').hidden = track;
+  if (track) requestAnimationFrame(wkShow);
 }
 $('wkTabs') && $('wkTabs').addEventListener('click', e => {
-  const b = e.target.closest('[data-wkview]'); if (!b || !wkLandOn()) return;
+  const b = e.target.closest('[data-wkview]'); if (!b) return;
   setWeekView(b.dataset.wkview);
 });
 $('wkTabs') && $('wkTabs').addEventListener('keydown', e => {
-  if (!wkLandOn()) return;
   if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return;
   e.preventDefault();
   const next = e.key === 'ArrowRight' || e.key === 'End' ? 'trials' : 'track';
   setWeekView(next);
   ($(next === 'trials' ? 'wkTabTrials' : 'wkTabTrack'))?.focus();
 });
-matchMedia(WK_LAND_MQ).addEventListener('change', syncWeekLand);
-syncWeekLand();
 const _drawWeek = drawWeek;
-drawWeek = function (scroll) { _drawWeek(scroll); drawMile(); drawTrials(); drawChrome(); syncWeekLand(); };
+drawWeek = function (scroll) { _drawWeek(scroll); drawTrials(); drawChrome(); setWeekView($('pWeek').dataset.wkview); };
 
 function drawBanner() {
   const el = $('profBanner'); if (!el) return;
-  const nm = (fb.user && fbName()) || 'YOU';
+  const nm = (fb.user && fbName()) || 'You';
   const t = titleOf(), col = nameCss();
-  el.innerHTML = `<div style="display:flex;align-items:center;gap:12px"><div class="av">${esc(nm.slice(0, 2).toUpperCase())}</div><div><div style="font-size:18px;font-weight:900${col ? ';color:' + col : ''}">${esc(nm)}</div><div style="font-size:11px;color:var(--c)">${t ? esc(t) + ' · ' : ''}${esc(rankOf(rk.lvl))} · LEVEL ${rk.lvl}</div></div></div><div style="color:var(--l);font-weight:800">STYLE BANK ${bank.toLocaleString()}</div>`;
-}
-function drawMedals() {
-  const grid = $('medalGrid'), note = $('medalNote'); if (!grid) return;
-  if (!bd.got) bd.got = {}; if (!bd.stats) bd.stats = {};
-  grid.innerHTML = BADGES.map(([id, name]) => `<button type="button" class="${id === medalSel ? 'on' : ''}" data-md="${id}"><div style="font-weight:900;color:${bd.got[id] ? 'var(--l)' : 'var(--muted)'}">${bd.got[id] ? 'GOT' : (NEED[id] ? Math.min(bd.stats[id] || 0, NEED[id]) + '/' + NEED[id] : '—')}</div><div style="font-size:9px;font-weight:800;margin-top:2px">${esc(name)}</div></button>`).join('');
-  const m = BADGES.find(b => b[0] === medalSel) || BADGES[0];
-  note.innerHTML = `<strong style="color:var(--c)">${esc(m[1])}:</strong> ${esc(m[2])}`;
-}
-$('medalGrid') && $('medalGrid').addEventListener('click', e => { const b = e.target.closest('[data-md]'); if (!b) return; medalSel = b.dataset.md; drawMedals(); });
-function drawLoadout() {
-  const el = $('loadout'); if (!el) return;
-  const row = (k, label) => { const list = CATS.find(c => c[0] === k)[2]; return `<div><small>${label}</small><b>${esc(shortN(list[lk[k]][0]))}</b></div>`; };
-  el.innerHTML = row('beam', 'BEAM') + row('trail', 'TRAIL') + row('gun', 'GUN') + row('kfx', 'KILL FX') + row('xhair', 'CROSSHAIR') + row('dfx', 'DASH');
+  rk = normRank(rk);
+  el.innerHTML = `<i class="av">${rk.lvl}</i><div class="boxhd"><b><span${col ? ` style="color:${col}"` : ''}>${esc(nm)}${t ? ' · ' + esc(t) : ''}</span> <em>${esc(rankOf(rk.lvl))} rank</em></b><span>${rk.xp.toLocaleString()} / ${needXP(rk.lvl).toLocaleString()} XP</span></div><div class="xp"><i style="width:${xpPct()}%"></i></div>`;
 }
 const _drawProfile = drawProfile;
-drawProfile = function () { _drawProfile(); drawBanner(); drawAccount(); drawMedals(); drawLoadout(); drawChrome(); };
+drawProfile = function () { _drawProfile(); drawBanner(); drawAccount(); drawBadges(); drawChrome(); };
 
+// an Off / On pair, like in the host room page
+function drawOnOff(id, on) { for (const b of $(id).children) { const me = (b.dataset.on === '1') === !!on; b.classList.toggle('on', me); b.setAttribute('aria-pressed', me); } }
 function setSettingsTab(tab) {
   for (const b of document.querySelectorAll('#setTabs [data-tab]')) b.classList.toggle('on', b.dataset.tab === tab);
   for (const p of document.querySelectorAll('#pSettings .pane')) p.classList.toggle('on', p.dataset.pane === tab);
@@ -13892,9 +13466,10 @@ $('mpCodeShow') && $('mpCodeShow').addEventListener('click', async () => {
 function accOf(e) { return e.shots ? Math.round(e.hits / e.shots * 100) + '%' : '—'; }
 function isSelf(e) { return e === player || e.isSelf || e.name === 'You' || e.name === 'YOU'; }
 function scoreCmp(a, b) { return b.score - a.score || a.deaths - b.deaths; }
-function scoreHead() { return '<thead><tr><th>#</th><th>PLAYER</th><th>FRAGS</th><th>DEATHS</th><th>ACC</th><th>STYLE</th><th>STREAK</th></tr></thead>'; }
-function scoreRows(list) {
-  return list.map((e, i) => `<tr class="${isSelf(e) ? 'me' : ''}"><td>${i + 1}</td><td>${isSelf(e) ? selfNameHTML(e.name) : esc(e.name)}</td><td>${e.score}</td><td>${e.deaths}</td><td>${accOf(e)}</td><td>${e.style}</td><td>${e.streak ? 'x' + e.streak : '—'}</td></tr>`).join('');
+// all: also accuracy and streak, for the board you hold Tab for
+function scoreHead(all) { return `<thead><tr><th>#</th><th>Player</th><th>Frags</th><th>Deaths</th>${all ? '<th>Acc</th>' : ''}<th>Style</th>${all ? '<th>Streak</th>' : ''}</tr></thead>`; }
+function scoreRows(list, all) {
+  return list.map((e, i) => `<tr class="${isSelf(e) ? 'me' : ''}"><td>${i + 1}</td><td>${isSelf(e) ? selfNameHTML(e.name) : esc(e.name)}</td><td>${e.score}</td><td>${e.deaths}</td>${all ? `<td>${accOf(e)}</td>` : ''}<td>${e.style.toLocaleString()}</td>${all ? `<td>${e.streak ? 'x' + e.streak : '—'}</td>` : ''}</tr>`).join('');
 }
 function liveTeamSnap() {
   if (!TM()) return null;
@@ -13909,40 +13484,33 @@ function roundSnap() {
   const rank = ents.filter(e => e.inMatch).sort(scoreCmp);
   const snap = liveTeamSnap();
   return {
+    title: '', style: player.style,
     rank: rank.map(e => ({name: e.name, score: e.score, deaths: e.deaths, style: e.style, streak: e.streak, shots: e.shots || 0, hits: e.hits || 0, airk: e.airk || 0, isSelf: e === player, team: e.team || 0})),
     teamMode: !!(snap && snap.teamMode),
     teams: snap ? snap.teams : []
   };
 }
-function scoreTable(list, snap) {
+function scoreTable(list, snap, all) {
   const s = snap && snap.teamMode ? snap : (!snap ? liveTeamSnap() : null);
   const teams = s && s.teams ? s.teams.filter(tm => list.some(e => e.team === tm.id)) : [];
   if (!teams.length) {
-    return `<div class="scoreboard"><table>${scoreHead()}<tbody>${scoreRows(list)}</tbody></table></div>`;
+    return `<div class="scoreboard"><table>${scoreHead(all)}<tbody>${scoreRows(list, all)}</tbody></table></div>`;
   }
   return `<div class="scoreboard teams" data-n="${teams.length}">` + teams.map(tm => {
     const members = list.filter(e => e.team === tm.id).sort(scoreCmp);
-    return `<section class="teamcol" style="--tc:${tm.color}"><div class="teamhead"><span>${esc(tm.name)} team</span><b>${tm.total} ${tm.label}</b></div><table>${scoreHead()}<tbody>${scoreRows(members)}</tbody></table></section>`;
+    return `<section class="teamcol" style="--tc:${tm.color}"><div class="teamhead"><span>${esc(tm.name)} team</span><b>${tm.total} ${tm.label}</b></div><table>${scoreHead(all)}<tbody>${scoreRows(members, all)}</tbody></table></section>`;
   }).join('') + '</div>';
-}
-function podiumHTML(list) {
-  if (!list.length) return '<p class="note">Finish a match to fill the podium.</p>';
-  const mvp = list[0];
-  const sharp = list.slice().sort((a, b) => (b.shots ? b.hits / b.shots : 0) - (a.shots ? a.hits / a.shots : 0) || b.score - a.score)[0];
-  const trick = list.slice().sort((a, b) => (b.airk || 0) - (a.airk || 0) || b.style - a.style)[0];
-  const card = (aw, e, stat, col) => `<div class="pod" style="border-color:${col}"><div class="aw" style="color:${col}">${aw}</div><div style="font-size:17px;font-weight:900;margin-top:4px">${esc(e.name)}</div><div class="note" style="margin:2px 0 0">${stat}</div></div>`;
-  return `<div id="podium">${card('ROUND MVP', mvp, mvp.score + ' FRAGS · ' + mvp.style + ' STYLE', 'var(--l)')}${card('SHARPEST BEAM', sharp, accOf(sharp) + ' RAIL ACCURACY', 'var(--c)')}${card('TRICKSHOT KING', trick, (trick.airk || 0) + ' AIR / MID AIR KILLS', 'var(--p)')}</div>`;
 }
 function drawLastScore() {
   const el = $('scoreLast'); if (!el) return;
-  if (!lastRound) { el.innerHTML = '<p class="note">No finished round yet. Play a match, then come back for the podium and rematch.</p>'; return; }
-  el.innerHTML = (lastRound.card || podiumHTML(lastRound.rank) + scoreTable(lastRound.rank, lastRound)) + `<div class="playrow"><button class="btn alt" id="scoreMenu">Main Menu</button><button class="btn volt" id="scoreRematch">Again</button></div>`;
+  if (!lastRound) { el.innerHTML = '<p class="note">No finished round yet. Play a match, then come back here.</p>'; return; }
+  el.innerHTML = (lastRound.card || endHead(lastRound.title, lastRound.style) + scoreTable(lastRound.rank, lastRound)) + `<div class="playrow"><button class="btn alt" id="scoreMenu">Main Menu</button><button class="btn" id="scoreRematch">Again</button></div>`;
   const menuBtn = $('scoreMenu'); if (menuBtn) menuBtn.onclick = () => { initAudio(); if (overOnline) $('overMenu').click(); else panel('pMain'); };
   const btn = $('scoreRematch'); if (btn) { if (overOnline) againBtn(btn); btn.onclick = () => { initAudio(); if (window.bcEnterFs) window.bcEnterFs(); if (overOnline) againOnline(); else rematchNow(); }; }
 }
 function drawTabBoard() {
   const list = ents.filter(e => e.inMatch).sort(scoreCmp);
-  $('tabBoardBody').innerHTML = scoreTable(list);
+  $('tabBoardBody').innerHTML = scoreTable(list, null, true);
 }
 
 const _panel = panel;
@@ -13955,7 +13523,7 @@ panel = function (id) {
   document.querySelector('#menu .card').scrollTop = 0;
   drawDock(id); drawChrome();
   if (id === 'pShop') drawShop();
-  if (id === 'pWeek') { drawWeek(true); syncWeekLand(); }
+  if (id === 'pWeek') { drawWeek(true); }
   if (id === 'pProfile') drawProfile();
   if (id === 'pMulti') drawMulti();
   if (id === 'pScore') drawLastScore();
@@ -13996,7 +13564,7 @@ endMatch = function () {
   _endMatch();
   const old = $('result').innerHTML;
   if (solo) lastRound.card = old;
-  else $('result').innerHTML = podiumHTML(lastRound.rank) + scoreTable(lastRound.rank, lastRound) + old;
+  else $('result').innerHTML = old + scoreTable(lastRound.rank, lastRound);
   if (typeof playEndXp === 'function') playEndXp();
 };
 
@@ -14049,17 +13617,18 @@ $('tsize').addEventListener('input', e => { tsize = +e.target.value; drawTeams()
 $('bots').addEventListener('input', e => { botCount = +e.target.value; drawBots(); save(); if (state === 'menu') menuBots(); });
 drawBots();
 // dash shown as a ring around the crosshair instead of the bar at the bottom
-function drawDring() { $('dringBtn').textContent = dashRing ? 'On' : 'Off'; $('dringBtn').classList.toggle('on', dashRing); document.body.classList.toggle('dring', dashRing); }
-$('dringBtn').addEventListener('click', () => { dashRing = !dashRing; drawDring(); save(); });
+function drawDring() { drawOnOff('dringSeg', dashRing); document.body.classList.toggle('dring', dashRing); }
+const onOffTap = (id, f) => $(id).addEventListener('click', e => { const b = e.target.closest('[data-on]'); if (b) f(b.dataset.on === '1'); });
+onOffTap('dringSeg', on => { dashRing = on; drawDring(); save(); });
 let showFps = true, hideRoomKey = false;
 try { const v = localStorage.getItem('beamcade-show-fps'); if (v != null) showFps = v !== '0' && v !== 'false'; } catch (e) {}
 try { hideRoomKey = localStorage.getItem('beamcade-hide-room') === '1'; } catch (e) {}
 function showFpsDefault() { return true; }
 function hideRoomKeyDefault() { return false; }
-function drawFpsBtn() { if (!$('fpsBtn')) return; $('fpsBtn').textContent = showFps ? 'On' : 'Off'; $('fpsBtn').classList.toggle('on', showFps); if ($('fpsHud')) $('fpsHud').hidden = !showFps; }
-function drawHideRoomBtn() { if (!$('hideRoomBtn')) return; $('hideRoomBtn').textContent = hideRoomKey ? 'On' : 'Off'; $('hideRoomBtn').classList.toggle('on', hideRoomKey); drawPauseRoom(); if (typeof drawMpLobby === 'function') drawMpLobby(); }
-$('fpsBtn') && $('fpsBtn').addEventListener('click', () => { showFps = !showFps; try { localStorage.setItem('beamcade-show-fps', showFps ? '1' : '0'); } catch (e) {} drawFpsBtn(); });
-$('hideRoomBtn') && $('hideRoomBtn').addEventListener('click', () => { hideRoomKey = !hideRoomKey; try { localStorage.setItem('beamcade-hide-room', hideRoomKey ? '1' : '0'); } catch (e) {} drawHideRoomBtn(); });
+function drawFpsBtn() { drawOnOff('fpsSeg', showFps); if ($('fpsHud')) $('fpsHud').hidden = !showFps; }
+function drawHideRoomBtn() { drawOnOff('hideRoomSeg', hideRoomKey); drawPauseRoom(); if (typeof drawMpLobby === 'function') drawMpLobby(); }
+onOffTap('fpsSeg', on => { showFps = on; try { localStorage.setItem('beamcade-show-fps', showFps ? '1' : '0'); } catch (e) {} drawFpsBtn(); });
+onOffTap('hideRoomSeg', on => { hideRoomKey = on; try { localStorage.setItem('beamcade-hide-room', hideRoomKey ? '1' : '0'); } catch (e) {} drawHideRoomBtn(); });
 drawFpsBtn(); drawHideRoomBtn();
 let fpsWinT = 0, fpsWinN = 0, fpsShown = -1;
 function tickFps(rdt) {
@@ -14154,10 +13723,9 @@ window.__bc = {get rfx() { return lk.rfx | 0; }, poseTick, tiltEnt, paintEnt, fa
       btn.title = isFs() ? 'Exit fullscreen' : 'Fullscreen';
     }
     if (setRow) setRow.hidden = !(canFs && !standalone() && landPhone());
-    if (setBtn) {
-      setBtn.textContent = isFs() ? 'On' : 'Off';
-      setBtn.classList.toggle('on', isFs());
-      setBtn.setAttribute('aria-pressed', isFs() ? 'true' : 'false');
+    if (setBtn) for (const b of setBtn.children) {
+      const me = (b.dataset.on === '1') === isFs();
+      b.classList.toggle('on', me); b.setAttribute('aria-pressed', me ? 'true' : 'false');
     }
   };
   const recoverFs = e => {
@@ -14170,7 +13738,7 @@ window.__bc = {get rfx() { return lk.rfx | 0; }, poseTick, tiltEnt, paintEnt, fa
   const touchEl = document.getElementById('touch');
   if (touchEl) touchEl.addEventListener('pointerdown', recoverFs, {passive: true});
   if (btn) btn.addEventListener('click', toggleFs);
-  if (setBtn) setBtn.addEventListener('click', toggleFs);
+  if (setBtn) setBtn.addEventListener('click', e => { const b = e.target.closest('[data-on]'); if (b && (b.dataset.on === '1') !== isFs()) toggleFs(); });
   // bug #11 (G, 2026-12-21): Esc left fullscreen instead of only pausing. Keyboard Lock (Chromium, only while
   // fullscreen) hands Esc to the game; holding Esc ~2 s still exits fullscreen. Other browsers: Esc leaves
   // fullscreen, and Resume / next match puts it back (capturePlay -> bcEnterFs).

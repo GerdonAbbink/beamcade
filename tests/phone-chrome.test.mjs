@@ -26,7 +26,7 @@ assert(/#menu > #bcDock button\.phonly\{display:flex!important\}/.test(phone), '
 assert(/for \(const b of document\.querySelectorAll\('#bcDock \[data-p\], #navRail \[data-p\]'\)\) b\.classList\.toggle\('on', b\.dataset\.p === id/.test(html), 'dock highlight uses data-p');
 
 assert(/id="shopBank"/.test(html) && /\$\('shopBank'\)/.test(html), 'shop shows style bank without chrome');
-assert(/STYLE BANK/.test(html) && /Style to spend/.test(html), 'profile still shows style');
+assert(/Style to spend/.test(html), 'profile still shows style');
 assert(/id="rank"/.test(html), 'home still shows rank');
 
 assert(/id="bcFs"/.test(html), '#bcFs stays in chrome for desktop');
@@ -34,6 +34,6 @@ assert(/id="setFsRow"/.test(html) && /id="setFs"/.test(html), 'settings fullscre
 assert(/setRow\.hidden = !\(canFs && !standalone\(\) && landPhone\(\)\)/.test(html), 'settings FS gated');
 assert(/#bcDock\{display:none\}/.test(css), 'desktop hides dock');
 assert(/@media \(min-width:900px\) and \(min-height:520px\)\{\s*#bcDock\{display:none\}/.test(css), 'desktop 1280x800 dock off');
-assert(/beamcade-v103/.test(sw), 'sw v103');
+assert(/beamcade-v104/.test(sw), 'sw v104');
 
 console.log('phone-chrome: all passed');

@@ -115,7 +115,7 @@ function testButtonVisibility() {
   assert(/#menu > #bcChrome\{display:none\}/.test(html), 'phone landscape hides #bcChrome');
   assert(/id="setFsRow"/.test(html) && /id="setFs"/.test(html), 'settings fullscreen row exists');
   assert(/setRow\.hidden = !\(canFs && !standalone\(\) && landPhone\(\)\)/.test(html), 'settings FS shown when canFs && !standalone on phone');
-  assert(/if \(setBtn\) setBtn\.addEventListener\('click', toggleFs\)/.test(html), 'settings FS toggles fullscreen');
+  assert(/if \(setBtn\) setBtn\.addEventListener\('click'[^\n]*!== isFs\(\)\) toggleFs\(\)/.test(html), 'settings FS toggles fullscreen');
 }
 
 function testGestureWiring() {
@@ -148,7 +148,7 @@ function testDesktopGateAndCache() {
   const desktop = {nav: {userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', maxTouchPoints: 0, platform: 'Win32'}, matchMedia: q => q.indexOf('fine') >= 0};
   assert(ctx.bcWantAutoFs(desktop) === false, 'desktop no auto fs');
   assert(/fullscreenchange', resize\)/.test(html) && /webkitfullscreenchange', resize\)/.test(html), 'fullscreenchange still resizes');
-  assert(/beamcade-v103/.test(sw), 'sw v103');
+  assert(/beamcade-v104/.test(sw), 'sw v104');
 }
 
 const tests = [
