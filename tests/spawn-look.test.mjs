@@ -72,6 +72,13 @@ const tight = mkCam((o, d, m) => Math.min(m, d.z > 0 ? 1 / d.z : m)); // wall 1 
 const w = tight(0); assert(w.p.z < 3 && w.d > 2, 'a wall behind you: the camera takes another side');
 
 assert(/meshEnt\.prot = se\.flags & FL_PROT/.test(mp) && /meshEnt\.prot = se\.prot/.test(mp), 'guest and host both know who is protected');
+assert(/if \(e\.rfx\) respawnFx\(e\)/.test(html) && /e\.rfx : e\.rfx/.test(html) === false, 'remote spawn uses that player look');
+assert(/const mine = e === player, k = \(mine \? lk\.rfx : e\.rfx\)/.test(html), 'respawnFx reads own or remote look');
+assert(/if \(mine\) tone/.test(html), 'shop spawn tones stay local');
+assert(/e\.pw && e\.pw\.ghost/.test(html.slice(html.indexOf('function respawnFx'), html.indexOf('function respawnFx') + 400)), 'ghost skips spawn look');
+assert(/meshEnt\.rfx = se\.rfx/.test(mp), 'guest and host copy remote rfx');
+assert(/rfx: playerRfx\(\)/.test(mp), 'join sends equipped respawn look');
+assert(/LOOK_MARK/.test(fs.readFileSync(path.join(root, 'protocol.js'), 'utf8')), 'snapshots carry looks');
 assert(/bc\.player\.prot = me\.flags & FL_PROT/.test(mp) && /bc\.player\.prot = me\.prot/.test(mp), 'your own shield shows online');
 // the shield: 3 s, counted from the end of the spawn animation, offline and online the same
 assert(/SPAWNLOCK = \.8, SPAWNSHIELD = 3, SPAWNPROT = SPAWNLOCK \+ SPAWNSHIELD/.test(html), 'offline: 3 s after the animation');
@@ -92,4 +99,16 @@ assert(!wait(1), 'not while the spawn shield is up'); who.prot = 0;
 assert(wait(30) && gold.material.uniforms.a.value === 1, 'then until it breaks'); who.pw.shield = false;
 assert(wait(.1) && !wait(.3), 'pops when it breaks'); who.pw.shield = true;
 assert(wait(1), 'a new one shows again'); who.alive = false; assert(!wait(.02), 'gone when you die');
+{
+  const m = createMatch({seed: 4});
+  const a = m.addPlayer({id: 0, name: 'A', rfx: 2});
+  assert(a.rfx === 2, 'join stores shop respawn look');
+  const snap = m.snapshotFor(-1);
+  assert(snap.ents[0].rfx === 2, 'snapshot lists shop respawn look');
+  const join = snap.events.find(e => e.kind === 6);
+  assert(join && join.extra.rfx === 2, 'join event carries shop respawn look');
+  a.alive = false; a.respT = 0; m.step();
+  const spawn = m.snapshotFor(-1).events.find(e => e.kind === 3);
+  assert(spawn && spawn.extra.rfx === 2, 'respawn event carries shop respawn look');
+}
 console.log('ok  spawn-look');

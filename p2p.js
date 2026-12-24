@@ -280,7 +280,7 @@ function rtcOk() {
 }
 
 export class HostMatch {
-  constructor({seed, arena = 0, mode = 0, bots = true, maxBots, hostName = 'Host', matchLen, maxScore, rules} = {}) {
+  constructor({seed, arena = 0, mode = 0, bots = true, maxBots, hostName = 'Host', hostRfx = 0, matchLen, maxScore, rules} = {}) {
     this.seed = (seed == null ? (Math.random() * 0xffffffff) : seed) >>> 0;
     this.arena = arena | 0;
     this.mode = mode | 0;
@@ -297,13 +297,13 @@ export class HostMatch {
     this.snapEvery = Math.max(1, Math.round(TICK_HZ / SNAP_HZ));
     this.snapI = 0;
     this.hostSlot = 0;
-    this.match.addPlayer({id: 0, name: hostName || 'Host', bot: false});
-    this.seats[0] = {id: 0, human: true, name: hostName || 'Host', bot: false, peerId: 'host', lastSeq: 0};
+    this.match.addPlayer({id: 0, name: hostName || 'Host', bot: false, rfx: hostRfx | 0});
+    this.seats[0] = {id: 0, human: true, name: hostName || 'Host', bot: false, peerId: 'host', lastSeq: 0, rfx: hostRfx | 0};
     this.backfill();
   }
 
   names() {
-    return this.seats.map(s => s ? {id: s.id, name: s.name, bot: !s.human} : null);
+    return this.seats.map(s => s ? {id: s.id, name: s.name, bot: !s.human, rfx: s.rfx | 0} : null);
   }
 
   humanCount() {
@@ -338,19 +338,25 @@ export class HostMatch {
     return -1;
   }
 
-  addGuest(peerId, name) {
+  addGuest(peerId, name, rfx) {
     for (let i = 0; i < MAX_PLAYERS; i++) {
       const s = this.seats[i];
-      if (s && s.human && s.peerId === peerId) return s;
+      if (s && s.human && s.peerId === peerId) { if (rfx != null) this.setRfx(s.id, rfx); return s; }
     }
     const slot = this.allocSeat();
     if (slot < 0) return null;
     const nm = String(name || 'Player').slice(0, 20);
-    this.match.addPlayer({id: slot, name: nm, bot: false});
-    const seat = {id: slot, human: true, name: nm, bot: false, peerId, lastSeq: 0};
+    this.match.addPlayer({id: slot, name: nm, bot: false, rfx: rfx | 0});
+    const seat = {id: slot, human: true, name: nm, bot: false, peerId, lastSeq: 0, rfx: rfx | 0};
     this.seats[slot] = seat;
     this.backfill();
     return seat;
+  }
+
+  setRfx(id, rfx) {
+    const n = Math.max(0, Math.min(3, rfx | 0));
+    const s = this.seats[id]; if (s) s.rfx = n;
+    this.match.setRfx(id, n);
   }
 
   removeGuest(peerId) {
@@ -445,6 +451,7 @@ export class P2PHost extends Emitter {
     this.workerUrl = String(opt.workerUrl || '').replace(/\/$/, '');
     this.code = normalizeRoomCode(opt.code || makeRoomCode());
     this.name = opt.name || 'Host';
+    this.rfx = opt.rfx | 0;
     this._setRound(opt);
     this.ws = null;
     this.ice = PUBLIC_STUN.slice();
@@ -476,7 +483,7 @@ export class P2PHost extends Emitter {
     this.seed = (opt.seed == null ? (Math.random() * 0xffffffff) : opt.seed) >>> 0;
     this.matchLen = clampRoundLen(opt.matchLen == null ? MATCH : opt.matchLen);
     this.maxScore = clampMaxScore(this.mode, opt.maxScore);
-    this.game = new HostMatch({seed: this.seed, arena: this.arena, mode: this.mode, bots: this.bots, maxBots: this.maxBots, hostName: this.name, matchLen: this.matchLen, maxScore: this.maxScore, rules: opt.rules});
+    this.game = new HostMatch({seed: this.seed, arena: this.arena, mode: this.mode, bots: this.bots, maxBots: this.maxBots, hostName: this.name, hostRfx: this.rfx, matchLen: this.matchLen, maxScore: this.maxScore, rules: opt.rules});
     this.rules = this.game.rules;
     if (this.game.fill) this.bots = this.game.fill > 1; // for the room list
   }
@@ -524,7 +531,7 @@ export class P2PHost extends Emitter {
     this._sendSig({
       t: 'hello', role: 'host', name: this.name, code: this.code,
       mode: this.mode, arena: this.arena, bots: this.bots, seed: this.seed,
-      isPublic: this.isPublic === true, map: this.map
+      isPublic: this.isPublic === true, map: this.map, rfx: this.rfx | 0
     });
     this.connected = true;
     this.emit('status', 'connected');
@@ -553,7 +560,7 @@ export class P2PHost extends Emitter {
   }
 
   async _onGuest(msg) {
-    const seat = this.game.addGuest(msg.id, msg.name);
+    const seat = this.game.addGuest(msg.id, msg.name, msg.rfx);
     if (!seat) { this._sendSig({t: 'relay', to: msg.id, ch: 'events', json: {t: 'error', msg: 'room full'}}); return; }
     const peer = {id: msg.id, seat, pc: null, state: null, events: null, fallback: false, openedAt: Date.now(), lastPong: Date.now(), pendingIce: []};
     this.peers.set(msg.id, peer);
@@ -675,6 +682,7 @@ export class P2PHost extends Emitter {
       peer.lastPong = Date.now();
       this._sendEvents(peer, {t: 'pong', ts: msg.ts || 0});
     }
+    if (msg.t === 'look') this.game.setRfx(peer.seat.id, msg.rfx);
   }
 
   _dropGuest(id) {
@@ -743,6 +751,7 @@ export class P2PGuest extends Emitter {
     this.workerUrl = String(opt.workerUrl || '').replace(/\/$/, '');
     this.code = normalizeRoomCode(opt.code);
     this.name = opt.name || 'Player';
+    this.rfx = opt.rfx | 0;
     this.ws = null;
     this.pc = null;
     this.state = null;
@@ -783,7 +792,7 @@ export class P2PGuest extends Emitter {
       }
       this.emit('status', 'disconnected');
     };
-    this._sendSig({t: 'hello', role: 'guest', name: this.name, code: this.code});
+    this._sendSig({t: 'hello', role: 'guest', name: this.name, code: this.code, rfx: this.rfx | 0});
     this._sigPing = setInterval(() => this._sendSig({t: 'ping', ts: Date.now()}), SIG_PING_MS);
     this._openedAt = Date.now();
     this._dcTimer = setTimeout(() => this._maybeFallback(), DC_WAIT_MS);
@@ -900,6 +909,7 @@ export class P2PGuest extends Emitter {
       this._lastPong = Date.now();
       this.emit('status', this.fallback ? 'relay' : 'connected');
       this.emit('welcome', msg);
+      this._sendEvents({t: 'look', rfx: this.rfx | 0});
       this._startHb();
       return;
     }

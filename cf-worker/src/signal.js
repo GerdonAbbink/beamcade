@@ -50,6 +50,7 @@ export class RoomHub {
     const msg = asObj(raw) || {};
     const role = msg.role === 'host' ? 'host' : 'guest';
     const name = String(msg.name || 'Player').slice(0, 20);
+    const rfx = Math.max(0, Math.min(3, msg.rfx | 0));
     const out = [];
 
     if (role === 'host') {
@@ -87,9 +88,10 @@ export class RoomHub {
     }
     from.role = 'guest';
     from.name = name;
+    from.rfx = rfx;
     this.peers.set(from.id, from);
     out.push({to: from.id, msg: {t: 'welcome', id: from.id, role: 'guest', peers: this.list(), meta: this.meta, hostId: this.hostId}});
-    out.push({to: this.hostId, msg: {t: 'peer-joined', id: from.id, name, role: 'guest'}});
+    out.push({to: this.hostId, msg: {t: 'peer-joined', id: from.id, name, role: 'guest', rfx}});
     return out;
   }
 

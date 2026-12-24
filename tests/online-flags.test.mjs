@@ -103,7 +103,8 @@ function testCapture() {
 function testOldAndNew() {
   const m = createMatch({seed: 5, arena: 0, mode: 2}); m.addPlayer({id: 0, name: 'A'});
   const snap = {...m.snapshotFor(-1), power: null}, full = new Uint8Array(encodeSnapshotShared(snap)), old = new Uint8Array(encodeSnapshotShared({...snap, ctf: null}));
-  assert(full.length === old.length + 17 && old.every((b, i) => b === full[i]), 'only added at the end');
+  const look = 2 + snap.ents.length * 2;
+  assert(full.length === old.length + 17 && old.slice(0, -look).every((b, i) => b === full[i]), 'only added at the end');
   assert(decode(old).ctf === null && decode(old).events.length === snap.events.length, 'old server');
   assert(flagNews(null, decode(full).ctf, []).length === 0, 'nothing to hear when you just came in');
   const ffa = createMatch({seed: 5, arena: 0, mode: 0}); ffa.addPlayer({id: 0, name: 'A'});
