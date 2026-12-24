@@ -174,7 +174,7 @@ const PORTAL_ENDS = [[0, 36, 0, -1, 0], [0, -36, 0, 1, 0]];
 const PORTALS = [
   [[-16, 16, -1, 0, 0], [16, -16, 1, 0, 0]], // under the high decks
   [[39.2, 12, -1, 0, 0], [-39.2, -12, 1, 0, 0]], // mouse holes in the side walls
-  [[36, 0, 0, 1, 0], [-36, 0, 0, -1, 0]], // behind the containers
+  [[24, 37, 0, -1, 0], [-24, -37, 0, 1, 0]], // north and south, past the front lines
   [[30, -4.5, 0, 1, 3.5], [-30, 4.5, 0, -1, 3.5]], // on the shed roofs
   PORTAL_ENDS,
   [[0, 18, 0, -1, 0], [0, -18, 0, 1, 0]], // you run out onto the middle jump pad
@@ -201,6 +201,38 @@ function portalFrames(portals, add) {
 // floaters [x, z, top] (lower than 4: an item lies there), jets = side vents, spawns [x, z, y], ends = two floor spots for an item and the hill, hills = more hill spots,
 // open [x, z, radius] = keep cover away, lane = the path of the moving platform (see COVER). Mirror everything through the middle, so both teams get the same.
 const PLANS = [];
+// Battlefield: two front lines, three bunkers on the west and east flanks, two trench rows in front, open ground round the tank
+PLANS[2] = rnd => {
+  const S = 6, BX = 33, rows = [20, 0, -20], H = [3.2, 3.5, 3.8], hs = [H[Math.floor(rnd() * 3)], H[Math.floor(rnd() * 3)], 0], diag = rnd() < .5 ? [1, 4] : [0, 5];
+  hs[2] = hs[0]; // north and south share a height, so a half turn keeps both teams the same
+  const p = {
+    boxes: [], ramps: [], pads: [], towers: [], floaters: [], jets: [], trenches: [], rubble: [], spawns: [], open: [], diag,
+    ends: [[0, 26], [0, -26]], hills: [[26, 30], [-26, -30], [26, -30], [-26, 30]],
+    lane: {w: 4, d: 4, y: 0, at: a => [Math.sin(a) * 9, Math.cos(a) * 15]}
+  };
+  rows.forEach((z, k) => {
+    const h = hs[k];
+    for (const s of [1, -1]) {
+      const x = s * BX, face = s * (BX - S / 2), i = s < 0 ? k : 3 + k, sz = z < 0 ? -1 : 1;
+      p.boxes.push([x, z, S, S, 0, h]);
+      p.ramps.push(['x', face - s * 2 * h, face, z - 2, z + 2, h]);
+      p.towers.push({x, z, h, S, i, sx: s, sz, look: false});
+      p.floaters.push([x, z, h]);
+      p.spawns.push([x, z, h], [s * 38, z === 0 ? s * 10 : z + Math.sign(z) * 10]);
+      p.open.push([face - s * (2 * h + 2), z, 3], [x, z, 4], [s * 38, z === 0 ? s * 10 : z + Math.sign(z) * 10, 2.4]);
+    }
+  });
+  for (const s of [1, -1]) {
+    for (const z of [18, 0, -18]) { p.trenches.push([s * 21, z, 1.2, 9]); p.boxes.push([s * 21, z, 1.2, 9, 0, 1.6]); }
+    for (const z of [12, -12]) { p.trenches.push([s * 14.5, z, 1.2, 8]); p.boxes.push([s * 14.5, z, 1.2, 8, 0, 1.6]); }
+    for (const z of [6, -6]) { p.rubble.push([s * 17.8, s * z]); p.boxes.push([s * 17.8, s * z, 1.6, 1.6, 0, 1.2]); }
+    p.pads.push([s * 10, s * 12, s * .7071, -s * .7071, 18, 7, s > 0 ? 1 : 2], [s * 10, -s * 12, s * .7071, s * .7071, 18, 8, s > 0 ? 3 : 4], [s * 18, s * 28, 0, -s, 15, 7, 0], [0, s * 11, 0, -s, 15, 7, 0]);
+    p.open.push([s * 18, s * 28, 3], [0, s * 11, 3]);
+    p.spawns.push([s * 8, s * 24], [s * 26, s * 8], [s * 8, -s * 28], [0, s * 32]);
+    p.open.push([s * 10, s * 12, 3], [s * 10, -s * 12, 3], [0, s * 26, 3.5], [s * 26, s * 30, 3], [s * 24, 0, 3]);
+  }
+  return p;
+};
 // Orbital Dock: one high ring to walk on round the centre, a ramp in the middle of each side, control rooms on two corners
 PLANS[4] = rnd => {
   const H = 5, R = 20, W = 4, corners = [[1, 1], [-1, -1], [1, -1], [-1, 1]], diag = rnd() < .5 ? [0, 1] : [2, 3];
@@ -485,17 +517,20 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     for (const [x, z] of pillars) addBox(x, z, 2.5, 2.5, 0, 7);
     for (const [x, z, w, d] of walls) addBox(x, z, w, d, 0, 1.6);
     for (const [x, z] of crates) addBox(x, z, 2, 2, 0, 2);
-    for (const [x, z] of [[-16, 16], [16, -16]]) {
-      addFloat(x, z, 6, 6, 6);
-      for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .35, .35, 0, 5.5);
+    if (plan) addMover(4, 4, .5, t => { const [x, z] = plan.lane.at(t * .22); return {x, y: 4.2, z}; });
+    else { // rail race: the shared layout, with its watchtowers, containers and lift
+      for (const [x, z] of [[-16, 16], [16, -16]]) {
+        addFloat(x, z, 6, 6, 6);
+        for (const [dx, dz] of [[2.6, 2.6], [-2.6, 2.6], [2.6, -2.6], [-2.6, -2.6]]) addBox(x + dx, z + dz, .35, .35, 0, 5.5);
+      }
+      for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
+      for (const [dx, dz] of [[2.2, 2.2], [-2.2, 2.2], [2.2, -2.2], [-2.2, -2.2]]) addBox(-8 + dx, -8 + dz, .25, .25, 0, 7);
+      addMover(4, 4, .5, t => ({x: -8, y: .5 + 5.5 * (.5 - .5 * Math.cos(t * .5)), z: -8}));
     }
-    for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
     spawns.push([3, -2, 2.5]);
     hill = {x: 0, z: 0, w: 10, d: 6, top: 2.5, ap: {x: 9.5, y: 0, z: -1.5}};
     // turret top y=3.9 is +1.4 from hull y=2.5; jump peak is JUMP^2/(2G)≈1.401, too tight to land cleanly
     rareXZ = [3, -2];
-    for (const [dx, dz] of [[2.2, 2.2], [-2.2, 2.2], [2.2, -2.2], [-2.2, -2.2]]) addBox(-8 + dx, -8 + dz, .25, .25, 0, 7);
-    addMover(4, 4, .5, t => ({x: -8, y: .5 + 5.5 * (.5 - .5 * Math.cos(t * .5)), z: -8}));
   } else if (arena === 3) {
     for (const [x, z, w, d] of [[0, -41, 84, 2], [0, 41, 84, 2], [-41, 0, 2, 80], [41, 0, 2, 80]]) addBox(x, z, w, d, 0, 1.4);
     layout({});
@@ -1424,7 +1459,13 @@ export function createMatch(opts = {}) {
     const s = map.rareSpot, low = b.ground && b.y < s.y - 1;
     // up by a pad beside the middle; a hill with a gap has one pad per deck, so take the one on the side of the rare one
     const pz = map.hill.beside ? (s.x < 0 ? -11 : 11) : b.z < 0 ? -11 : 11, to = low ? map.pads.find(p => p.z === pz && Math.abs(p.x) < 5) || {x: 0, z: pz} : s;
-    const dx = to.x - b.x, dz = to.z - b.z, l = Math.hypot(dx, dz) || 1, sy = Math.sin(b.yaw), cy = Math.cos(b.yaw);
+    let gx = to.x, gz = to.z;
+    if (low && arena === 2) { // Battlefield trenches sit on the straight walk to the pad
+      const way = b.ai.rareWay ||= {x: 0, z: 0}, r = routeTo('rare' + pz, {x: to.x, y: 0, z: to.z});
+      nav.step(r, b, way);
+      gx = way.x; gz = way.z;
+    }
+    const dx = gx - b.x, dz = gz - b.z, l = Math.hypot(dx, dz) || 1, sy = Math.sin(b.yaw), cy = Math.cos(b.yaw);
     b.inp.fwd = (dx * -sy + dz * -cy) / l; b.inp.side = (dx * cy + dz * -sy) / l;
     if (low) b.inp.jump = false; // a pad only works with your feet on it
   }
