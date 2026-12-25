@@ -260,7 +260,7 @@ function testOutdoorReenable() {
 }
 
 function testStartMatchUsesSetWeather() {
-  assert(/function startMatch\(\)[\s\S]{0,500}setWeather\(\)/.test(html), 'startMatch must call setWeather');
+  assert(/function startMatch\(\)[\s\S]{0,600}setWeather\(\)/.test(html), 'startMatch must call setWeather');
   assert(/function setWeather\(preview, seed\) \{\s*weather = 'clear'; wx = null;\s*if \(mapIndoor\(\)\) return;/.test(html), 'setWeather must bail out on indoor maps');
 }
 

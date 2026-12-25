@@ -130,6 +130,7 @@ function loadHarness({storage, firestore, user} = {}) {
     drawShop() {},
     drawWeek() {},
     drawLooks() {},
+    fit: {look: null},
     drawAccount() { acctEl.innerHTML = (ctx.syncNote || ''); },
     drawProfile() { scoresEl.innerHTML = vm.runInContext('mh', ctx).map(x => x.s).join(','); profEl.innerHTML = String(ctx.bank) + '|' + (localStorage.getItem('beamcade-best') || '0'); },
     location: {reload() { ctx._reloaded = true; }}
