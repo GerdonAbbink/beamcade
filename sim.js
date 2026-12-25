@@ -490,6 +490,7 @@ PLANS[7] = rnd => {
   });
   p.pads.push([0, 11, 0, -1, 15, 7, 0], [0, -11, 0, 1, 15, 7, 0]);
   for (const s of [1, -1]) p.open.push([s * 9, s * 6, 3.2], [s * 6, s * 9, 3.2], [s * 9, s * -6, 3.2], [s * 6, s * -9, 3.2]);
+  for (const s of [1, -1]) p.boxes.push([s * 33, s * 14, 5, 6, 0, 2.4], [s * 29.4, s * 14, 2.2, 2.2, 0, 1.2]); // a toaster with a step, on the open side of the floor. Its slices: TOAST
   const first = rnd() < .5 ? 0 : 1, both = rnd() < .6;
   for (const k of [0, 1]) {
     if (k === first || both) {
@@ -599,6 +600,29 @@ function pressShy(t, rush, x, y, z) {
   for (let k = 0; k <= 1.2; k += .2) if (pressTop(t + k, rush) - PRESS.h < (onBox ? BOX.w : 0) + 2.2) return z > -.6 ? 1 : -1;
   return 0;
 }
+// the toasters of the Kitchen (big event "toast"): TOAST.n times both slices of each toaster shoot up out of their slots and fall back in. Who stands on one is thrown up with it.
+// All by the match clock, so it is the same for everyone. This block must be the same in index.html and sim.js (tests/toast.test.mjs)
+// w, d, h = size of a slice, rest = its top while it waits, high = how far it flies up, n and gap = how often and how many seconds apart, at = the middle of each slot
+const TOAST = {w: 3.6, d: 1.2, h: 2.6, rest: 2.9, high: 10, n: 3, gap: 7, at: [[33, 12.4], [33, 15.6], [-33, -12.4], [-33, -15.6]]};
+// how far the slices are up at time t (start = when the event begins, null = no toast this match), and their speed v. g = gravity: with less of it they fly slower, just as high
+function toastAt(t, start, g) {
+  const n = start == null ? -1 : Math.floor((t - start) / TOAST.gap);
+  if (n < 0 || n >= TOAST.n) return {up: 0, v: 0};
+  const s = t - start - n * TOAST.gap, v = Math.sqrt(2 * g * TOAST.high), up = v * s - g * s * s / 2;
+  return up > 0 ? {up, v: v - g * s} : {up: 0, v: 0};
+}
+// a flying slice b with speed v against someone at x, y, z (feet). Going up it throws up who is on top: {y, vy}, a bit faster than the slice, so you fly loose from it.
+// Falling, it moves who is under it out of the way: {z}. Else null
+function toastHit(b, v, x, y, z) {
+  if (!v || x <= b.min[0] - RAD || x >= b.max[0] + RAD) return null;
+  const mid = (b.min[2] + b.max[2]) / 2, side = z < mid ? -1 : 1, deep = TOAST.d / 2 + RAD - side * (z - mid);
+  if (deep <= 0) return null;
+  if (v > 0) return y > b.max[1] - .8 && y < b.max[1] + .08 ? {y: b.max[1], vy: v + 1} : null;
+  const room = b.min[1] - y - HGT;
+  if (y > b.max[1] - .6 || room > 4) return null;
+  return {z: z + side * (room > 0 ? Math.min(deep + .001, .12) : deep + .001)};
+}
+// end of toasters
 const COVER_WALLS = [[-14, 24, 0], [14, -24, 0], [24, 14, 1], [-24, -14, 1]], COVER_PILLARS = [[16, 0], [-16, 0], [0, 16], [0, -16]];
 const COVER = [
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.5, 9], keep: [[11, 0, 3]], lane: {w: 6, d: 6, y: 5.5, at: a => [-8, Math.sin(a) * 28]}},
@@ -772,7 +796,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   const addPad = (x, z, dx, dz, vy, push) => { pads.push({x, z, dx, dz, vy, push}); };
   const addPortal = (x, z, nx, nz, y) => { portals.push({x, y, z, nx, nz}); };
   const addFloat = (x, z, w, d, top) => { addBox(x, z, w, d, top - .5, .5); floaters.push({x, z, top}); };
-  const line = {rush: null}; // the Factory: {from, to} on the match clock makes the press fast, with box also boxes, see boxRush()
+  const line = {rush: null, toast: null, g: G}; // the Factory: {from, to} on the match clock makes the press fast, with box also boxes, see boxRush(). The Kitchen: toast = when the slices start to fly, g = gravity
   const addMover = (w, d, h, fn) => {
     const cur = fn(0);
     const b = {min: [cur.x - w / 2, cur.y - h, cur.z - d / 2], max: [cur.x + w / 2, cur.y, cur.z + d / 2]};
@@ -996,6 +1020,11 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     for (const [x, z, w, d] of walls) addBox(x, z, w, d, 0, 1.6);
     for (const [x, z] of crates) addBox(x, z, 2, 2, 0, 2);
     addMover(5, 5, .5, t => ({x: Math.sin(t * .35) * 12, y: 6.2, z: 0}));
+    // the slices in the toasters
+    if (plan) for (const [x, z] of TOAST.at) {
+      addMover(TOAST.w, TOAST.d, TOAST.h, t => ({x, y: TOAST.rest + toastAt(t, line.toast, line.g).up, z}));
+      movers[movers.length - 1].toast = true;
+    }
     spawns.push([0, 0, 2.5]);
     hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: {x: 11, y: 0, z: 0}};
   } else if (arena === 8) {
@@ -2031,6 +2060,13 @@ export function createMatch(opts = {}) {
       }
       m.b.min[0] = p.x - m.w / 2; m.b.max[0] = p.x + m.w / 2; m.b.min[2] = p.z - m.d / 2; m.b.max[2] = p.z + m.d / 2; m.b.min[1] = p.y - m.h; m.b.max[1] = p.y;
       m.last.x = p.x; m.last.y = p.y; m.last.z = p.z;
+      if (m.toast) {
+        const {v} = toastAt(gt, map.line.toast, map.line.g);
+        if (v) for (const e of ents) if (e.alive) {
+          const q = toastHit(m.b, v, e.x, e.y, e.z);
+          if (q && q.vy) { e.y = q.y; e.vy = Math.max(e.vy, q.vy); e.ground = false; } else if (q) e.z = q.z;
+        }
+      }
       if (m.box && p.y > 0) for (const e of ents) if (e.alive) { const z = boxPush(m.b, e.x, e.y, e.z); if (z !== null) e.z = z; }
       if (m.press) for (const e of ents) if (e.alive) {
         const q = pressOn(m.b, e.x, e.y, e.z, boxUnder(map.movers, e.x, e.y, e.z)); e.pressed = !!(q && q.dead);
