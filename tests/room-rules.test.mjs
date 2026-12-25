@@ -51,8 +51,8 @@ for (let s = 1; s < 300; s++) for (const night of [true, false]) {
   assert(matchEvent(3, 0, s, night).night === night && !matchEvent(3, 0, s).night, 'other maps: day without a pick');
 }
 
-// bot skill: hard bots beat easy ones, over the same matches
-const kills = diff => { let n = 0; for (let seed = 1; seed <= 6; seed++) { const m = createMatch({seed, mode: 0, matchLen: 90, rules: {diff}}); for (let i = 0; i < 6; i++) m.addPlayer({id: i, bot: true}); for (let i = 0; i < 60 * 60; i++) m.step(); n += m.ents.reduce((a, e) => a + e.score, 0); } return n; };
+// bot skill: hard bots beat easy ones, over the same matches. 24 matches: with 6, normal and hard were only 2 kills apart, so any map change could flip it
+const kills = diff => { let n = 0; for (let seed = 1; seed <= 24; seed++) { const m = createMatch({seed, mode: 0, matchLen: 90, rules: {diff}}); for (let i = 0; i < 6; i++) m.addPlayer({id: i, bot: true}); for (let i = 0; i < 60 * 60; i++) m.step(); n += m.ents.reduce((a, e) => a + e.score, 0); } return n; };
 const [easy, mid, hard] = [0, 1, 2].map(kills);
 assert(easy < mid && mid < hard, `kills per skill: ${easy}, ${mid}, ${hard}`);
 assert(SK.length === 3 && CTF_BOTS.length === 3, '3 skills');
