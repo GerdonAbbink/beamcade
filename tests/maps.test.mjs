@@ -196,7 +196,7 @@ async function testBuild() {
       assert(built.bits.pads >= (NAMES[a] === 'Playroom' || NAMES[a] === 'Kitchen' ? 4 : 6), NAMES[a] + ' jump pads');
       assert(built.bits.portals === (NAMES[a] === 'Pinball' ? 4 : 2), NAMES[a] + ' portal pairs');
       assert(built.bits.floaters >= 4, NAMES[a] + ' floating platforms');
-      assert(built.bits.movers === (NAMES[a] === 'Factory' ? 10 : 1), NAMES[a] + ' moving platform');
+      assert(built.bits.movers === (NAMES[a] === 'Factory' ? 10 : NAMES[a] === 'Battlefield' ? 7 : 1), NAMES[a] + ' moving platform');
       assert(built.bits.items >= 3, NAMES[a] + ' item spots');
       assert(built.bits.spawns >= 12, NAMES[a] + ' spawns');
       assert(built.bits.waypoints >= 20, NAMES[a] + ' bot waypoints');

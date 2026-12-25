@@ -583,6 +583,24 @@ function boxUnder(movers, x, y, z) {
   for (const {box, b} of movers) if (box && y > b.max[1] - .3 && x > b.min[0] - RAD && x < b.max[0] + RAD && z > b.min[2] - RAD && z < b.max[2] + RAD) return Math.max(0, b.max[1]);
   return 0;
 }
+// the tank column of the Battlefield: three tanks come in one after the other through the north gate, drive south on the east side of the wreck, turn round outside
+// and come back on the west side, so both teams get the same. All by the clock. A tank is two boxes, hull and turret: you can jump on the hull and step up on the turret.
+// lane = x of the middle of the way, v = speed, gap = seconds between two tanks, out = z where a tank is all gone behind the wall, back = when the first one returns
+const TANK = {n: 3, lane: 11.1, w: 3.2, d: 6, h: 1.2, tw: 2.5, td: 3.4, th: .59, v: 6, gap: 2.2, out: 43.2, back: 15.4};
+const TANK_LANES = [1, -1].map(s => [s * TANK.lane, 0, TANK.w + .6, 80]); // cover stays out of here, see COVER
+// tank i at time t (match clock), from = when the event starts: {x, z}, or null when it is not on the field
+function tankAt(t, from, i) {
+  if (from == null) return null;
+  const k = t - from - i * TANK.gap, s = k < TANK.back ? 1 : -1, z = -TANK.out + (s > 0 ? k : k - TANK.back) * TANK.v;
+  return k < 0 || z > TANK.out ? null : {x: s * TANK.lane, z: s * z};
+}
+// someone at x, y, z (feet) in front of a hull or turret b: where it pushes them, [x, z], or null. It shoves you along and slowly off to the side.
+// Close to the gate it does that sooner and faster, so nobody gets stuck between a tank and the wall
+function tankPush(b, x, y, z) {
+  const cx = (b.min[0] + b.max[0]) / 2, w = (b.max[0] - b.min[0]) / 2 + RAD, dir = cx > 0 ? 1 : -1, front = dir > 0 ? b.max[2] : -b.min[2], gap = z * dir - front;
+  if (Math.abs(x - cx) >= w || gap <= -.5 || gap >= (front > 33 ? 3.2 : RAD) || b.max[1] - y <= .001 || y + HGT <= b.min[1]) return null;
+  return [x + (x < cx ? -1 : 1) * (front > 33 ? .1 : .03), gap < RAD ? dir * (front + RAD + .001) : z];
+}
 // someone at x, y, z (feet) and the head b. Beside it or on top: null, the normal walls and floors do the rest. Under it: dead = pressed onto the belt,
 // else where to go: down with the head while in the air, or out from under its edge when only a shoulder is caught. floor = the belt, or the top of a box
 function pressOn(b, x, y, z, floor = 0) {
@@ -603,7 +621,7 @@ const COVER_WALLS = [[-14, 24, 0], [14, -24, 0], [24, 14, 1], [-24, -14, 1]], CO
 const COVER = [
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.5, 9], keep: [[11, 0, 3]], lane: {w: 6, d: 6, y: 5.5, at: a => [-8, Math.sin(a) * 28]}},
   {mid: [-14, 11.6, 6], wall: [6, 2, 4], pillar: [2.5, 9], crates: [[38, -20, 2.56], [-38, 22, 2.24], [6, 38, 1.92], [-37, -4, 1.76]], racePillars: [[16, 0], [-16.9, 0], [0, 16], [0, -16]], keep: [[13.5, 0, 3], [-16, 0, 3]], lane: {w: 3.2, d: 3.2, y: 0, at: a => [Math.cos(a) * 20, Math.sin(a) * 20]}},
-  {mid: [-8.2, 8.2, 3.8], wall: [8, 1.2, 1.6], pillar: [2.5, 7], crates: [[8, 22, 2], [-8, -22, 2], [22, -8, 2], [-22, 8, 2]], keep: [[9.5, -1.5, 3]], lane: {w: 5.4, d: 5.4, y: 0, at: () => [-8, -8]}},
+  {mid: [-8.2, 8.2, 3.8], wall: [8, 1.2, 1.6], pillar: [2.5, 7], crates: [[8, 22, 2], [-8, -22, 2], [22, -8, 2], [-22, 8, 2]], keep: [[9.5, -1.5, 3]], flat: TANK_LANES, lane: {w: 5.4, d: 5.4, y: 0, at: () => [-8, -8]}},
   {mid: [-8.2, 8.2, 3], wall: [6, 2, 1.6], pillar: [2.5, 7], keep: [[9.5, -1.5, 3], [14, 9.2, 1.3], [-14, 9.2, 1.3], [17.5, 9.2, 1.1], [-17.5, 9.2, 1.1], [28, -5.8, 1.3], [-28, -5.8, 1.3], [31.5, -5.8, 1.1], [-31.5, -5.8, 1.1]], lane: {w: 4, d: 3, y: 7, at: a => [Math.sin(a) * 22, -6]}},
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.2, 9], keep: [[11, 0, 3]], lane: {w: 5.4, d: 3.2, y: 4.35, at: a => [Math.sin(a) * 21, Math.cos(a) * 10]}},
   {mid: [-8.2, 8.2, 3], wall: [8, 1.1, 1.15], pillar: [1.2, 8], keep: [[9.5, -1.5, 3]], lane: {w: 4.2, d: 3.2, y: 5.7, at: a => [Math.sin(a) * 20, -8 + Math.cos(a) * 6]}},
@@ -644,7 +662,7 @@ function shuffleCover(arena, race, map, rnd) {
     if (hillSpots(arena, plan).some(([hx, hz]) => hits(hx, hz, 4.2, 3.2))) return false;
     // jump pad flights (gravity 24): nothing to bump into on the way
     for (const p of map.pads) for (let t = .05; t < p.vy / 12; t += .05) if (p.vy * t - 12 * t * t < h + .3 && far(p.x + p.dx * p.push * t, p.z + p.dz * p.push * t) < .9) return false;
-    // conveyor belts stay free, with a little room beside them
+    // conveyor belts and the way of the tanks stay free, with a little room beside them
     if (o.flat && o.flat.some(([bx, bz, bw, bd]) => hits(bx, bz, bw / 2 + .8, bd / 2 + .8))) return false;
     // moving platform, with headroom for whoever stands under it
     if (h + 2 > lane.y) for (let i = 0; i < 128; i++) { const [mx, mz] = lane.at(i / 128 * Math.PI * 2); if (hits(mx, mz, lane.w / 2 + 1.4, lane.d / 2 + 1.4)) return false; }
@@ -772,6 +790,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   const addPad = (x, z, dx, dz, vy, push) => { pads.push({x, z, dx, dz, vy, push}); };
   const addPortal = (x, z, nx, nz, y) => { portals.push({x, y, z, nx, nz}); };
   const addFloat = (x, z, w, d, top) => { addBox(x, z, w, d, top - .5, .5); floaters.push({x, z, top}); };
+  const column = {from: null}; // the Battlefield: second of the match clock at which the tanks come, null = never, see tankAt()
   const line = {rush: null}; // the Factory: {from, to} on the match clock makes the press fast, with box also boxes, see boxRush()
   const addMover = (w, d, h, fn) => {
     const cur = fn(0);
@@ -883,6 +902,11 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
       for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
       for (const [dx, dz] of [[2.2, 2.2], [-2.2, 2.2], [2.2, -2.2], [-2.2, -2.2]]) addBox(-8 + dx, -8 + dz, .25, .25, 0, 7);
       addMover(4, 4, .5, t => ({x: -8, y: .5 + 5.5 * (.5 - .5 * Math.cos(t * .5)), z: -8}));
+    }
+    // the tanks of the big event wait far below the floor: all hulls, then all turrets
+    if (plan && mode < 5) for (const [w, d, bh, top] of [[TANK.w, TANK.d, TANK.h, TANK.h], [TANK.tw, TANK.td, TANK.th, TANK.h + TANK.th]]) for (let i = 0; i < TANK.n; i++) {
+      addMover(w, d, bh, t => { const q = tankAt(t, column.from, i); return q ? {x: q.x, y: top, z: q.z} : {x: 0, y: -50, z: 0}; });
+      movers[movers.length - 1].tank = true;
     }
     spawns.push([3, -2, 2.5]);
     hill = {x: 0, z: 0, w: 10, d: 6, top: 2.5, ap: {x: 9.5, y: 0, z: -1.5}};
@@ -1104,7 +1128,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   solidPortalFrames(arena, portals, addBox);
   const props = scatterProps(arena, mode, seed, {boxes, ramps, pads, portals, spawns, plan, towers, jets, rareSpot});
   for (const p of props) { const b = addBox(p.x, p.z, p.w, p.d, 0, p.h); b.prop = true; }
-  return {seed, arena, mode, boxes, ramps, vents, jets, belts, line, pads, portals, spawns, floaters, towers, movers, items, waypoints, rampEnds, towerTops, hills, hill, flags, race, rareSpot, cover, props, rng};
+  return {seed, arena, mode, boxes, ramps, vents, jets, belts, line, column, pads, portals, spawns, floaters, towers, movers, items, waypoints, rampEnds, towerTops, hills, hill, flags, race, rareSpot, cover, props, rng};
 }
 
 function overlap(e, b) {
@@ -1564,7 +1588,7 @@ export function fogSight(arena, seed) {
 
 // big events: with some luck, and at most once a match, the map does one big thing. Everything follows from the match clock, so everyone online has it at the same moment,
 // also who joins late. A new event: add its map here, and in index.html what it looks like (EVFX). This block must be the same in index.html and sim.js (tests/big-events.test.mjs).
-const EVENTS = {1: 'lights', 8: 'boxes'}, EVWARN = 5, EVLEN = {lights: Infinity, boxes: 25}; // map number: event. Seconds of warning, and how long each event lasts (Infinity = till the match ends)
+const EVENTS = {1: 'lights', 2: 'tanks', 8: 'boxes'}, EVWARN = 5, EVLEN = {lights: Infinity, tanks: 35, boxes: 25}; // map number: event. Seconds of warning, and how long each event lasts (Infinity = till the match ends)
 const EVCHANCE = .5; // about one match in two has its event
 const DARKSEE = 61.6; // lights off: how far bots see, as in a night match
 const eventStart = len => len >= 150 ? 80 : 15; // between the rare power-ups and before the zone shrinks
@@ -1581,7 +1605,7 @@ export function matchEvent(arena, mode, seed, pick, rules = {}) {
   const live = !!k && mode < 5 && (luck || rules.event === 'always') && rules.event !== 'off' && !(k === 'boxes' && rules.press === 'off');
   return {live, night: pick == null ? live && EVENTS[arena] === 'lights' && rnd() < .5 : pick};
 }
-export {bigEvent, eventStart, EVENTS, EVCHANCE, EVWARN, EVLEN, DARKSEE};
+export {TANK, tankAt, tankPush, bigEvent, eventStart, EVENTS, EVCHANCE, EVWARN, EVLEN, DARKSEE};
 
 // King of the hill online: which of the count spots is the hill after n moves. From the match seed, so every screen knows it without asking
 export function hillAt(seed, n, count) {
@@ -1920,6 +1944,7 @@ export function createMatch(opts = {}) {
   // lights off, by the event or because the match started at night: bots see as far as in an offline night match
   const event = matchEvent(arena, mode, seed, rules.night, rules);
   if (map.line) map.line.rush = pressPlan(rules.press, event.live ? eventStart(matchLen) : null);
+  if (event.live && EVENTS[arena] === 'tanks') map.column.from = eventStart(matchLen);
   const darkSight = () => { const ev = event.live && bigEvent(arena, mode, matchLen, timeLeft), flip = !!ev && ev.on && ev.k === 'lights'; return event.night !== flip ? DARKSEE : Infinity; };
   const inFog = (e, b) => Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) > Math.min(sight, darkSight()) && !hunts(e, b);
 
@@ -2027,11 +2052,13 @@ export function createMatch(opts = {}) {
         if (!e.alive || !e.ground) continue;
         if (Math.abs(e.y - m.b.max[1]) < .08 && e.x > m.b.min[0] - RAD && e.x < m.b.max[0] + RAD && e.z > m.b.min[2] - RAD && e.z < m.b.max[2] + RAD) {
           e.x += dx; e.y += dy; e.z += dz;
+          if (m.tank) e.z = Math.max(RAD - 40, Math.min(40 - RAD, e.z)); // the wall sweeps you off the back
         }
       }
       m.b.min[0] = p.x - m.w / 2; m.b.max[0] = p.x + m.w / 2; m.b.min[2] = p.z - m.d / 2; m.b.max[2] = p.z + m.d / 2; m.b.min[1] = p.y - m.h; m.b.max[1] = p.y;
       m.last.x = p.x; m.last.y = p.y; m.last.z = p.z;
       if (m.box && p.y > 0) for (const e of ents) if (e.alive) { const z = boxPush(m.b, e.x, e.y, e.z); if (z !== null) e.z = z; }
+      if (m.tank && p.y > 0) for (const e of ents) if (e.alive) { const q = tankPush(m.b, e.x, e.y, e.z); if (q) { e.x = q[0]; e.z = q[1]; } }
       if (m.press) for (const e of ents) if (e.alive) {
         const q = pressOn(m.b, e.x, e.y, e.z, boxUnder(map.movers, e.x, e.y, e.z)); e.pressed = !!(q && q.dead);
         if (!q) continue;
