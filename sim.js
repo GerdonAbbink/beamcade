@@ -827,7 +827,8 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     }
     const px = o.line || 0; // line = this far beside a belt through the middle
     addPad(px, 11, 0, -1, 15, 7); addPad(-px, -11, 0, 1, 15, 7);
-    addPad(-10, 10, -.7071, .7071, 18, 7); addPad(10, -10, .7071, -.7071, 18, 7);
+    const up = mode === 5 ? 18 : 19.5; // high enough to land on the middle of the deck, not on its edge (rail race keeps the old jump)
+    addPad(-10, 10, -.7071, .7071, up, 7); addPad(10, -10, .7071, -.7071, up, 7);
     for (const p of portalSpots(arena, mode === 5)) addPortal(...p);
     spawns.push(...SPAWNS.map(p => !o.line ? p : !p[0] ? [Math.sign(p[1]) * -6.5, p[1]] : Math.abs(p[0]) === 20 ? [Math.sign(p[0]) * 18.4, p[1]] : p)); // not on a belt
   };
@@ -1042,6 +1043,8 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     addFloat(-16, 16, 6, 6, 6); addFloat(16, -16, 6, 6, 6);
     addFloat(-30, 0, 5, 5, 3.5); addFloat(30, 0, 5, 5, 3.5);
     layout({mesa: mode === 5 ? 10 : 11.5, extra: (x, z, sx, sz) => { addBox(x, z, 6, 6, 0, 1.5); addBox(x - sx * 1.5, z - sz * 1.5, 1.5, 1.5, 1.5, 2); }});
+    // a ramp up to each side deck, on the outer half and away from the tower ramps (rail race: none, as before)
+    if (mode !== 5) for (const s of [1, -1]) addRamp('z', s * 9.5, s * 2.5, Math.min(s * 30, s * 32.5), Math.max(s * 30, s * 32.5), 3.5);
     const {walls, pillars} = shuffled();
     for (const [x, z] of pillars) addBox(x, z, 2.5, 2.5, 0, 9);
     for (const [x, z, w, d] of walls) addBox(x, z, w, d, 0, 1.6);
@@ -1425,7 +1428,9 @@ export function buildNav(map) {
       link(a, b, Math.hypot(di, dj) + (rise > .6 ? 2 : 0) + Math.max(0, -rise - 1) * .3 + (b.edge ? 2.5 : 0));
     }
   }
-  // jump pads: fly one for real to see where it lands, then again from the rim at a run, from all sides. Only a pad that always gets there counts.
+  // jump pads: fly one for real to see where it lands, then again from the rim at a run, from all sides.
+  // A pad that always gets there counts from everywhere around it, any other pad only from the sides where a run (also a bit askew) does.
+  // Not in Capture the flag: a bot that misses such a pad now and then can try again for a power-up, but not with a flag.
   const fly = (p, vx, vz, to) => {
     const e = {x: p.x - vx / 6, y: 0, z: p.z - vz / 6, vx, vy: 0, vz, yaw: 0, ground: true, dashCd: 9, pw: {}, prtCd: 9, inp: {fwd: to ? 1 : 0, side: 0, jump: false, dash: false}};
     if (to) e.yaw = Math.atan2(-vx, -vz); // running in
@@ -1435,10 +1440,12 @@ export function buildNav(map) {
   };
   for (const p of map.pads) {
     const e = fly(p, 0, 0), land = nodeAt(e.x, e.y, e.z);
-    const sure = land && [[9, 0], [-9, 0], [0, 9], [0, -9], [6.4, 6.4], [6.4, -6.4], [-6.4, 6.4], [-6.4, -6.4]].every(([vx, vz]) => { const q = fly(p, vx, vz, land); return q.ground && Math.abs(q.y - land.y) < .7; });
+    const lands = (vx, vz) => { const q = fly(p, vx, vz, land); return q.ground && Math.abs(q.y - land.y) < .7; };
+    const sure = land && [[9, 0], [-9, 0], [0, 9], [0, -9], [6.4, 6.4], [6.4, -6.4], [-6.4, 6.4], [-6.4, -6.4]].every(v => lands(...v));
+    const from = n => { const a = Math.atan2(p.z - n.z, p.x - n.x); return [-.5, 0, .5].every(o => lands(9 * Math.cos(a + o), 9 * Math.sin(a + o))); };
     for (const n of nodes) if (n.y < .1 && Math.hypot(n.x - p.x, n.z - p.z) < 2) {
       for (let k = 1; k < n.from.length; k += 2) n.from[k] += 6;
-      if (sure) { n.fly = land; n.pad = p; link(n, land, e.t * tune.maxs); }
+      if (sure || map.mode !== 2 && land && land.y > 2 && from(n)) { n.fly = land; n.pad = p; link(n, land, e.t * tune.maxs); }
     }
   }
   // portals: walk into one from the front or the back, come out of the other
@@ -1856,6 +1863,16 @@ export function createMatch(opts = {}) {
     if (low && Math.hypot(b.x - to.x, b.z - to.z) < 1.2) { b.inp.fwd = 1; b.inp.side = 0; }
   }
 
+  // the next step to a spot up high, or null if there is no way up
+  function climb(b, p) {
+    const r = routeTo('up' + p.x + ',' + p.z, p), n = nav.nodeAt(b.x, b.y, b.z), way = b.ai.upWay ||= {x: 0, z: 0};
+    if (b.ground) {
+      if (!n || !(r.dist[n.i] < Infinity)) return null;
+      nav.step(r, b, way);
+    } else if (way.fly) { way.x = way.fly.x; way.z = way.fly.z; way.jump = false; } // on a jump pad: steer to where it lands
+    return way;
+  }
+
   // the way up a tower: the foot of its ramp, then the top of the ramp
   function navTo(b, g) {
     if (g.y < 2 || b.y > g.y - 1) return g;
@@ -1929,17 +1946,18 @@ export function createMatch(opts = {}) {
       ai.tgt = null;
       ai.wpT -= dt;
       const top = ai.top; // the tower a camper is on its way to, or sits on
-      if (top ? ai.wpT <= 0 : !ai.wp || ai.wpT <= 0 || Math.hypot(ai.wp.x - b.x, ai.wp.z - b.z) < 2) {
+      if (top ? ai.wpT <= 0 : !ai.wp || ai.wpT <= 0 || Math.hypot(ai.wp.x - b.x, ai.wp.z - b.z) < (ai.wp.y > 2 ? 1 : 2) && ai.wp.y < b.y + 2) {
         ai.top = pe.camp && mode !== 4 && map.towerTops.length && rng() < .7 ? map.towerTops[Math.floor(rng() * map.towerTops.length)] : null;
         ai.wp = map.waypoints[Math.floor(rng() * map.waypoints.length)] || {x: 0, y: 0, z: 0};
-        ai.wpT = pe.camp ? 12 : 7;
+        ai.wpT = pe.camp || ai.wp.y > 2 ? 12 : 7;
       }
       if (ai.top) ai.wp = navTo(b, ai.top);
+      const way = !ai.top && ai.wp.y > 2 ? climb(b, ai.wp) : null, to = way || ai.wp; // a power-up up high: by ramp or jump pad
       const sit = ai.top && b.y > ai.top.y - 1 && Math.hypot(ai.top.x - b.x, ai.top.z - b.z) < 3; // up there: stand still and look around
-      const wy = sit ? b.yaw + dt * .8 : Math.atan2(-(ai.wp.x - b.x), -(ai.wp.z - b.z));
+      const wy = sit ? b.yaw + dt * .8 : Math.atan2(-(to.x - b.x), -(to.z - b.z));
       b.yaw += Math.max(-5 * dt, Math.min(5 * dt, angDiff(wy, b.yaw)));
       b.pitch -= Math.max(-5 * dt, Math.min(5 * dt, b.pitch)); // nobody to aim at: gun level again, like offline
-      inp.fwd = sit ? 0 : 1; inp.jump = !sit && ai.hop && skill.move > .6;
+      inp.fwd = sit ? 0 : 1; inp.jump = way ? way.jump : !sit && ai.hop && skill.move > .6; // no hops on the way up: a jump pad only works with your feet on it
     }
     botToRare(b);
     if (Math.hypot(b.x, b.z) > zoneR - 4) {
