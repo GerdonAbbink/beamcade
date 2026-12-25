@@ -8517,7 +8517,7 @@ function spawn(e) {
   e.pos.set(s[0], s[2] || 0, s[1]); e.vel.set(0, 0, 0); e.prevPos.copy(e.pos);
   e.yaw = Math.atan2(s[0], s[1]); e.pitch = 0; e.prevYaw = e.yaw; e.prevPitch = 0;
   e.pw = {};
-  e.alive = true; e.charge = 1; e.prot = SPAWNPROT; e.lock = e.still = SPAWNLOCK; e.dashCd = 0; e.ground = false; e.jumpT = e.railT = 0; e.ai.tgt = null; e.ai.wp = null; e.ai.goal = null; e.ai.ctfOn = false; e.ai.ctfR = mode === 2 ? ctfP().react : 0; e.ai.detourT = 0; e.ai.ctfD = null; e.ai.ctfStuck = 0;
+  e.alive = true; e.charge = 1; e.prot = SPAWNPROT; e.lock = e.still = SPAWNLOCK; e.dashCd = 0; e.ground = false; e.jumpT = e.railT = 0; e.ai.tgt = null; e.ai.wp = null; e.ai.goal = null; e.ai.item = null; e.ai.ctfOn = false; e.ai.ctfR = mode === 2 ? ctfP().react : 0; e.ai.detourT = 0; e.ai.ctfD = null; e.ai.ctfStuck = 0;
   if (e.mesh) e.mesh.visible = true;
   if (e === player) { $('dead').hidden = true; stepCamReset(); }
   spawnFx(e);
@@ -10140,6 +10140,18 @@ function ctfP() {
   for (const k in a) o[k] = a[k] + (b[k] - a[k]) * f;
   return o;
 }
+// Power-ups for bots, like a player: every few seconds a look around, and now and then a run to the nearest one that lies there.
+// In a fight only to one close by, and never to a kind the bot still has. This block must be the same in index.html and sim.js (tests/bot-items.test.mjs).
+const ITEMSEE = 30, ITEMNEAR = 14, ITEMWISH = .7, ITEMRUN = 10; // metres it looks, metres in a fight, chance per look, seconds before it gives up
+function pickItem(items, x, z, pw, fight, zone) {
+  let best = null, bd = fight ? ITEMNEAR : ITEMSEE;
+  for (const it of items) {
+    const d = Math.hypot(it.x - x, it.z - z), has = pw && (it.kind === 'shield' ? pw.shield : pw[it.kind] > 0);
+    if (it.t > 0 || has || d >= bd || Math.hypot(it.x, it.z) > zone - 4) continue;
+    bd = d; best = it;
+  }
+  return best;
+}
 const ctfDist = (b, p) => Math.hypot(b.pos.x - p.x, b.pos.z - p.z);
 function ctfGoal(b) {
   if (mode !== 2 || !b.team) return null;
@@ -10188,11 +10200,36 @@ function ctfMust(b, dt) {
   }
   return ai.ctfOn ? g : null;
 }
+// where to walk now for this power-up, or null if this bot knows no way up: straight, by the ramp to its deck, or by a jump pad that points at it
+function itemWay(b, it) {
+  const out = b.ai.navV.set(it.x, it.y, it.z);
+  if (it.y < 2 || b.pos.y > it.y - 1) return out;
+  const re = rampTo(b, out);
+  if (re && Math.abs(re.hi.y - it.y) < 1 && Math.hypot(re.hi.x - it.x, re.hi.z - it.z) < 6) return navTo(b, out);
+  const p = pads.find(p => { const dx = it.x - p.x, dz = it.z - p.z, l = Math.hypot(dx, dz); return l > 4 && l < 11 && (dx * p.dx + dz * p.dz) / l > .95; });
+  if (!p) return null;
+  return b.ground ? out.set(p.x, 0, p.z) : out; // in the air: steer to the deck
+}
+function botToItem(b, dt, fight) {
+  const ai = b.ai;
+  if (mode === 2 || mode === 4 && hill || SOLO() || b.rare || ai.wantRare && rare.on && !rare.holder) { ai.item = null; return null; }
+  ai.itemT = (ai.itemT ?? 1) - dt;
+  if (ai.item && (ai.item.t > 0 || ai.itemT <= 0 || !items.includes(ai.item))) { ai.item = null; ai.itemT = 2 + Math.random() * 3; }
+  if (!ai.item && ai.itemT <= 0) {
+    ai.itemT = 2 + Math.random() * 3;
+    if (Math.random() < ITEMWISH * ((PERS[b.name] || {}).camp ? .5 : 1)) ai.item = pickItem(items, b.pos.x, b.pos.z, b.pw, fight, zoneR);
+    if (ai.item) ai.itemT = ITEMRUN;
+  }
+  const way = ai.item && itemWay(b, ai.item);
+  if (!way) ai.item = null;
+  return way;
+}
 function botGoal(b) {
   const out = b.ai.navV;
   if (mode === 2 && b.team) return (b.flag || b.ai.ctfOn) ? ctfGoal(b) : null;
   if (rare.on && !rare.holder && b.ai.wantRare) return out.set(rare.x, rare.y, rare.z);
   if (mode === 4 && hill) return onHill(b) ? out.set(hill.x + hillSide(hill, b.pos.x) + Math.sin(gt + b.name.length) * (hill.beside ? 1 : 3), 0, hill.z + Math.cos(gt * .7) * 2) : hillGoal(b, out);
+  if (b.ai.item) return itemWay(b, b.ai.item);
   return null;
 }
 
@@ -10283,7 +10320,8 @@ function botThink(b, dt) {
   // CTF objective, carrying the flag, or outside the zone: run there whatever you are aiming at
   const ctf = mode === 2 && b.team ? (b.flag || b.ai.ctfOn ? ctfGoal(b) : null) : null;
   if (ai.detourT > 0) ai.detourT -= dt;
-  const must = ctf ? (ai.detourT > 0 && ai.detour ? ai.detour : ctfNav(b, ctf)) : b.flag ? navTo(b, flags[b.team].home) : Math.hypot(b.pos.x, b.pos.z) <= zoneR - 4 && ai.wantRare && rare.on && !rare.holder ? navTo(b, ai.mustV.set(rare.x, rare.y, rare.z)) : Math.hypot(b.pos.x, b.pos.z) > zoneR - 4 ? ai.mustV.copy(scZero) : mode === 4 && hill && !onHill(b) ? hillGoal(b, ai.mustV) : null;
+  const must = ctf ? (ai.detourT > 0 && ai.detour ? ai.detour : ctfNav(b, ctf)) : b.flag ? navTo(b, flags[b.team].home) : Math.hypot(b.pos.x, b.pos.z) <= zoneR - 4 && ai.wantRare && rare.on && !rare.holder ? navTo(b, ai.mustV.set(rare.x, rare.y, rare.z)) : Math.hypot(b.pos.x, b.pos.z) > zoneR - 4 ? ai.mustV.copy(scZero) : mode === 4 && hill && !onHill(b) ? hillGoal(b, ai.mustV) : botToItem(b, dt, !!(tg && tg.alive));
+  if (ai.item) inp.jump = false; // a jump pad only works with your feet on it
   if (must && tg && tg.alive) {
     let dx = must.x - b.pos.x, dz = must.z - b.pos.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
     const sy = Math.sin(b.yaw), cy = Math.cos(b.yaw);

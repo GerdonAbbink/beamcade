@@ -1498,6 +1498,19 @@ export function buildNav(map) {
   return {nodes, nodeAt, field, step};
 }
 
+// Power-ups for bots, like a player: every few seconds a look around, and now and then a run to the nearest one that lies there.
+// In a fight only to one close by, and never to a kind the bot still has. This block must be the same in index.html and sim.js (tests/bot-items.test.mjs).
+const ITEMSEE = 30, ITEMNEAR = 14, ITEMWISH = .7, ITEMRUN = 10; // metres it looks, metres in a fight, chance per look, seconds before it gives up
+function pickItem(items, x, z, pw, fight, zone) {
+  let best = null, bd = fight ? ITEMNEAR : ITEMSEE;
+  for (const it of items) {
+    const d = Math.hypot(it.x - x, it.z - z), has = pw && (it.kind === 'shield' ? pw.shield : pw[it.kind] > 0);
+    if (it.t > 0 || has || d >= bd || Math.hypot(it.x, it.z) > zone - 4) continue;
+    bd = d; best = it;
+  }
+  return best;
+}
+
 function mkEnt(id, name, bot) {
   return {
     id, name, bot: !!bot, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0,
@@ -1627,7 +1640,7 @@ export function createMatch(opts = {}) {
     e.x = s[0]; e.y = s[2] || 0; e.z = s[1]; e.vx = e.vy = e.vz = 0;
     e.yaw = Math.atan2(s[0], s[1]); e.pitch = 0;
     e.pw = {}; e.alive = true; e.charge = 1; e.prot = SPAWNLOCK + rules.shield; e.lock = SPAWNLOCK; e.fireBuf = 0; e.dashCd = 0; e.ground = false; e.jumpT = e.railT = 0;
-    e.ai.tgt = e.ai.fly = e.ai.wp = e.ai.top = null; e.ai.railT = 0; e.raceIdx = e.raceIdx || 0;
+    e.ai.tgt = e.ai.fly = e.ai.wp = e.ai.top = e.ai.item = null; e.ai.railT = 0; e.raceIdx = e.raceIdx || 0;
     emit(3, e.id, 255, {x: e.x, y: e.y, z: e.z, rfx: e.rfx | 0});
   }
 
@@ -1863,6 +1876,25 @@ export function createMatch(opts = {}) {
     if (low && Math.hypot(b.x - to.x, b.z - to.z) < 1.2) { b.inp.fwd = 1; b.inp.side = 0; }
   }
 
+  // run to a power-up, whatever the bot aims at
+  function botToItem(b, dt, fight) {
+    const ai = b.ai;
+    if (mode === 2 || mode === 4 && hill || SOLO || b.rare || ai.wantRare && rare.state === 2) { ai.item = null; return; }
+    ai.itemT = (ai.itemT ?? 1) - dt;
+    if (ai.item && (ai.item.t > 0 || ai.itemT <= 0)) { ai.item = null; ai.itemT = 2 + rng() * 3; }
+    if (!ai.item && ai.itemT <= 0) {
+      ai.itemT = 2 + rng() * 3;
+      if (rng() < ITEMWISH * ((PERS[b.name] || {}).camp ? .5 : 1)) ai.item = pickItem(map.items, b.x, b.z, b.pw, fight, zoneR);
+      if (ai.item) ai.itemT = ITEMRUN;
+    }
+    const way = ai.item && climb(b, ai.item);
+    if (!way) { ai.item = null; return; }
+    const dx = way.x - b.x, dz = way.z - b.z, l = Math.hypot(dx, dz), sy = Math.sin(b.yaw), cy = Math.cos(b.yaw);
+    if (l < .1) return;
+    b.inp.fwd = (dx * -sy + dz * -cy) / l; b.inp.side = (dx * cy + dz * -sy) / l; b.inp.jump = way.jump;
+    if (!fight) { ai.top = null; ai.wp = {x: way.x, y: 0, z: way.z}; ai.wpT = 1; } // nobody to aim at: look where you go
+  }
+
   // the next step to a spot up high, or null if there is no way up
   function climb(b, p) {
     const r = routeTo('up' + p.x + ',' + p.z, p), n = nav.nodeAt(b.x, b.y, b.z), way = b.ai.upWay ||= {x: 0, z: 0};
@@ -1959,6 +1991,7 @@ export function createMatch(opts = {}) {
       b.pitch -= Math.max(-5 * dt, Math.min(5 * dt, b.pitch)); // nobody to aim at: gun level again, like offline
       inp.fwd = sit ? 0 : 1; inp.jump = way ? way.jump : !sit && ai.hop && skill.move > .6; // no hops on the way up: a jump pad only works with your feet on it
     }
+    botToItem(b, dt, !!(tg && tg.alive));
     botToRare(b);
     if (Math.hypot(b.x, b.z) > zoneR - 4) {
       const wy = Math.atan2(b.x, b.z);
@@ -2144,6 +2177,7 @@ export function createMatch(opts = {}) {
     e.lives = rules.lives;
     ents.push(e);
     if (bot && mode === 2) for (const t of [1, 2]) routeTo('base' + t, flags[t].home); // now, not in the middle of the match
+    else if (bot && !SOLO && !(mode === 4 && hill)) nav ||= buildNav(map); // the same, for the way to power-ups
     spawn(e);
     emit(6, e.id, 255, {name: e.name, bot: e.bot, rfx: e.rfx | 0});
     return e;
