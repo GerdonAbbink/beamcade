@@ -1797,6 +1797,8 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
 .endhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 12px}
 #menu .endhead h2{display:block;margin:0;font-size:32px;line-height:1.1;color:var(--ink);text-shadow:none;letter-spacing:0}
 #menu .endhead p{display:block;margin:0;font-size:18px;opacity:1;white-space:nowrap;color:var(--l)}
+#menu .endhead:has(.note) h2{flex:none;white-space:nowrap}
+#menu .endhead p+.note{font-size:14px;white-space:normal;text-align:right;color:inherit}
 #endGain{color:var(--c);margin-left:6px}
 #menu :is(#result,#scoreLast) .scoreboard:not(.teams){border-radius:12px}
 #menu :is(#result,#scoreLast) table{font-size:17px;font-variant-numeric:tabular-nums}
@@ -9283,12 +9285,14 @@ const netFx = {
   // a win counts for badges and the daily challenge. Same rules as endMatch(). Online has no mutator, so that badge stays offline. diff = bot skill
   pay(xp, won, deaths, kills, draw, diff) {
     addMatch({r: won ? 1 : draw ? 2 : 0, k: kills, d: deaths, o: 1});
-    addBank(player.style); addXP(xp); weekAdd(lastXP);
-    announce('+' + player.style + ' style for the shop', 'g'); announce('+' + xp + ' XP', 's');
     // last standing: the place you went out on. Not out = the time ran out, the last to die = second
     const others = ents.filter(e => e !== player && e.inMatch);
     const place = won ? 1 : player.outPlace || (deaths >= livesMax() ? 2 : 1 + others.filter(e => (e.deaths || 0) < deaths || (e.deaths || 0) === deaths && e.score > kills).length);
-    matchCount(won, place, others.length + 1, diff >= 1);
+    matchCount(won, place, others.length + 1, diff >= 1); // before the match XP, same as offline
+    lastWin = winPay(won, others.length + 1);
+    if (!TRAINING()) addBank(player.style + lastWin);
+    addXP(xp); weekAdd(lastXP);
+    if (!TRAINING()) { announce('+' + (player.style + lastWin) + ' style for the shop', 'g'); announce('+' + xp + ' XP', 's'); }
     if (!won) return;
     if (deaths === 0) stat('flawless');
     if (diff === 2) stat('hard');
@@ -9966,7 +9970,7 @@ function pixResult() {
 function pixCard() {
   const s = player.style, best = pix.best && s > pix.best ? 'New best!' : pix.best ? 'Best ' + pix.best.toLocaleString() : 'First score';
   const box = (n, v, t, c) => `<div class="pod" style="border-color:${c}"><div class="aw" style="color:${c}">${n}</div><b>${v}</b><div class="note">${t}</div></div>`;
-  return `<h2>Pixel range · ${TRAIN_DIFFN[trainDiff]}</h2><div class="pixcard">${box('SCORE', s.toLocaleString(), best, 'var(--l)')}${box('ACCURACY', pixAcc() + '%', `${pix.hits} of ${pix.shots} shots hit`, 'var(--c)')}${box('MISSED PIXELS', pix.missed, `${pix.hits} pixels hit`, 'var(--p)')}</div><p><b id="endGain"></b> · ${pix.hits ? `Average hit time ${(pix.react / pix.hits).toFixed(2)} s · ` : ''}+${s} style for the shop</p>`;
+  return `<h2>Pixel range · ${TRAIN_DIFFN[trainDiff]}</h2><div class="pixcard">${box('SCORE', s.toLocaleString(), best, 'var(--l)')}${box('ACCURACY', pixAcc() + '%', `${pix.hits} of ${pix.shots} shots hit`, 'var(--c)')}${box('MISSED PIXELS', pix.missed, `${pix.hits} pixels hit`, 'var(--p)')}</div><p>${pix.hits ? `Average hit time ${(pix.react / pix.hits).toFixed(2)} s · ` : ''}${NOPAY}</p>`;
 }
 function bindTrainDiff(id) { const el = $(id); if (!el) return; el.addEventListener('click', e => { const b = e.target.closest('[data-td]'); if (!b) return; setTrainDiff(+b.dataset.td); }); }
 // ---------- rail race ----------
@@ -10521,15 +10525,16 @@ function announce(text, cls) {
 }
 // a finished challenge gets its own card: kill messages push each other away too fast. More than one: one after the other
 const chalQ = []; let chalT = 0;
-function chalPop(head, text, pay) {
-  chalQ.push([head, text, pay]);
-  if (state === 'play') say(head);
+// xp only for challenges: those are said out loud too
+function chalPop(head, text, pay, xp) {
+  chalQ.push([head, text, [pay && `+${pay.toLocaleString()} style`, xp && `+${xp} XP`].filter(Boolean).join(' · ')]);
+  if (state === 'play' && xp) say(head);
   if (!chalT) chalNext();
 }
 function chalNext() {
   const q = chalQ.shift(), el = $('chalPop'); el.hidden = true;
   if (!q) { chalT = 0; return; }
-  el.innerHTML = `<small>${esc(q[0])}</small><b>${esc(q[1])}</b><span>+${q[2].toLocaleString()} style</span>`;
+  el.innerHTML = `<small>${esc(q[0])}</small><b>${esc(q[1])}</b><span>${q[2]}</span>`;
   void el.offsetWidth; el.hidden = false; sfx.ann();
   chalT = setTimeout(chalNext, 3000);
 }
@@ -11177,10 +11182,14 @@ function resumeMatch() {
 }
 const placeText = n => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th') + ' place';
 // top line of a finished match: your place, the style you got and the XP (playEndXp counts it up in #endGain)
-const endHead = (title, style, xp) => `<div class="endhead"><h2>${title}</h2><p><b>+${style.toLocaleString()} style</b>${xp ? ' <b id="endGain"></b>' : ''}</p></div>`;
+// extra = what is in the style on top of the match itself. Training pays nothing
+const endHead = (title, style, xp, extra) => `<div class="endhead"><h2>${title}</h2>` + (style == null ? `<p>${NOPAY}</p>` : `<p><b>+${style.toLocaleString()} style</b>${xp ? ' <b id="endGain"></b>' : ''}</p>${extra ? `<p class="note">${extra}</p>` : ''}`) + '</div>';
+const NOPAY = 'Training gives no style and no XP';
 function resultHTML(title) {
-  if (lastRound) Object.assign(lastRound, {title, style: player.style});
-  return endHead(title, player.style, true);
+  const extra = [lastWin && `win +${lastWin.toLocaleString()}`, lastLvPay && `level ${rk.lvl} +${lastLvPay.toLocaleString()}`].filter(Boolean).join(', ');
+  const style = TRAINING() ? null : player.style + lastWin + lastLvPay, more = extra && 'With ' + extra;
+  if (lastRound) Object.assign(lastRound, {title, style, extra: more});
+  return endHead(title, style, true, more);
 }
 // put away everything that belongs to the match
 function clearMatch() {
@@ -11213,13 +11222,14 @@ function endMatch() {
   }
   if (mode === 7) trainNote = pixResult();
   const title = TRAINING() ? trainNote : mode === 5 ? raceNote : TM() ? (tops > 1 ? 'Draw' : b1 === top ? 'Your team wins' : TEAMN[tot.indexOf(top) + 1] + ' team wins') + ' ' + tot.join(' : ') : place === 1 ? (LS() ? 'Last beam standing!' : 'You win') : placeText(place);
-  addBank(player.style);
+  lastWin = winPay(won, rank.length);
+  if (!TRAINING()) addBank(player.style + lastWin);
   addMatch({r: TRAINING() ? 3 : won ? 1 : TM() && tops > 1 && b1 === top ? 2 : 0, k: player.score, d: player.deaths, x: mode === 5 ? (won ? +race.t.toFixed(1) : 0) : mode === 6 ? train.hits : mode === 7 ? pix.hits : undefined, q: mode === 7 ? pixAcc() : undefined});
   wkCheck();
+  matchCount(won, place, rank.length, effDiff() >= 1); // before the match XP: a challenge that ends here pays its own XP first
   lastEndPre = {lvl: rk.lvl, xp: rk.xp, wp: wk.p, wt: wkTier()};
-  if (mode === 6) addXP(10 + train.hits * 3); else if (mode === 7) addXP(10 + pix.hits * 2); else if (mode === 5) addXP(race.idx * 5 + (won ? 40 : 0)); else addXP(25 + player.score * 10 + Math.floor(player.style / 20) + (won ? 50 : 0) + effDiff() * 10);
+  if (TRAINING()) addXP(0); else if (mode === 5) addXP(race.idx * 5 + (won ? 40 : 0)); else addXP(25 + player.score * 10 + Math.floor(player.style / 20) + (won ? 50 : 0) + effDiff() * 10);
   weekAdd(lastXP);
-  matchCount(won, place, rank.length, effDiff() >= 1);
   if (won) {
     if (player.deaths === 0) stat('flawless');
     if (effDiff() === 2) stat('hard');
@@ -11449,6 +11459,7 @@ const BADGES = [
   ['play', 'Playtime', 'Win 3 matches in the playroom'], ['mut', 'Mutant', 'Win 3 matches with the mutator on'], ['head', 'Head hunter', '50 headshots']
 ];
 const NEED = {head: 50, midair: 35, air: 80, long: 35, speed: 35, streak: 10, flags: 18, portal: 18, rail: 18, flawless: 3, hard: 3, survivor: 3, play: 3, mut: 3};
+const BADGEPAY = 5000; // style, once for each badge
 function loadBd() {
   let x = null;
   try { x = JSON.parse(localStorage.getItem('beamcade-badges') || 'null'); } catch (e) {}
@@ -11463,7 +11474,7 @@ function earn(id) {
   if (!bd.got) bd.got = {};
   if (bd.got[id]) return;
   bd.got[id] = true;
-  const b = BADGES.find(b => b[0] === id); announce('Badge: ' + b[1], 'g'); sfx.ann();
+  const b = BADGES.find(b => b[0] === id); addBank(BADGEPAY); chalPop('New badge', b[1], BADGEPAY);
   try { localStorage.setItem('beamcade-badges', JSON.stringify(bd)); } catch (e) {}
   drawBadges();
 }
@@ -11476,7 +11487,7 @@ function stat(k) {
 }
 function drawBadges() {
   if (!bd.got) bd.got = {}; if (!bd.stats) bd.stats = {};
-  $('medalHead').innerHTML = `<b>${BADGES.filter(b => bd.got[b[0]]).length} of ${BADGES.length} badges</b>`;
+  $('medalHead').innerHTML = `<b>${BADGES.filter(b => bd.got[b[0]]).length} of ${BADGES.length} badges</b> <span>+${BADGEPAY.toLocaleString()} style each</span>`;
   $('medalGrid').innerHTML = BADGES.map(([id, name, how]) => {
     const got = !!bd.got[id], need = NEED[id] || 1, n = got ? need : Math.min(bd.stats[id] || 0, need);
     return `<div class="tile${got ? ' got' : ''}"><b>${name}</b><span>${got ? 'Got it' : n + ' / ' + need}</span><small>${how}</small><div class="xp"><i style="width:${n / need * 100}%"></i></div></div>`;
@@ -11646,20 +11657,25 @@ function normRank(v) {
 let rk = {lvl: 1, xp: 0, v: RK_CURVE}, rankCurveOld = true;
 try { const v = JSON.parse(localStorage.getItem('beamcade-rank') || 'null'); rankCurveOld = !v || (v.v | 0) < RK_CURVE; rk = normRank(v); } catch (e) { rk = normRank(null); }
 try { localStorage.setItem('beamcade-rank', JSON.stringify(rk)); } catch (e) {}
+const LEVELPAY = 1000, WINPAY = 1000; // style: a new level pays its number x LEVELPAY, a win pays WINPAY
+// a match all alone is no win, but a rail race always is alone. Training never pays
+const winPay = (won, size) => won && !TRAINING() && (size > 1 || mode === 5) ? WINPAY : 0;
+let lastWin = 0, lastLvPay = 0; // what the last match paid on top of its style
 let lastXP = 0, lastRankGain = null, lastWkGain = null, lastEndPre = null;
 function addXP(n) {
   n = Math.max(0, Math.floor(+n || 0));
-  lastXP = n;
+  lastXP = n; lastLvPay = 0;
   rk = normRank(rk);
   const oldRank = rankOf(rk.lvl); let ups = 0;
   const beforeLvl = rk.lvl, beforeXp = rk.xp;
   rk.xp += n;
-  while (rk.xp >= needXP(rk.lvl)) { rk.xp -= needXP(rk.lvl); rk.lvl++; ups++; }
+  while (rk.xp >= needXP(rk.lvl)) { rk.xp -= needXP(rk.lvl); rk.lvl++; ups++; lastLvPay += rk.lvl * LEVELPAY; }
+  if (lastLvPay) addBank(lastLvPay);
   rk.v = RK_CURVE;
   lastRankGain = {n, beforeLvl, beforeXp, afterLvl: rk.lvl, afterXp: rk.xp, ups};
   try { localStorage.setItem('beamcade-rank', JSON.stringify(rk)); } catch (e) {}
   drawRank();
-  if (ups) { announce('Level ' + rk.lvl, 'g'); tone(500, 1500, .4, 'triangle', .15); }
+  if (ups) { announce('Level ' + rk.lvl + ' · +' + lastLvPay.toLocaleString() + ' style', 'g'); tone(500, 1500, .4, 'triangle', .15); }
   const nr = rankOf(rk.lvl);
   if (nr !== oldRank) { announce('New rank: ' + nr, ''); say('New rank. ' + nr); }
   return `+${n} XP` + (ups ? ` · Level up! Now level ${rk.lvl}` : '') + (nr !== oldRank ? ` · New rank: ${nr}` : '');
@@ -12200,7 +12216,13 @@ function selfNameHTML(plain) {
   return col ? `<span style="color:${col}">${esc(label)}</span>` : esc(label);
 }
 function addBank(n) { bank += n; saveShop(); }
-// weekly unlock track: 15 tiers, points = XP from finished matches, resets Monday. Rewards are the same for everyone in a given week.
+// XP from a finished challenge: for your level and the weekly track, right away. A level or tier it brings gets its own card
+function prizeXP(n) {
+  addXP(n); weekAdd(n);
+  if (lastLvPay) chalPop('Level up', 'Level ' + rk.lvl, lastLvPay);
+  for (const w of lastWkGain.rewards) chalPop('Weekly tier ' + w.t, w.text);
+}
+// weekly unlock track: 15 tiers, points = XP from finished matches and challenges, resets Monday. Rewards are the same for everyone in a given week.
 // item tiers give weekly-only items (negative price), never shop items, so the track stays the only way to get them
 const WK_TIERS = 15, WK_CURVE = 2, WK_OLD_STEP = 300, WK_ITEM = {3: [5000, 30000], 6: [25000, 70000], 9: [50000, 150000], 12: [90000, 260000], 15: [150000, 600000]};
 const wkNeed = t => { t = Math.max(1, Math.min(WK_TIERS, Math.floor(+t || 1))); return 700 + (t - 1) * 80; }; // points to finish this tier
@@ -12886,17 +12908,18 @@ for (const p of document.querySelectorAll('#menu .panel')) {
 
 // daily challenge: same one for everybody on a given day. pay = style for the shop, more for a harder one.
 // Every challenge must be possible: a match can end at 10 frags, so nothing here needs more than 5 kills in one match
+const DAILYXP = 150, TRIALXP = 300;
 const CH = [
-  {id: 'midair', n: 3, pay: 4000, t: 'Get 3 midair kills'}, {id: 'head', n: 5, pay: 3000, t: 'Get 5 headshots'},
-  {id: 'air', n: 5, pay: 2500, t: 'Get 5 air shot kills'}, {id: 'revenge', n: 3, pay: 2000, t: 'Get 3 revenge kills'},
-  {id: 'long', n: 3, pay: 3000, t: 'Get 3 long shots'}, {id: 'flags', n: 2, pay: 3500, t: 'Capture 2 flags'},
-  {id: 'speed', n: 3, pay: 2500, t: 'Get 3 speed kills'}, {id: 'multi', n: 2, pay: 3000, t: 'Get 2 double kills'},
-  {id: 'portal', n: 2, pay: 3500, t: 'Get 2 kills within 3 seconds of going through a portal'}, {id: 'power', n: 3, pay: 2000, t: 'Get 3 kills while you have a power-up'},
-  {id: 'streak', n: 5, pay: 4000, t: 'Get a 5 kill streak'}, {id: 'hill', n: 10, pay: 1500, t: 'Hold the hill for 10 seconds'},
-  {id: 'rail', n: 3, pay: 4000, t: 'Get 3 kills right after a rail jump'}, {id: 'style', n: 2500, pay: 3000, t: 'Score 2500 style in one match'},
-  {id: 'first', n: 1, pay: 2000, t: 'Get the first kill of a match'}, {id: 'mix', n: 3, pay: 3500, t: 'Get a headshot, an air shot and a long shot'},
-  {id: 'last', n: 1, pay: 2500, t: 'Finish in the top 2 of a last standing match'}, {id: 'win', n: 1, pay: 3000, t: 'Win a match on Normal or Hard'},
-  {id: 'pad', n: 2, pay: 4000, t: 'Get 2 air shot kills within 4 seconds of a jump pad'}
+  {id: 'midair', n: 3, pay: 8000, t: 'Get 3 midair kills'}, {id: 'head', n: 5, pay: 6000, t: 'Get 5 headshots'},
+  {id: 'air', n: 5, pay: 5000, t: 'Get 5 air shot kills'}, {id: 'revenge', n: 3, pay: 4000, t: 'Get 3 revenge kills'},
+  {id: 'long', n: 3, pay: 6000, t: 'Get 3 long shots'}, {id: 'flags', n: 2, pay: 7000, t: 'Capture 2 flags'},
+  {id: 'speed', n: 3, pay: 5000, t: 'Get 3 speed kills'}, {id: 'multi', n: 2, pay: 6000, t: 'Get 2 double kills'},
+  {id: 'portal', n: 2, pay: 7000, t: 'Get 2 kills within 3 seconds of going through a portal'}, {id: 'power', n: 3, pay: 4000, t: 'Get 3 kills while you have a power-up'},
+  {id: 'streak', n: 5, pay: 8000, t: 'Get a 5 kill streak'}, {id: 'hill', n: 10, pay: 3000, t: 'Hold the hill for 10 seconds'},
+  {id: 'rail', n: 3, pay: 8000, t: 'Get 3 kills right after a rail jump'}, {id: 'style', n: 2500, pay: 6000, t: 'Score 2500 style in one match'},
+  {id: 'first', n: 1, pay: 4000, t: 'Get the first kill of a match'}, {id: 'mix', n: 3, pay: 7000, t: 'Get a headshot, an air shot and a long shot'},
+  {id: 'last', n: 1, pay: 5000, t: 'Finish in the top 2 of a last standing match'}, {id: 'win', n: 1, pay: 6000, t: 'Win a match on Normal or Hard'},
+  {id: 'pad', n: 2, pay: 8000, t: 'Get 2 air shot kills within 4 seconds of a jump pad'}
 ];
 // A daily you did not finish waits for you, up to 3 of them (G, 2026-12-23). All that are open count at the same time.
 // dl.last = the last day we looked, dl.list = one entry a day: d day, id challenge, p how far, got kinds for "one of each", done = finished and paid.
@@ -12943,13 +12966,13 @@ function drawChal() {
   chalCheck();
   const today = chalToday(), wait = chalWait(), e = today.done && wait.length ? wait[0] : today, c = chOf(e), more = wait.length - (e === today ? 0 : 1);
   const d = $('daily'); d.classList.toggle('done', e.done);
-  const p = Math.min(e.p, c.n), pct = Math.round(p / c.n * 100), pay = '+' + c.pay.toLocaleString() + ' style';
+  const p = Math.min(e.p, c.n), pct = Math.round(p / c.n * 100), pay = '+' + c.pay.toLocaleString() + ' style, ' + DAILYXP + ' XP';
   d.innerHTML = `<b>${e === today ? 'Daily challenge' : 'Missed daily'}</b><div class="chalText">${esc(c.t)}</div><div class="xp"><i style="width:${pct}%"></i></div><small>${e.done ? 'Done! ' + pay : p + ' / ' + c.n + ' · ' + pay}${more ? ' · ' + more + ' more waiting' : ''}</small>`;
 }
 const chalOpen = id => { chalCheck(); return dl.list.filter(e => e.id === id && !e.done && e.d <= dl.last); };
 function chalStep(e, p) {
   const c = chOf(e); e.p = p;
-  if (e.p >= c.n) { e.done = true; addBank(c.pay); trialAdd('daily', 1); chalPop(e.d === dl.last ? 'Daily challenge done' : 'Missed daily done', c.t, c.pay); }
+  if (e.p >= c.n) { e.done = true; addBank(c.pay); chalPop(e.d === dl.last ? 'Daily challenge done' : 'Missed daily done', c.t, c.pay, DAILYXP); prizeXP(DAILYXP); trialAdd('daily', 1); }
   chalSave(); drawChal();
 }
 function chalAdd(id, v, best) { if (oddRoom()) return; for (const e of chalOpen(id)) chalStep(e, best ? Math.max(e.p, v) : e.p + v); }
@@ -12998,7 +13021,8 @@ function trialAdd(id, v) {
   if (tr.got[id]) { if (tr.got[id].includes(v)) return; tr.got[id].push(v); tr.n[id] = tr.got[id].length; } else tr.n[id] += v;
   if (tr.n[id] >= t.n) {
     tr.done.push(id); addBank(t.pay);
-    chalPop(id !== 'boss' && bossOpen() ? 'Weekly trial done, boss trial is open' : 'Weekly trial done', t.name + ': ' + trialText(t), t.pay);
+    chalPop(id !== 'boss' && bossOpen() ? 'Weekly trial done, boss trial is open' : 'Weekly trial done', t.name + ': ' + trialText(t), t.pay, TRIALXP);
+    prizeXP(TRIALXP);
   }
   try { localStorage.setItem('beamcade-trials', JSON.stringify(tr)); } catch (e) {}
 }
@@ -13364,7 +13388,7 @@ function drawTrials() {
   drawChal(); trialCheck();
   for (const e of [chalToday(), ...chalWait()]) { const c = chOf(e); cards.push({title: e.d === dl.last ? 'Daily challenge' : 'Missed daily', desc: c.t, p: Math.min(e.p, c.n), g: c.n, done: e.done, reward: '+' + c.pay.toLocaleString()}); }
   const tier = wkTier(), next = Math.min(WK_TIERS, tier + 1);
-  cards.push({title: 'Weekly track', desc: tier >= WK_TIERS ? 'All 15 tiers unlocked this week.' : `Reach tier ${next} with match XP.`, p: tier >= WK_TIERS ? wkNeed(WK_TIERS) : wkInto(wk.p), g: tier >= WK_TIERS ? wkNeed(WK_TIERS) : wkSpan(wk.p), done: tier >= WK_TIERS, reward: 'Next tier'});
+  cards.push({title: 'Weekly track', desc: tier >= WK_TIERS ? 'All 15 tiers unlocked this week.' : `Reach tier ${next} with XP.`, p: tier >= WK_TIERS ? wkNeed(WK_TIERS) : wkInto(wk.p), g: tier >= WK_TIERS ? wkNeed(WK_TIERS) : wkSpan(wk.p), done: tier >= WK_TIERS, reward: 'Next tier'});
   for (const t of TRIALS) {
     const lock = t.id === 'boss' && !bossOpen(), text = trialText(t);
     cards.push({title: t.name, desc: lock ? 'Do the others first, then: ' + text.toLowerCase() : text, p: Math.min(tr.n[t.id], t.n), g: t.n, done: tr.done.includes(t.id), lock, reward: '+' + t.pay.toLocaleString()});
@@ -13561,7 +13585,7 @@ function scoreTable(list, snap, all) {
 function drawLastScore() {
   const el = $('scoreLast'); if (!el) return;
   if (!lastRound) { el.innerHTML = '<p class="note">No finished round yet. Play a match, then come back here.</p>'; return; }
-  el.innerHTML = (lastRound.card || endHead(lastRound.title, lastRound.style) + scoreTable(lastRound.rank, lastRound)) + `<div class="playrow"><button class="btn alt" id="scoreMenu">Main Menu</button><button class="btn" id="scoreRematch">Again</button></div>`;
+  el.innerHTML = (lastRound.card || endHead(lastRound.title, lastRound.style, false, lastRound.extra) + scoreTable(lastRound.rank, lastRound)) + `<div class="playrow"><button class="btn alt" id="scoreMenu">Main Menu</button><button class="btn" id="scoreRematch">Again</button></div>`;
   const menuBtn = $('scoreMenu'); if (menuBtn) menuBtn.onclick = () => { initAudio(); if (overOnline) $('overMenu').click(); else panel('pMain'); };
   const btn = $('scoreRematch'); if (btn) { if (overOnline) againBtn(btn); btn.onclick = () => { initAudio(); if (window.bcEnterFs) window.bcEnterFs(); if (overOnline) againOnline(); else rematchNow(); }; }
 }

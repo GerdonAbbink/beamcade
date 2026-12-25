@@ -11,13 +11,13 @@ const list = html.match(/const BADGES = \[[\s\S]*?\n\];\nconst NEED = .*\n/)[0];
 
 // run the page's own daily challenge, trials and cards, with a clock and a storage we control
 function page(day, store = {}) {
-  const el = {innerHTML: '', classList: {toggle() {}}}, tab = {}, log = {bank: 0, said: []};
+  const el = {innerHTML: '', classList: {toggle() {}}}, tab = {}, log = {bank: 0, xp: 0, said: []};
   class Clock extends Date { constructor(...a) { super(...(a.length ? a : [page.now])); } static now() { return page.now; } }
   page.now = +new Date(day + 'T12:00:00');
   const env = {
     oddRoom: () => false, $: id => id === 'wkTabTrials' ? tab : el, esc: s => s, wkCheck: () => {}, wkTier: () => 0, wkInto: () => 0, wkSpan: () => 300, wkNeed: () => 300, WK_TIERS: 15, wk: {p: 0},
     ANAMES: ['A', 'B', 'C', 'D', 'E', 'F', 'G'], Date: Clock, player: {style: 1000}, addBank: n => { log.bank += n; }, announce: t => log.said.push(t), sfx: {ann() {}},
-    chalPop: (h, t, pay) => log.said.push(h), localStorage: {getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }}
+    chalPop: (h, t, pay) => log.said.push(h), prizeXP: n => { log.xp += n; }, localStorage: {getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }}
   };
   const week = html.match(/const weekOf = .*\n/)[0], body = html.match(/\/\/ daily challenge: same one for everybody[\s\S]*?(?=\/\/ keep the match across a page reload)/)[0], draw = html.match(/function drawTrials\(\) \{[\s\S]*?\n\}\n/)[0];
   const api = new Function(...Object.keys(env), 'let mode = 0, arena = 0;' + html.match(/const TM = .*\n/)[0] + week + body + draw +
@@ -36,7 +36,7 @@ for (const t of p.TRIALS) assert(html.includes(`trialAdd('${t.id}'`), 'something
 
 // a daily pays once, also after a reload, and counts for the weekly one
 p.pick('hill'); for (let i = 0; i < 12; i++) p.chalAdd('hill', 1);
-assert(p.chal.done && p.log.bank === 1500 && p.tr.n.daily === 1, 'paid once: ' + p.log.bank);
+assert(p.chal.done && p.log.bank === 3000 && p.log.xp === 150 && p.tr.n.daily === 1, 'paid once: ' + p.log.bank);
 p.pick('mix'); p.chalMark('mix', 'head'); p.chalMark('mix', 'head'); assert(p.chal.p === 1, 'two headshots are one kind');
 p.chalMark('mix', 'air'); p.chalMark('mix', 'long'); assert(p.chal.done, 'one of each');
 p = page('2026-12-23'); p.chalAdd(p.ch.id, 9999, true); const paid = p.log.bank; assert(paid === p.ch.pay, 'paid');
@@ -66,7 +66,7 @@ p.pick('last'); p.set(3, 0); p.matchCount(false, 2, 2); assert(!p.chal.done, 'se
 p = page('2026-12-23'); p.trialAdd('boss', 1); assert(p.tr.n.boss === 0 && p.el.innerHTML !== undefined, 'locked');
 for (const t of p.TRIALS) if (t.id !== 'boss') for (let i = 0; !p.tr.done.includes(t.id); i++) p.trialAdd(t.id, p.tr.got[t.id] ? i : 1);
 assert(p.bossOpen() && p.log.said.some(t => /boss trial is open/.test(t)), 'boss opens'); for (let i = 0; i < 5; i++) p.trialAdd('boss', 1);
-assert(p.log.bank === p.TRIALS.reduce((n, t) => n + t.pay, 0), 'every trial pays once');
+assert(p.log.bank === p.TRIALS.reduce((n, t) => n + t.pay, 0), 'every trial pays once'); assert(p.log.xp === 300 * p.TRIALS.length, 'and 300 XP each');
 
 // two devices in one week
 const a = p.cleanTrials({w: 5, n: {kills: 10, head: 4}, got: {maps: [0, 1]}, done: ['wins']}), b = p.cleanTrials({w: 5, n: {kills: 7, head: 9}, got: {maps: [1, 2]}, done: []}), j = p.joinTrials(a, b);
