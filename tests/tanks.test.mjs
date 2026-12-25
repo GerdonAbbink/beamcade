@@ -107,7 +107,7 @@ function testBots() {
 function testPage() {
   const cut = s => { const a = s.indexOf('// the tank column of the Battlefield'), b = s.indexOf('// someone at x, y, z (feet) and the head b', a); assert(a > 0 && b > a, 'tank rules'); return s.slice(a, b); };
   assert(cut(html) === cut(sim), 'the rules are the same in index.html and sim.js');
-  assert(html.includes("warColumn.from = evLive && EVENTS[arena] === 'tanks' && mode < 5 ? eventStart(roundLen) : null;") && html.includes('tankAt(t - facLine.t0, warColumn.from, i)'), 'offline: on the match clock');
+  assert(html.includes("warColumn.from = evLive === 'tanks' ? eventStart(roundLen) : null;") && html.includes('tankAt(t - facLine.t0, warColumn.from, i)'), 'offline: on the match clock');
   assert(html.includes("'Tanks incoming': 'tanks'") && html.includes('"tanks":"'), 'voice clip');
 }
 // the model fills its hitboxes, only the barrel, hatch, exhausts and mast stick out

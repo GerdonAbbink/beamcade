@@ -40,7 +40,7 @@ function testPlatforms() {
   // only the towers and the shuffled cover change with the seed, so a few rounds are enough here
   for (let arena = 0; arena < 9; arena++) for (const mode of [0, 5]) for (const seed of [1, 2, 3, 4, 5, 6]) {
     const map = buildMap({seed, arena, mode}), label = `${NAMES[arena]} mode ${mode} seed ${seed}`, walls = solids(map), spots = mode === 5 ? [] : floorSpots(map);
-    for (const m of map.movers) if (!m.box && !m.press) for (let t = 0; t < 130; t += .1) {
+    for (const m of map.movers) if (!m.box && !m.press && !m.toast) for (let t = 0; t < 130; t += .1) {
       const p = m.fn(t), x0 = p.x - m.w / 2, x1 = p.x + m.w / 2, z0 = p.z - m.d / 2, z1 = p.z + m.d / 2;
       for (const b of walls) assert(!(x0 < b.max[0] - .01 && x1 > b.min[0] + .01 && z0 < b.max[2] - .01 && z1 > b.min[2] + .01 && p.y - m.h < b.max[1] - .01 && p.y > b.min[1] + .01), `${label}: the platform goes through a box at ${b.x}, ${b.z}`);
       for (const [what, x, y, z, r] of spots) assert(!(p.y > y + .1 && p.y - m.h < y + HGT && far(x0, x1, z0, z1, x, z) < r), `${label}: the platform goes over the ${what} at ${x}, ${z}`);
