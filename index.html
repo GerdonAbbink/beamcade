@@ -2101,8 +2101,6 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
         <div class="pane on" data-pane="controls">
           <label class="row"><span>Look speed</span><input id="sens" type="range" min="0.3" max="3" step="0.1" value="1"><span class="val" id="sensv"></span></label>
           <div class="row"><span>Gun hand</span><div class="seg" id="handSeg"><button type="button" data-h="left">Left</button><button type="button" data-h="right" class="on">Right</button></div></div>
-          <div class="row"><span>Play with</span><div class="seg" id="ctlSeg" role="group" aria-label="Play with"><button type="button" data-c="auto">Auto</button><button type="button" data-c="touch">Touch</button><button type="button" data-c="mouse">Mouse</button></div></div>
-          <p class="note" id="ctlNote"></p>
           <ul class="help" id="help"></ul>
         </div>
         <div class="pane" data-pane="video">
@@ -10647,7 +10645,7 @@ BCDev.onHand(h => {
   dragMode = touch; // before the mouse is let go, or that would pause the match
   if (touch && document.pointerLockElement) document.exitPointerLock();
   if (!$('hud').hidden && $('menu').hidden) drawPads();
-  drawHelp(); drawPhotoHint(); drawCtl();
+  drawHelp(); drawPhotoHint();
 });
 function lookStart(t, e) { lookId = t.identifier; lx = tapX = t.clientX; ly = tapY = t.clientY; tapT = e.timeStamp; tapOk = true; }
 const moveSide = x => lefty ? x > innerWidth * .55 : x < innerWidth * .45; // the stick side
@@ -11417,13 +11415,6 @@ function drawHand() {
 }
 $('handSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; lefty = b.dataset.h === 'left'; drawHand(); save(); });
 drawHand();
-// Play with: Auto follows your hand, Touch and Mouse pin it. The note says what the game sees
-function drawCtl() {
-  for (const b of $('ctlSeg').children) { b.classList.toggle('on', b.dataset.c === BCDev.pref); b.disabled = !BCDev.can(b.dataset.c); }
-  $('ctlNote').textContent = `The game sees: ${{phone: 'phone', tablet: 'tablet', pc: 'computer'}[BCDev.kind]}, ${touch ? 'touch' : 'mouse'}.`;
-}
-$('ctlSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; BCDev.set(b.dataset.c); drawCtl(); });
-drawCtl();
 
 // ---------- mutator of the day ----------
 const MUTS = [
