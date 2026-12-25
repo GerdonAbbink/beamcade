@@ -74,7 +74,7 @@ const w = tight(0); assert(w.p.z < 3 && w.d > 2, 'a wall behind you: the camera 
 assert(/meshEnt\.prot = se\.flags & FL_PROT/.test(mp) && /meshEnt\.prot = se\.prot/.test(mp), 'guest and host both know who is protected');
 assert(/if \(e\.rfx\) respawnFx\(e\)/.test(html) && /e\.rfx : e\.rfx/.test(html) === false, 'remote spawn uses that player look');
 assert(/const mine = e === player, k = \(mine \? lk\.rfx : e\.rfx\)/.test(html), 'respawnFx reads own or remote look');
-assert(/if \(mine\) tone/.test(html), 'shop spawn tones stay local');
+assert(/if \(mine\) \{ tone/.test(html), 'shop spawn tones stay local');
 assert(/e\.pw && e\.pw\.ghost/.test(html.slice(html.indexOf('function respawnFx'), html.indexOf('function respawnFx') + 400)), 'ghost skips spawn look');
 assert(/meshEnt\.rfx = se\.rfx/.test(mp), 'guest and host copy remote rfx');
 assert(/rfx: playerRfx\(\)/.test(mp), 'join sends equipped respawn look');
@@ -111,4 +111,28 @@ assert(wait(1), 'a new one shows again'); who.alive = false; assert(!wait(.02), 
   const spawn = m.snapshotFor(-1).events.find(e => e.kind === 3);
   assert(spawn && spawn.extra.rfx === 2, 'respawn event carries shop respawn look');
 }
+// Pixel build: real cubes in the shape of the body, all set before the real body shows, done before you can move
+{
+  const {geo, big, T} = new Function('THREE', 'V', part('const HIPY', 'const newPose') + part('const PXS', 'const pxGeos') + 'return {geo: pixelGeo(false), big: pixelGeo(true), T: {PXFLY, PXBUILD, PXMELT, PXEND}};')(THREE, THREE.Vector3);
+  for (const [g, top] of [[geo, 1.85], [big, 2.33]]) {
+    const P = g.attributes.aPos, S = g.attributes.aSeed; let n = 0, hi = 0, wide = 0;
+    for (let i = 0; i < P.count; i++) { assert([P.getX(i), P.getY(i), P.getZ(i), S.getX(i)].every(isFinite), 'cube has a place'); if (S.getX(i) < 0) continue; n++; hi = Math.max(hi, P.getY(i)); wide = Math.max(wide, Math.abs(P.getX(i))); assert(S.getX(i) <= 1, 'lands in time'); }
+    assert(g.instanceCount === P.count && n > 200 && n < 1200, 'enough cubes to read as a body, not too many for a phone: ' + n);
+    assert(Math.abs(hi - top) < .12 && wide > .4 && wide < .8, 'cubes have the shape of the body');
+  }
+  assert(T.PXFLY < T.PXBUILD && T.PXBUILD < T.PXMELT && T.PXEND + .1 < SPAWNLOCK, 'built, then melts, gone before you can move');
+}
+// Every respawn effect moves the body its own way, and all end on the same spot, straight up and at normal size
+{
+  const f = new Function('THREE', 'own', 'lefty', part('const SPFILL', 'spClock').replace(/,\s*$/, ';') + part('const SPDROP', 'const propMat') + part('// lift and turn', '// the spawn shield: a honeycomb') + 'const selfBody = {mesh: own};' + part('const bodyScale', 'function spawnFx(e)') + 'return {liftable, bodyMove, spawnShape, SPDROP, SPRISEN};')(THREE, null, false);
+  const at = (kind, t) => { const m = new THREE.Object3D(); m.position.set(3, 2, 4); f.liftable(m); f.bodyMove(m, kind, t); f.spawnShape(m, t, kind); m.updateMatrix(); assert(m.position.y === 2, 'the real position never moves'); return m; };
+  const y = (k, t) => at(k, t).matrix.elements[13] - 2;
+  assert(y(0, .1) === 0 && y(3, .1) === 0 && y(1, .05) > 2 && y(1, .3) < 1 && y(1, .3) > 0 && y(2, .05) < -2, 'Beam-in comes from above, Portal from below');
+  for (const k of [0, 1, 2]) { const e = at(k, .8).matrix.elements; assert([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 3, 2, 4, 1].every((v, i) => Math.abs(v - e[i]) < 1e-9), 'normal body before you can move, effect ' + k); }
+  assert(f.SPDROP < num('SPHOLD') && f.SPRISEN <= num('SPHOLD'), 'landed before the camera flies in');
+}
+// Shop and Profile: the respawn preview is the real body with the real effect
+const stage = part('// Respawn previews:', '// keep the previews moving');
+assert(/botMesh\(/.test(stage) && /spawnFx\(e\)/.test(stage) && /bodyFx\(e, dt\)/.test(stage), 'preview uses the game body and effect');
+assert(/drawRfxStages\(rdt\);\s*renderer\.render\(scene, camera\);/.test(html), 'drawn before the normal picture, which goes over it');
 console.log('ok  spawn-look');

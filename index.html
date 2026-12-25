@@ -8042,17 +8042,15 @@ function updAfter(dt) { for (let i = after.length - 1; i >= 0; i--) { const a = 
 function respawnFx(e) {
   if (e.pw && e.pw.ghost) return; // ghost: no spawn look
   const mine = e === player, k = (mine ? lk.rfx : e.rfx) | 0, x = e.pos.x, y = e.pos.y, z = e.pos.z, col = mine ? player.base : e.color;
-  if (k === 1) { // Beam-in: a column of light drops onto you, then a ring on the floor
-    for (let i = 0; i < 70; i++) { const hh = 2 + Math.random() * 16, a = (i % 7) / 7 * 6.283, r = i % 7 ? 1.8 : 0; spark(x + Math.cos(a) * r, y + hh, z + Math.sin(a) * r, 0, -hh / .35, 0, i % 3 ? 0xffffff : col, .35, 0); } // a center column and 6 around you, so you see it in first person
-    fxq.push({t: .3, f: () => { for (let i = 0; i < 36; i++) { const a = i / 36 * 6.283; spark(x, y + .1, z, Math.cos(a) * 7, 0, Math.sin(a) * 7, i % 2 ? col : 0xffffff, .4, 0); } const fl = flashes[flashI++ % 4]; fl.color.set(0xffffff); fl.position.set(x, y + 2, z); fl.distance = 16; fl.intensity = 5; }});
-    if (mine) tone(1400, 300, .3, 'sine', .07);
-  } else if (k === 2) { // Portal: swirling rings open around you, from the floor up
-    for (let s = 0; s < 4; s++) fxq.push({t: s * .07, f: () => { const yy = y + .15 + s * .5; for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283 + s; spark(x + Math.cos(a) * 1.5, yy, z + Math.sin(a) * 1.5, -Math.sin(a) * 5 + Math.cos(a) * 1.5, .6, Math.cos(a) * 5 + Math.sin(a) * 1.5, i % 2 ? 0x9b6bff : col, .45, 0); } }});
+  if (k === 1) { // Beam-in: you fall out of the sky as light and crash into the floor, see spawnProp() and bodyFx()
+    fxq.push({t: SPDROP, f: () => { for (let i = 0; i < 44; i++) { const a = i / 44 * 6.283, v = 5 + Math.random() * 5; spark(x + Math.cos(a) * .4, y + .15, z + Math.sin(a) * .4, Math.cos(a) * v, 1 + Math.random() * 5, Math.sin(a) * v, i % 2 ? col : 0xffffff, .3 + Math.random() * .3); } const fl = flashes[flashI++ % 4]; fl.color.set(0xffffff); fl.position.set(x, y + 1.5, z); fl.distance = 16; fl.intensity = 5; }});
+    if (mine) { tone(1800, 200, SPDROP, 'sine', .07); tone(110, 38, .4, 'sine', .2, SPDROP); tone(300, 60, .12, 'square', .05, SPDROP); }
+  } else if (k === 2) { // Portal: a hole opens in the floor and you spin up out of it
+    for (let s = 0; s < 6; s++) fxq.push({t: s * .07, f: () => { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + s * .5; spark(x + Math.cos(a) * 1.15, y + .1, z + Math.sin(a) * 1.15, -Math.sin(a) * 4 - Math.cos(a), 2.2 + Math.random() * 2, Math.cos(a) * 4 - Math.sin(a), i % 2 ? 0x9b6bff : 0xff6bf0, .4, 0); } }});
     const fl = flashes[flashI++ % 4]; fl.color.set(0x9b6bff); fl.position.set(x, y + 1, z); fl.distance = 14; fl.intensity = 4;
-    if (mine) tone(200, 700, .35, 'sine', .08);
-  } else if (k === 3) { // Pixel build: your body is built from blocks, bottom to top
-    for (let s = 0; s < 6; s++) fxq.push({t: s * .06, f: () => { const yy = y + .15 + s * .3; for (let gx = -2; gx <= 2; gx++) for (let gz = -2; gz <= 2; gz++) { if (Math.abs(gx) < 2 && Math.abs(gz) < 2) continue; spark(x + gx * .55, yy, z + gz * .55, 0, 0, 0, (gx + gz + s) % 2 ? col : 0xffffff, .3, 0); } }});
-    if (mine) { tone(500, 500, .05, 'square', .05); tone(700, 700, .05, 'square', .05, .12); tone(1000, 1000, .06, 'square', .05, .24); }
+    if (mine) { tone(120, 620, .42, 'sine', .1); tone(180, 930, .42, 'triangle', .05, .03); tone(900, 240, .16, 'sine', .06, .5); }
+  } else if (k === 3) { // Pixel build: cubes fly in and build your body, see pixelBody()
+    if (mine) { [330, 392, 494, 587, 784, 988].forEach((f, i) => tone(f, f, .05, 'square', .045, i * .075)); tone(1319, 1319, .14, 'square', .05, PXMELT); }
   } else burst(scBurst.set(x, y + 1, z), e.color, 30, 4);
 }
 // kill effects from the shop: extra sparks when you beam someone. Some come in steps, kept in fxq.
@@ -9081,6 +9079,126 @@ k *= 1. - smoothstep(fogNear, fogFar, fogDepth);
 gl_FragColor = vec4(${line === 1 ? 'mix(col, vec3(1.), .25)' : line ? 'col' : 'mix(col, vec3(1.), hot * .8)'}, k); }`
   });
 }
+// Pixel build (respawn effect from the shop): cubes fly in, snap into the shape of the body from the feet up, then melt away and leave the real body.
+// Cubes land from PXFLY to PXBUILD seconds, stand still for a moment, and melt from PXMELT on. All moves are done by the graphics card in one draw call.
+const PXS = .1, PXFLY = .2, PXBUILD = .46, PXMELT = .53, PXREV = .11, PXEND = PXMELT + PXREV;
+function pixelGeo(big) {
+  const cells = {}, a = new V(), b = new V(), c = new V(), q = new V(), fl = v => Math.floor(v / PXS), gun = new THREE.BoxGeometry(.12, .12, .75).toNonIndexed();
+  for (const [g, x, y, z, k] of [[bodyShape, 0, 0, 0, 1], [headShape, 0, big ? 1.75 : 1.52, 0, big ? 1.8 : 1], [gun, .4, GUNY, -.35, 1]]) {
+    const P = g.attributes.position, C = g.attributes.color, R = g.attributes.aRig, L = g.attributes.aLit;
+    for (let i = 0; i < P.count; i += 3) {
+      const [A, B, D] = [a, b, c].map((v, n) => v.fromBufferAttribute(P, i + n).multiplyScalar(k)), n = Math.ceil(Math.max(A.distanceTo(B), B.distanceTo(D), D.distanceTo(A)) / (PXS * .4)) + 1;
+      for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) {
+        q.copy(A).multiplyScalar(1 - (u + v) / n).addScaledVector(B, u / n).addScaledVector(D, v / n); q.x += x; q.y += y; q.z += z;
+        const id = [fl(q.x), Math.max(0, fl(q.y)), fl(q.z)].join(), e = cells[id] || (cells[id] = {n: 0, r: 0, g: 0, b: 0, lit: 0, rig: R ? [R.getX(i), R.getY(i), R.getZ(i), R.getW(i)] : [0, 0, 1, 0]});
+        e.n++; e.r += C ? C.getX(i) : .3; e.g += C ? C.getY(i) : .3; e.b += C ? C.getZ(i) : .3; e.lit += L ? L.getX(i) : 1;
+      }
+    }
+  }
+  gun.dispose();
+  const pos = [], rig = [], col = [], seed = [], top = big ? 2.4 : 1.9;
+  let r0 = 7; const rnd = () => (r0 = r0 * 16807 % 2147483647) / 2147483647;
+  for (const id in cells) { const e = cells[id], p = id.split(',').map(v => (+v + .5) * PXS); pos.push(...p); rig.push(...e.rig); col.push(e.r / e.n, e.g / e.n, e.b / e.n, e.lit / e.n); seed.push(Math.min(1, p[1] / top * .88 + rnd() * .12), rnd(), rnd()); }
+  // flat tiles on the floor around the feet, seed.x below 0: -1 = middle, -2 = edge
+  for (let i = -5; i <= 5; i++) for (let j = -5; j <= 5; j++) { const r = Math.hypot(i, j) / 5.2; if (r > 1) continue; pos.push(i * .22, .02, j * .22); rig.push(0, 0, 0, 0); col.push(0, 0, 0, (i + j) % 2 ? .35 : 1); seed.push(-1 - r, rnd(), rnd()); }
+  const g = new THREE.InstancedBufferGeometry(), box = new THREE.BoxGeometry(1, 1, 1);
+  g.setIndex(box.index); for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, box.attributes[k]);
+  for (const [k, v, n] of [['aPos', pos, 3], ['aRig', rig, 4], ['aCol', col, 4], ['aSeed', seed, 3]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(v), n));
+  g.instanceCount = pos.length / 3; g.boundingSphere = new THREE.Sphere(new V(0, 1, 0), 3.5);
+  return g;
+}
+const pxGeos = [];
+const pixelMat = (col, pose) => new THREE.ShaderMaterial({
+  uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), {col: {value: col}, t: {value: 0}, pLeg: pose.leg, pHip: pose.hip, tilt: pose.tilt}), fog: true,
+  vertexShader: `attribute vec3 aPos, aSeed; attribute vec4 aCol; uniform vec3 col; uniform float t; varying vec3 vC; varying vec2 vU;
+${POSE_GLSL}
+#include <fog_pars_vertex>
+void main() { vU = uv; vec3 p = aPos, n = normal, z = vec3(${PXS}); float light = .72 + .28 * normal.y + .12 * normal.z;
+if (aSeed.x < 0.) { float r = -aSeed.x - 1.; // floor tile: opens from the middle, closes from the edge
+z = vec3(.2, .02, .2) * smoothstep(0., .06, t - r * .16 - aSeed.y * .04) * (1. - smoothstep(0., .08, t - ${PXMELT} + r * .16 - aSeed.y * .04));
+vC = mix(col, vec3(1.), step(.9, aSeed.z) * .7) * aCol.a;
+} else {
+float land = mix(${PXFLY}, ${PXBUILD}, aSeed.x), q = clamp((t - land) / ${PXFLY} + 1., 0., 1.), away = (1. - q) * (1. - q);
+bodyPose(p, n);
+float a = aSeed.y * 6.283 + away * 2.4, d = (1.1 + aSeed.z * 1.5) * away;
+vec3 off = vec3(cos(a) * d, (aSeed.z * 2.2 - .5 - p.y * .4) * away, sin(a) * d);
+p += floor(off / ${PXS} + .5) * ${PXS}; p.y = max(p.y, .05); // it moves in whole cubes, like an old arcade game
+float melt = clamp((t - ${PXMELT} - aSeed.x * ${PXREV}) / .07, 0., 1.), hot = q < 1. ? 0. : exp((land - t) * 14.);
+z *= step(.001, q) * (.94 + .9 * away + .35 * hot) * (1. - melt);
+vec3 own = aCol.rgb * light + col * aCol.a * (.55 + .45 * light);
+vC = q < 1. ? mix(col, vec3(1.), step(.6, aSeed.z)) * light : mix(own, vec3(1.), max(hot, melt * .8)); }
+vec4 mvPosition = modelViewMatrix * vec4(p + position * z, 1.); gl_Position = projectionMatrix * mvPosition;
+#include <fog_vertex>
+}`,
+  fragmentShader: `varying vec3 vC; varying vec2 vU;
+#include <fog_pars_fragment>
+void main() { vec2 e = min(vU, 1. - vU); gl_FragColor = vec4(vC * (min(e.x, e.y) < .09 ? .62 : 1.), 1.);
+#include <fog_fragment>
+}`
+});
+// makes the cubes the first time someone needs them
+function pixelBody(e, on) {
+  const s = e.sp; s.px = on; if (s.cubes) s.cubes.visible = on; if (!on) return;
+  const big = e.mesh.children[1].scale.x > 1 ? 1 : 0, geo = pxGeos[big] || (pxGeos[big] = pixelGeo(!!big));
+  if (!s.cubes) { s.cubes = new THREE.Mesh(geo, pixelMat(s.col, e.mesh.userData.pose)); e.mesh.add(s.cubes); }
+  s.cubes.geometry = geo; s.cubes.visible = true; s.cubes.material.uniforms.t.value = 0;
+}
+// Beam-in and Portal: every respawn effect moves the body its own way, so you can tell them apart at once.
+// Beam-in = down from the sky, Portal = up out of the floor. The props stand on the spot: a pillar with a star of light on the floor, or a round hole with a spiral in it.
+const SPDROP = .34, SPDROP_H = 4, SPRISE = .1, SPRISEN = .5, SPPROP = .85, spProps = [];
+const propMat = (u, add, frag) => new THREE.ShaderMaterial({uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), u), fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending,
+  vertexShader: `varying vec2 vU;
+#include <fog_pars_vertex>
+void main() { vU = uv; vec4 mvPosition = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mvPosition;
+#include <fog_vertex>
+}`,
+  fragmentShader: `uniform vec3 col; uniform float t; varying vec2 vU;
+#include <fog_pars_fragment>
+void main() { vec3 c = col; float k = 0.; vec2 p = vU * 2. - 1.; float r = length(p), a = atan(p.y, p.x);
+${frag}
+#ifdef USE_FOG
+k *= 1. - smoothstep(fogNear, fogFar, fogDepth);
+#endif
+gl_FragColor = vec4(c, clamp(k, 0., 1.)); }`});
+function makeProp(kind) {
+  const g = new THREE.Group(), u = {col: {value: new THREE.Color()}, t: {value: 0}}, flat = s => new THREE.PlaneGeometry(s, s).rotateX(-Math.PI / 2);
+  const part = (geo, add, frag, y) => { const m = new THREE.Mesh(geo, propMat({}, add, frag)); Object.assign(m.material.uniforms, u); m.position.y = y; g.add(m); return m; };
+  if (kind === 1) {
+    // the pillar comes down before you, streaks run down in it, and it bursts open when you hit the floor
+    part(new THREE.CylinderGeometry(.62, .62, 12, 20, 1, true).translate(0, 6, 0), true, `float q = max(0., t - ${SPDROP}) / .22; k = step(1. - t / .07, vU.y) * (.13 + .3 * step(.72, fract(sin(floor(vU.x * 26.) * 91.7) * 47. + vU.y * 1.5 + t * 5.))) * (1. - q) * (1. - vU.y * .7) * (.35 + .65 * smoothstep(0., .06, vU.y)); c = mix(col, vec3(1.), .25);`, 0);
+    // star on the floor: long points of light shoot out
+    part(flat(7), true, `float q = clamp((t - ${SPDROP}) / .14, 0., 1.), o = clamp((t - ${SPDROP} - .1) / .38, 0., 1.), n = floor(a * 2.2282 + 7.), s = abs(fract(a * 2.2282) - .5) * 2., len = (.45 + .5 * fract(sin(n * 12.9) * 43.7)) * q; // 14 points
+k = step(${SPDROP}, t) * (1. - o) * (smoothstep(.0, .12, (1. - r / max(len, .01)) * .8 - s * .5) + .8 * exp(-r * 7.)); c = mix(col, vec3(1.), smoothstep(.5, .0, r));`, .05);
+  } else {
+    // open (wide and quick), hold, close. A dark hole with arms of light that turn, and a bright edge
+    const open = `float w = smoothstep(0., .13, t) * (1. - smoothstep(.52, .76, t)), R = r / max(w * .86, .001);`;
+    part(flat(3.2), false, `${open} float arm = .5 + .5 * sin(a * 3. + log(R + .05) * 7. - t * 16.), e = smoothstep(.72, .97, R);
+k = step(R, 1.) * step(.01, w); c = mix(vec3(.05, .0, .13), vec3(.61, .42, 1.), arm * arm * R * .9); c = mix(c, mix(vec3(1., .55, 1.), col, .35), e);`, .04);
+    part(flat(3.2), true, `${open} k = step(.01, w) * exp(-abs(R - 1.) * 9.) * .9 * smoothstep(1., .88, r); c = vec3(.61, .42, 1.);`, .05);
+    // a curtain of light on the edge
+    const m = part(new THREE.CylinderGeometry(1.36, 1.3, 1.1, 32, 1, true).translate(0, .55, 0), true, `float w = smoothstep(.04, .16, t) * (1. - smoothstep(.45, .7, t)); k = w * pow(1. - vU.y, 2.) * (.3 + .4 * (.5 + .5 * sin(vU.x * 75. + t * 22.))); c = mix(vec3(.61, .42, 1.), col, .3);`, .04);
+    m.renderOrder = 3;
+  }
+  g.visible = false; scene.add(g);
+  const p = {kind, g, u, t: 9}; spProps.push(p); return p;
+}
+function spawnProp(kind, x, y, z, col) { // reuses one that is done; at most one per player is ever busy
+  const p = spProps.find(p => p.kind === kind && p.t >= SPPROP) || makeProp(kind);
+  p.t = 0; p.u.t.value = 0; p.u.col.value.set(col); p.g.position.set(x, y, z); p.g.visible = true;
+}
+// lift and turn a body for the look only. Its position stays what the game says, so nothing can drift
+const spTurn = new THREE.Matrix4();
+function liftable(m) {
+  m.updateMatrix = function () {
+    THREE.Object3D.prototype.updateMatrix.call(this);
+    const u = this.userData; if (u.lift) this.matrix.elements[13] += u.lift; if (u.spin) this.matrix.multiply(spTurn.makeRotationY(u.spin));
+  };
+}
+function bodyMove(m, kind, t) {
+  const u = m.userData; u.lift = u.spin = 0;
+  if (kind === 1 && t < SPDROP) { const q = t / SPDROP; u.lift = SPDROP_H * (1 - Math.pow(q, 1.25)); }
+  if (kind === 2 && t < SPRISEN) { const q = Math.max(0, (t - SPRISE) / (SPRISEN - SPRISE)), v = q - 1; u.lift = -2.4 + 2.4 * (1 + 2.2 * v * v * v + 1.2 * v * v); u.spin = Math.pow(1 - q, 2) * 9; } // a little too high, then down on its feet
+}
 // the spawn shield: a honeycomb bubble in the player's color, from the end of the spawn animation until the shield is gone.
 // inside = your own, seen from your eyes: clear in the middle so you can aim, stronger to the edges of the screen
 const SPBUB = .25, spBubGeo = new THREE.SphereGeometry(1, 24, 16);
@@ -9125,7 +9243,8 @@ function itemBubble(m, e, dt, w, h, amt) {
 // your own body, only shown while you see yourself spawn from outside. Not a player: no hits, no rules
 const selfBody = {name: 'You', color: player.color, mesh: botMesh('You', player.color), cone: {rotation: {x: 0}}, pos: player.pos, get alive() { return player.alive; }, get prot() { return player.prot; }};
 selfBody.mesh.visible = false; selfBody.mesh.children[5].visible = false;
-[...bots, selfBody].forEach(b => {
+function dressBody(b) { // everything a body needs for the spawn look
+  liftable(b.mesh);
   const k = b.mesh.children, clip = new THREE.Plane(new V(0, -1, 0), 1e5), col = new THREE.Color(b.color), pose = b.mesh.userData.pose, g = new THREE.Group();
   for (const i of [0, 1, 2, 3]) k[i].material.clippingPlanes = [clip];
   const parts = (small ? [0, 1] : [0, 2, 1]).map((line, i) => { const m = new THREE.Mesh(spHulls[0], spawnMat(line, col, pose)); m.renderOrder = 2 + i; g.add(m); return m; }); // phones skip the soft glow
@@ -9134,7 +9253,8 @@ selfBody.mesh.visible = false; selfBody.mesh.children[5].visible = false;
   const bub = new THREE.Mesh(spBubGeo, bubbleMat(col, false)); bub.position.y = .95; bub.renderOrder = 5; bub.visible = false; g.add(bub); g.visible = false; b.mesh.add(g);
   if (b.shieldMesh) { b.shieldMesh.geometry = spBubGeo; b.shieldMesh.material = bubbleMat(new THREE.Color(ITEMS.shield.col), false); b.shieldMesh.renderOrder = 5; }
   b.sp = {t: 9, pop: 9, clip, tilt: pose.tilt, col, g, parts, scan, bub, glow: k[4]};
-});
+}
+[...bots, selfBody].forEach(dressBody);
 player.sp = {t: 9, vig: 0, pop: 9};
 const ownBub = new THREE.Mesh(spBubGeo, bubbleMat(new THREE.Color(), true)); ownBub.renderOrder = 5; ownBub.visible = false; ownBub.frustumCulled = false; scene.add(ownBub);
 const ownGold = new THREE.Mesh(spBubGeo, bubbleMat(new THREE.Color(ITEMS.shield.col), true)); ownGold.renderOrder = 5; ownGold.visible = false; ownGold.frustumCulled = false; scene.add(ownGold);
@@ -9161,9 +9281,13 @@ function spawnSound(e) {
 // left hand: your own body is mirrored, so its gun and outline are on the left too
 const bodyScale = (m, w, y) => m.scale.set(m === selfBody.mesh && lefty ? -w : w, y, w);
 // tall and thin while the body builds, a short squash when it lands, then normal
-function spawnShape(m, t) {
+function spawnShape(m, t, kind) {
   let y = 1, w = 1;
-  if (t < SPFILL) { const q = 1 - t / SPFILL; y = 1 + .2 * q * q; w = 1 - .22 * q * q; }
+  if (kind === 1) { // a long streak, then a hard squash
+    if (t < SPDROP) { y = 1.7; w = .55; }
+    else if (t < SPDROP + .3) { const q = (t - SPDROP) / .3, b = Math.cos(q * 7.5) * (1 - q); y = 1 - .3 * b; w = 1 + .26 * b; }
+  } else if (kind === 2) { if (t < SPRISEN) { const q = Math.max(0, (t - SPRISE) / (SPRISEN - SPRISE)); w = .45 + .55 * q; y = 1.15 - .15 * q; } }
+  else if (t < SPFILL) { const q = 1 - t / SPFILL; y = 1 + .2 * q * q; w = 1 - .22 * q * q; }
   else if (t < SPFILL + .22) { const b = Math.sin((t - SPFILL) / .22 * Math.PI); y = 1 - .1 * b; w = 1 + .1 * b; }
   bodyScale(m, w, y);
 }
@@ -9175,23 +9299,23 @@ function spawnFx(e) {
     s.side = null;
     respawnFx(e); sfx.spawn();
     const h = selfBody.mesh.children[1]; h.scale.setScalar(HITMUL > 1 ? 1.8 : 1); h.position.y = HITMUL > 1 ? 1.75 : 1.52;
-    selfBody.color = e.color; selfBody.sp.t = 0; paintEnt(selfBody); bodyStart(selfBody, x, y, z, !lk.rfx); // effects from the shop bring their own light
-  } else { if (e.deaths > 0) spawnSound(e); if (e.rfx) respawnFx(e); bodyStart(e, x, y, z, !e.rfx); } // no sound for everyone at once at the start of a match
-  spawnRing(x, y, z, e === player ? player.base : e.color);
+    selfBody.color = e.color; selfBody.sp.t = 0; paintEnt(selfBody); bodyStart(selfBody, x, y, z, lk.rfx); // effects from the shop bring their own light
+  } else { if (e.deaths > 0) spawnSound(e); if (e.rfx) respawnFx(e); bodyStart(e, x, y, z, e.rfx); } // no sound for everyone at once at the start of a match
+  if (![1, 2].includes(e === player ? lk.rfx : e.rfx)) spawnRing(x, y, z, e === player ? player.base : e.color); // those two have their own floor light
 }
-function bodyStart(e, x, y, z, beam) {
-  const s = e.sp;
-  if (beam) { const b = spShafts[spShaftI++ % spShafts.length]; b.t = 0; b.m.position.set(x, y, z); b.m.material.color.set(e.color); b.m.visible = true; }
+function bodyStart(e, x, y, z, rfx) {
+  const s = e.sp; s.kind = rfx | 0; pixelBody(e, rfx === 3); if (s.kind === 1 || s.kind === 2) spawnProp(s.kind, x, y, z, e.color);
+  if (!rfx) { const b = spShafts[spShaftI++ % spShafts.length]; b.t = 0; b.m.position.set(x, y, z); b.m.material.color.set(e.color); b.m.visible = true; }
   s.land = false; s.pop = 9; s.col.set(e.color); s.clip.constant = y;
   const h = spHulls[e.mesh.children[1].scale.x > 1 ? 1 : 0]; for (const m of s.parts) m.geometry = h;
-  for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; spark(x + Math.cos(a) * .75, y + .1, z + Math.sin(a) * .75, 0, 2.6 + Math.random() * 1.6, 0, i % 3 ? e.color : 0xffffff, .5 + Math.random() * .2, 0); }
+  if (!s.kind) for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; spark(x + Math.cos(a) * .75, y + .1, z + Math.sin(a) * .75, 0, 2.6 + Math.random() * 1.6, 0, i % 3 ? e.color : 0xffffff, .5 + Math.random() * .2, 0); }
 }
 // online your own spawn starts right when the server says you live, or you would see one frame from your own eyes first
 function ownSpawnOnline() { const s = player.sp; if (window.__mpOn && player.alive && !s.on) { if (player.prot > 0) spawnFx(player); else s.on = true; } }
 // Out of body: the camera waits outside while your body builds up, then flies into your head. It is back before you can shoot (SPAWNLOCK).
 // Always on, also when the device asks for less motion: Windows with animation effects off does that, and then G never saw it.
 // It stands behind you and to the side, so turning already feels right. You can look around, but not walk yet (see physicsStill).
-const SPHOLD = .5, SPBACK = .78, SPIN = .68, SPVIEWS = [[3.2, 2.4, .7], [3.2, -2.4, .7], [2.2, 0, 2.8], [-3.2, 2.4, .7], [-3.2, -2.4, .7]]; // back, right, up
+const SPHOLD = .5, PXHOLD = .57, SPBACK = .78, SPIN = .68, SPVIEWS = [[3.2, 2.4, .7], [3.2, -2.4, .7], [2.2, 0, 2.8], [-3.2, 2.4, .7], [-3.2, -2.4, .7]]; // back, right, up
 const spEye = new V(), spMid = new V(), spDir = new V(), spQ = new THREE.Quaternion();
 const spawnOut = () => player.sp.t < SPIN;
 // how far the camera can go that way before it is in a wall; leaves the direction in spDir
@@ -9206,7 +9330,7 @@ function spawnCam(p) {
   spEye.copy(camera.position); spQ.copy(camera.quaternion); spMid.copy(spEye); spMid.y -= .5;
   m.position.set(spEye.x, spEye.y - EYE, spEye.z); m.rotation.y = p.yaw; tiltEnt(selfBody, p.pitch);
   if (!s.side) { let best = 0; for (const v of SPVIEWS) { const d = spawnRoom(v, p.yaw); if (d > best + .4) { best = d; s.side = v; } } }
-  const d = spawnRoom(s.side, p.yaw), q = Math.max(0, (s.t - SPHOLD) / (SPBACK - SPHOLD)), k = q * q * (3 - 2 * q);
+  const d = spawnRoom(s.side, p.yaw), hold = selfBody.sp && selfBody.sp.px ? PXHOLD : SPHOLD, q = Math.max(0, (s.t - hold) / (SPBACK - hold)), k = q * q * (3 - 2 * q);
   camera.position.copy(spMid).addScaledVector(spDir, d); camera.lookAt(spMid);
   camera.position.lerp(spEye, k); camera.quaternion.slerp(spQ, k);
   m.visible = spawnOut();
@@ -9214,21 +9338,26 @@ function spawnCam(p) {
 function bodyFx(e, dt) {
   const s = e.sp, live = e.alive && e.prot > 0;
   if (live) s.pop = 0; else s.pop += dt;
-  if (s.t < 1) spawnShape(e.mesh, s.t);
+  if (s.t < 1) spawnShape(e.mesh, s.px ? Math.max(SPFILL, s.t - PXEND + SPFILL) : s.t, s.kind); // cubes do not stretch, they only land
   else if (e.mesh.scale.y !== 1) bodyScale(e.mesh, 1, 1);
-  const fill = Math.min(1, s.t / SPFILL), pop = Math.min(1, s.pop / SPPOP), show = e.alive && (live || pop < 1);
+  if (s.px) { s.cubes.visible = e.alive && s.t < PXEND + .1; s.cubes.material.uniforms.t.value = s.t; }
+  bodyMove(e.mesh, s.kind, s.t);
+  // how far the body is done: scanned from the feet, cubes melted, landed, or out of the hole
+  const drop = s.kind === 1, rise = s.kind === 2, fill = s.px ? Math.min(1, Math.max(0, (s.t - PXMELT) / PXREV)) : drop ? Math.min(1, s.t / SPDROP) : rise ? Math.min(1, s.t / SPRISEN) : Math.min(1, s.t / SPFILL), pop = Math.min(1, s.pop / SPPOP), show = e.alive && (live || pop < 1);
   const cut = fill * SPTOP * (e.mesh.children[1].scale.x > 1 ? 1.2 : 1); // how high the body is built
-  s.clip.constant = fill < 1 ? e.mesh.position.y + cut * e.mesh.scale.y : 1e5;
+  s.clip.normal.y = rise && fill < 1 ? 1 : -1; // out of the hole: only what is above the floor shows
+  s.clip.constant = rise && fill < 1 ? -e.mesh.position.y : fill < 1 && !drop ? e.mesh.position.y + cut * e.mesh.scale.y : 1e5;
   if (fill >= 1 && !s.land) { // body done: a second ring and a kick of sparks
     s.land = true;
-    if (e.alive) { const p = e.mesh.position; spawnRing(p.x, p.y, p.z, 0xffffff); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; spark(p.x + Math.cos(a) * .5, p.y + .12, p.z + Math.sin(a) * .5, Math.cos(a) * 5, .8, Math.sin(a) * 5, i % 2 ? e.color : 0xffffff, .28); } }
+    if (e.alive && drop) { const p = e.mesh.position; spawnRing(p.x, p.y, p.z, e.color); fxq.push({t: .08, f: () => spawnRing(p.x, p.y, p.z, 0xffffff)}); }
+    else if (e.alive && !rise) { const p = e.mesh.position; spawnRing(p.x, p.y, p.z, 0xffffff); if (s.px) /* your own are gone before you look from your eyes */ for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283, v = 2 + Math.random() * 2.5; debris(pixDb, p.x + Math.cos(a) * .35, p.y + .2 + Math.random() * 1.5, p.z + Math.sin(a) * .35, Math.cos(a) * v, 1 + Math.random() * 3, Math.sin(a) * v, i % 3 ? e.color : 0xffffff, e === selfBody ? .13 : .3 + Math.random() * .25, .07 + Math.random() * .05); } else for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; spark(p.x + Math.cos(a) * .5, p.y + .12, p.z + Math.sin(a) * .5, Math.cos(a) * 5, .8, Math.sin(a) * 5, i % 2 ? e.color : 0xffffff, .28); } }
   }
   s.glow.material.opacity = .5 * fill;
   s.g.visible = show; if (!show) return;
-  const beat = .82 + .18 * Math.sin(spClock.value * 7), A = 1 - pop;
-  for (const m of s.parts) { const u = m.material.uniforms, line = m.material.side === THREE.BackSide; u.grow.value = line ? pop * .3 : 0; u.cut.value = fill < 1 ? cut : 9; u.a.value = !line ? A * (.1 + .4 * (1 - fill)) : m.material.blending === THREE.AdditiveBlending ? A * .3 * beat : A * beat; }
+  const beat = .82 + .18 * Math.sin(spClock.value * 7), A = (1 - pop) * (s.px ? fill : rise ? Math.min(1, Math.max(0, (s.t - SPRISEN) / .1)) : 1), heat = drop ? Math.min(1, Math.max(0, 1 - (s.t - SPDROP) / .25)) : 0; // no outline before the cubes are done, it would give the shape away
+  for (const m of s.parts) { const u = m.material.uniforms, line = m.material.side === THREE.BackSide; u.grow.value = line ? pop * .3 : 0; u.cut.value = fill < 1 && !drop ? cut : 9; u.a.value = !line ? A * (drop ? .1 + 1.5 * heat : .1 + .4 * (1 - fill)) : m.material.blending === THREE.AdditiveBlending ? A * .3 * beat : A * beat; }
   const big = e.mesh.children[1].scale.x > 1 ? 1.25 : 1; bubbleFx(s.bub, s.t, window.__mpOn && !s.on ? 1 : pop, 1.05 * big, 1.25 * big); // online: not in the short wait before the animation
-  s.scan.visible = fill < 1; s.scan.position.y = cut; s.scan.material.opacity = 1 - fill * .5;
+  s.scan.visible = fill < 1 && !s.kind; s.scan.position.y = cut; s.scan.material.opacity = 1 - fill * .5;
 }
 function updSpawnFx(dt) {
   spClock.value += dt;
@@ -9248,6 +9377,7 @@ function updSpawnFx(dt) {
     else if (selfBody.mesh.visible) { selfBody.sp.t = s.t; bodyFx(selfBody, dt); }
   }
   for (const r of spRings) { if (!r.m.visible) continue; r.t += dt; const q = r.t / .6; if (q >= 1) { r.m.visible = false; continue; } r.m.scale.setScalar(.4 + 2.2 * (1 - (1 - q) * (1 - q))); r.m.material.opacity = .8 * (1 - q); }
+  for (const p of spProps) { if (!p.g.visible) continue; p.u.t.value = p.t += dt; if (p.t >= SPPROP) p.g.visible = false; }
   for (const b of spShafts) { if (!b.m.visible) continue; b.t += dt; const q = b.t / SPSHAFT; if (q >= 1) { b.m.visible = false; continue; } const w = (1 - q) * (1 - q); b.m.scale.set(.15 + w * 1.1, 1 + q * .4, .15 + w * 1.1); b.m.material.opacity = .85 * (1 - q); }
 }
 // your own gun swings up into view after a spawn, goes a little too far and settles
@@ -13762,18 +13892,7 @@ function drawPrev(cv, L, only, t, clear) {
     if (k !== 7 || ph < .1 || ph > .16) { g.globalAlpha = 1; g.fillStyle = '#e6e0ff'; g.beginPath(); g.arc(px, y - 4, 7, 0, 7); g.fill(); }
     g.restore();
   }
-  if (only === 'rfx') { // respawn: a little player appears with the effect
-    const k = L.rfx || 0, u = h / 60, cx = w / 2, fy = h * .82, base = css(bcol), q = Math.min(1, ph / .55), A = Math.max(0, 1 - ph / .7);
-    const dot = (px, py, r, c, al) => { g.globalAlpha = Math.max(0, Math.min(1, al)); g.fillStyle = c; g.beginPath(); g.arc(px, py, r * u, 0, 7); g.fill(); };
-    const body = al => { g.globalAlpha = Math.max(0, Math.min(1, al)); g.fillStyle = '#e6e0ff'; g.fillRect(cx - 6 * u, fy - 30 * u, 12 * u, 22 * u); g.beginPath(); g.arc(cx, fy - 36 * u, 5 * u, 0, 7); g.fill(); g.fillStyle = base; g.fillRect(cx - 6 * u, fy - 22 * u, 12 * u, 2.5 * u); };
-    g.strokeStyle = '#2c1b5e'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, fy); g.lineTo(w, fy); g.stroke();
-    if (k === 0) { { const b = 1 - ph / .4; if (b > 0) { g.globalAlpha = b * .8; g.fillStyle = base; const bw = (2 + 12 * b * b) * u; g.fillRect(cx - bw / 2, 0, bw, fy); } } body(q * 2); for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283, d = q * 26 * u; dot(cx + Math.cos(a) * d, fy - 18 * u + Math.sin(a) * d * .8, 1.8, i % 3 ? base : '#fff', 1 - q); } }
-    if (k === 1) { const b = Math.max(0, 1 - ph / .45); g.globalAlpha = b; g.fillStyle = '#fff'; g.shadowColor = base; g.shadowBlur = 14; g.fillRect(cx - 4 * u * (1 - b * .4), 0, 8 * u * (1 - b * .4), fy); g.shadowBlur = 0; body((ph - .15) * 4); const r = Math.max(0, ph - .25) / .45; if (r < 1) { g.globalAlpha = 1 - r; g.strokeStyle = base; g.lineWidth = 2 * u; g.beginPath(); g.ellipse(cx, fy, 4 * u + r * 30 * u, 1.5 * u + r * 6 * u, 0, 0, 7); g.stroke(); } }
-    if (k === 2) { const op = Math.min(1, ph / .2), cl = Math.max(0, (ph - .45) / .3), rr = 16 * u * op * (1 - Math.min(1, cl)); if (rr > .5) { g.globalAlpha = 1; g.strokeStyle = '#9b6bff'; g.lineWidth = 3 * u; g.shadowColor = '#9b6bff'; g.shadowBlur = 12; g.beginPath(); g.ellipse(cx, fy, rr, rr * .3, 0, 0, 7); g.stroke(); g.shadowBlur = 0; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + t * 8; dot(cx + Math.cos(a) * rr, fy + Math.sin(a) * rr * .3 - (i % 3) * 4 * u, 1.6, i % 2 ? base : '#9b6bff', 1); } }
-      const rise = Math.min(1, Math.max(0, (ph - .1) / .35)); g.save(); g.beginPath(); g.rect(0, 0, w, fy); g.clip(); g.translate(0, (1 - rise) * 42 * u); body(1); g.restore(); }
-    if (k === 3) { const rows = 8, shown = Math.min(rows, Math.floor(ph / .5 * rows)), s = 4.5 * u; for (let r = 0; r < shown; r++) for (let c = -1; c <= 1; c++) { if (r >= 6 && c) continue; g.globalAlpha = r === shown - 1 && shown < rows ? .6 : 1; g.fillStyle = (r + c) % 2 ? '#e6e0ff' : r === 3 ? base : '#c9c0f0'; g.fillRect(cx + c * s - s / 2, fy - (r + 1) * s - (r >= 6 ? 2 * u : 0), s - u * .6, s - u * .6); } if (shown >= rows) { body(Math.min(1, (ph - .55) * 5)); } }
-    g.globalAlpha = 1;
-  }
+  if (only === 'rfx') { const s = rfxShot(cv, L.rfx | 0, bcol); if (s) g.drawImage(s, 0, 0, w, h); } // respawn: the real 3D player, see rfxStage()
   if (!only || only === 'kfx') {
     // the kill effect, popping where the beam lands
     const k = L.kfx || 0, cx = only ? w / 2 : w * .8, cy = only ? h * .62 : h * .3, a = ph, R = only ? h * .45 : h * .35, rnd = i => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); };
@@ -13827,6 +13946,55 @@ function drawPrev(cv, L, only, t, clear) {
     g.font = `700 ${13 * big}px "Chakra Petch", sans-serif`; g.fillStyle = '#22f0ff';
     g.fillText(tname === 'None' ? 'NO TITLE' : tname.toUpperCase(), w / 2, h * .68);
   }
+}
+// Respawn previews: the real player body with the real effect, on a small stage of its own far away from the arena.
+// The game's renderer draws it in a corner of the screen, we copy that, and then the normal picture goes over it. So no second 3D context, which phones do not like.
+const RFXLOOP = 2.3, rfxScene = new THREE.Scene(), rfxCam = new THREE.PerspectiveCamera(36, 1, .1, 30), rfxStages = [], rfxWant = new Map();
+rfxScene.background = new THREE.Color(0x0b0618); rfxScene.fog = scene.fog; // the same fog object, or shared materials would be built again every frame
+rfxScene.add(new THREE.HemisphereLight(0xffffff, 0x8a7bd0, .95));
+{ const l = new THREE.DirectionalLight(0xffffff, .5); l.position.set(3, 6, -5); rfxScene.add(l); }
+const rfxOwn = rfxScene.children.length;
+function rfxStage(k) {
+  if (rfxStages[k]) return rfxStages[k];
+  const x = 1000 + k * 40, e = {name: 'You', color: 0x22f0ff, mesh: botMesh('You', 0x22f0ff), cone: {rotation: {x: 0}}, pos: new V(x, 0, 0), alive: true, deaths: 0, rfx: k, get prot() { return this.sp.t < SPAWNLOCK ? 1 : 0; }};
+  dressBody(e); e.mesh.children[5].visible = false; e.mesh.position.copy(e.pos); e.mesh.rotation.y = -.45; e.sp.t = RFXLOOP;
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(1.9, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: 0x1b1040, depthWrite: false})), edge = new THREE.Mesh(new THREE.RingGeometry(1.86, 1.92, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: 0x6b4bd8}));
+  floor.renderOrder = -2; edge.renderOrder = -1; floor.position.set(x, -.02, 0); edge.position.set(x, -.01, 0);
+  const g = new THREE.Group(); g.add(floor, edge, e.mesh);
+  return rfxStages[k] = {e, g, shots: {}, seen: 0};
+}
+// asks for a picture of this size and gives the newest one
+function rfxShot(cv, k, col) {
+  const r = cv.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return null; // scrolled away
+  const id = k + ':' + cv.width + 'x' + cv.height, s = rfxStage(k).shots;
+  rfxWant.set(id, {k, col, w: cv.width, h: cv.height, id});
+  return s[id];
+}
+function drawRfxStages(dt) { // called by frame(), just before the normal picture
+  if (!rfxWant.size) return;
+  const pr = renderer.getPixelRatio(), f = scene.fog, near = f.near, far = f.far, size = pts.material.size, done = new Set(), now = performance.now();
+  f.near = 500; f.far = 1000; renderer.setScissorTest(true);
+  for (const {k, col, w, h, id} of rfxWant.values()) {
+    const S = rfxStage(k), e = S.e, W = Math.min(w, canvas.width), H = Math.min(h, canvas.height);
+    if (!done.has(k)) {
+      done.add(k); if (e.color !== col) { e.color = col; paintEnt(e); }
+      e.sp.t += dt; if (e.sp.t >= RFXLOOP || now - S.seen > 300) spawnFx(e); // just opened: start at the beginning
+      S.seen = now;
+      bodyFx(e, dt);
+    }
+    // the stage and the effects the game shares: sparks, squares, rings and light beams. Only listed here, they stay in the game's own scene
+    rfxScene.children.length = rfxOwn; rfxScene.children.push(S.g, pts, pixDb.m, ...spRings.map(r => r.m), ...spShafts.map(b => b.m), ...spProps.map(p => p.g));
+    rfxCam.aspect = W / H; rfxCam.updateProjectionMatrix();
+    const T = Math.tan(rfxCam.fov * Math.PI / 360), d = 1.32 / T / Math.min(1, W / H * 1.15);
+    rfxCam.position.set(e.pos.x + d * .12, 1.5, -d); rfxCam.lookAt(e.pos.x, .98, 0);
+    pts.material.size = size * H / canvas.height * Math.tan(camera.fov * Math.PI / 360) / T; // sparks as big as in a match
+    renderer.setViewport(0, 0, W / pr, H / pr); renderer.setScissor(0, 0, W / pr, H / pr); renderer.render(rfxScene, rfxCam);
+    if (!S.shots[id] && Object.keys(S.shots).length > 3) S.shots = {}; // old window sizes
+    const c = S.shots[id] || (S.shots[id] = document.createElement('canvas')); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    c.getContext('2d').drawImage(canvas, 0, canvas.height - H, W, H, 0, 0, W, H);
+  }
+  rfxWant.clear(); f.near = near; f.far = far; pts.material.size = size;
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, canvas.width / pr, canvas.height / pr);
 }
 // keep the previews moving while the shop or profile is open
 function prevLoop() {
@@ -14244,6 +14412,7 @@ function frame(now) {
     const want = baseFov + Math.min(10, Math.max(0, sp - 10) * .6) + fovKick;
     if (Math.abs(camera.fov - want) > .05) { camera.fov += (want - camera.fov) * Math.min(1, rdt * 8); camera.updateProjectionMatrix(); }
   }
+  drawRfxStages(rdt);
   renderer.render(scene, camera);
 }
 
