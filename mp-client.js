@@ -72,7 +72,7 @@ function hud(text, show) {
 }
 
 const bc = await waitBc();
-const matchMode = () => bc.mode >= 7 ? 0 : bc.mode; // the pixel range and the tutorial are offline only
+const matchMode = () => bc.mode >= 7 ? 0 : bc.mode; // the pixel range, the tutorial and the try-out are offline only
 const net = new NetTransport();
 try { net.playerId = localStorage.getItem('beamcade-mp-id') || ''; } catch (e) {}
 
