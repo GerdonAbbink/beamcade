@@ -111,4 +111,19 @@ assert(wait(1), 'a new one shows again'); who.alive = false; assert(!wait(.02), 
   const spawn = m.snapshotFor(-1).events.find(e => e.kind === 3);
   assert(spawn && spawn.extra.rfx === 2, 'respawn event carries shop respawn look');
 }
+// Pixel build: real cubes in the shape of the body, all set before the real body shows, done before you can move
+{
+  const {geo, big, T} = new Function('THREE', 'V', part('const HIPY', 'const newPose') + part('const PXS', 'const pxGeos') + 'return {geo: pixelGeo(false), big: pixelGeo(true), T: {PXFLY, PXBUILD, PXMELT, PXEND}};')(THREE, THREE.Vector3);
+  for (const [g, top] of [[geo, 1.85], [big, 2.33]]) {
+    const P = g.attributes.aPos, S = g.attributes.aSeed; let n = 0, hi = 0, wide = 0;
+    for (let i = 0; i < P.count; i++) { assert([P.getX(i), P.getY(i), P.getZ(i), S.getX(i)].every(isFinite), 'cube has a place'); if (S.getX(i) < 0) continue; n++; hi = Math.max(hi, P.getY(i)); wide = Math.max(wide, Math.abs(P.getX(i))); assert(S.getX(i) <= 1, 'lands in time'); }
+    assert(g.instanceCount === P.count && n > 200 && n < 1200, 'enough cubes to read as a body, not too many for a phone: ' + n);
+    assert(Math.abs(hi - top) < .12 && wide > .4 && wide < .8, 'cubes have the shape of the body');
+  }
+  assert(T.PXFLY < T.PXBUILD && T.PXBUILD < T.PXMELT && T.PXEND + .1 < SPAWNLOCK, 'built, then melts, gone before you can move');
+}
+// Shop and Profile: the respawn preview is the real body with the real effect
+const stage = part('// Respawn previews:', '// keep the previews moving');
+assert(/botMesh\(/.test(stage) && /spawnFx\(e\)/.test(stage) && /bodyFx\(e, dt\)/.test(stage), 'preview uses the game body and effect');
+assert(/drawRfxStages\(rdt\);\s*renderer\.render\(scene, camera\);/.test(html), 'drawn before the normal picture, which goes over it');
 console.log('ok  spawn-look');
