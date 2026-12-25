@@ -83,6 +83,9 @@ function testBeams() {
 // nobody appears under it or in it, and a flag dropped on board falls to the roofs
 function testSpawnFlag() {
   const o = at(1, {x: 20, y: 0, z: 9}); for (let i = 0; i < 40; i++) { const e = o.m.addPlayer({id: 2 + i % 5, name: 'C' + i, bot: false}); assert(!e.alive || Math.hypot(e.x, e.z) > 5, 'spawned under it'); o.m.removePlayer && o.m.removePlayer(2 + i % 5); }
+  const f = at(9, {x: .5, y: PAD, z: 0, team: 1}, {mode: 2}), {e} = f, b = f.m.ents[1], flag = f.m.map.flags[2]; run(f, 11);
+  Object.assign(b, {x: e.x - 1.5, y: e.y, z: e.z, vx: 0, vy: 0, vz: 0, lock: 0, ground: true, team: 2, charge: 1, yaw: -Math.PI / 2, pitch: 0}); flag.carrier = e.id; e.flag = flag; e.prot = 0; b.fireBuf = 1;
+  f.m.step(); assert(!e.alive && flag.carrier == null && flag.pos.y < 8, `the flag falls off: alive ${e.alive}, flag at ${flag.pos.y}`);
 }
 // your own screen online moves you the same way as the host does
 function testGuess() {
