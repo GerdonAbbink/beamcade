@@ -11124,6 +11124,7 @@ const vmBase = new V(.24, -.24, -.5);
 let lefty = false; // Settings, Gun hand: gun on the left; on phones the stick and the buttons swap sides too
 window.vmFit = () => { const p = camera.aspect < 1; vmBase.set((p ? .12 : .24) * (lefty ? -1 : 1), p ? -.25 : -.24, p ? -.62 : -.5); vm.scale.setScalar(p ? .36 : small ? .55 : .7); vm.position.copy(vmBase); };
 vmFit();
+const vmStd = new THREE.Group(); // the normal gun shape; the Pixel gun hides it and shows its own
 {
   const dark = gunMat;
   const body = new THREE.Mesh(new THREE.BoxGeometry(.12, .14, .55), dark);
@@ -11133,7 +11134,7 @@ vmFit();
   const collar = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .05, 16), dark); collar.rotation.x = Math.PI / 2; collar.position.set(0, .03, -.29);
   const shroud = new THREE.Mesh(new THREE.CylinderGeometry(.07, .085, .08, 16), dark); shroud.rotation.x = Math.PI / 2; shroud.position.set(0, .03, -.62);
   const lip = new THREE.Mesh(new THREE.TorusGeometry(.085, .012, 6, 20), dark); lip.position.set(0, .03, -.66);
-  vm.add(body, grip, barrel, collar, shroud, lip);
+  vmStd.add(body, grip, barrel, collar, shroud, lip); vm.add(vmStd);
 }
 const coils = [];
 for (let i = 0; i < 4; i++) {
@@ -11192,6 +11193,96 @@ function tintC(c, col) {
   const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; const q = o.getContext('2d');
   q.drawImage(c, 0, 0); q.globalCompositeOperation = 'multiply'; q.fillStyle = '#' + col.toString(16).padStart(6, '0'); q.fillRect(0, 0, o.width, o.height);
   return TINT[key] = o;
+}
+// ---------- Pixel gun: its own shape, built from cubes ----------
+// PIXART is the side view, back of the gun on the left. PIXWIDE is how far each cube row goes out from the middle (0 = one cube wide, 2 = five).
+// The shop preview draws the same picture, so change the gun here only. b = your beam color
+const PIXART = [
+  '...ykkkkk.......................',
+  '..mwllllkkkkkkkk................',
+  '.lwlllllllllllllkk..........kkkk',
+  'lplkkkkkkkkkkkkplk.kkkkkkkkkkylk',
+  'mplkbkbkbkbkbkkpmmkmmmmmmmmmmymk',
+  'pppkkkkkkkkkkkkpmk.kkkkkkkkkkymk',
+  '.pppppppppppppmmk...........kkkk',
+  '..kkkkkkkkkkkkkk................',
+  '...kyyyk.k..k...................',
+  '..kyyyk..kkkk...................',
+  '..kyyyk.........................',
+  '.koook..........................',
+  '.kkkkk..........................'];
+const PIXWIDE = [
+  '00000000000000000000000000000000',
+  '11111111111111111111111111111111',
+  '22222222222222222211111111112222',
+  '22222222222222222211111111112222',
+  '22222222222222222211111111112222',
+  '22222222222222222211111111112222',
+  '22222222222222222211111111112222',
+  '11111111111111111111111111111111',
+  '11111111000000000000000000000000',
+  '11111111000000000000000000000000',
+  '11111111111111111111111111111111',
+  '11111111111111111111111111111111',
+  '11111111111111111111111111111111'];
+const PIXPAL = {k: '#1d1140', p: '#6a35e8', l: '#a88aff', w: '#f4efff', m: '#ff2bd6', y: '#ffd23a', o: '#ff8a2a', b: null}, PIXROW = 4, PIXCOIL = [20, 22, 24, 26]; // PIXROW: the barrel row, PIXCOIL: columns of the charge blocks
+const PIXS = .03, pixG = {mesh: null, col: -1};
+// every color is one small tile with a light and a dark edge, so you can see each cube
+function pixPaint(col) {
+  const keys = Object.keys(PIXPAL), css = '#' + col.toString(16).padStart(6, '0');
+  for (const [tx, glow] of [[pixG.map, false], [pixG.glow, true]]) {
+    const g = tx.image.getContext('2d');
+    keys.forEach((k, i) => {
+      const c = PIXPAL[k] || css, x = i * 16;
+      g.fillStyle = c; g.fillRect(x, 0, 16, 16);
+      if (k !== 'b') { g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(x, 0, 16, 1); g.fillRect(x, 0, 1, 16); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(x, 15, 16, 1); g.fillRect(x + 15, 0, 1, 16); if (glow) { g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(x, 0, 16, 16); } }
+    });
+    tx.needsUpdate = true;
+  }
+}
+function gpxGeo() {
+  const keys = Object.keys(PIXPAL), at = (x, r, c) => { const k = (PIXART[r] || '')[c]; return k && k !== '.' && Math.abs(x) <= +PIXWIDE[r][c] ? k : null; };
+  const P = [], N = [], U = [], I = [], h = PIXS / 2;
+  // side: normal, then two edge directions; faces between two cubes are left out
+  const F = [[1, 0, 0, 0, 0, -1, 0, 1, 0], [-1, 0, 0, 0, 0, 1, 0, 1, 0], [0, 1, 0, 1, 0, 0, 0, 0, -1], [0, -1, 0, 1, 0, 0, 0, 0, 1], [0, 0, 1, 1, 0, 0, 0, 1, 0], [0, 0, -1, -1, 0, 0, 0, 1, 0]];
+  for (let r = 0; r < PIXART.length; r++) for (let c = 0; c < PIXART[r].length; c++) for (let x = -2; x <= 2; x++) {
+    const k = at(x, r, c); if (!k) continue;
+    const cx = x * PIXS, cy = .03 + (PIXROW - r) * PIXS, cz = .285 - c * PIXS, u = keys.indexOf(k);
+    for (const f of F) {
+      if (at(x + f[0], r - f[1], c - f[2])) continue;
+      const n = P.length / 3;
+      for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        P.push(cx + (f[0] + a * f[3] + b * f[6]) * h, cy + (f[1] + a * f[4] + b * f[7]) * h, cz + (f[2] + a * f[5] + b * f[8]) * h);
+        N.push(f[0], f[1], f[2]); U.push((u * 16 + 8 + a * 7.5) / (keys.length * 16), .5 + b * 7.5 / 16);
+      }
+      I.push(n, n + 1, n + 2, n, n + 2, n + 3);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
+  return g;
+}
+// swap between the normal gun and the Pixel gun: body and charge blocks. The tip stays put, so beams start at the same spot
+function pixGun(on) {
+  if (on && !pixG.mesh) {
+    const tex = () => { const c = document.createElement('canvas'); c.width = Object.keys(PIXPAL).length * 16; c.height = 16; const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter; t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; };
+    pixG.map = tex(); pixG.glow = tex();
+    pixG.mesh = new THREE.Mesh(gpxGeo(), new THREE.MeshLambertMaterial({map: pixG.map, emissiveMap: pixG.glow, emissive: 0xffffff})); vm.add(pixG.mesh);
+    pixG.ring = coils[0].geometry; pixG.box = new THREE.BoxGeometry(PIXS * 4.6, PIXS * 4.6, PIXS);
+    pixG.box.setAttribute('color', new THREE.Float32BufferAttribute([.45, .45, .7, .3, 1, 1].flatMap(v => Array(12).fill(v)), 3)); // darker sides, so the blocks do not melt together
+  }
+  if (on && pixG.col !== player.base) pixPaint(pixG.col = player.base);
+  if (!pixG.mesh || pixG.on === on) return;
+  pixG.on = on; pixG.mesh.visible = on; vmStd.visible = !on;
+  coils.forEach((c, i) => { c.geometry = on ? pixG.box : pixG.ring; c.position.z = on ? .285 - PIXCOIL[i] * PIXS : -.345 - i * .065; c.material.vertexColors = on; c.material.needsUpdate = true; });
+}
+// flat picture for the shop and profile previews, one per beam color
+const PIXPIC = {};
+function pixPic(css) {
+  if (PIXPIC[css]) return PIXPIC[css];
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = PIXART[0].length * 8; c.height = PIXART.length * 8;
+  PIXART.forEach((row, r) => [...row].forEach((k, x) => { if (k === '.') return; g.fillStyle = PIXPAL[k] || css; g.fillRect(x * 8, r * 8, 8, 8); if (k !== 'b') { g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x * 8, r * 8 + 7, 8, 1); g.fillRect(x * 8 + 7, r * 8, 1, 8); } }));
+  return PIXPIC[css] = c;
 }
 // ---------- gun charm: a small trinket on a string that swings when you move, turn and shoot ----------
 const CH_L = .045; // string length
@@ -12518,7 +12609,7 @@ const XMASK = {
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 }
 const TCOLS = [['Match beam', 0, null], ['White', 15000, 0xffffff], ['Gold', 30000, 0xffc23d], ['Lime', 30000, 0xc6ff3d], ['Pink', 30000, 0xff2bd6], ['Rainbow', 250000, 'rainbow'], ['Ice', -15000, 0x9fe8ff], ['Toxic', -40000, 0x5dff8a], ['Crimson', -80000, 0xc8102e]];
-const GUNS = [['Standard', 0, 0x241a40, 0x3a1d7a], ['Carbon', 20000, 0x151518, 0x26262e, 'carbon'], ['Chrome', 60000, 0xd8deea, 0x3a4458], ['Neon pulse', 90000, 0x1a1030, 'beam'], ['Gold', 150000, 0xffc23d, 0x6a4400], ['Void', 300000, 0x050208, 0x5a00ff], ['Rainbow', 500000, 0xffffff, 'rainbow'], ['Ice', -60000, 0xbfe9ff, 0x2a8ab0], ['Toxic', -110000, 0x1a2a18, 0x39ff6a], ['Crimson', -180000, 0x2a0508, 0xff1a3a], ['Plasma', -400000, 0x120822, 0xb44dff], ['Glass', 180000, 0xd8f4ff, 0x9fe8ff, 'glass'], ['Lava', 250000, 0x2a0c04, 0xff5a00, 'lava'], ['Circuit', 220000, 0x06140e, 'beam', 'circuit'], ['Galaxy', 450000, 0x1a0840, 0xb44dff, 'galaxy']]; // 5th field: textured skin kind (new skins append at the end)
+const GUNS = [['Standard', 0, 0x241a40, 0x3a1d7a], ['Carbon', 20000, 0x151518, 0x26262e, 'carbon'], ['Chrome', 60000, 0xd8deea, 0x3a4458], ['Neon pulse', 90000, 0x1a1030, 'beam'], ['Gold', 150000, 0xffc23d, 0x6a4400], ['Void', 300000, 0x050208, 0x5a00ff], ['Rainbow', 500000, 0xffffff, 'rainbow'], ['Ice', -60000, 0xbfe9ff, 0x2a8ab0], ['Toxic', -110000, 0x1a2a18, 0x39ff6a], ['Crimson', -180000, 0x2a0508, 0xff1a3a], ['Plasma', -400000, 0x120822, 0xb44dff], ['Glass', 180000, 0xd8f4ff, 0x9fe8ff, 'glass'], ['Lava', 250000, 0x2a0c04, 0xff5a00, 'lava'], ['Circuit', 220000, 0x06140e, 'beam', 'circuit'], ['Galaxy', 450000, 0x1a0840, 0xb44dff, 'galaxy'], ['Pixel', 350000, 0x6a35e8, 0xff2bd6, 'pixel']]; // 5th field: textured skin kind (new skins append at the end)
 const CHARMS = [['None', 0], ['Dice', 40000], ['Heart', 60000], ['Star', 75000], ['Duck', 90000], ['Skull', 120000], ['Mini bot', 180000], ['Crystal', 250000]]; // gun charms hang off the gun on a string
 const KFX = [['Burst', 0], ['Shatter', 30000], ['Firework', 70000], ['Vortex', 120000], ['Lightning', 200000], ['Confetti', 50000], ['Black hole', 250000], ['Pixel explode', 180000], ['Freeze shatter', 320000]];
 const BFX = [['Pulse', 0], ['Sparkle', 80000], ['Lightning', 180000], ['Dotted laser', 120000], ['Pixel beam', 160000], ['Twin helix', 220000], ['Plasma ribbon', 300000]]; // beam effect: Pulse = glow swells outward, Sparkle = star glints instead, Lightning = jagged crackling bolt (append new ones at the end)
@@ -12540,7 +12631,7 @@ if (!owned) { owned = {}; for (const [k, , list] of CATS.filter(c => !['gun', 'c
 for (const [k] of CATS) { if (!owned[k] || !owned[k].includes(0)) owned[k] = [0, ...(owned[k] || [])]; if (!owned[k].includes(lk[k])) lk[k] = 0; }
 const saveShop = () => { try { localStorage.setItem('beamcade-owned', JSON.stringify(owned)); localStorage.setItem('beamcade-bank', bank); localStorage.setItem('beamcade-look', JSON.stringify(lk)); } catch (e) {} };
 const RBG = 'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)';
-const GSW = {carbon: 'repeating-linear-gradient(45deg,#3a3a42 0 3px,#121216 3px 6px)', glass: 'linear-gradient(135deg,#ffffffaa,#9fe8ff33)', lava: 'radial-gradient(circle at 40% 40%,#ffe070,#ff5a00 40%,#2a0c04 80%)', galaxy: 'radial-gradient(circle at 35% 35%,#fff 0 1px,#b44dff 2px,#2a0a6a 55%,#05021a)'};
+const GSW = {pixel: 'repeating-conic-gradient(#ff2bd6 0 25%,#6a35e8 0 50%) 0 0/8px 8px', carbon: 'repeating-linear-gradient(45deg,#3a3a42 0 3px,#121216 3px 6px)', glass: 'linear-gradient(135deg,#ffffffaa,#9fe8ff33)', lava: 'radial-gradient(circle at 40% 40%,#ffe070,#ff5a00 40%,#2a0c04 80%)', galaxy: 'radial-gradient(circle at 35% 35%,#fff 0 1px,#b44dff 2px,#2a0a6a 55%,#05021a)'};
 const gradCss = g => Array.isArray(g) ? 'linear-gradient(135deg,' + g.join(',') + ')' : '';
 const swatch = (k, i, c) => k === 'gun' ? `<i style="background:${GUNS[i][4] === 'circuit' ? 'linear-gradient(90deg,#06140e 40%,' + hex(beamColor()) + ' 40% 60%,#06140e 60%)' : GSW[GUNS[i][4]] || (GUNS[i][3] === 'rainbow' ? RBG : hex(c))}"></i>` : k === 'beam' ? `<i style="background:${i === RB_I ? RBG : BEAMS[i] && BEAMS[i][3] ? gradCss(BEAMS[i][3]) : hex(c)}"></i>` : (k === 'tcol' || k === 'xcol' || k === 'ncol') ? `<i style="background:${c === 'rainbow' ? RBG : Array.isArray(c) ? gradCss(c) : c == null ? 'linear-gradient(135deg,' + hex(beamColor()) + ' 50%,#ffffff33 50%)' : hex(c)}"></i>` : '';
 const shortN = n => n.replace(/ (beam|trail|crosshair|gun|charm|kill|dash|spawn|hit|title|name)$/, '');
@@ -12980,7 +13071,8 @@ function applyLook() {
   if (bg) document.documentElement.style.setProperty('--beam', bg[0]);
   const nc = (NCOLS[lk.ncol] || NCOLS[0])[2];
   if (nc != null) document.documentElement.style.setProperty('--namec', hex(nc)); else document.documentElement.style.removeProperty('--namec');
-  const gs = GUNS[lk.gun] || GUNS[0], gk = gs[4], T = gk && gk !== 'glass' ? gunTex(gk) : null, glass = gk === 'glass';
+  const gs = GUNS[lk.gun] || GUNS[0], gk = gs[4], T = gk && gk !== 'glass' && gk !== 'pixel' ? gunTex(gk) : null, glass = gk === 'glass';
+  pixGun(gk === 'pixel');
   if (gunMat.userData.k !== gk) { gunMat.userData.k = gk; gunMat.map = T ? T.tMap : null; gunMat.emissiveMap = T ? T.tGlow : null; gunMat.transparent = glass; gunMat.opacity = glass ? .38 : 1; gunMat.depthWrite = !glass; gunMat.needsUpdate = true; }
   gunMat.color.set(T ? (gk === 'carbon' ? 0xc8c8d4 : 0xffffff) : gs[2]); gunMat.emissive.set(gk === 'lava' || gk === 'galaxy' ? 0xffffff : gs[3] === 'beam' ? player.base : gs[3] === 'rainbow' ? 0xff0000 : gs[3]);
   gunMat.emissiveIntensity = ({carbon: .3, glass: .45, lava: 1, galaxy: .75, circuit: .6})[gk] || (gs[3] === 'beam' ? .9 : gs[3] === 'rainbow' ? .8 : .5);
@@ -13530,15 +13622,22 @@ function drawPrev(cv, L, only, t, clear) {
     // the gun, seen from the side, at the start of the beam
     const gs = GUNS[L.gun || 0], zoom = L.focus === 'charm' && L.charm, tight = only && !clear && w / h < 2.4, sc = zoom ? h / 28 : tight ? Math.min(h / 48, w / 80) : only ? h / 70 : h / 110, gx = zoom ? w / 2 - 26 * sc : tight ? (w - 66 * sc) / 2 : only ? w * .2 : w * .015, gy = zoom ? h * .56 - 20 * sc : tight ? h * .5 - 7 * sc : only ? h * .5 : h * .3; // zoom: the charm big in the middle. tight: whole gun and charm fit in a narrow box
     const rbg = gs[3] === 'rainbow', em = gs[3] === 'beam' ? bcol : rbg ? 0xff2bd6 : gs[3], pulse = gs[3] === 'beam' ? .55 + .45 * Math.sin(t * 6) : 1;
-    const gk = gs[4], T = gk && gk !== 'glass' ? gunTex(gk) : null, pat = (c, ox, oy) => { const p = g.createPattern(c, 'repeat'); if (p.setTransform && window.DOMMatrix) p.setTransform(new DOMMatrix([.3, 0, 0, .3, ox || 0, oy || 0])); return p; };
+    const gk = gs[4], T = gk && gk !== 'glass' && gk !== 'pixel' ? gunTex(gk) : null, pat = (c, ox, oy) => { const p = g.createPattern(c, 'repeat'); if (p.setTransform && window.DOMMatrix) p.setTransform(new DOMMatrix([.3, 0, 0, .3, ox || 0, oy || 0])); return p; };
     const shape = () => { g.fillRect(0, -6, 40, 12); g.fillRect(40, -5, 3, 10); g.fillRect(43, -2.5, 16, 5); g.beginPath(); g.moveTo(59, -4); g.lineTo(66, -5.5); g.lineTo(66, 5.5); g.lineTo(59, 4); g.fill(); g.save(); g.translate(8, 6); g.rotate(.3); g.fillRect(0, 0, 8, 16); g.restore(); };
     g.save(); g.translate(gx, gy); g.scale(sc, sc);
     g.shadowColor = css(em); g.shadowBlur = 10 * pulse; if (rbg) { const gr = g.createLinearGradient(0, 0, 66, 0); for (let i = 0; i <= 6; i++) gr.addColorStop(i / 6, `hsl(${(i / 6 * 300 + t * 90) % 360},100%,60%)`); g.fillStyle = gr; } else if (T) g.fillStyle = pat(T.map, gk === 'galaxy' ? t * 4 : 0, gk === 'lava' ? -t * 5 : 0); else if (gk === 'glass') g.fillStyle = 'rgba(200,240,255,.3)'; else g.fillStyle = css(gs[2]);
+    if (gk === 'pixel') {
+      // one cube = u; the charge blocks jump on one by one
+      const u = 66 / PIXART[0].length, lit = Math.floor(t * 4) % 7, sm = g.imageSmoothingEnabled; g.shadowBlur = 5; g.imageSmoothingEnabled = false;
+      g.drawImage(pixPic(css(bcol)), 0, -(PIXROW + .5) * u, 66, PIXART.length * u); g.imageSmoothingEnabled = sm; g.shadowBlur = 0;
+      PIXCOIL.forEach((c, i) => { g.fillStyle = lit > i ? css(bcol) : '#1a2a40'; g.fillRect(c * u, -2.5 * u, u, 5 * u); }); g.fillStyle = css(bcol); g.fillRect(66, -1.5 * u, 1.2, 3 * u);
+    } else {
     shape();
     if (T && T.glow && gk !== 'galaxy') { g.shadowBlur = 0; g.globalCompositeOperation = 'lighter'; g.globalAlpha = gk === 'circuit' ? .35 + .65 * ((t % 1.6) / 1.6) : .8 + .2 * Math.sin(t * 2.2); g.fillStyle = pat(gk === 'circuit' ? tintC(T.glow, bcol) : T.glow, 0, gk === 'lava' ? -t * 5 : 0); shape(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
     if (gk === 'glass') { g.shadowBlur = 0; g.strokeStyle = 'rgba(230,250,255,.75)'; g.lineWidth = .8; g.strokeRect(0, -6, 40, 12); g.strokeRect(43, -2.5, 16, 5); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(3, -4.5, 30, 1.2); }
     g.shadowBlur = 0; g.globalAlpha = pulse; g.fillStyle = css(em); g.fillRect(2, -1.5, 34, 3); g.globalAlpha = 1;
     g.fillStyle = css(bcol); for (let i = 0; i < 4; i++) g.fillRect(45 + i * 3.8, -4, 2, 8); g.fillRect(65.5, -3.5, 1.5, 7);
+    }
     if (L.charm && CHARMS[L.charm]) { const a = Math.sin(t * 3.1) * .4 + Math.sin(t * 7.3) * .05; g.save(); g.translate(26, 6); g.rotate(a); g.strokeStyle = '#9a9ab0'; g.lineWidth = .8; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 9); g.stroke(); g.translate(0, 14); g.rotate(-a * .5); drawCharm2(g, CHARMS[L.charm][0], css(bcol), t); g.restore(); }
     g.restore();
   }
