@@ -1,6 +1,6 @@
 // BeamCade offline cache: keeps the game, three.js and the font so it starts without internet
-const CACHE = 'beamcade-v109';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './sim.js', './protocol.js', './net.js', './mp-client.js', './mp-sync.js', './p2p.js', './lowpoly.js', 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
+const CACHE = 'beamcade-v110';
+const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './sim.js', './protocol.js', './net.js', './mp-client.js', './mp-sync.js', './p2p.js', './lowpoly.js', './device.js', 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
 const CACHE_HOSTS = { 'cdnjs.cloudflare.com': 1, 'fonts.googleapis.com': 1, 'fonts.gstatic.com': 1 };
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
