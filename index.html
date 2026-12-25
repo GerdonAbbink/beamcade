@@ -2389,8 +2389,8 @@ const THEMES = {
 };
 let hill = null, hillMesh = null, hillRingMesh = null, hillPillar = null, night = false, hills = [], hillMoveT = 0;
 // lights event: a day match turns to night, a night match to day, and it stays that way.
-// evLive = this match has its event, evFlip = how far the light has changed (0 as built, 1 the other way), evBase = the light as built, dayLook = a night arena before it was made dark, flipOnly = what only shows while changed
-let evLive = false, evFlip = 0, evBase = null, evPhase = '', dayLook = null, flipOnly = null;
+// evLive = the big event of this match ('' = none, see pickEvent), evFlip = how far the light has changed (0 as built, 1 the other way), evBase = the light as built, dayLook = a night arena before it was made dark, flipOnly = what only shows while changed
+let evLive = '', evFlip = 0, evBase = null, evPhase = '', dayLook = null, flipOnly = null;
 const isDark = () => night !== evFlip > .5;
 function evReset() { facLine.door = 0; evFlip = 0; evBase = dayLook = flipOnly = null; evPhase = ''; } // a new arena starts as built
 const NIGHTHEMI = .12, NIGHTLIGHT = .08, NIGHTSKY = .12, NIGHTFOG = [8, 75]; // night: what is left of the light and the sky, and where the fog is
@@ -2529,6 +2529,13 @@ function updMovers() {
     m.mesh.position.set(p.x, m.visual ? p.y - m.h : p.y - m.h / 2, p.z);
     if (m.visual && (dx || dz)) m.mesh.rotation.y = Math.atan2(dx, dz);
     m.last.copy(p);
+    if (m.toast && facLine.toast) {
+      const {v} = toastAt(gt - facLine.t0, G);
+      if (v) for (const e of ents) if (e.alive) {
+        const q = toastHit(m.b, v, e.pos.x, e.pos.y, e.pos.z);
+        if (q && q.vy) { e.pos.y = q.y; e.vel.y = Math.max(e.vel.y, q.vy); e.ground = false; } else if (q) e.pos.z = q.z;
+      }
+    }
     if (m.box && p.y > 0) for (const e of ents) if (e.alive) { const z = boxPush(m.b, e.pos.x, e.pos.y, e.pos.z); if (z !== null) e.pos.z = z; }
     if (m.press) for (const e of ents) if (e.alive) {
       const q = pressOn(m.b, e.pos.x, e.pos.y, e.pos.z, boxUnder(movers, e.pos.x, e.pos.y, e.pos.z));
@@ -3176,6 +3183,7 @@ PLANS[7] = rnd => {
   });
   p.pads.push([0, 11, 0, -1, 15, 7, 0], [0, -11, 0, 1, 15, 7, 0]);
   for (const s of [1, -1]) p.open.push([s * 9, s * 6, 3.2], [s * 6, s * 9, 3.2], [s * 9, s * -6, 3.2], [s * 6, s * -9, 3.2]);
+  for (const s of [1, -1]) p.boxes.push([s * 33, s * 14, 5, 6, 0, 2.4], [s * 29.4, s * 14, 2.2, 2.2, 0, 1.2]); // a toaster with a step, on the open side of the floor. Its slices: TOAST
   const first = rnd() < .5 ? 0 : 1, both = rnd() < .6;
   for (const k of [0, 1]) {
     if (k === first || both) {
@@ -3285,6 +3293,28 @@ function pressShy(t, rush, x, y, z) {
   for (let k = 0; k <= 1.2; k += .2) if (pressTop(t + k, rush) - PRESS.h < (onBox ? BOX.w : 0) + 2.2) return z > -.6 ? 1 : -1;
   return 0;
 }
+// the toasters of the Kitchen: every TOAST.gap seconds, all match long, both slices of each toaster shoot up out of their slots and fall back in. Who stands on one is thrown up with it.
+// Not a big event (G): it comes in every match, also next to one. All by the match clock, so it is the same for everyone. This block must be the same in index.html and sim.js (tests/toast.test.mjs)
+// w, d, h = size of a slice, rest = its top while it waits, high = how far it flies up, gap = seconds from pop to pop, heat = seconds the wires glow before one, at = the middle of each slot
+const TOAST = {w: 3.6, d: 1.2, h: 2.6, rest: 2.9, high: 10, gap: 20, heat: 4, at: [[33, 12.4], [33, 15.6], [-33, -12.4], [-33, -15.6]]};
+// how far the slices are up at time t of the match, and their speed v. The first pop is one gap after the start. g = gravity: with less of it they fly slower, just as high
+function toastAt(t, g) {
+  if (t < TOAST.gap) return {up: 0, v: 0};
+  const s = t % TOAST.gap, v = Math.sqrt(2 * g * TOAST.high), up = v * s - g * s * s / 2;
+  return up > 0 ? {up, v: v - g * s} : {up: 0, v: 0};
+}
+// a flying slice b with speed v against someone at x, y, z (feet). Going up it throws up who is on top: {y, vy}, a bit faster than the slice, so you fly loose from it.
+// Falling, it moves who is under it out of the way: {z}. Else null
+function toastHit(b, v, x, y, z) {
+  if (!v || x <= b.min[0] - RAD || x >= b.max[0] + RAD) return null;
+  const mid = (b.min[2] + b.max[2]) / 2, side = z < mid ? -1 : 1, deep = TOAST.d / 2 + RAD - side * (z - mid);
+  if (deep <= 0) return null;
+  if (v > 0) return y > b.max[1] - .8 && y < b.max[1] + .08 ? {y: b.max[1], vy: v + 1} : null;
+  const room = b.min[1] - y - HGT;
+  if (y > b.max[1] - .6 || room > 4) return null;
+  return {z: z + side * (room > 0 ? Math.min(deep + .001, .12) : deep + .001)};
+}
+// end of toasters
 const COVER_WALLS = [[-14, 24, 0], [14, -24, 0], [24, 14, 1], [-24, -14, 1]], COVER_PILLARS = [[16, 0], [-16, 0], [0, 16], [0, -16]];
 const COVER = [
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.5, 9], keep: [[11, 0, 3]], lane: {w: 6, d: 6, y: 5.5, at: a => [-8, Math.sin(a) * 28]}},
@@ -6594,6 +6624,29 @@ function kitToaster() {
   m.box(.9, .3, .4, 0, 2.4, 6.1, KIT.dark); m.matte.push([dockFace(.24, 1.9, 0, 1.8, 6, 0), KIT.dark]); m.glow.push([new THREE.CircleGeometry(.2, 8).translate(1.4, 1.2, 6.01), 0xff7a2e]);
   return m;
 }
+// small toaster (5x6x2.4) with two open slots; the slices are apart, see kitSlices()
+function kitToaster2() {
+  const m = kitModel();
+  m.slab(5, 6, 0, .3, .5, KIT.dark); m.slab(4.94, 5.94, .3, 2.1, .5, KIT.steel, 0, 0, m.metal); m.slab(5, 6, 2.1, 2.4, .5, 0xd9443f);
+  for (const s of [-1, 1]) {
+    m.box(4, .02, 1.5, 0, 2.41, s * 1.6, KIT.dark);
+    m.matte.push([toyBox(.04, 1, 4.9, s * 2.48, 1.2, 0), KIT.red]); m.glow.push([dockFace(4.6, .08, s * 2.52, 1.95, 0, s * Math.PI / 2), KIT.light]);
+  }
+  m.box(.8, .25, .3, 0, 1.7, 3.05, KIT.dark); m.matte.push([dockFace(.2, 1.3, 0, 1.25, 3, 0), KIT.dark]);
+  return m;
+}
+// the four slices of toast, drawn where their hitboxes are, and the hot wires round them and the windows in the sides, that light up when the toast is coming
+function kitSlices() {
+  const m = kitModel(), {w, d, h} = TOAST, o = new THREE.Object3D(), both = {vertexColors: true, side: THREE.DoubleSide};
+  m.box(w, h, d, 0, h / 2, 0, KIT.crust); m.box(w - .4, .02, d - .3, 0, h + .005, 0, 0xe9b877);
+  for (const f of [-1, 1]) m.matte.push([dockFace(w - .5, h - .5, 0, h / 2, f * (d / 2 + .012), f > 0 ? 0 : Math.PI), 0xe9b877]);
+  const slices = LowPoly.makeInstanced(LowPoly.mergeGeos(m.matte.map(([geo, color]) => ({geo, color}))), LowPoly.flatVertexMat(both), TOAST.at.map(() => ({})));
+  WIRE.place = () => { let i = 0; for (const {toast, b} of movers) if (toast) { o.position.set((b.min[0] + b.max[0]) / 2, b.min[1], (b.min[2] + b.max[2]) / 2); o.updateMatrix(); slices.setMatrixAt(i++, o.matrix); } slices.instanceMatrix.needsUpdate = true; };
+  const wires = LowPoly.makeInstanced(LowPoly.mergeGeos([-1, 1].flatMap(s => [toyBox(4, .08, .16, 0, 2.43, s * .72), toyBox(.04, .5, 1.6, s * 2.52, 1.2, 0)]).map(geo => ({geo, color: 0xffffff}))), new THREE.MeshBasicMaterial({color: WIRE.cold}), TOAST.at.map(([x, z]) => ({pos: [x, 0, z]})));
+  WIRE.mat = wires.material; WIRE.place(); slices.frustumCulled = wires.frustumCulled = false;
+  return [slices, wires];
+}
+const WIRE = {mat: null, place: null, cold: 0x5a2a1c, hot: 0xff7a1e};
 // step box (2.2x2.2): packet with a label
 function kitPacket(h, c, c2) {
   const m = kitModel();
@@ -6808,7 +6861,9 @@ function arenaKitchen() {
   const put = (model, x, y, z, ry = 0) => { const m = kitLean(model), matrix = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z); for (const k in lists) for (const [geo, color] of m[k]) lists[k].push({geo, color, matrix}); };
   if (plan) {
     for (const [x, z, w, d, y, h] of plan.boxes) {
-      if (h === 5) put(kitWorktop(w, d, w > d, w > d || z < 0), x, 0, z); // the corner at +z already has the doors of the long top
+      if (h === 2.4) put(kitToaster2(), x, 0, z);
+      else if (w === 2.2 && h === 1.2) put(kitPacket(1.2, KIT.yellow, KIT.red), x, 0, z);
+      else if (h === 5) put(kitWorktop(w, d, w > d, w > d || z < 0), x, 0, z); // the corner at +z already has the doors of the long top
       else if (y === 5) put(kitLookout(), x, y, z);
       else if (h === 1.2 && y === 0) put(kitStool(), x, 0, z);
       else put(kitDrawer(w, d, h), x, 0, z);
@@ -6843,6 +6898,14 @@ function arenaKitchen() {
   world.add(playWalls(shell, tiles([14, 4], '#dff1ea', '#d3e9e1', '#b3d1c7')));
   const top = new THREE.Mesh(new THREE.PlaneGeometry(84, 84), tiles([7, 7], '#a8967c', '#98866d', '#85745e')); top.rotation.x = -turn; world.add(top);
   addMover(5, 5, .5, (t, o) => o.set(Math.sin(t * .35) * 12, 6.2, 0), ED, null, kitPan());
+  // the slices in the toasters, drawn all at once in kitSlices()
+  if (plan) {
+    for (const [x, z] of TOAST.at) {
+      addMover(TOAST.w, TOAST.d, TOAST.h, (t, o) => o.set(x, TOAST.rest + (facLine.toast ? toastAt(t - facLine.t0, G).up : 0), z), ED, null, new THREE.Object3D());
+      movers[movers.length - 1].toast = true;
+    }
+    world.add(...kitSlices());
+  }
   makeVentFx(); world.add(kitSteam());
   spawns.push([0, 0, 2.5]);
   hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: new V(11, 0, 0)};
@@ -6859,8 +6922,8 @@ function facStripes(w, h, y, z, turn = 0) {
   return turn ? g.rotateY(turn) : g;
 }
 // the main line. door 0 shut to 1 open (looks only), rush = when the press is fast and boxes come, see boxRush(), t0 = when the match clock started.
-// Online the press and the boxes run on map.line.rush of sim.js
-const facLine = {door: 0, rush: null, t0: 0}, FAC_DOOR = {w: 10, h: 6.2, slats: 12};
+// toast = the toasters of the Kitchen run (in a match, not behind the menu). Online all of this runs on map.line of sim.js
+const facLine = {door: 0, rush: null, toast: false, t0: 0}, FAC_DOOR = {w: 10, h: 6.2, slats: 12};
 // centre 12x12x2.5: two decks with the main line between them, turning gears outside and four steps on both x sides
 function facBase() {
   const hull = [], glow = [];
@@ -10053,13 +10116,20 @@ const rollNight = pick => pick === 'random' ? Math.random() < NIGHTCHANCE : pick
 // ---------- big events ----------
 // big events: with some luck, and at most once a match, the map does one big thing. Everything follows from the match clock, so everyone online has it at the same moment,
 // also who joins late. A new event: add its map here, and in index.html what it looks like (EVFX). This block must be the same in index.html and sim.js (tests/big-events.test.mjs).
-const EVENTS = {1: 'lights', 8: 'boxes'}, EVWARN = 5, EVLEN = {lights: Infinity, boxes: 25}; // map number: event. Seconds of warning, and how long each event lasts (Infinity = till the match ends)
+const EVENTS = {1: ['lights'], 8: ['boxes']}, EVWARN = 5, EVLEN = {lights: Infinity, boxes: 25}; // map number: its events, a match gets one of them at most. Seconds of warning, and how long each event lasts (Infinity = till the match ends)
 const EVCHANCE = .5; // about one match in two has its event
 const DARKSEE = 61.6; // lights off: how far bots see, as in a night match
 const eventStart = len => len >= 150 ? 80 : 15; // between the rare power-ups and before the zone shrinks
-// null, or {k: which event, t: seconds since it began (below 0 = warning), on}
-function bigEvent(arena, mode, len, timeLeft) {
-  const k = EVENTS[arena], t = len - timeLeft - eventStart(len);
+// which event this match gets, '' = none: first the luck, then one of the map's events, each as likely. rnd = the dice, rules = what the host chose for the room.
+// The boxes need the press, so without it they stay away
+function pickEvent(arena, mode, rnd, rules = {}) {
+  const luck = rnd() < EVCHANCE, can = (EVENTS[arena] || []).filter(k => !(k === 'boxes' && rules.press === 'off'));
+  if (mode >= 5 || !can.length || rules.event === 'off' || !(luck || rules.event === 'always')) return '';
+  return can.length > 1 ? can[Math.floor(rnd() * can.length)] : can[0];
+}
+// k = the event of this match, from pickEvent. Gives null, or {k, t: seconds since it began (below 0 = warning), on}
+function bigEvent(k, mode, len, timeLeft) {
+  const t = len - timeLeft - eventStart(len);
   return k && mode < 5 && t >= -EVWARN && t < EVLEN[k] ? {k, t, on: t >= 0} : null;
 }
 // end of big events
@@ -10094,10 +10164,27 @@ function setFlip(k) {
   scene.fog.near = mix(B.fog[0], B.fog2[0]); scene.fog.far = mix(B.fog[1], B.fog2[1]);
   if (flipOnly) flipOnly.visible = k > .5;
 }
+// the toasters of the Kitchen: the wires heat up before each pop, and each pop goes ding, louder when you are near
+let toastN = 0; // the pop we had last
+const toastHot = new THREE.Color();
+function updToast() {
+  if (arena !== 7 || mode > 4 || !WIRE.mat) return;
+  WIRE.place(); // here and not in onBeforeRender: that shows one frame late, and the slices are fast
+  const t = state === 'menu' ? 0 : (window.__mpOn ? roomLen : roundLen) - timeLeft, s = t % TOAST.gap, n = Math.floor(t / TOAST.gap), just = n > 0 && s < .5;
+  WIRE.mat.color.set(WIRE.cold).lerp(toastHot.set(WIRE.hot), just ? 1 : Math.max(0, 1 - (TOAST.gap - s) / TOAST.heat));
+  if (just && n !== toastN && state === 'play') toastPop();
+  toastN = n;
+}
+// a spring, a bell, and crumbs out of every slot
+function toastPop() {
+  const far = Math.min(...TOAST.at.map(([x, z]) => Math.hypot(player.pos.x - x, player.pos.y - TOAST.rest, player.pos.z - z))), k = Math.max(.15, 1 - far / 40);
+  noise(.12, .35 * k, 900); tone(160, 520, .16, 'triangle', .2 * k); tone(2093, 2080, .9, 'sine', .16 * k, .04); tone(4186, 4170, .5, 'sine', .05 * k, .04);
+  for (const [x, z] of TOAST.at) burst(new V(x, TOAST.rest, z), 0xe9b877, 10, 6);
+}
 function updEvent(rdt) {
-  if (state === 'menu') { if (evFlip % 1) setFlip(Math.round(evFlip)); facLine.door = 0; facLine.rush = null; return; } // behind the menu the arena stays as the match left it
-  const ev = !evLive ? null : bigEvent(arena, mode, window.__mpOn ? roomLen : roundLen, timeLeft);
-  const phase = !ev ? '' : ev.on ? 'on' : 'warn', F = EVFX[ev ? ev.k : EVENTS[arena]], T = F && F.text();
+  if (state === 'menu') { if (evFlip % 1) setFlip(Math.round(evFlip)); facLine.door = 0; facLine.rush = null; facLine.toast = false; return; } // behind the menu the arena stays as the match left it
+  const ev = !evLive ? null : bigEvent(evLive, mode, window.__mpOn ? roomLen : roundLen, timeLeft);
+  const phase = !ev ? '' : ev.on ? 'on' : 'warn', F = EVFX[evLive], T = F && F.text();
   if (phase !== evPhase) {
     if (state === 'play' && endT <= 0) {
       if (phase === 'warn' && ev.t < 2 - EVWARN) { announce(T.warn, 'r'); say(T.say, true, true); tone(700, 350, .5, 'triangle', .14); }
@@ -10252,7 +10339,7 @@ const fogSight = () => scene.fog.near + (scene.fog.far - scene.fog.near) * FOGSE
 const HUNTSEE = 50;
 const hunts = (e, b) => !!b.rare && b.rare.k === 'hunt' && e.pos.distanceTo(b.pos) < HUNTSEE;
 // lights off: bots see as far as in a night match, at once and not only when the fade is done
-const darkSight = () => evPhase === 'on' && EVENTS[arena] === 'lights' && !night ? DARKSEE : Infinity;
+const darkSight = () => evPhase === 'on' && evLive === 'lights' && !night ? DARKSEE : Infinity;
 const inFog = (e, b) => e.pos.distanceTo(b.pos) > Math.min(fogSight(), darkSight()) && !hunts(e, b);
 function botThink(b, dt) {
   const s = skill(), ai = b.ai, inp = b.inp, pe = PERS[b.name] || {};
@@ -10912,7 +10999,7 @@ const ADV = [
   {k: 'lives', name: 'Lives', normal: 3, modes: [3], list: [[1, '1', '1 life'], [3, '3'], [5, '5', '5 lives']]},
   {k: 'hill', name: 'Hill', normal: true, modes: [4], list: [[true, 'Moves'], [false, 'Stays', 'The hill stays']]},
   {k: 'zone', name: 'Closing zone', normal: true, modes: [0, 1, 3, 4], list: [[true, 'On'], [false, 'Off', 'No closing zone']]},
-  {k: 'event', name: 'Big event', normal: 'chance', modes: PLAYMODES, maps: Object.keys(EVENTS).map(Number), needs: (r, map) => EVENTS[map] !== 'boxes' || r.press !== 'off', list: [['off', 'Off', 'No big event'], ['chance', 'By chance'], ['always', 'Always', 'Big event for sure']]},
+  {k: 'event', name: 'Big event', normal: 'chance', modes: PLAYMODES, maps: Object.keys(EVENTS).map(Number), needs: (r, map) => r.press !== 'off' || EVENTS[map].some(k => k !== 'boxes'), list: [['off', 'Off', 'No big event'], ['chance', 'By chance'], ['always', 'Always', 'Big event for sure']]},
   {k: 'press', name: 'Big press', normal: 'normal', modes: PLAYMODES, maps: [8], list: [['off', 'Off', 'No press, no boxes'], ['normal', 'Normal'], ['fast', 'Fast', 'Fast press']]},
   {k: 'heads', name: 'Headshots only', normal: false, modes: PLAYMODES, list: [[false, 'Off'], [true, 'On', 'Headshots only']]},
   {k: 'dash', name: 'Dash', normal: 2.2, modes: PLAYMODES, list: [[0, 'Off', 'No dash'], [2.2, 'Normal'], [1, 'Fast', 'Fast dash']]},
@@ -11109,7 +11196,7 @@ function menuBots() {
     else if (!e.alive) e.respT = Math.min(e.respT || .5, .5);
   });
 }
-function startMatch() { if (window.__mpWait) window.__mpLeave(); /* your own game: out of the room */ if (typeof endXpStop === 'function') endXpStop(); night = rollNight(nightPick); if (mode === 7) night = false; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(mode !== 7); if (mode === 7) RECHARGE = PIXCHARGE; if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; if (mode === 7) pixRoom(); else { buildArena(); setWeather(); } evLive = Math.random() < EVCHANCE; facLine.rush = pressPlan('normal', evLive && EVENTS[arena] === 'boxes' && mode < 5 ? eventStart(roundLen) : null); resetMatch(); state = 'play'; hideMenu(); syncViewport({resetFov: true}); capturePlay(); musicStart();
+function startMatch() { if (window.__mpWait) window.__mpLeave(); /* your own game: out of the room */ if (typeof endXpStop === 'function') endXpStop(); night = rollNight(nightPick); if (mode === 7) night = false; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(mode !== 7); if (mode === 7) RECHARGE = PIXCHARGE; if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; if (mode === 7) pixRoom(); else { buildArena(); setWeather(); } evLive = pickEvent(arena, mode, Math.random); facLine.rush = pressPlan('normal', evLive === 'boxes' ? eventStart(roundLen) : null); facLine.toast = true; resetMatch(); state = 'play'; hideMenu(); syncViewport({resetFov: true}); capturePlay(); musicStart();
   // the voice reads out today's mutator, night and weather as the match starts; Fight waits for GO
   if (mode !== 7) say([mutLive ? mut[0] : '', night ? 'Night battle' : '', {rain: 'Rain', fog: 'Thick fog', storm: 'Thunderstorm', snow: 'Snow', wind: 'Strong wind'}[weather] || ''].filter(Boolean).join('. '), true);
   cdStart(); }
@@ -13243,7 +13330,7 @@ function frame(now) {
   shake = Math.max(0, shake - rdt);
   kick = Math.max(0, kick - rdt * 5);
   fovKick = Math.max(0, fovKick - rdt * 25);
-  updEvent(rdt);
+  updEvent(rdt); updToast();
   for (const b of bots) b.cone.visible = isDark(); // here and not in sim(): that one stops early online, so cones from a night match stayed on
   torch.intensity = isDark() && (state === 'play' || state === 'paused') && player.alive ? 3.2 : 0;
   if (state === 'play') {
