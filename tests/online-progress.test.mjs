@@ -57,7 +57,7 @@ function testOldClients() {
 function page(o = {}) {
   const log = [], add = n => (...a) => log.push([n, ...a].join(':'));
   const store = {}, env = {
-    chalAdd: add('chal'), chalMark: add('mark'), trialAdd: add('trial'), matchCount: add('count'), ents: [], LIVES: 3, livesMax: () => 3, PADSHOT: 4000, stat: add('stat'), earn: add('earn'), announce: () => {}, addBank: add('bank'), addXP: () => {}, weekAdd: () => {}, lastXP: 0,
+    chalAdd: add('chal'), chalMark: add('mark'), trialAdd: add('trial'), matchCount: add('count'), ents: [], LIVES: 3, livesMax: () => 3, PADSHOT: 4000, stat: add('stat'), earn: add('earn'), announce: () => {}, addBank: add('bank'), addXP: () => {}, weekAdd: () => {}, lastXP: 0, lastWin: 0, TRAINING: () => o.mode >= 6, winPay: (won, size) => won && (size > 1 || o.mode === 5) ? 1000 : 0,
     addMatch: o => log.push('match:' + [o.r, o.k, o.d, o.o]), NEED: {streak: 10}, bd: {stats: {}}, player: {style: 900}, mode: 0, arena: 0,
     localStorage: {getItem: k => store[k], setItem: (k, v) => { store[k] = v; }}, ...o
   };
@@ -76,11 +76,14 @@ function testKillsCount() {
 
 function testMatchEnd() {
   const run = (o, won, deaths, draw, diff = 1) => { const p = page(o); p.pay(10, won, deaths, 7, draw, diff); return p.log.join(); };
-  assert(run({}, false, 0) === 'match:0,7,0,1,bank:900,count:false:1:1:true', 'lost: ' + run({}, false, 0));
-  assert(run({}, false, 1, true) === 'match:2,7,1,1,bank:900,count:false:1:1:true', 'draw');
-  assert(run({}, true, 2) === 'match:1,7,2,1,bank:900,count:true:1:1:true', 'won');
-  assert(run({mode: 3, arena: 1}, true, 0) === 'match:1,7,0,1,bank:900,count:true:1:1:true,stat:flawless,stat:survivor,stat:play', 'win badges');
-  assert(run({}, true, 2, false, 2).endsWith(':true,stat:hard') && run({}, true, 2, false, 0).endsWith(':1:1:false'), 'Hard bots count for the badge, a win over Easy bots not for the daily');
+  assert(run({}, false, 0) === 'match:0,7,0,1,count:false:1:1:true,bank:900', 'lost: ' + run({}, false, 0));
+  assert(run({}, false, 1, true) === 'match:2,7,1,1,count:false:1:1:true,bank:900', 'draw');
+  assert(run({}, true, 2) === 'match:1,7,2,1,count:true:1:1:true,bank:900', 'won');
+  assert(run({mode: 3, arena: 1}, true, 0) === 'match:1,7,0,1,count:true:1:1:true,bank:900,stat:flawless,stat:survivor,stat:play', 'win badges');
+  assert(run({}, true, 2, false, 2).endsWith(':true,bank:900,stat:hard') && run({}, true, 2, false, 0).endsWith(':1:1:false,bank:900'), 'Hard bots count for the badge, a win over Easy bots not for the daily');
+  const me = {score: 7, deaths: 2, inMatch: true}, foe = {score: 1, deaths: 7, inMatch: true};
+  assert(run({ents: [me, foe]}, true, 2).includes('bank:1900') && run({ents: [me, foe]}, false, 2).includes('bank:900'), 'a win pays 1000 more');
+  assert(!run({mode: 6}, true, 0).includes('bank'), 'training pays nothing');
 }
 
 function testDraw() {

@@ -232,7 +232,7 @@ export function mpDraw(ents, slot, mode, ev = {}) {
 // XP for an online match, same sums as endMatch() in index.html. diff = bot skill of the room
 export function mpMatchXp({mode, score, style, won, diff = 1}) {
   if (mode === 5) return won ? 40 : 0;
-  if (mode === 6) return 10 + score * 3;
+  if (mode >= 6) return 0; // training
   return 25 + score * 10 + Math.floor(style / 20) + (won ? 50 : 0) + diff * 10;
 }
 
