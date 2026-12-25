@@ -218,7 +218,7 @@ function bindTransport(t) {
     if (bc.applyMatchLook) bc.applyMatchLook(w.seed);
     mpMatch = createMatch({seed: w.seed, arena: w.arena, mode: w.mode, matchLen: clampRoundLen(w.matchLen == null ? MATCH : w.matchLen), maxScore: w.maxScore, rules});
     bc.roomMax = w.maxScore;
-    bc.evLive = event.live;
+    bc.evLive = event.k;
     bc.roomLen = clampRoundLen(w.matchLen == null ? MATCH : w.matchLen);
     pending = [];
     snaps = [];

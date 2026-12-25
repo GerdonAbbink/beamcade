@@ -1564,24 +1564,30 @@ export function fogSight(arena, seed) {
 
 // big events: with some luck, and at most once a match, the map does one big thing. Everything follows from the match clock, so everyone online has it at the same moment,
 // also who joins late. A new event: add its map here, and in index.html what it looks like (EVFX). This block must be the same in index.html and sim.js (tests/big-events.test.mjs).
-const EVENTS = {1: 'lights', 8: 'boxes'}, EVWARN = 5, EVLEN = {lights: Infinity, boxes: 25}; // map number: event. Seconds of warning, and how long each event lasts (Infinity = till the match ends)
+const EVENTS = {1: ['lights'], 8: ['boxes']}, EVWARN = 5, EVLEN = {lights: Infinity, boxes: 25}; // map number: its events, a match gets one of them at most. Seconds of warning, and how long each event lasts (Infinity = till the match ends)
 const EVCHANCE = .5; // about one match in two has its event
 const DARKSEE = 61.6; // lights off: how far bots see, as in a night match
 const eventStart = len => len >= 150 ? 80 : 15; // between the rare power-ups and before the zone shrinks
-// null, or {k: which event, t: seconds since it began (below 0 = warning), on}
-function bigEvent(arena, mode, len, timeLeft) {
-  const k = EVENTS[arena], t = len - timeLeft - eventStart(len);
+// which event this match gets, '' = none: first the luck, then one of the map's events, each as likely. rnd = the dice, rules = what the host chose for the room.
+// The boxes need the press, so without it they stay away
+function pickEvent(arena, mode, rnd, rules = {}) {
+  const luck = rnd() < EVCHANCE, can = (EVENTS[arena] || []).filter(k => !(k === 'boxes' && rules.press === 'off'));
+  if (mode >= 5 || !can.length || rules.event === 'off' || !(luck || rules.event === 'always')) return '';
+  return can.length > 1 ? can[Math.floor(rnd() * can.length)] : can[0];
+}
+// k = the event of this match, from pickEvent. Gives null, or {k, t: seconds since it began (below 0 = warning), on}
+function bigEvent(k, mode, len, timeLeft) {
+  const t = len - timeLeft - eventStart(len);
   return k && mode < 5 && t >= -EVWARN && t < EVLEN[k] ? {k, t, on: t >= 0} : null;
 }
 // end of big events
-// online the match seed decides, so it is the same for everyone: live = this match has its event, night = it starts at night and turns to day (online matches are day otherwise)
-// pick = the host chose day (false) or night (true), and that wins. rules.event = by chance, always or off. The boxes need the press, so without it they stay away
+// online the match seed decides, so it is the same for everyone: k = the event of this match ('' = none), live = there is one, night = it starts at night and turns to day
+// (online matches are day otherwise). pick = the host chose day (false) or night (true), and that wins. rules.event = by chance, always or off
 export function matchEvent(arena, mode, seed, pick, rules = {}) {
-  const rnd = mulberry32((seed ^ 0x2b1e7e47) >>> 0), k = EVENTS[arena], luck = rnd() < EVCHANCE;
-  const live = !!k && mode < 5 && (luck || rules.event === 'always') && rules.event !== 'off' && !(k === 'boxes' && rules.press === 'off');
-  return {live, night: pick == null ? live && EVENTS[arena] === 'lights' && rnd() < .5 : pick};
+  const rnd = mulberry32((seed ^ 0x2b1e7e47) >>> 0), k = pickEvent(arena, mode, rnd, rules);
+  return {k, live: !!k, night: pick == null ? k === 'lights' && rnd() < .5 : pick};
 }
-export {bigEvent, eventStart, EVENTS, EVCHANCE, EVWARN, EVLEN, DARKSEE};
+export {bigEvent, pickEvent, eventStart, EVENTS, EVCHANCE, EVWARN, EVLEN, DARKSEE};
 
 // King of the hill online: which of the count spots is the hill after n moves. From the match seed, so every screen knows it without asking
 export function hillAt(seed, n, count) {
@@ -1919,8 +1925,8 @@ export function createMatch(opts = {}) {
   const hunts = (e, b) => !!b.rare && b.rare.k === 'hunt' && Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) < HUNTSEE;
   // lights off, by the event or because the match started at night: bots see as far as in an offline night match
   const event = matchEvent(arena, mode, seed, rules.night, rules);
-  if (map.line) map.line.rush = pressPlan(rules.press, event.live ? eventStart(matchLen) : null);
-  const darkSight = () => { const ev = event.live && bigEvent(arena, mode, matchLen, timeLeft), flip = !!ev && ev.on && ev.k === 'lights'; return event.night !== flip ? DARKSEE : Infinity; };
+  if (map.line) map.line.rush = pressPlan(rules.press, event.k === 'boxes' ? eventStart(matchLen) : null);
+  const darkSight = () => { const ev = event.k === 'lights' && bigEvent(event.k, mode, matchLen, timeLeft), flip = !!ev && ev.on; return event.night !== flip ? DARKSEE : Infinity; };
   const inFog = (e, b) => Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) > Math.min(sight, darkSight()) && !hunts(e, b);
 
   function botThink(b, dt) {

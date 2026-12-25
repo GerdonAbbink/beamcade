@@ -2385,8 +2385,8 @@ const THEMES = {
 };
 let hill = null, hillMesh = null, hillRingMesh = null, hillPillar = null, night = false, hills = [], hillMoveT = 0;
 // lights event: a day match turns to night, a night match to day, and it stays that way.
-// evLive = this match has its event, evFlip = how far the light has changed (0 as built, 1 the other way), evBase = the light as built, dayLook = a night arena before it was made dark, flipOnly = what only shows while changed
-let evLive = false, evFlip = 0, evBase = null, evPhase = '', dayLook = null, flipOnly = null;
+// evLive = the big event of this match ('' = none, see pickEvent), evFlip = how far the light has changed (0 as built, 1 the other way), evBase = the light as built, dayLook = a night arena before it was made dark, flipOnly = what only shows while changed
+let evLive = '', evFlip = 0, evBase = null, evPhase = '', dayLook = null, flipOnly = null;
 const isDark = () => night !== evFlip > .5;
 function evReset() { facLine.door = 0; evFlip = 0; evBase = dayLook = flipOnly = null; evPhase = ''; } // a new arena starts as built
 const NIGHTHEMI = .12, NIGHTLIGHT = .08, NIGHTSKY = .12, NIGHTFOG = [8, 75]; // night: what is left of the light and the sky, and where the fog is
@@ -10049,13 +10049,20 @@ const rollNight = pick => pick === 'random' ? Math.random() < NIGHTCHANCE : pick
 // ---------- big events ----------
 // big events: with some luck, and at most once a match, the map does one big thing. Everything follows from the match clock, so everyone online has it at the same moment,
 // also who joins late. A new event: add its map here, and in index.html what it looks like (EVFX). This block must be the same in index.html and sim.js (tests/big-events.test.mjs).
-const EVENTS = {1: 'lights', 8: 'boxes'}, EVWARN = 5, EVLEN = {lights: Infinity, boxes: 25}; // map number: event. Seconds of warning, and how long each event lasts (Infinity = till the match ends)
+const EVENTS = {1: ['lights'], 8: ['boxes']}, EVWARN = 5, EVLEN = {lights: Infinity, boxes: 25}; // map number: its events, a match gets one of them at most. Seconds of warning, and how long each event lasts (Infinity = till the match ends)
 const EVCHANCE = .5; // about one match in two has its event
 const DARKSEE = 61.6; // lights off: how far bots see, as in a night match
 const eventStart = len => len >= 150 ? 80 : 15; // between the rare power-ups and before the zone shrinks
-// null, or {k: which event, t: seconds since it began (below 0 = warning), on}
-function bigEvent(arena, mode, len, timeLeft) {
-  const k = EVENTS[arena], t = len - timeLeft - eventStart(len);
+// which event this match gets, '' = none: first the luck, then one of the map's events, each as likely. rnd = the dice, rules = what the host chose for the room.
+// The boxes need the press, so without it they stay away
+function pickEvent(arena, mode, rnd, rules = {}) {
+  const luck = rnd() < EVCHANCE, can = (EVENTS[arena] || []).filter(k => !(k === 'boxes' && rules.press === 'off'));
+  if (mode >= 5 || !can.length || rules.event === 'off' || !(luck || rules.event === 'always')) return '';
+  return can.length > 1 ? can[Math.floor(rnd() * can.length)] : can[0];
+}
+// k = the event of this match, from pickEvent. Gives null, or {k, t: seconds since it began (below 0 = warning), on}
+function bigEvent(k, mode, len, timeLeft) {
+  const t = len - timeLeft - eventStart(len);
   return k && mode < 5 && t >= -EVWARN && t < EVLEN[k] ? {k, t, on: t >= 0} : null;
 }
 // end of big events
@@ -10092,8 +10099,8 @@ function setFlip(k) {
 }
 function updEvent(rdt) {
   if (state === 'menu') { if (evFlip % 1) setFlip(Math.round(evFlip)); facLine.door = 0; facLine.rush = null; return; } // behind the menu the arena stays as the match left it
-  const ev = !evLive ? null : bigEvent(arena, mode, window.__mpOn ? roomLen : roundLen, timeLeft);
-  const phase = !ev ? '' : ev.on ? 'on' : 'warn', F = EVFX[ev ? ev.k : EVENTS[arena]], T = F && F.text();
+  const ev = !evLive ? null : bigEvent(evLive, mode, window.__mpOn ? roomLen : roundLen, timeLeft);
+  const phase = !ev ? '' : ev.on ? 'on' : 'warn', F = EVFX[evLive], T = F && F.text();
   if (phase !== evPhase) {
     if (state === 'play' && endT <= 0) {
       if (phase === 'warn' && ev.t < 2 - EVWARN) { announce(T.warn, 'r'); say(T.say, true, true); tone(700, 350, .5, 'triangle', .14); }
@@ -10248,7 +10255,7 @@ const fogSight = () => scene.fog.near + (scene.fog.far - scene.fog.near) * FOGSE
 const HUNTSEE = 50;
 const hunts = (e, b) => !!b.rare && b.rare.k === 'hunt' && e.pos.distanceTo(b.pos) < HUNTSEE;
 // lights off: bots see as far as in a night match, at once and not only when the fade is done
-const darkSight = () => evPhase === 'on' && EVENTS[arena] === 'lights' && !night ? DARKSEE : Infinity;
+const darkSight = () => evPhase === 'on' && evLive === 'lights' && !night ? DARKSEE : Infinity;
 const inFog = (e, b) => e.pos.distanceTo(b.pos) > Math.min(fogSight(), darkSight()) && !hunts(e, b);
 function botThink(b, dt) {
   const s = skill(), ai = b.ai, inp = b.inp, pe = PERS[b.name] || {};
@@ -10905,7 +10912,7 @@ const ADV = [
   {k: 'lives', name: 'Lives', normal: 3, modes: [3], list: [[1, '1', '1 life'], [3, '3'], [5, '5', '5 lives']]},
   {k: 'hill', name: 'Hill', normal: true, modes: [4], list: [[true, 'Moves'], [false, 'Stays', 'The hill stays']]},
   {k: 'zone', name: 'Closing zone', normal: true, modes: [0, 1, 3, 4], list: [[true, 'On'], [false, 'Off', 'No closing zone']]},
-  {k: 'event', name: 'Big event', normal: 'chance', modes: PLAYMODES, maps: Object.keys(EVENTS).map(Number), needs: (r, map) => EVENTS[map] !== 'boxes' || r.press !== 'off', list: [['off', 'Off', 'No big event'], ['chance', 'By chance'], ['always', 'Always', 'Big event for sure']]},
+  {k: 'event', name: 'Big event', normal: 'chance', modes: PLAYMODES, maps: Object.keys(EVENTS).map(Number), needs: (r, map) => r.press !== 'off' || EVENTS[map].some(k => k !== 'boxes'), list: [['off', 'Off', 'No big event'], ['chance', 'By chance'], ['always', 'Always', 'Big event for sure']]},
   {k: 'press', name: 'Big press', normal: 'normal', modes: PLAYMODES, maps: [8], list: [['off', 'Off', 'No press, no boxes'], ['normal', 'Normal'], ['fast', 'Fast', 'Fast press']]},
   {k: 'heads', name: 'Headshots only', normal: false, modes: PLAYMODES, list: [[false, 'Off'], [true, 'On', 'Headshots only']]},
   {k: 'dash', name: 'Dash', normal: 2.2, modes: PLAYMODES, list: [[0, 'Off', 'No dash'], [2.2, 'Normal'], [1, 'Fast', 'Fast dash']]},
@@ -11102,7 +11109,7 @@ function menuBots() {
     else if (!e.alive) e.respT = Math.min(e.respT || .5, .5);
   });
 }
-function startMatch() { if (window.__mpWait) window.__mpLeave(); /* your own game: out of the room */ if (typeof endXpStop === 'function') endXpStop(); night = rollNight(nightPick); if (mode === 7) night = false; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(mode !== 7); if (mode === 7) RECHARGE = PIXCHARGE; if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; if (mode === 7) pixRoom(); else { buildArena(); setWeather(); } evLive = Math.random() < EVCHANCE; facLine.rush = pressPlan('normal', evLive && EVENTS[arena] === 'boxes' && mode < 5 ? eventStart(roundLen) : null); resetMatch(); state = 'play'; hideMenu(); syncViewport({resetFov: true}); capturePlay(); musicStart();
+function startMatch() { if (window.__mpWait) window.__mpLeave(); /* your own game: out of the room */ if (typeof endXpStop === 'function') endXpStop(); night = rollNight(nightPick); if (mode === 7) night = false; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(mode !== 7); if (mode === 7) RECHARGE = PIXCHARGE; if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; if (mode === 7) pixRoom(); else { buildArena(); setWeather(); } evLive = pickEvent(arena, mode, Math.random); facLine.rush = pressPlan('normal', evLive === 'boxes' ? eventStart(roundLen) : null); resetMatch(); state = 'play'; hideMenu(); syncViewport({resetFov: true}); capturePlay(); musicStart();
   // the voice reads out today's mutator, night and weather as the match starts; Fight waits for GO
   if (mode !== 7) say([mutLive ? mut[0] : '', night ? 'Night battle' : '', {rain: 'Rain', fog: 'Thick fog', storm: 'Thunderstorm', snow: 'Snow', wind: 'Strong wind'}[weather] || ''].filter(Boolean).join('. '), true);
   cdStart(); }
