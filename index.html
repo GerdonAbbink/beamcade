@@ -2850,7 +2850,8 @@ function layout(o) {
   }
   const px = o.line || 0; // line = this far beside a belt through the middle
   addPad(px, 11, 0, -1, 15, 7, C, o.tramp); addPad(-px, -11, 0, 1, 15, 7, C, o.tramp);
-  addPad(-10, 10, -.7071, .7071, 18, 7, P, o.tramp); addPad(10, -10, .7071, -.7071, 18, 7, L, o.tramp);
+  const up = mode === 5 ? 18 : 19.5; // high enough to land on the middle of the deck, not on its edge (rail race keeps the old jump)
+  addPad(-10, 10, -.7071, .7071, up, 7, P, o.tramp); addPad(10, -10, .7071, -.7071, up, 7, L, o.tramp);
   // one pair: a colour for each end. Two pairs: a colour for each pair, so you see which ones belong together
   portalSpots(arena, mode === 5).forEach((p, i, all) => addPortal(...p, (all.length > 2 ? i < 2 : i < 1) ? o.p1 || C : o.p2 || P));
   spawns.push(...SPAWNS.map(p => !o.line ? p : !p[0] ? [Math.sign(p[1]) * -6.5, p[1]] : Math.abs(p[0]) === 20 ? [Math.sign(p[0]) * 18.4, p[1]] : p)); // not on a belt
@@ -3769,6 +3770,8 @@ function arenaNeon(T) {
   // mid blocks at 11.5 leave 2.5 to walk between them and the centre; rail race keeps 10, so saved ghosts don't run through them
   const mesa = mode === 5 ? 10 : 11.5;
   layout({cols: T.cols, tow: [], mesa, towerModel: true, rampModel: true, mesaModel: true, extra: (x, z, c, sx, sz) => { bareBox(x, z, 6, 6, 0, 1.5, c); bareBox(x - sx * 1.5, z - sz * 1.5, 1.5, 1.5, 1.5, 2, c); empty.push([x, z, c, sx, sz]); }});
+  // a ramp up to each side deck, on the outer half and away from the tower ramps (rail race: none, as before)
+  if (mode !== 5) for (const s of [1, -1]) bareRamp('z', s * 9.5, s * 2.5, Math.min(s * 30, s * 32.5), Math.max(s * 30, s * 32.5), 3.5);
   const {walls, pillars: pylons} = shuffled();
   for (const [x, z] of pylons) solid(x, z, 2.5, 2.5, 0, 9);
   for (const [x, z, w, d] of walls) solid(x, z, w, d, 0, 1.6);
