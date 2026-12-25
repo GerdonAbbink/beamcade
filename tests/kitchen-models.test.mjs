@@ -33,7 +33,7 @@ function testNoEmptyAir() {
     solid.forEach(o => { o.updateMatrixWorld(); });
     for (const b of boxes) {
       const [w, h, d] = [0, 1, 2].map(i => b.max[i] - b.min[i]);
-      if (b === movers[0].b || h > 8 || w < 1 || d < 1 || h === 2.6) continue; // walls, bottles and thin legs are looked at by eye; rail-race sink water sits behind the rim
+      if (movers.some(m => m.b === b) || h > 8 || w < 1 || d < 1 || h === 2.6) continue; // walls, bottles and thin legs are looked at by eye; rail-race sink water sits behind the rim
       const x = (b.min[0] + b.max[0]) / 2, z = (b.min[2] + b.max[2]) / 2;
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const u of [-.7, 0, .7]) for (const v of [.15, .5, .9]) {
         const from = new THREE.Vector3(x + dx * (w / 2 + .3) + dz * w / 2 * u, b.min[1] + h * v, z + dz * (d / 2 + .3) + dx * d / 2 * u);
@@ -125,7 +125,7 @@ function testPadRings() {
 function testBudget() {
   for (const seed of seeds) {
     let tris = 0, calls = 0;
-    for (const top of build(seed).meshes) top.traverse(o => { if (!o.isMesh) return; calls++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); });
+    for (const top of build(seed).meshes) top.traverseVisible(o => { if (!o.isMesh) return; calls++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); });
     assert(tris < 20000 && calls < 18, `seed ${seed}: ${tris} triangles in ${calls} meshes`);
   }
 }

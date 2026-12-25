@@ -491,6 +491,8 @@ PLANS[7] = rnd => {
   p.pads.push([0, 11, 0, -1, 15, 7, 0], [0, -11, 0, 1, 15, 7, 0]);
   for (const s of [1, -1]) p.open.push([s * 9, s * 6, 3.2], [s * 6, s * 9, 3.2], [s * 9, s * -6, 3.2], [s * 6, s * -9, 3.2]);
   for (const s of [1, -1]) p.boxes.push([s * 33, s * 14, 5, 6, 0, 2.4], [s * 29.4, s * 14, 2.2, 2.2, 0, 1.2]); // a toaster with a step, on the open side of the floor. Its slices: TOAST
+  // in front of the fridge and the freezer nothing stands: the ice cubes come out there, and the door swings round from (31, 38) to (31, 27), with room for a player beside it
+  for (let x = 18; x <= 33; x += 2.5) for (let z = 25; z <= 38; z += 2.6) if (x > 31 || Math.hypot(x - 31, z - 38.4) < 13.5) for (const s of [1, -1]) p.open.push([s * x, s * z, 2]);
   const first = rnd() < .5 ? 0 : 1, both = rnd() < .6;
   for (const k of [0, 1]) {
     if (k === first || both) {
@@ -752,6 +754,92 @@ function shuffleCover(arena, race, map, rnd) {
     crates: place(crates, 3.2, 35, s => [s[2], s[2]])
   };
 }
+// the fridge event of the Kitchen: the fridge (25, 40) and the freezer (-25, -40) open, ice cubes slide out over the floor and stay where they stop, as cover.
+// Four to each side, big ones to hide behind and low ones to ride on. All by the clock, so it is the same for everyone. w and h of each pair of cubes, speed at the door,
+// when the first pair comes and how long until the next one, and room for a player (1.1 wide) beside every lane and between cubes that lie still
+const ICE = {size: [[2.2, 2.2], [1.8, 1.2], [2.2, 2.2], [1.8, 1.2]], v: 14, first: 1.8, gap: 1.3, room: 1.35};
+// where they slide: for each cube {x0, z0, x1, z1} or null when a round has no room for it. Even ones start at the fridge, odd ones do the same turned round.
+// Looked up in the finished map, so walls, pillars and small stuff are never in the way, and nothing useful ends up under a cube
+function iceLanes(arena, seed, map) {
+  const rnd = propDice((seed ^ 0x1cec0be5) >>> 0), lanes = ICE.size.flatMap(() => [null, null]), plan = map.plan, rests = []; let last = 99;
+  const solids = map.boxes.filter(b => !b.mover && b.max[1] > .3 && b.min[1] < 4 && Math.max(Math.abs(b.min[0]), Math.abs(b.max[0]), Math.abs(b.min[2]), Math.abs(b.max[2])) < 39.9);
+  for (const m of [1, -1]) solids.push(doorBox(m));
+  const open = [...map.pads.map(p => [p.x, p.z, 3]), ...map.spawns.filter(s => !s[2]).map(s => [s[0], s[1], 2.4]), ...floorEnds(arena, plan).map(p => [...p, 3]), ...itemSpotsFor(arena, false).map(([, x, z]) => [x, z, 3]), ...map.portals.filter(p => p.y < 1).map(p => [p.x + p.nx * 2, p.z + p.nz * 2, 4])];
+  const clear = (x, z, q) => !solids.some(b => x + q > b.min[0] && x - q < b.max[0] && z + q > b.min[2] && z - q < b.max[2]) && !map.ramps.some(r => onRamp(r, x, z, q, q)) && !rests.some(r => Math.abs(x - r.x) < q + r.q && Math.abs(z - r.z) < q + r.q);
+  const stay = (x, z, half, h) => {
+    const far = (px, pz) => Math.hypot(Math.max(0, Math.abs(x - px) - half), Math.max(0, Math.abs(z - pz) - half));
+    if ([1, -1].some(m => { const {min, max} = doorBox(m); return Math.max(min[0] - x, x - max[0], min[2] - z, z - max[2]) < half + 2.6; })) return false; // no narrow slot beside an open door
+    if (open.some(([px, pz, r]) => far(px, pz) < r) || hillSpots(arena, plan).some(([hx, hz]) => Math.abs(x - hx) < half + 4.2 && Math.abs(z - hz) < half + 3.2)) return false;
+    for (const p of map.pads) for (let t = .05; t < p.vy / 12; t += .05) if (p.vy * t - 12 * t * t < h + .3 && far(p.x + p.dx * p.push * t, p.z + p.dz * p.push * t) < .9) return false;
+    return true;
+  };
+  // far ones go first, so a later cube never has to pass one that lies there
+  ICE.size.forEach(([w, h], k) => {
+    const half = w / 2, q = half + ICE.room;
+    for (let n = 0; n < 2400; n++) { // first out in the open near the stove, then anywhere, then shorter
+      const x0 = 20 + half + rnd() * (8.4 - w), z0 = 42.4, x1 = Math.round((rnd() * 40 - 4) * 4) / 4, z1 = Math.round((7.5 + rnd() * (n < 800 ? 15 : 25)) * 4) / 4, L = Math.hypot(x1 - x0, z1 - z0);
+      if (L < [24, 17, 12, 8][k] - (n < 1500 ? 0 : 6) || L > last) continue;
+      const ok = m => {
+        if (!stay(m * x1, m * z1, half, h)) return false;
+        for (let i = 0, N = Math.ceil(L * 2); i <= N; i++) if (!clear(m * (x0 + (x1 - x0) * i / N), m * (z0 + (z1 - z0) * i / N), q)) return false;
+        return true;
+      };
+      if (!ok(1) || !ok(-1)) continue;
+      [1, -1].forEach((m, i) => { lanes[2 * k + i] = {x0: m * x0, z0: m * z0, x1: m * x1, z1: m * z1}; rests.push({x: m * x1, z: m * z1, q: half}); });
+      last = L; return;
+    }
+  });
+  return lanes;
+}
+// the doors: w wide, d thick, h high, hinge at (x, z) on the front edge of the fridge, and turned round for the freezer. They open in `swing` seconds to a right angle and stay like that.
+// Shut and open they are plain boxes (movers). On the way doorPush() takes players along and doorRay() stops beams
+const FDOOR = {w: 11.5, d: .8, h: 13.75, x: 31, z: 38.4, swing: 1.6};
+// how far it is open t seconds after the event began, in radians
+function doorAng(t) { const u = Math.max(0, Math.min(1, t / FDOOR.swing)); return u * u * (3 - 2 * u) * Math.PI / 2; }
+// middle of the shut or the open door of side m (1 fridge, -1 freezer)
+const doorAt = (m, open) => open ? [m * (FDOOR.x + FDOOR.d / 2), m * (FDOOR.z - FDOOR.w / 2)] : [m * (FDOOR.x - FDOOR.w / 2), m * (FDOOR.z - FDOOR.d / 2)];
+// the hitbox of the open door
+function doorBox(m) { const [x, z] = doorAt(m, true); return {min: [x - FDOOR.d / 2, 0, z - FDOOR.w / 2], max: [x + FDOOR.d / 2, FDOOR.h, z + FDOOR.w / 2]}; }
+// the mover of a door: open = the one for the open door, else the shut one. t = seconds since the event began, null = no event. The one that is not needed waits under the floor
+function doorMove(m, open, t) { const a = t == null ? 0 : doorAng(t), [x, z] = doorAt(m, open); return {x, y: open ? a >= Math.PI / 2 ? FDOOR.h : -50 : a ? -50 : FDOOR.h, z}; }
+// a door on its way, open by a, against someone at x, y, z (feet): where it pushes them, or null
+function doorPush(a, m, x, y, z) {
+  if (y > FDOOR.h) return null;
+  const c = Math.cos(a), k = Math.sin(a), dx = x * m - FDOOR.x, dz = z * m - FDOOR.z, along = -c * dx - k * dz, out = k * dx - c * dz, R = RAD * (c + k);
+  if (along <= -R || along >= FDOOR.w + R || out <= -R || out >= FDOOR.d + R) return null;
+  const f = FDOOR.d + R - out, b = out + R, tip = FDOOR.w + R - along, v = Math.min(f, b, tip) + .001;
+  const [px, pz] = tip < f && tip < b ? [-c * v, -k * v] : f <= b ? [k * v, -c * v] : [-k * v, c * v];
+  return {x: x + m * px, z: z + m * pz};
+}
+// how far along a beam a door on its way is, Infinity = not hit
+function doorRay(o, d, a) {
+  let best = Infinity;
+  const c = Math.cos(a), k = Math.sin(a);
+  for (const m of [1, -1]) {
+    const x = o.x * m - FDOOR.x, z = o.z * m - FDOOR.z, vx = d.x * m, vz = d.z * m;
+    best = Math.min(best, rayBox({x: -c * x - k * z, y: o.y, z: k * x - c * z}, {x: -c * vx - k * vz, y: d.y, z: k * vx - c * vz}, {min: [0, 0, 0], max: [FDOOR.w, FDOOR.h, FDOOR.d]}));
+  }
+  return best;
+}
+const iceSize = i => ICE.size[i >> 1];
+// top and middle of cube i, t seconds after the event began: fast out of the door, slower and slower. Before that it waits under the floor
+function iceAt(lane, i, t) {
+  if (!lane) return {x: 0, y: -50, z: 0};
+  const T = 2 * Math.hypot(lane.x1 - lane.x0, lane.z1 - lane.z0) / ICE.v, u = (t - ICE.first - (i >> 1) * ICE.gap) / T;
+  const s = u >= 1 ? 1 : u > 0 ? 1 - (1 - u) * (1 - u) : 0;
+  return {x: lane.x0 + (lane.x1 - lane.x0) * s, y: u > 0 ? iceSize(i)[1] : -50, z: lane.z0 + (lane.z1 - lane.z0) * s};
+}
+// a cube b that just slid by dx, dz against someone at x, y, z (feet): where it pushes them, or null
+function icePush(b, dx, dz, x, y, z) {
+  if (!dx && !dz || b.max[1] - y <= .6 || y + HGT <= b.min[1]) return null;
+  const inX = Math.min(x - b.min[0], b.max[0] - x) + RAD, inZ = Math.min(z - b.min[2], b.max[2] - z) + RAD;
+  if (inX <= 0 || inZ <= 0) return null;
+  const px = !dx ? 9 : dx > 0 ? b.max[0] + RAD - x : x - b.min[0] + RAD, pz = !dz ? 9 : dz > 0 ? b.max[2] + RAD - z : z - b.min[2] + RAD;
+  if (Math.min(px, pz) >= .5) return null;
+  return px < pz ? {x: x + Math.sign(dx) * (px + .001), z} : {x, z: z + Math.sign(dz) * (pz + .001)};
+}
+// bots stroll to random spots: leave out the ones where a cube will lie or a door will stand
+const iceFree = (lanes, p) => ![1, -1].some(m => { const {min, max} = doorBox(m); return p.x > min[0] - 1.2 && p.x < max[0] + 1.2 && p.z > min[2] - 1.2 && p.z < max[2] + 1.2; }) && !lanes.some((l, i) => l && Math.max(Math.abs(p.x - l.x1), Math.abs(p.z - l.z1)) < iceSize(i)[0] / 2 + 1.2);
 // end of shuffled cover
 // loose props: a few themed solids on the floor, new spots every round. Rail race keeps none, so saved ghosts fit.
 // Own dice, so shuffleCover, plans, waypoints and the match keep the same numbers. Same block in index.html and sim.js.
@@ -854,6 +942,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   const addFloat = (x, z, w, d, top) => { addBox(x, z, w, d, top - .5, .5); floaters.push({x, z, top}); };
   const heli = arena === 3 && mode < 5 ? {start: null, now: null} : null; // the Rooftops: start = second of the match clock at which its event begins, now = where the helicopter is, see heliAt()
   const line = {rush: null, toast: false, g: G}; // the Factory: {from, to} on the match clock makes the press fast, with box also boxes, see boxRush(). The Kitchen: toast = the toasters run (in a match), g = gravity
+  const ice = {start: null, lanes: [], ang: 0}; // the Kitchen: when the fridge opens (match clock, null = never) and where the ice cubes slide, see iceLanes()
   const addMover = (w, d, h, fn) => {
     const cur = fn(0);
     const b = {min: [cur.x - w / 2, cur.y - h, cur.z - d / 2], max: [cur.x + w / 2, cur.y, cur.z + d / 2]};
@@ -1054,6 +1143,8 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   } else if (arena === 7) {
     addBox(0, -41, 84, 2, 0, 24); addBox(0, 41, 84, 2, 0, 24); addBox(-41, 0, 2, 80, 0, 24); addBox(41, 0, 2, 80, 0, 24);
     layout({mesa: 11.5, extra: (x, z) => solid(x, z, 5, 5, 0, 2.5)});
+    // fridge and freezer: the body, and the part above the door (in a rail race the shut door is part of it)
+    for (const m of [1, -1]) { addBox(m * 25, m * (mode === 5 ? 38.8 : 39.2), 12, mode === 5 ? 2.4 : 1.6, 0, 13.75); addBox(m * 25, m * 38.8, 12, 2.4, 13.75, 7.25); }
     // stove with cookbook steps, and two boiling pots: their steam lifts you to the pan that slides over the stove
     addBox(0, 0, 12, 12, 0, 2.5);
     for (let i = 1; i <= 4; i++) { const h = 2.5 - .5 * i, x = 6 + .8 * i - .4; addBox(x, 0, .8, 4, 0, h); addBox(-x, 0, .8, 4, 0, h); }
@@ -1084,6 +1175,9 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
       addMover(TOAST.w, TOAST.d, TOAST.h, t => ({x, y: TOAST.rest + (line.toast ? toastAt(t, line.g).up : 0), z}));
       movers[movers.length - 1].toast = true;
     }
+    // the ice cubes of the fridge event wait far below the floor
+    if (mode !== 5) ICE.size.forEach(([w, h], k) => { for (const i of [2 * k, 2 * k + 1]) { addMover(w, w, h, t => iceAt(ice.start == null ? null : ice.lanes[i], i, t - ice.start)); movers[movers.length - 1].ice = true; } });
+    if (mode !== 5) for (const m of [1, -1]) for (const open of [false, true]) addMover(open ? FDOOR.d : FDOOR.w, open ? FDOOR.w : FDOOR.d, FDOOR.h, t => doorMove(m, open, ice.start == null ? null : t - ice.start));
     spawns.push([0, 0, 2.5]);
     hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: {x: 11, y: 0, z: 0}};
   } else if (arena === 8) {
@@ -1192,7 +1286,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   solidPortalFrames(arena, portals, addBox);
   const props = scatterProps(arena, mode, seed, {boxes, ramps, pads, portals, spawns, plan, towers, jets, rareSpot});
   for (const p of props) { const b = addBox(p.x, p.z, p.w, p.d, 0, p.h); b.prop = true; }
-  return {seed, arena, mode, boxes, ramps, vents, jets, belts, line, heli, pads, portals, spawns, floaters, towers, movers, items, waypoints, rampEnds, towerTops, hills, hill, flags, race, rareSpot, cover, props, rng};
+  return {seed, arena, mode, boxes, ramps, vents, jets, belts, line, heli, ice, plan, pads, portals, spawns, floaters, towers, movers, items, waypoints, rampEnds, towerTops, hills, hill, flags, race, rareSpot, cover, props, rng};
 }
 
 function overlap(e, b) {
@@ -1244,7 +1338,7 @@ export function rayWorld(map, o, d, max) {
   let t = max;
   for (const b of map.boxes) { const s = rayBox(o, d, b); if (s < t) t = s; }
   for (const r of map.ramps) { const s = rayRamp(o, d, r); if (s < t) t = s; }
-  return t;
+  return map.ice && map.ice.ang ? Math.min(t, doorRay(o, d, map.ice.ang)) : t;
 }
 export function rayEnt(o, d, e, max, rad) {
   const ax = e.x, ay = e.y + .4, az = e.z, Lh = 1.05;
@@ -1469,6 +1563,10 @@ export function buildNav(map) {
       c.bs.push(b); if (b.max[1] < 9) c.tops.push(b.max[1]);
     });
   }
+  // where an ice cube will lie and a door will stand after the fridge event: walk round that spot from the start, so the routes stay right all match
+  if (map.ice && map.ice.start != null) [doorBox(1), doorBox(-1), ...map.ice.lanes.flatMap((l, k) => { const q = ICE.size[k >> 1][0] / 2; return l ? [{min: [l.x1 - q, 0, l.z1 - q], max: [l.x1 + q, 2.2, l.z1 + q]}] : []; })].forEach(b => {
+    each(b.min[0], b.max[0], b.min[2], b.max[2], (x, z, c) => { if (x + NAV_R > b.min[0] && x - NAV_R < b.max[0] && z + NAV_R > b.min[2] && z - NAV_R < b.max[2]) c.bs.push(b); });
+  });
   for (const r of map.ramps) {
     const a0 = Math.min(r.a0, r.a1), a1 = Math.max(r.a0, r.a1), onX = r.axis === 'x';
     each(onX ? a0 : r.c0, onX ? a1 : r.c1, onX ? r.c0 : a0, onX ? r.c1 : a1, (x, z, c) => {
@@ -1654,7 +1752,7 @@ export function fogSight(arena, seed) {
 
 // big events: with some luck, and at most once a match, the map does one big thing. Everything follows from the match clock, so everyone online has it at the same moment,
 // also who joins late. A new event: add its map here, and in index.html what it looks like (EVFX). This block must be the same in index.html and sim.js (tests/big-events.test.mjs).
-const EVENTS = {1: ['lights'], 3: ['helicopter'], 8: ['boxes']}, EVWARN = 5, EVLEN = {lights: Infinity, helicopter: HELI.gone, boxes: 25}; // map number: its events, a match gets one of them at most. Seconds of warning, and how long each event lasts (Infinity = till the match ends)
+const EVENTS = {1: ['lights'], 3: ['helicopter'], 7: ['fridge'], 8: ['boxes']}, EVWARN = 5, EVLEN = {lights: Infinity, helicopter: HELI.gone, boxes: 25, fridge: Infinity}; // map number: its events, a match gets one of them at most. Seconds of warning, and how long each event lasts (Infinity = till the match ends)
 const EVCHANCE = .5; // about one match in two has its event
 const DARKSEE = 61.6; // lights off: how far bots see, as in a night match
 const eventStart = len => len >= 150 ? 80 : 15; // between the rare power-ups and before the zone shrinks
@@ -1677,7 +1775,7 @@ export function matchEvent(arena, mode, seed, pick, rules = {}) {
   const rnd = mulberry32((seed ^ 0x2b1e7e47) >>> 0), k = pickEvent(arena, mode, rnd, rules);
   return {k, live: !!k, night: pick == null ? k === 'lights' && rnd() < .5 : pick};
 }
-export {bigEvent, pickEvent, eventStart, EVENTS, EVCHANCE, EVWARN, EVLEN, DARKSEE};
+export {ICE, FDOOR, doorAng, doorBox, doorPush, iceLanes, iceAt, icePush, iceFree, iceSize, bigEvent, pickEvent, eventStart, EVENTS, EVCHANCE, EVWARN, EVLEN, DARKSEE};
 
 // King of the hill online: which of the count spots is the hill after n moves. From the match seed, so every screen knows it without asking
 export function hillAt(seed, n, count) {
@@ -2019,6 +2117,7 @@ export function createMatch(opts = {}) {
   if (map.line) map.line.rush = pressPlan(rules.press, event.k === 'boxes' ? eventStart(matchLen) : null);
   if (map.line) { map.line.toast = true; map.line.g = tune.g; }
   if (map.heli) map.heli.start = event.k === 'helicopter' ? eventStart(matchLen) : null;
+  if (event.k === 'fridge') { map.ice.start = eventStart(matchLen); map.ice.lanes = iceLanes(arena, seed, map); map.waypoints = map.waypoints.filter(p => iceFree(map.ice.lanes, p)); }
   const darkSight = () => { const ev = event.k === 'lights' && bigEvent(event.k, mode, matchLen, timeLeft), flip = !!ev && ev.on; return event.night !== flip ? DARKSEE : Infinity; };
   const inFog = (e, b) => Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) > Math.min(sight, darkSight()) && !hunts(e, b);
 
@@ -2123,11 +2222,15 @@ export function createMatch(opts = {}) {
       const was = map.heli.now, now = placeHeli();
       for (const e of ents) if (e.alive) { const q = heliMove(was, now, e.x, e.y, e.z); if (q) { e.x = q.x; e.y = q.y; e.z = q.z; if (q.head) e.vy = Math.min(e.vy, 0); } }
     }
+    // the fridge doors on their way: ang only while they swing
+    const dt = map.ice.start == null ? -1 : gt - map.ice.start;
+    map.ice.ang = dt > 0 && dt < FDOOR.swing + .05 ? doorAng(dt) : 0;
+    if (map.ice.ang) for (const m of [1, -1]) for (const e of ents) if (e.alive) { const q = doorPush(map.ice.ang, m, e.x, e.y, e.z); if (q) { e.x = q.x; e.z = q.z; } }
     for (const m of map.movers) {
       const p = m.fn(gt);
       const dx = p.x - m.last.x, dy = p.y - m.last.y, dz = p.z - m.last.z;
       for (const e of ents) {
-        if (!e.alive || !e.ground || m.heli === 1) continue; // heliMove() took who is on board along
+        if (!e.alive || !e.ground || m.heli === 1 || Math.abs(dy) > 9) continue; // heliMove() took who is on board along; that far in one tick = it goes away, nobody rides along
         if (Math.abs(e.y - m.b.max[1]) < .08 && e.x > m.b.min[0] - RAD && e.x < m.b.max[0] + RAD && e.z > m.b.min[2] - RAD && e.z < m.b.max[2] + RAD) {
           e.x += dx; e.y += dy; e.z += dz;
         }
@@ -2142,6 +2245,7 @@ export function createMatch(opts = {}) {
         }
       }
       if (m.box && p.y > 0) for (const e of ents) if (e.alive) { const z = boxPush(m.b, e.x, e.y, e.z); if (z !== null) e.z = z; }
+      if (m.ice && p.y > 0) for (const e of ents) if (e.alive) { const q = icePush(m.b, dx, dz, e.x, e.y, e.z); if (q) { e.x = q.x; e.z = q.z; } }
       if (m.press) for (const e of ents) if (e.alive) {
         const q = pressOn(m.b, e.x, e.y, e.z, boxUnder(map.movers, e.x, e.y, e.z)); e.pressed = !!(q && q.dead);
         if (!q) continue;
