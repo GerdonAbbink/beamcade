@@ -22,7 +22,7 @@ const env = {
   THREE, LowPoly: globalThis.LowPoly, window: {LowPoly: globalThis.LowPoly}, V: THREE.Vector3,
   document: {createElement: () => ({getContext: () => ctx})}, canvasTex: (w, h, draw) => { draw(ctx, w, h); return new THREE.Texture(); }, glowTex: new THREE.Texture(), hex: () => '#fff',
   scene: {background: new THREE.Color(), fog: {color: new THREE.Color(), near: 0, far: 0}, add() {}},
-  touch: true, state: 'menu', gt: 0, ents: [], flags: [null, flag(), flag()], RAD: .4, syncViewport() {}, makeVentFx() {}, makeJetFx() {}, ventFx: null, fanFx: null, jetFx: null, jetFan: null, SOLO: () => false, itemAnn: {boot: 0}
+  small: true, touch: true, state: 'menu', gt: 0, ents: [], flags: [null, flag(), flag()], RAD: .4, syncViewport() {}, makeVentFx() {}, makeJetFx() {}, ventFx: null, fanFx: null, jetFx: null, jetFan: null, SOLO: () => false, itemAnn: {boot: 0}
 };
 const game = new Function(...Object.keys(env), `let mode = 0;\n${html.slice(from, to)}
   return {world, towers, boxes, stairs: roofStairHouse, billboard: roofBillboard, shed: roofShed, gondola: roofGondola, parapet: roofParapet, building: roofBuilding, skin: roofSkin, movers, ramps, hills: () => hills, night(v) { night = v; }, build(m) { arena = 3; mode = m; buildArena(); }};`)(...Object.values(env));

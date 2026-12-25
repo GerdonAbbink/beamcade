@@ -14,6 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="BeamCade">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script src="device.js"></script>
 <style>
 /* loading screen (G, 2026-12-19): shows at once, before three.js and the game script, hides when the first frame is drawn */
 #boot{position:fixed;top:0;left:0;right:0;bottom:auto;width:100%;height:100%;height:100vh;height:100dvh;z-index:20;display:grid;place-items:center;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 38%,#1a0b33 0%,#07040f 70%);color:#f4efff;font-family:'Chakra Petch',system-ui,sans-serif;text-align:center;transition:opacity .4s ease,visibility .4s}
@@ -125,6 +126,10 @@ body:has(#menu:not([hidden])) #chalPop{bottom:auto;top:calc(6px + env(safe-area-
 #bFire{width:74px;height:74px;right:calc(116px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));border-color:var(--beam)!important;color:var(--beam)}
 #bDash{width:74px;height:74px;right:calc(22px + env(safe-area-inset-right));bottom:calc(118px + env(safe-area-inset-bottom));border-color:var(--p)!important;color:var(--p)}
 #bPause{width:44px;height:44px;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));left:auto;bottom:auto;border-color:#ffffff55!important;font-size:13px!important}
+/* phone or tablet with a mouse: only pause stays, there may be no Esc key */
+body:not(.touch) #touch{pointer-events:none}
+body:not(.touch) #touch>:not(#bPause){display:none!important}
+body:not(.touch) #bPause{pointer-events:auto}
 /* left hand (Settings): stick right, aim and buttons left; pause stays top-right */
 body.lefty #bJump,body.lefty #bDash{right:auto;left:calc(22px + env(safe-area-inset-left))}
 body.lefty #bFire{right:auto;left:calc(116px + env(safe-area-inset-left))}
@@ -326,7 +331,7 @@ body.touch #pw{bottom:auto;top:calc(76px + env(safe-area-inset-top))}
 body.touch #ann{top:16%}body.touch #ann .a{font-size:clamp(18px,4.2vw,28px)}body.touch #ann .a.s{font-size:clamp(14px,3vw,18px)}
 body.touch #meters{left:calc(14px + env(safe-area-inset-left));bottom:calc(72px + env(safe-area-inset-bottom));transform:none;gap:8px}body.touch #meters span{display:none}body.touch .bar{width:56px}
 body.touch.lefty #meters{left:auto;right:calc(14px + env(safe-area-inset-right))}
-body.touch #board{right:calc(68px + env(safe-area-inset-right))}
+:is(body.touch,body.pads) #board{right:calc(68px + env(safe-area-inset-right))}
 body.touch:not(.pixels) #sty,body.touch:not(.pixels) #meters{display:none}
 body.touch.pixels #meters{bottom:calc(16px + env(safe-area-inset-bottom))}
 @media (max-width:560px){#goal{display:none}#board{font-size:13px;min-width:110px}}
@@ -375,7 +380,7 @@ body.touch.pixels #meters{bottom:calc(16px + env(safe-area-inset-bottom))}
 #rotate .ph{width:54px;height:92px;border:4px solid #3df2ff;border-radius:10px;box-shadow:0 0 18px #3df2ff88;animation:rotph 2s ease-in-out infinite}
 #rotate small{font-weight:400;opacity:.7;font-size:14px}
 @keyframes rotph{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
-@media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
+@media (orientation:portrait){:where(.tap) #rotate{display:flex}}
 /* ===== BeamCade bold neon arcade UI (approved layout system) ===== */
 :root{
   --bg:#070712;--bgDeep:#04040B;--panel:#101026;--panelHi:#181838;
@@ -579,7 +584,7 @@ h1 span{color:var(--c)}
 .buy button:disabled{background:rgba(255,255,255,.08);color:var(--muted)}
 #looks .chip,#shop .chip{border-radius:999px;min-height:38px;padding:6px 12px}
 #shop .shoppicks,#shop .grp{display:contents}
-@media (pointer:coarse){#looks .chip,#shop .chip{min-height:48px;padding:8px 12px}}
+:where(.tap) :is(#looks,#shop) .chip{min-height:48px;padding:8px 12px}
 #trials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
 .trial{padding:12px;display:flex;flex-direction:column;gap:8px}
 #trials .trial:last-child:nth-child(odd){grid-column:1/-1} /* odd number of cards: the last one fills the row */
@@ -1178,9 +1183,9 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
   #pShop #shopTabs{overflow-x:hidden;overflow-y:auto}
   #pShop #shopTabs .chip{min-height:28px;max-height:32px}
 }
-@media (max-height:360px) and (min-width:680px) and (pointer:coarse){
-  #pMulti .mprow{min-height:30px}
-  #pMain #navCustom,#pMain #offlinePlay,#pMain #play{min-height:44px}
+@media (max-height:360px) and (min-width:680px){
+  :where(.tap) #pMulti .mprow{min-height:30px}
+  :where(.tap) #pMain :is(#navCustom,#offlinePlay,#play){min-height:44px}
 }
 @media (max-height:519px){
   #end{margin:4px auto 0}
@@ -1209,11 +1214,9 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
   #menu.over #result table,
   #scoreLast table{font-size:11px;font-variant-numeric:tabular-nums}
 }
-@media (pointer:coarse){
-  #menu button,.mpcard{min-height:48px}
-  #bPause{width:48px;height:48px}
-  body.touch #board{right:calc(72px + env(safe-area-inset-right))}
-}
+:where(.tap) #menu button,:where(.tap) .mpcard{min-height:48px}
+:where(.tap) #bPause{width:48px;height:48px}
+:where(.tap) :is(body.touch,body.pads) #board{right:calc(72px + env(safe-area-inset-right))}
 /* short landscape phones: slim shared chrome, card padding, and dock */
 @media (max-height:519px){
   #bcChrome{
@@ -1369,10 +1372,10 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
   }
   #pShop #shop .cat .buy button{min-height:36px}
 }
-@media (max-height:519px) and (min-width:680px) and (pointer:coarse){
-  #pShop #shopTabs .chip{min-height:30px;padding:2px 10px}
-  #pShop #shop .cat .chip{min-height:28px;padding:3px 8px}
-  #pShop #shop .cat .buy button{min-height:36px}
+@media (max-height:519px) and (min-width:680px){
+  :where(.tap) #pShop #shopTabs .chip{min-height:30px;padding:2px 10px}
+  :where(.tap) #pShop #shop .cat .chip{min-height:28px;padding:3px 8px}
+  :where(.tap) #pShop #shop .cat .buy button{min-height:36px}
 }
 
 /* one menu width (G, 2026-12-20): home, quick play, Shop, Profile, Customize, Settings and Weekly all use --menu-w (screen pixels), Back fills it on every page.
@@ -2098,6 +2101,8 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
         <div class="pane on" data-pane="controls">
           <label class="row"><span>Look speed</span><input id="sens" type="range" min="0.3" max="3" step="0.1" value="1"><span class="val" id="sensv"></span></label>
           <div class="row"><span>Gun hand</span><div class="seg" id="handSeg"><button type="button" data-h="left">Left</button><button type="button" data-h="right" class="on">Right</button></div></div>
+          <div class="row"><span>Play with</span><div class="seg" id="ctlSeg" role="group" aria-label="Play with"><button type="button" data-c="auto">Auto</button><button type="button" data-c="touch">Touch</button><button type="button" data-c="mouse">Mouse</button></div></div>
+          <p class="note" id="ctlNote"></p>
           <ul class="help" id="help"></ul>
         </div>
         <div class="pane" data-pane="video">
@@ -2220,7 +2225,8 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
 {
 const $ = i => document.getElementById(i);
 const V = THREE.Vector3;
-const touch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 1 && !matchMedia('(pointer: fine)').matches;
+const small = BCDev.kind !== 'pc'; // phones and tablets: lighter graphics
+let touch = BCDev.hand === 'touch'; // finger or mouse, can change in a match, see BCDev.onHand
 // Named scratch vectors for hot loops. Each helper owns its own scratches so a caller
 // that still holds a returned vector is never overwritten by a nested helper.
 const scHeight = new V(), scEye = new V(), scVisO = new V(), scVisD = new V();
@@ -2294,7 +2300,7 @@ THREE.Material.prototype.onBeforeCompile = function (shader) {
 THREE.Material.prototype.customProgramCacheKey = function () { return this.blending === THREE.AdditiveBlending ? 'glow' : ''; };
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 2 : 1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 2 : 1.5));
 const scene = new THREE.Scene();
 const BG = 0x07040f;
 scene.background = new THREE.Color(BG);
@@ -2328,7 +2334,7 @@ function clampCamFov(fov, aspect) {
 function syncViewport(opt) {
   const resetFov = !!(opt && opt.resetFov);
   const {w, h, aspect} = viewportDims(innerWidth, innerHeight);
-  const pr = Math.min(devicePixelRatio || 1, touch ? 2 : 1.5);
+  const pr = Math.min(devicePixelRatio || 1, small ? 2 : 1.5);
   renderer.setPixelRatio(pr);
   renderer.setSize(w, h);
   canvas.style.width = w + 'px';
@@ -2437,7 +2443,7 @@ const iconCache = {};
 function iconObj(kind) {
   const col = kind === 'rare' ? 0xffc23d : ITEMS[kind].col;
   if (!iconCache[kind]) {
-    if (touch) {
+    if (small) {
       // phones: a flat picture on a sprite, cheap to draw and always facing you
       const t = canvasTex(128, 128, (g, w) => {
         g.save(); g.shadowColor = hex(col); g.shadowBlur = 14; g.fillStyle = hex(col); g.strokeStyle = '#fff'; g.lineWidth = 5; g.lineJoin = 'round';
@@ -2457,7 +2463,7 @@ function iconObj(kind) {
     }
   }
   const c = iconCache[kind];
-  if (touch) { const sp = new THREE.Sprite(c.mat); sp.scale.set(1.2, 1.2, 1); return sp; }
+  if (small) { const sp = new THREE.Sprite(c.mat); sp.scale.set(1.2, 1.2, 1); return sp; }
   const m = new THREE.Mesh(c.geo, c.mat); m.add(c.edge.clone());
   if (c.deco) { const d = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), c.deco); d.position.z = .12; m.add(d); }
   return m;
@@ -7708,7 +7714,7 @@ function updGlints(dt) {
 // Lightning beam effect: a jagged bolt with a few forks that re-crackles while it fades (looks only: the hit is still the straight ray)
 const boltGeo = new THREE.CylinderGeometry(1, 1, 1, 5, 1, true), scBoltP = new V(), scBoltU = new V(), scBoltW = new V(), scBoltQ = new THREE.Quaternion();
 function addBolt(a, b, len, col) {
-  const rb = col === 'rainbow', n = Math.max(5, Math.min(touch ? 10 : 16, Math.round(len / 1.6))), nf = len < 6 ? 1 : touch ? 2 : 3, fs = 3;
+  const rb = col === 'rainbow', n = Math.max(5, Math.min(small ? 10 : 16, Math.round(len / 1.6))), nf = len < 6 ? 1 : small ? 2 : 3, fs = 3;
   const lay = [[.035, 1], [.15, .8]], mats = [], mat = (c, op, vc) => { const m = new THREE.MeshBasicMaterial({color: c, vertexColors: !!vc, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, fog: false}); m.userData.op = op; mats.push(m); return m; };
   const matOf = (j, f) => mat(j === 0 ? 0xffffff : rb ? hueAt(f) : col, lay[j][1]);
   const shared = rb ? null : [matOf(0), matOf(1)], segs = [];
@@ -7969,13 +7975,13 @@ function fancyBeam(a, len, q, col, nm) {
   if (nm === 'Twin helix') {
     f.core = tube(.025, 0xffffff, .9);
     f.strands = [0, Math.PI].map((ph, j) => {
-      const geo = new THREE.TubeGeometry(new HelixCurve(len, ph), Math.min(touch ? 160 : 280, Math.max(24, Math.round(len * (touch ? 9 : 14)))), j ? .025 : .035, 5, false);
+      const geo = new THREE.TubeGeometry(new HelixCurve(len, ph), Math.min(small ? 160 : 280, Math.max(24, Math.round(len * (small ? 9 : 14)))), j ? .025 : .035, 5, false);
       beamCols(geo, j ? (rb ? 'rainbow' : scFxC.set(col).lerp(new THREE.Color(0xffffff), .55).getHex()) : col, 0, len);
       return add(geo, fxMat(0, j ? .75 : 1, true), true);
     });
     f.glow = tube(.3, col, .12);
   } else if (nm === 'Plasma ribbon') {
-    const n = Math.min(touch ? 110 : 200, Math.max(20, Math.round(len * (touch ? 4 : 6)))), idx = [];
+    const n = Math.min(small ? 110 : 200, Math.max(20, Math.round(len * (small ? 4 : 6)))), idx = [];
     for (let i = 0; i < n; i++) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
     f.rib = [0, 1].map(j => {
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((n + 1) * 6), 3)); geo.setIndex(idx);
@@ -7990,7 +7996,7 @@ function fancyBeam(a, len, q, col, nm) {
     const mk = (r, c, op) => { const geo = dotGeo.clone(), uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * rep); if (rb && c !== 0xffffff) beamCols(geo, 'rainbow', -.5, .5); const mat = fxMat(c, op, rb && c !== 0xffffff); mat.map = dashTex; const m = add(geo, mat, true); m.position.y = len / 2; m.scale.set(r, len, r); return m; };
     f.dots = [mk(.04, 0xffffff, 1), mk(.13, col, .85), mk(.3, col, .18)];
   } else if (nm === 'Pixel beam') {
-    const n = Math.min(touch ? 90 : 170, Math.max(8, Math.round(len / .22))), mat = fxMat(0xffffff, 1), im = new THREE.InstancedMesh(pixGeo, mat, n);
+    const n = Math.min(small ? 90 : 170, Math.max(8, Math.round(len / .22))), mat = fxMat(0xffffff, 1), im = new THREE.InstancedMesh(pixGeo, mat, n);
     mats.push(mat); grp.add(im); im.frustumCulled = false; f.im = im; f.px = [];
     const sn = v => Math.round(v / .05) * .05; // snap to a small grid so it looks blocky
     for (let i = 0; i < n; i++) {
@@ -8057,9 +8063,9 @@ const rayTex = canvasTex(128, 128, (g, w) => {
   const c = g.createRadialGradient(0, 0, 0, 0, 0, 22); c.addColorStop(0, 'rgba(255,255,255,1)'); c.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = c; g.beginPath(); g.arc(0, 0, 22, 0, 7); g.fill();
 });
 const hfxS = [], hfxG = [];
-for (let i = 0; i < (touch ? 20 : 32); i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: smokeTex, transparent: true, depthWrite: false, fog: false})); sp.visible = false; scene.add(sp); hfxS.push({sp, on: false}); }
+for (let i = 0; i < (small ? 20 : 32); i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: smokeTex, transparent: true, depthWrite: false, fog: false})); sp.visible = false; scene.add(sp); hfxS.push({sp, on: false}); }
 const shardGeo = new THREE.BufferGeometry(); shardGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, .6, 0, -.35, -.4, 0, .45, -.3, 0]), 3));
-for (let i = 0; i < (touch ? 14 : 22); i++) { const m = new THREE.Mesh(shardGeo, new THREE.MeshBasicMaterial({color: 0xd8f4ff, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false})); m.visible = false; scene.add(m); hfxG.push({m, on: false}); }
+for (let i = 0; i < (small ? 14 : 22); i++) { const m = new THREE.Mesh(shardGeo, new THREE.MeshBasicMaterial({color: 0xd8f4ff, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false})); m.visible = false; scene.add(m); hfxG.push({m, on: false}); }
 let hfxSI = 0, hfxGI = 0;
 // one sprite: o = {map, col, add (additive), s0, s1, life, v: [x,y,z], g (gravity), spin, op, inT (fade-in part), outT (fade-out starts)}
 function hfxSprite(p, o) {
@@ -8071,25 +8077,25 @@ function hfxSprite(p, o) {
 function hitFx(p, col) {
   const nm = (HFX[lk.hfx] || HFX[0])[0], c = col === 'rainbow' ? hueAt(Math.random()) : col, R = () => Math.random() - .5;
   if (nm === 'Smoke puff') { // a soft cloud that rolls up and spreads
-    for (let i = 0; i < (touch ? 5 : 8); i++) hfxSprite(scFxP.set(p.x + R() * .3, p.y + R() * .2, p.z + R() * .3), {map: smokeTex, col: i % 3 ? 0xb8b4c8 : scFxC.set(c).lerp(new THREE.Color(0xffffff), .5).getHex(), s0: .4, s1: 1.6 + Math.random(), life: 1.1 + Math.random() * .5, v: [R() * 1.2, .7 + Math.random() * .7, R() * 1.2], spin: R() * 1.5, op: .55, inT: .1, outT: .25});
+    for (let i = 0; i < (small ? 5 : 8); i++) hfxSprite(scFxP.set(p.x + R() * .3, p.y + R() * .2, p.z + R() * .3), {map: smokeTex, col: i % 3 ? 0xb8b4c8 : scFxC.set(c).lerp(new THREE.Color(0xffffff), .5).getHex(), s0: .4, s1: 1.6 + Math.random(), life: 1.1 + Math.random() * .5, v: [R() * 1.2, .7 + Math.random() * .7, R() * 1.2], spin: R() * 1.5, op: .55, inT: .1, outT: .25});
     burst(p, c, 8, 3);
   } else if (nm === 'Ink splash') { // a big splat of color, then drops fly off and fall
     hfxSprite(p, {map: splatTex, col: c, s0: .3, s1: 1.7, life: 1.1, v: [0, 0, 0], op: .95, inT: .02, outT: .55});
     for (let i = 0; i < 4; i++) hfxSprite(p, {map: splatTex, col: c, s0: .25, s1: .35, life: .8, v: [R() * 6, 2 + Math.random() * 3, R() * 6], g: 12, spin: R() * 4, op: .9, outT: .6});
-    for (let i = 0; i < (touch ? 14 : 22); i++) spark(p.x, p.y, p.z, R() * 7, 1 + Math.random() * 4, R() * 7, c, .5 + Math.random() * .4);
+    for (let i = 0; i < (small ? 14 : 22); i++) spark(p.x, p.y, p.z, R() * 7, 1 + Math.random() * 4, R() * 7, c, .5 + Math.random() * .4);
     tone(220, 90, .12, 'sine', .07);
   } else if (nm === 'Glass shatter') { // shards of glass fly out, spin, fall and bounce
-    for (let i = 0; i < (touch ? 8 : 12); i++) {
+    for (let i = 0; i < (small ? 8 : 12); i++) {
       const h = hfxG[hfxGI++ % hfxG.length], s = .1 + Math.random() * .16;
       h.m.position.copy(p); h.m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); h.m.scale.set(s, s, s); h.m.material.color.set(i % 3 ? 0xd8f4ff : c); h.m.visible = true;
       Object.assign(h, {on: true, t: 0, life: .9 + Math.random() * .5, vx: R() * 8, vy: 2 + Math.random() * 4, vz: R() * 8, sx: R() * 14, sy: R() * 14});
     }
-    burst(p, 0xffffff, touch ? 12 : 20, 4);
+    burst(p, 0xffffff, small ? 12 : 20, 4);
     tone(2600, 1900, .07, 'triangle', .05); tone(3300, 2500, .06, 'triangle', .04, .05);
   } else if (nm === 'Starburst') { // bright rays pop out and turn, with a flat ring of sparks
     hfxSprite(p, {map: rayTex, col: c, add: true, s0: .2, s1: 3.2, life: .4, v: [0, 0, 0], spin: 4, op: 1, inT: .02, outT: .1});
     hfxSprite(p, {map: rayTex, col: 0xffffff, add: true, s0: .1, s1: 1.6, life: .3, v: [0, 0, 0], spin: -6, op: 1, inT: .02, outT: .1});
-    for (let i = 0; i < (touch ? 16 : 26); i++) { const a = i / (touch ? 16 : 26) * 6.283; spark(p.x, p.y, p.z, Math.cos(a) * 9, 4.5 + Math.sin(a * 3) * .5, Math.sin(a) * 9, i % 2 ? c : 0xffffff, .28); }
+    for (let i = 0; i < (small ? 16 : 26); i++) { const a = i / (small ? 16 : 26) * 6.283; spark(p.x, p.y, p.z, Math.cos(a) * 9, 4.5 + Math.sin(a * 3) * .5, Math.sin(a) * 9, i % 2 ? c : 0xffffff, .28); }
     const fl = flashes[flashI++ % 4]; fl.color.set(c); fl.position.copy(p); fl.distance = 12; fl.intensity = isDark() ? 6 : 3;
   } else burst(p, c, 16, 5);
 }
@@ -8621,7 +8627,7 @@ selfBody.mesh.visible = false; selfBody.mesh.children[5].visible = false;
 [...bots, selfBody].forEach(b => {
   const k = b.mesh.children, clip = new THREE.Plane(new V(0, -1, 0), 1e5), col = new THREE.Color(b.color), pose = b.mesh.userData.pose, g = new THREE.Group();
   for (const i of [0, 1, 2, 3]) k[i].material.clippingPlanes = [clip];
-  const parts = (touch ? [0, 1] : [0, 2, 1]).map((line, i) => { const m = new THREE.Mesh(spHulls[0], spawnMat(line, col, pose)); m.renderOrder = 2 + i; g.add(m); return m; }); // phones skip the soft glow
+  const parts = (small ? [0, 1] : [0, 2, 1]).map((line, i) => { const m = new THREE.Mesh(spHulls[0], spawnMat(line, col, pose)); m.renderOrder = 2 + i; g.add(m); return m; }); // phones skip the soft glow
   const scan = new THREE.Mesh(new THREE.RingGeometry(.4, .56, 24), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending}));
   scan.rotation.x = -Math.PI / 2; g.add(scan);
   const bub = new THREE.Mesh(spBubGeo, bubbleMat(col, false)); bub.position.y = .95; bub.renderOrder = 5; bub.visible = false; g.add(bub); g.visible = false; b.mesh.add(g);
@@ -9501,7 +9507,7 @@ function rareWarn(quiet) {
 }
 function rareShow(quiet) {
   rare.on = true; rarePillar.material.opacity = .3; rareGlow.visible = rareRing.visible = true;
-  rareIcon = iconObj('rare'); rareIcon.position.y = 1.3; if (!touch) rareIcon.scale.setScalar(1.3); else rareIcon.scale.set(1.5, 1.5, 1); rareGrp.add(rareIcon);
+  rareIcon = iconObj('rare'); rareIcon.position.y = 1.3; if (!small) rareIcon.scale.setScalar(1.3); else rareIcon.scale.set(1.5, 1.5, 1); rareGrp.add(rareIcon);
   if (quiet) return;
   announce(itemSpawnLabel(null, true), 'r'); tone(300, 1200, .45, 'sawtooth', .08); burst(scBurst.set(rare.x, rare.y + 1.3, rare.z), 0xffc23d, 60, 8);
 }
@@ -9537,7 +9543,7 @@ function updRare(dt) {
 }
 // the pillar, the glow on the holder, the outlines of Hunter sight and the marker on screen. Online uses it too
 function drawRare(dt) {
-  if (rare.on) { rareRing.rotation.z += dt; if (rareIcon) { rareIcon.position.y = 1.3 + Math.sin(pwClock() * 2.5) * .15; if (!touch) rareIcon.lookAt(camera.position.x, rareGrp.position.y + rareIcon.position.y, camera.position.z); } }
+  if (rare.on) { rareRing.rotation.z += dt; if (rareIcon) { rareIcon.position.y = 1.3 + Math.sin(pwClock() * 2.5) * .15; if (!small) rareIcon.lookAt(camera.position.x, rareGrp.position.y + rareIcon.position.y, camera.position.z); } }
   // the holder glows gold; bots holding hunter sight track you through walls and fog
   const h = rare.holder && rare.holder.alive && rare.holder.rare ? rare.holder : null;
   if (rare.holder && !h) rare.holder = null;
@@ -10353,7 +10359,7 @@ const vm = new THREE.Group(); camera.add(vm);
 const gunMat = new THREE.MeshLambertMaterial({color: 0x241a40, emissive: 0x3a1d7a, emissiveIntensity: .5}); // gun skins change this
 const vmBase = new V(.24, -.24, -.5);
 let lefty = false; // Settings, Gun hand: gun on the left; on phones the stick and the buttons swap sides too
-window.vmFit = () => { const p = camera.aspect < 1; vmBase.set((p ? .12 : .24) * (lefty ? -1 : 1), p ? -.25 : -.24, p ? -.62 : -.5); vm.scale.setScalar(p ? .36 : touch ? .55 : .7); vm.position.copy(vmBase); };
+window.vmFit = () => { const p = camera.aspect < 1; vmBase.set((p ? .12 : .24) * (lefty ? -1 : 1), p ? -.25 : -.24, p ? -.62 : -.5); vm.scale.setScalar(p ? .36 : small ? .55 : .7); vm.position.copy(vmBase); };
 vmFit();
 {
   const dark = gunMat;
@@ -10597,23 +10603,8 @@ function requestLock(done) {
     else finishLock();
   } catch (e) { fallback(); }
 }
-// Auto fullscreen only on phones/tablets. Desktop (fine pointer, no mobile UA) stays windowed.
-function bcWantAutoFs(env) {
-  const nav = (env && env.nav) || {};
-  const mq = env && env.matchMedia;
-  let coarse = false, fine = false;
-  if (typeof mq === 'function') {
-    try { coarse = !!mq('(pointer: coarse)'); } catch (e) {}
-    try { fine = !!mq('(pointer: fine)'); } catch (e) {}
-  }
-  if (coarse) return true;
-  const ua = String(nav.userAgent || '');
-  if (/Android|iPhone|iPad|iPod|Mobile|Tablet|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua)) return true;
-  const touches = nav.maxTouchPoints | 0;
-  if (nav.platform === 'MacIntel' && touches > 1) return true;
-  if (touches > 0 && !fine) return true;
-  return false;
-}
+// Auto fullscreen only on phones/tablets. Desktop stays windowed.
+function bcWantAutoFs(env) { return deviceInfo(env).tap; }
 // Pointer lock must run before fullscreen: requestFullscreen consumes the click gesture (PR #52).
 // Wait until the lock attempt settles so the unadjustedMovement fallback still has activation.
 function capturePlay() {
@@ -10639,7 +10630,25 @@ addEventListener('mousemove', e => {
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 const tl = $('touch'), stick = $('stick');
-if (touch) document.body.classList.add('touch');
+document.body.classList.toggle('touch', touch);
+$('bPause').addEventListener('click', () => { if (state === 'play') pause(); }); // a finger pauses in tStart
+// the on-screen buttons while you play. A phone or tablet with a mouse keeps the pause button
+function drawPads() {
+  const on = touch || small;
+  document.body.classList.toggle('pads', on);
+  $('touch').hidden = !on;
+}
+// you went from mouse to finger or back
+BCDev.onHand(h => {
+  touch = h === 'touch';
+  joy.id = lookId = fireId = jumpId = null; joy.x = joy.y = 0; fireHeld = firePressed = jumpHeld = tapOk = false;
+  stick.style.display = 'none'; for (const id of ['bFire', 'bJump', 'bDash']) $(id).classList.remove('on');
+  document.body.classList.toggle('touch', touch);
+  dragMode = touch; // before the mouse is let go, or that would pause the match
+  if (touch && document.pointerLockElement) document.exitPointerLock();
+  if (!$('hud').hidden && $('menu').hidden) drawPads();
+  drawHelp(); drawPhotoHint(); drawCtl();
+});
 function lookStart(t, e) { lookId = t.identifier; lx = tapX = t.clientX; ly = tapY = t.clientY; tapT = e.timeStamp; tapOk = true; }
 const moveSide = x => lefty ? x > innerWidth * .55 : x < innerWidth * .45; // the stick side
 function tStart(e) {
@@ -11090,7 +11099,7 @@ function showMenu(mode) {
   vm.visible = false; $('zw').hidden = true;
 }
 function hideMenu() {
-  $('menu').hidden = true; $('hud').hidden = false; $('touch').hidden = !touch; vm.visible = true;
+  $('menu').hidden = true; $('hud').hidden = false; drawPads(); vm.visible = true;
 }
 // bots outside the bot count leave the arena; the rest run around behind the menu
 function menuBots() {
@@ -11109,11 +11118,12 @@ function startMatch() { if (window.__mpWait) window.__mpLeave(); /* your own gam
 // ---------- photo mode ----------
 let pyaw = 0, ppitch = 0;
 const pmove = {id: null, ox: 0, oy: 0, x: 0, y: 0}, plook = {id: null, x: 0, y: 0};
+function drawPhotoHint() { $('phint').textContent = touch ? `Drag on the ${lefty ? 'right' : 'left'} side to fly.` : 'WASD to fly, Q and E for down and up.'; }
 function photoOn() {
   state = 'photo';
   $('menu').hidden = true; $('hud').hidden = true; $('touch').hidden = true; vm.visible = false;
   $('photobar').hidden = false; $('photolayer').hidden = false;
-  $('phint').textContent = touch ? `Drag on the ${lefty ? 'right' : 'left'} side to fly.` : 'WASD to fly, Q and E for down and up.';
+  drawPhotoHint();
   const r = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); pyaw = r.y; ppitch = r.x;
 }
 function photoOff() {
@@ -11362,7 +11372,7 @@ $('play').addEventListener('click', () => {
   else { panel('pMode'); if (window.bcEnterFs) window.bcEnterFs(); }
 });
 // Desktop: mode chips sit on the main menu, so Play starts right away. Phones hide the chips and keep the mode screen.
-function modeOnMain() { const q = $('quickModes'); const phone = matchMedia('(pointer:coarse)').matches && Math.min(innerWidth, innerHeight) < 600; return !!q && !phone && !$('pMain').hidden && getComputedStyle(q).display !== 'none' && q.getClientRects().length > 0; }
+function modeOnMain() { const q = $('quickModes'); const phone = BCDev.tap && Math.min(innerWidth, innerHeight) < 600; return !!q && !phone && !$('pMain').hidden && getComputedStyle(q).display !== 'none' && q.getClientRects().length > 0; }
 $('restart').addEventListener('click', () => { initAudio(); if (window.bcEnterFs) window.bcEnterFs(); startMatch(); });
 $('mode').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -11407,6 +11417,13 @@ function drawHand() {
 }
 $('handSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; lefty = b.dataset.h === 'left'; drawHand(); save(); });
 drawHand();
+// Play with: Auto follows your hand, Touch and Mouse pin it. The note says what the game sees
+function drawCtl() {
+  for (const b of $('ctlSeg').children) { b.classList.toggle('on', b.dataset.c === BCDev.pref); b.disabled = !BCDev.can(b.dataset.c); }
+  $('ctlNote').textContent = `The game sees: ${{phone: 'phone', tablet: 'tablet', pc: 'computer'}[BCDev.kind]}, ${touch ? 'touch' : 'mouse'}.`;
+}
+$('ctlSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; BCDev.set(b.dataset.c); drawCtl(); });
+drawCtl();
 
 // ---------- mutator of the day ----------
 const MUTS = [
@@ -12488,7 +12505,7 @@ wkCheck();
 let instEv = null;
 const standalone = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone;
 const framed = (() => { try { return window.top !== window; } catch (e) { return true; } })();
-const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isIOS = BCDev.os === 'ios';
 function drawApp() {}
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; drawApp(); });
 addEventListener('appinstalled', () => { instEv = null; drawApp(); });
@@ -13230,7 +13247,7 @@ function frame(now) {
   for (const p of pads) { const k = .5 + .5 * Math.sin(gt * 4 + p.x); p.cone.material.opacity = .1 + .12 * k; p.cone.position.copy(p.ld).multiplyScalar(.9 + Math.sin(gt * 2.5 + p.x) * .7); p.disc.material.opacity = .25 + .2 * k; }
   const camP = camera.getWorldPosition(scCamP);
   const gt2 = pwClock();
-  for (const it of items) { if (it.shape && !touch) it.shape.rotation.y = Math.atan2(camP.x - it.icon.position.x, camP.z - it.icon.position.z) + Math.sin(gt2 * 2 + it.x) * .25; it.icon.position.y = it.y + 1.2 + Math.sin(gt2 * 3 + it.x) * .15; it.cone.material.opacity = it.t > 0 ? .04 : .1 + .06 * Math.sin(gt2 * 4); }
+  for (const it of items) { if (it.shape && !small) it.shape.rotation.y = Math.atan2(camP.x - it.icon.position.x, camP.z - it.icon.position.z) + Math.sin(gt2 * 2 + it.x) * .25; it.icon.position.y = it.y + 1.2 + Math.sin(gt2 * 3 + it.x) * .15; it.cone.material.opacity = it.t > 0 ? .04 : .1 + .06 * Math.sin(gt2 * 4); }
   for (const f of flashes) f.intensity = Math.max(0, f.intensity - rdt * 10);
   shake = Math.max(0, shake - rdt);
   kick = Math.max(0, kick - rdt * 5);
@@ -13733,14 +13750,15 @@ requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
 // online the host picks day or night for the whole room (Random is rolled once, by the host). Rooms made by Quick play are day, but the lights event can start one at night (matchEvent in sim.js)
 function applyMatchLook(seed) { setWeather(false, seed); if (night) setTimeout(() => { if (state === 'play' && isDark()) { announce('Night battle', 'g'); say('Night battle', true); } }, 1200); } // not for who joins after it turned to day
-window.__bc = {get rfx() { return lk.rfx | 0; }, poseTick, tiltEnt, paintEnt, facLine, pix, ents, player, updSteps, stepCam, stepLag, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, set roomMax(v) { roomMax = v; }, set roomLen(v) { roomLen = v; }, set roomRules(v) { roomRules = v; }, set evLive(v) { evLive = v; }, get evFlip() { return evFlip; }, get evPhase() { return evPhase; }, get maxScore() { return maxScore(); }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, addFeed, netFx, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, touch, get fb() { return fb; }, fbName, syncVisualMovers};
+window.__bc = {get rfx() { return lk.rfx | 0; }, poseTick, tiltEnt, paintEnt, facLine, pix, ents, player, updSteps, stepCam, stepLag, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, set roomMax(v) { roomMax = v; }, set roomLen(v) { roomLen = v; }, set roomRules(v) { roomRules = v; }, set evLive(v) { evLive = v; }, get evFlip() { return evFlip; }, get evPhase() { return evPhase; }, get maxScore() { return maxScore(); }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, addFeed, netFx, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, get touch() { return touch; }, get fb() { return fb; }, fbName, syncVisualMovers};
 }
 </script>
 <script type="module" src="./mp-client.js"></script>
 <script>
 // force landscape (G, 2026-12-19): lock where the browser allows it (installed app / fullscreen on Android); iOS can't lock, so the #rotate screen covers portrait and the match pauses
 (function () {
-  const mq = matchMedia('(orientation: portrait) and (pointer: coarse)');
+  if (!BCDev.tap) return;
+  const mq = matchMedia('(orientation: portrait)');
   const lock = () => { try { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => {}); } catch (e) {} };
   const chk = () => { if (mq.matches && typeof pause === 'function') pause(); };
   lock(); chk();
@@ -13765,7 +13783,7 @@ window.__bc = {get rfx() { return lk.rfx | 0; }, poseTick, tiltEnt, paintEnt, fa
     catch (e) { return false; }
   };
   const fsEnv = () => ({
-    nav: navigator,
+    nav: navigator, screen: window.screen,
     matchMedia: q => { try { return matchMedia(q).matches; } catch (e) { return false; } }
   });
   const wantAuto = () => typeof bcWantAutoFs === 'function' && bcWantAutoFs(fsEnv());
