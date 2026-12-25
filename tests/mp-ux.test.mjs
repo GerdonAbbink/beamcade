@@ -73,7 +73,7 @@ function testOnlineEscapeLive() {
   assert(/if \(!window\.__mpOn \|\| bc\.state !== 'play'\) return;/.test(mp), 'net tick requires play state');
   assert(/state = 'paused'/.test(html), 'offline still sets paused');
   assert(/id="pauseRoom"/.test(html) && /pauseRoomCopy/.test(html) && /Copied!/.test(html), 'room key + copy');
-  assert(/beamcade-v114/.test(sw), 'sw bumped');
+  assert(/beamcade-v115/.test(sw), 'sw bumped');
 }
 
 function testPauseTitles() {

@@ -620,6 +620,63 @@ function pressShy(t, rush, x, y, z) {
   for (let k = 0; k <= 1.2; k += .2) if (pressTop(t + k, rush) - PRESS.h < (onBox ? BOX.w : 0) + 2.2) return z > -.6 ? 1 : -1;
   return 0;
 }
+// the helicopter of the Rooftops event. It comes down on the house in the middle, waits, flies one round over the roofs and opens its floor over the middle again, so everyone drops off.
+// All by the clock, t = seconds since the event began (below 0 = the warning). pad = its floor while it stands, fly = while it flies, r = the round.
+// down, up, round, back, drop and gone are the moments: it stands, it lifts off, the round starts and ends, the floor opens, it is away
+const HELI = {pad: 3, fly: 12.5, r: 20.5, down: 3.5, up: 11, round: 14, back: 36, drop: 37, gone: 42};
+// what is solid: floor, nose and roof, each [width, height, top above the floor, how far ahead]. They never turn, so on a bend the model is a little off
+const HELI_PARTS = [[4, .5, 0, 0], [2, 2.2, 1.7, 3.1], [4, .7, 3.1, 0]], HELI_HEAD = 2.4;
+// one and a half turn from the middle out and back to it, so it leaves and comes back facing +x. u = 0 to 1
+function heliPath(u) {
+  const s = HELI.r * Math.sin(Math.PI / 2 * Math.max(0, Math.min(1, u / .25, (1 - u) / .25))), a = u * Math.PI * 3;
+  return [s * Math.cos(a), s * Math.sin(a)];
+}
+// {x, y = its floor, z, a = where the nose points (0 = +x), wind 0 to 1, open = the floor 0 to 1, solid}, or null when it is not there
+function heliAt(t) {
+  const H = HELI, ease = k => k * k * (3 - 2 * k);
+  if (t === null || t < -EVWARN || t >= H.gone) return null;
+  const h = {t, x: 0, y: H.fly, z: 0, a: 0, wind: 1, open: Math.max(0, Math.min(1, (t - H.drop) / .4)), solid: t < H.drop};
+  if (t < 0) { const u = t / EVWARN; h.x = -110 * u * u; h.y += 60 * u * u; } // down from the sky, over the tops of the city
+  else if (t < H.down) h.y -= (H.fly - H.pad) * ease(t / H.down);
+  else if (t < H.up) { h.y = H.pad; h.wind = Math.max(0, 1 - (t - H.down) / .8, 1 - (H.up - t) / .6); } // calm while it stands, so you can get on
+  else if (t < H.round) h.y = H.pad + (H.fly - H.pad) * ease((t - H.up) / (H.round - H.up));
+  else if (t < H.back) {
+    const k = (t - H.round) / (H.back - H.round), q = .12, n = 2 * q * (1 - q), u = k < q ? k * k / n : k > 1 - q ? 1 - (1 - k) ** 2 / n : (k - q / 2) / (1 - q); // gets going and brakes softly
+    const [x0, z0] = heliPath(Math.max(0, u - .001)), [x1, z1] = heliPath(Math.min(1, u + .001));
+    [h.x, h.z] = heliPath(u); h.a = Math.atan2(z1 - z0, x1 - x0);
+  } else if (t > H.drop + .5) { const u = (t - H.drop - .5) / (H.gone - H.drop - .5); h.x = 120 * u * u; h.y += 60 * u * u; }
+  return h;
+}
+// part i of the helicopter: the middle and the top of its box, far below the floor when there is nothing to touch
+function heliBox(h, i) {
+  const [, , top, ahead] = HELI_PARTS[i];
+  return h && h.solid ? {x: h.x + Math.cos(h.a) * ahead, y: h.y + top, z: h.z + Math.sin(h.a) * ahead} : {x: 0, y: -50, z: 0};
+}
+const inHeli = (h, x, y, z) => !!h && h.solid && Math.abs(x - h.x) < HELI_PARTS[0][0] / 2 + RAD && Math.abs(z - h.z) < HELI_PARTS[0][0] / 2 + RAD && y > h.y - .1 && y < h.y + HELI_HEAD;
+// the helicopter went from p to q: where someone at x, y, z (feet) goes, or null. On board you go along, also while you jump.
+// Under it you never get crushed or lifted through the floor: it pushes you down while you are in the air, and out to the side when it lands
+function heliMove(p, q, x, y, z) {
+  if (!p || !q || !p.solid || !q.solid) return null;
+  if (inHeli(p, x, y, z)) {
+    const c = Math.cos(q.a - p.a), s = Math.sin(q.a - p.a), dx = x - p.x, dz = z - p.z;
+    return {x: q.x + dx * c - dz * s, y: q.y + (y - p.y < .001 ? 0 : y - p.y), z: q.z + dx * s + dz * c}; // feet exactly on the floor: a hair below it and a jump throws you out
+  }
+  for (const i of [0, 1]) {
+    const [w, h] = HELI_PARTS[i], b = heliBox(q, i), low = b.y - h, side = w / 2 + RAD - Math.abs(z - b.z), room = low - y - HGT;
+    if (side <= 0 || Math.abs(x - b.x) >= w / 2 + RAD || y >= low) continue;
+    if (q.y < p.y && room < 1.2) return {x, y: Math.min(y, y + room - .001), z: z + (z < b.z ? -1 : 1) * Math.min(.25, side + .001), head: room < 0};
+    if (room < 0) return {x, y: y + room - .001, z, head: true};
+  }
+  return null;
+}
+// its wind blows you away from it, on the roofs and in the air, but not on board. On top of it the rotor sweeps you off. null = no wind here
+function heliWind(h, x, y, z, vx, vz, ground) {
+  if (!h || !h.solid || inHeli(h, x, y, z)) return null;
+  const dx = x - h.x, dz = z - h.z, r = Math.hypot(dx, dz), top = y - h.y - HELI_PARTS[2][2];
+  const k = top > -.1 ? (top < 2 && r < 4 ? 1 : 0) : h.wind * Math.max(0, 1 - Math.max(0, h.y - .5 - y) / 10) * Math.max(0, 1 - r / 11);
+  const nx = r > .01 ? dx / r : 0, nz = r > .01 ? dz / r : 1, a = (ground ? 110 : 30) * k * Math.max(0, 1 - (vx * nx + vz * nz) / 14);
+  return a <= 0 || ground && a < STOP * FRIC ? null : [a * nx, a * nz]; // too weak to beat friction: stand still instead of creeping
+}
 // the toasters of the Kitchen: every TOAST.gap seconds, all match long, both slices of each toaster shoot up out of their slots and fall back in. Who stands on one is thrown up with it.
 // Not a big event (G): it comes in every match, also next to one. All by the match clock, so it is the same for everyone. This block must be the same in index.html and sim.js (tests/toast.test.mjs)
 // w, d, h = size of a slice, rest = its top while it waits, high = how far it flies up, gap = seconds from pop to pop, heat = seconds the wires glow before one, at = the middle of each slot
@@ -901,6 +958,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   const addPad = (x, z, dx, dz, vy, push) => { pads.push({x, z, dx, dz, vy, push}); };
   const addPortal = (x, z, nx, nz, y) => { portals.push({x, y, z, nx, nz}); };
   const addFloat = (x, z, w, d, top) => { addBox(x, z, w, d, top - .5, .5); floaters.push({x, z, top}); };
+  const heli = arena === 3 && mode < 5 ? {start: null, now: null} : null; // the Rooftops: start = second of the match clock at which its event begins, now = where the helicopter is, see heliAt()
   const column = {from: null}; // the Battlefield: second of the match clock at which the tanks come, null = never, see tankAt()
   const line = {rush: null, toast: false, g: G}; // the Factory: {from, to} on the match clock makes the press fast, with box also boxes, see boxRush(). The Kitchen: toast = the toasters run (in a match), g = gravity
   const ice = {start: null, lanes: [], ang: 0}; // the Kitchen: when the fridge opens (match clock, null = never) and where the ice cubes slide, see iceLanes()
@@ -1041,6 +1099,8 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
       for (const x of [-30, 30]) { addBox(x, 0, 5, 12, 0, 3.5); floaters.push({x, z: 0, top: 3.5}); }
       addMover(4, 3, .5, t => ({x: Math.sin(t * .25) * 22, y: 7.5, z: -6}));
     }
+    // the helicopter of the big event waits far below the floor
+    if (heli) HELI_PARTS.forEach(([w, h], i) => { addMover(w, w, h, t => heliBox(heliAt(heli.start === null ? null : t - heli.start), i)); const m = movers[movers.length - 1]; m.heli = i + 1; m.b.heli = true; });
     spawns.push(plan ? [0, 0, 2.5] : [3, -2, 2.5]);
     hill = {x: 0, z: 0, w: 10, d: 6, top: 2.5, ap: {x: 9.5, y: 0, z: -1.5}};
   } else if (arena === 4) {
@@ -1250,7 +1310,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   solidPortalFrames(arena, portals, addBox);
   const props = scatterProps(arena, mode, seed, {boxes, ramps, pads, portals, spawns, plan, towers, jets, rareSpot});
   for (const p of props) { const b = addBox(p.x, p.z, p.w, p.d, 0, p.h); b.prop = true; }
-  return {seed, arena, mode, boxes, ramps, vents, jets, belts, line, column, ice, plan, pads, portals, spawns, floaters, towers, movers, items, waypoints, rampEnds, towerTops, hills, hill, flags, race, rareSpot, cover, props, rng};
+  return {seed, arena, mode, boxes, ramps, vents, jets, belts, line, heli, column, ice, plan, pads, portals, spawns, floaters, towers, movers, items, waypoints, rampEnds, towerTops, hills, hill, flags, race, rareSpot, cover, props, rng};
 }
 
 function overlap(e, b) {
@@ -1475,6 +1535,8 @@ export function physics(map, e, dt) {
   else { e.vy += lift * dt; if (!wl) { const k = Math.exp(-2.5 * dt); e.vx *= k; e.vz *= k; } }
   const push = map.jets && map.jets.length ? jetAcc(map.jets, e.x, e.y, e.z, e.vx, e.vz, e.ground) : null;
   if (push) { e.vx += push[0] * dt; e.vz += push[1] * dt; }
+  const blow = map.heli ? heliWind(map.heli.now, e.x, e.y, e.z, e.vx, e.vz, e.ground) : null;
+  if (blow) { e.vx += blow[0] * dt; e.vz += blow[1] * dt; }
   collide(map, e, dt);
   if (e.ground && e.y < .1) for (const p of map.pads) {
     if ((e.x - p.x) ** 2 + (e.z - p.z) ** 2 < 1.6 ** 2) {
@@ -1714,7 +1776,7 @@ export function fogSight(arena, seed) {
 
 // big events: with some luck, and at most once a match, the map does one big thing. Everything follows from the match clock, so everyone online has it at the same moment,
 // also who joins late. A new event: add its map here, and in index.html what it looks like (EVFX). This block must be the same in index.html and sim.js (tests/big-events.test.mjs).
-const EVENTS = {1: ['lights'], 2: ['tanks'], 7: ['fridge'], 8: ['boxes']}, EVWARN = 5, EVLEN = {lights: Infinity, tanks: 35, boxes: 25, fridge: Infinity}; // map number: its events, a match gets one of them at most. Seconds of warning, and how long each event lasts (Infinity = till the match ends)
+const EVENTS = {1: ['lights'], 2: ['tanks'], 3: ['helicopter'], 7: ['fridge'], 8: ['boxes']}, EVWARN = 5, EVLEN = {lights: Infinity, helicopter: HELI.gone, tanks: 35, boxes: 25, fridge: Infinity}; // map number: its events, a match gets one of them at most. Seconds of warning, and how long each event lasts (Infinity = till the match ends)
 const EVCHANCE = .5; // about one match in two has its event
 const DARKSEE = 61.6; // lights off: how far bots see, as in a night match
 const eventStart = len => len >= 150 ? 80 : 15; // between the rare power-ups and before the zone shrinks
@@ -1781,6 +1843,7 @@ export function createMatch(opts = {}) {
   function spawn(e) {
     const others = ents.filter(o => o !== e && o.alive);
     let list = mode === 2 ? map.spawns.filter(s => ![flags[1], flags[2]].some(f => Math.hypot(f.home.x - s[0], f.home.z - s[1]) < 5)) : map.spawns;
+    if (map.heli && map.heli.now && map.heli.now.y < HELI.fly) list = list.filter(s => Math.hypot(s[0], s[1]) > 5); // the helicopter is there
     if (zoneR < 200) {
       const inZ = (x, z, m) => Math.hypot(x, z) < zoneR - m;
       let l = list.filter(s => inZ(s[0], s[1], 4));
@@ -1802,8 +1865,8 @@ export function createMatch(opts = {}) {
 
   function dropFlag(v) {
     const f = v.flag; v.flag = null; if (!f) return;
-    // beamed in the air: the flag falls to what is below, same as offline
-    const up = Math.max(0, rayWorld(map, {x: v.x, y: v.y + .05, z: v.z}, {x: 0, y: -1, z: 0}, 60) - .05);
+    // beamed in the air: the flag falls to what is below, same as offline. It never stays on the helicopter
+    const up = Math.max(0, rayWorld({boxes: map.boxes.filter(b => !b.heli), ramps: map.ramps}, {x: v.x, y: v.y + .05, z: v.z}, {x: 0, y: -1, z: 0}, 60) - .05);
     f.carrier = null; f.pos = {x: v.x, y: Math.max(0, v.y - up), z: v.z}; f.dropT = 15;
   }
   const atHome = f => f.carrier == null && Math.hypot(f.pos.x - f.home.x, f.pos.z - f.home.z) < .1 && Math.abs((f.pos.y || 0) - f.home.y) < .2;
@@ -2077,6 +2140,7 @@ export function createMatch(opts = {}) {
   const event = matchEvent(arena, mode, seed, rules.night, rules);
   if (map.line) map.line.rush = pressPlan(rules.press, event.k === 'boxes' ? eventStart(matchLen) : null);
   if (map.line) { map.line.toast = true; map.line.g = tune.g; }
+  if (map.heli) map.heli.start = event.k === 'helicopter' ? eventStart(matchLen) : null;
   if (event.k === 'tanks') map.column.from = eventStart(matchLen);
   if (event.k === 'fridge') { map.ice.start = eventStart(matchLen); map.ice.lanes = iceLanes(arena, seed, map); map.waypoints = map.waypoints.filter(p => iceFree(map.ice.lanes, p)); }
   const darkSight = () => { const ev = event.k === 'lights' && bigEvent(event.k, mode, matchLen, timeLeft), flip = !!ev && ev.on; return event.night !== flip ? DARKSEE : Infinity; };
@@ -2179,6 +2243,10 @@ export function createMatch(opts = {}) {
 
   // guess = a player's own screen online: the server decides who the press gets
   function updMovers(guess) {
+    if (map.heli) {
+      const was = map.heli.now, now = placeHeli();
+      for (const e of ents) if (e.alive) { const q = heliMove(was, now, e.x, e.y, e.z); if (q) { e.x = q.x; e.y = q.y; e.z = q.z; if (q.head) e.vy = Math.min(e.vy, 0); } }
+    }
     // the fridge doors on their way: ang only while they swing
     const dt = map.ice.start == null ? -1 : gt - map.ice.start;
     map.ice.ang = dt > 0 && dt < FDOOR.swing + .05 ? doorAng(dt) : 0;
@@ -2187,7 +2255,7 @@ export function createMatch(opts = {}) {
       const p = m.fn(gt);
       const dx = p.x - m.last.x, dy = p.y - m.last.y, dz = p.z - m.last.z;
       for (const e of ents) {
-        if (!e.alive || !e.ground || Math.abs(dy) > 9) continue; // that far in one tick = it goes away, nobody rides along
+        if (!e.alive || !e.ground || m.heli === 1 || Math.abs(dy) > 9) continue; // heliMove() took who is on board along; that far in one tick = it goes away, nobody rides along
         if (Math.abs(e.y - m.b.max[1]) < .08 && e.x > m.b.min[0] - RAD && e.x < m.b.max[0] + RAD && e.z > m.b.min[2] - RAD && e.z < m.b.max[2] + RAD) {
           e.x += dx; e.y += dy; e.z += dz;
           if (m.tank) e.z = Math.max(RAD - 40, Math.min(40 - RAD, e.z)); // the wall sweeps you off the back
@@ -2399,7 +2467,9 @@ export function createMatch(opts = {}) {
     }
   }
 
+  const placeHeli = () => map.heli.now = heliAt(map.heli.start === null ? null : gt - map.heli.start);
   function placeMovers() {
+    if (map.heli) placeHeli();
     for (const m of map.movers) {
       const p = m.fn(gt);
       m.b.min[0] = p.x - m.w / 2; m.b.max[0] = p.x + m.w / 2; m.b.min[2] = p.z - m.d / 2; m.b.max[2] = p.z + m.d / 2; m.b.min[1] = p.y - m.h; m.b.max[1] = p.y;
