@@ -600,15 +600,14 @@ function pressShy(t, rush, x, y, z) {
   for (let k = 0; k <= 1.2; k += .2) if (pressTop(t + k, rush) - PRESS.h < (onBox ? BOX.w : 0) + 2.2) return z > -.6 ? 1 : -1;
   return 0;
 }
-// the toasters of the Kitchen (big event "toast"): TOAST.n times both slices of each toaster shoot up out of their slots and fall back in. Who stands on one is thrown up with it.
-// All by the match clock, so it is the same for everyone. This block must be the same in index.html and sim.js (tests/toast.test.mjs)
-// w, d, h = size of a slice, rest = its top while it waits, high = how far it flies up, n and gap = how often and how many seconds apart, at = the middle of each slot
-const TOAST = {w: 3.6, d: 1.2, h: 2.6, rest: 2.9, high: 10, n: 3, gap: 7, at: [[33, 12.4], [33, 15.6], [-33, -12.4], [-33, -15.6]]};
-// how far the slices are up at time t (start = when the event begins, null = no toast this match), and their speed v. g = gravity: with less of it they fly slower, just as high
-function toastAt(t, start, g) {
-  const n = start == null ? -1 : Math.floor((t - start) / TOAST.gap);
-  if (n < 0 || n >= TOAST.n) return {up: 0, v: 0};
-  const s = t - start - n * TOAST.gap, v = Math.sqrt(2 * g * TOAST.high), up = v * s - g * s * s / 2;
+// the toasters of the Kitchen: every TOAST.gap seconds, all match long, both slices of each toaster shoot up out of their slots and fall back in. Who stands on one is thrown up with it.
+// Not a big event (G): it comes in every match, also next to one. All by the match clock, so it is the same for everyone. This block must be the same in index.html and sim.js (tests/toast.test.mjs)
+// w, d, h = size of a slice, rest = its top while it waits, high = how far it flies up, gap = seconds from pop to pop, heat = seconds the wires glow before one, at = the middle of each slot
+const TOAST = {w: 3.6, d: 1.2, h: 2.6, rest: 2.9, high: 10, gap: 20, heat: 4, at: [[33, 12.4], [33, 15.6], [-33, -12.4], [-33, -15.6]]};
+// how far the slices are up at time t of the match, and their speed v. The first pop is one gap after the start. g = gravity: with less of it they fly slower, just as high
+function toastAt(t, g) {
+  if (t < TOAST.gap) return {up: 0, v: 0};
+  const s = t % TOAST.gap, v = Math.sqrt(2 * g * TOAST.high), up = v * s - g * s * s / 2;
   return up > 0 ? {up, v: v - g * s} : {up: 0, v: 0};
 }
 // a flying slice b with speed v against someone at x, y, z (feet). Going up it throws up who is on top: {y, vy}, a bit faster than the slice, so you fly loose from it.
@@ -796,7 +795,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   const addPad = (x, z, dx, dz, vy, push) => { pads.push({x, z, dx, dz, vy, push}); };
   const addPortal = (x, z, nx, nz, y) => { portals.push({x, y, z, nx, nz}); };
   const addFloat = (x, z, w, d, top) => { addBox(x, z, w, d, top - .5, .5); floaters.push({x, z, top}); };
-  const line = {rush: null, toast: null, g: G}; // the Factory: {from, to} on the match clock makes the press fast, with box also boxes, see boxRush(). The Kitchen: toast = when the slices start to fly, g = gravity
+  const line = {rush: null, toast: false, g: G}; // the Factory: {from, to} on the match clock makes the press fast, with box also boxes, see boxRush(). The Kitchen: toast = the toasters run (in a match), g = gravity
   const addMover = (w, d, h, fn) => {
     const cur = fn(0);
     const b = {min: [cur.x - w / 2, cur.y - h, cur.z - d / 2], max: [cur.x + w / 2, cur.y, cur.z + d / 2]};
@@ -1022,7 +1021,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     addMover(5, 5, .5, t => ({x: Math.sin(t * .35) * 12, y: 6.2, z: 0}));
     // the slices in the toasters
     if (plan) for (const [x, z] of TOAST.at) {
-      addMover(TOAST.w, TOAST.d, TOAST.h, t => ({x, y: TOAST.rest + toastAt(t, line.toast, line.g).up, z}));
+      addMover(TOAST.w, TOAST.d, TOAST.h, t => ({x, y: TOAST.rest + (line.toast ? toastAt(t, line.g).up : 0), z}));
       movers[movers.length - 1].toast = true;
     }
     spawns.push([0, 0, 2.5]);
@@ -1593,7 +1592,7 @@ export function fogSight(arena, seed) {
 
 // big events: with some luck, and at most once a match, the map does one big thing. Everything follows from the match clock, so everyone online has it at the same moment,
 // also who joins late. A new event: add its map here, and in index.html what it looks like (EVFX). This block must be the same in index.html and sim.js (tests/big-events.test.mjs).
-const EVENTS = {1: ['lights'], 7: ['toast'], 8: ['boxes']}, EVWARN = 5, EVLEN = {lights: Infinity, toast: 17, boxes: 25}; // map number: its events, a match gets one of them at most. Seconds of warning, and how long each event lasts (Infinity = till the match ends)
+const EVENTS = {1: ['lights'], 8: ['boxes']}, EVWARN = 5, EVLEN = {lights: Infinity, boxes: 25}; // map number: its events, a match gets one of them at most. Seconds of warning, and how long each event lasts (Infinity = till the match ends)
 const EVCHANCE = .5; // about one match in two has its event
 const DARKSEE = 61.6; // lights off: how far bots see, as in a night match
 const eventStart = len => len >= 150 ? 80 : 15; // between the rare power-ups and before the zone shrinks
@@ -1955,7 +1954,7 @@ export function createMatch(opts = {}) {
   // lights off, by the event or because the match started at night: bots see as far as in an offline night match
   const event = matchEvent(arena, mode, seed, rules.night, rules);
   if (map.line) map.line.rush = pressPlan(rules.press, event.k === 'boxes' ? eventStart(matchLen) : null);
-  if (map.line) { map.line.toast = event.k === 'toast' ? eventStart(matchLen) : null; map.line.g = tune.g; }
+  if (map.line) { map.line.toast = true; map.line.g = tune.g; }
   const darkSight = () => { const ev = event.k === 'lights' && bigEvent(event.k, mode, matchLen, timeLeft), flip = !!ev && ev.on; return event.night !== flip ? DARKSEE : Infinity; };
   const inFog = (e, b) => Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) > Math.min(sight, darkSight()) && !hunts(e, b);
 
@@ -2067,8 +2066,8 @@ export function createMatch(opts = {}) {
       }
       m.b.min[0] = p.x - m.w / 2; m.b.max[0] = p.x + m.w / 2; m.b.min[2] = p.z - m.d / 2; m.b.max[2] = p.z + m.d / 2; m.b.min[1] = p.y - m.h; m.b.max[1] = p.y;
       m.last.x = p.x; m.last.y = p.y; m.last.z = p.z;
-      if (m.toast) {
-        const {v} = toastAt(gt, map.line.toast, map.line.g);
+      if (m.toast && map.line.toast) {
+        const {v} = toastAt(gt, map.line.g);
         if (v) for (const e of ents) if (e.alive) {
           const q = toastHit(m.b, v, e.x, e.y, e.z);
           if (q && q.vy) { e.y = q.y; e.vy = Math.max(e.vy, q.vy); e.ground = false; } else if (q) e.z = q.z;

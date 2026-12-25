@@ -1,40 +1,39 @@
-// The toast event of the Kitchen: two toasters, three times both slices fly up and fall back. Who stands on one flies along. Same clock and same rules offline and online.
+// The toasters of the Kitchen: every 20 s, in every match, both slices fly up and fall back. Not a big event. Who stands on one flies along. Same clock and same rules offline and online.
 import fs from 'node:fs';
-import {buildMap, createMatch, matchEvent, eventStart, rayWorld, BOT_NAMES, HGT, RAD, TICK_DT} from '../sim.js';
+import {buildMap, createMatch, EVENTS, rayWorld, BOT_NAMES, HGT, RAD, TICK_DT} from '../sim.js';
 
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
-const K = 7, ON = {event: 'always'}, seedOf = k => { for (let s = 1; ; s++) if (matchEvent(K, 0, s, null, ON).k === k) return s; }, yes = seedOf('toast');
+const K = 7, GAP = 20;
 const slices = map => map.movers.filter(m => m.toast);
-const match = (o = {}) => createMatch({seed: yes, arena: K, mode: 0, matchLen: 180, ...o, rules: {...ON, ...o.rules}});
+const match = (o = {}) => createMatch({seed: 1, arena: K, mode: 0, matchLen: 180, ...o});
 // run to second t with nobody in (or the match could end first), then add one player at a spot
 function at(t, put, o) {
   const m = match(o); while (m.gt < t - 1e-6) m.step();
   const e = m.addPlayer({id: 0, name: 'A', bot: false}); m.addPlayer({id: 1, name: 'B', bot: false}); m.ents[1].x = -20; m.ents[1].z = -30;
   Object.assign(e, {vx: 0, vy: 0, vz: 0, lock: 0, prot: 0, ground: true, alive: true, ...put}); return {m, e};
 }
-const S = eventStart(180), REST = 2.9;
+const S = 80, REST = 2.9;
 
 function testClock() {
-  for (const len of [180, 90]) {
-    const m = match({matchLen: len}), s0 = eventStart(len), high = [0, 0, 0]; let moved = 0;
-    while (m.gt < len - 1) {
-      m.step(); const tops = slices(m.map).map(q => q.b.max[1]), t = m.gt - s0;
+  for (const [len, pops] of [[180, 8], [90, 4]]) for (const event of ['off', 'always']) {
+    const m = match({matchLen: len, rules: {event}}), high = [];
+    while (m.gt < len - .1) {
+      m.step(); const tops = slices(m.map).map(q => q.b.max[1]), n = Math.floor(m.gt / GAP), s = m.gt % GAP;
       assert(tops.length === 4 && tops.every(y => y === tops[0]), 'all four together');
-      if (tops[0] > REST + 1e-6) { moved++; assert(t > 0 && t < 17, 'only in the event, saw one up at ' + t); const n = Math.floor(t / 7); high[n] = Math.max(high[n], tops[0]); }
+      if (tops[0] > REST + 1e-6) { assert(n > 0 && s < 2, 'only right after a pop, saw one up at ' + m.gt); high[n - 1] = Math.max(high[n - 1] || 0, tops[0]); }
     }
-    assert(moved && high.every(y => Math.abs(y - 12.9) < .1), 'three times, 10 up: ' + high);
+    assert(high.length === pops && high.every(y => Math.abs(y - 12.9) < .1), `${len} s: ${pops} times, 10 up: ` + high);
   }
 }
-function testOnlyEvent() {
+function testOnlyKitchen() {
   assert(!slices(buildMap({seed: 1, arena: K, mode: 5})).length, 'no toasters in a rail race');
   for (let a = 0; a < 9; a++) if (a !== K) assert(!slices(buildMap({seed: 1, arena: a})).length, 'only in the Kitchen');
-  const m = match({rules: {event: 'off'}}); assert(m.map.line.toast === null, 'host turned it off');
-  while (m.gt < 100) { m.step(); assert(slices(m.map).every(q => q.b.max[1] === REST), 'slices stay in'); }
+  assert(!Object.values(EVENTS).flat().includes('toast'), 'toast is not a big event');
 }
 // from the floor over the step onto the toaster and onto a slice
 function testClimb() {
   for (const s of [1, -1]) {
-    const {m, e} = at(60, {x: s * 26, y: 0, z: s * 14, yaw: s > 0 ? -Math.PI / 2 : Math.PI / 2}, {seed: yes});
+    const {m, e} = at(60, {x: s * 26, y: 0, z: s * 14, yaw: s > 0 ? -Math.PI / 2 : Math.PI / 2});
     let top = 0;
     for (let i = 0; i < 180 && e.y < 2.3; i++) { e.inp.fwd = 1; e.inp.jump = e.ground && i % 4 === 0; m.step(); top = Math.max(top, e.y); }
     assert(top >= 2.3, 'you get onto the toaster: ' + top);
@@ -92,12 +91,11 @@ function testPage() {
   const read = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'), html = read('index.html'), sim = read('sim.js');
   const cut = s => s.slice(s.indexOf('// the toasters of the Kitchen'), s.indexOf('// end of toasters'));
   assert(cut(sim).length > 1000 && cut(sim) === cut(html), 'the block is the same in index.html and sim.js');
-  assert(html.includes("facLine.toast = evLive === 'toast' ? eventStart(roundLen) : null;"), 'offline: on the match clock');
-  assert(html.includes("'Toast incoming': 'toast'") && html.includes('"toast":"'), 'voice clip');
+  assert(html.includes('facLine.toast = true;') && html.includes('toastAt(t - facLine.t0, G)'), 'offline: every match, on the match clock');
 }
 
 let failed = 0;
-for (const [name, fn] of [['clock', testClock], ['only-event', testOnlyEvent], ['climb', testClimb], ['ride', testRide], ['jump-on', testJumpOn], ['under', testUnder], ['beams', testBeams], ['guess', testGuess], ['bots', testBots], ['page', testPage]]) {
+for (const [name, fn] of [['clock', testClock], ['only-kitchen', testOnlyKitchen], ['climb', testClimb], ['ride', testRide], ['jump-on', testJumpOn], ['under', testUnder], ['beams', testBeams], ['guess', testGuess], ['bots', testBots], ['page', testPage]]) {
   try { fn(); console.log('ok  ' + name); } catch (e) { failed++; console.error('fail  ' + name + ': ' + e.message); }
 }
 if (failed) { console.error(failed + ' failed'); process.exit(1); }
