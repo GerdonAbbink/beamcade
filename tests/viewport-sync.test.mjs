@@ -114,7 +114,7 @@ function testMatchAndMpPaths() {
   assert(/camera\.aspect = aspect/.test(html), 'aspect from live dims');
   assert(/camera\.updateProjectionMatrix\(\)/.test(html), 'projection update');
   assert(/Math\.max\(1, iw \| 0\)/.test(html), 'live dims clamped');
-  assert(/function startMatch\(\)[\s\S]{0,700}syncViewport\(\{resetFov: true\}\)/.test(html), 'local startMatch syncs');
+  assert(/function startMatch\(\)[\s\S]{0,1000}syncViewport\(\{resetFov: true\}\)/.test(html), 'local startMatch syncs');
   assert(/function rematchNow\(\)[\s\S]{0,200}syncViewport\(\{resetFov: true\}\)/.test(html), 'rematch syncs');
   assert(/function buildArenaFromSim\([\s\S]{0,500}syncViewport\(\{resetFov: true\}\)/.test(html), 'MP arena rebuild syncs');
   assert(/startMatch, syncViewport, sim/.test(html), 'syncViewport exported on __bc');
@@ -130,7 +130,7 @@ function testMatchAndMpPaths() {
   assert(/bc\.hideMenu\(\);\s*if \(bc\.syncViewport\) bc\.syncViewport\(\{resetFov: true\}\)/.test(mp), 'MP after HUD hide syncs');
   assert(/t\.on\('welcome'/.test(mp) && /startMpPlay\(\)/.test(mp), 'host+guest welcome path');
   assert(/hostP2p/.test(mp) && /joinP2p/.test(mp) && /connectWith/.test(mp), 'P2P and dedicated join paths');
-  assert(/beamcade-v113/.test(sw), 'sw bumped');
+  assert(/beamcade-v114/.test(sw), 'sw bumped');
 }
 
 const tests = [

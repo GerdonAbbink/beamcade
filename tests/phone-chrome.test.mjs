@@ -34,6 +34,6 @@ assert(/id="setFsRow"/.test(html) && /id="setFs"/.test(html), 'settings fullscre
 assert(/setRow\.hidden = !\(canFs && !standalone\(\) && landPhone\(\)\)/.test(html), 'settings FS gated');
 assert(/#bcDock\{display:none\}/.test(css), 'desktop hides dock');
 assert(/@media \(min-width:900px\) and \(min-height:520px\)\{\s*#bcDock\{display:none\}/.test(css), 'desktop 1280x800 dock off');
-assert(/beamcade-v113/.test(sw), 'sw v113');
+assert(/beamcade-v114/.test(sw), 'sw v114');
 
 console.log('phone-chrome: all passed');
