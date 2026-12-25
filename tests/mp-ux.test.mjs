@@ -7,6 +7,7 @@ import {makeRoomCode, roomCodeAlphabet} from '../p2p.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const device = fs.readFileSync(path.join(root, 'device.js'), 'utf8');
 const mp = fs.readFileSync(path.join(root, 'mp-client.js'), 'utf8');
 const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 
@@ -72,7 +73,7 @@ function testOnlineEscapeLive() {
   assert(/if \(!window\.__mpOn \|\| bc\.state !== 'play'\) return;/.test(mp), 'net tick requires play state');
   assert(/state = 'paused'/.test(html), 'offline still sets paused');
   assert(/id="pauseRoom"/.test(html) && /pauseRoomCopy/.test(html) && /Copied!/.test(html), 'room key + copy');
-  assert(/beamcade-v109/.test(sw), 'sw bumped');
+  assert(/beamcade-v111/.test(sw), 'sw bumped');
 }
 
 function testPauseTitles() {
@@ -131,6 +132,7 @@ function testOnlineEnd() {
 function testFullscreenGate() {
   const ctx = {console};
   vm.createContext(ctx);
+  vm.runInContext(sliceFn(device, 'function deviceInfo(', 'root.deviceInfo'), ctx);
   vm.runInContext(sliceFn(html, 'function bcWantAutoFs(', 'function capturePlay('), ctx);
   const desktop = {nav: {userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', maxTouchPoints: 0, platform: 'Win32'}, matchMedia: q => q.indexOf('fine') >= 0};
   const desktopTouch = {nav: {userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', maxTouchPoints: 10, platform: 'Win32'}, matchMedia: q => q.indexOf('fine') >= 0 && q.indexOf('coarse') < 0};
