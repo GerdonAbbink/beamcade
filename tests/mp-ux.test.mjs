@@ -72,7 +72,7 @@ function testOnlineEscapeLive() {
   assert(/if \(!window\.__mpOn \|\| bc\.state !== 'play'\) return;/.test(mp), 'net tick requires play state');
   assert(/state = 'paused'/.test(html), 'offline still sets paused');
   assert(/id="pauseRoom"/.test(html) && /pauseRoomCopy/.test(html) && /Copied!/.test(html), 'room key + copy');
-  assert(/beamcade-v103/.test(sw), 'sw bumped');
+  assert(/beamcade-v105/.test(sw), 'sw bumped');
 }
 
 function testPauseTitles() {
@@ -105,7 +105,7 @@ function testOnlineEnd() {
     return {ctx, cls, els, log: log.join()};
   };
   let t = run();
-  assert(t.log === 'snap,end,clear,menu:over,xp' && t.els.result.innerHTML === 'TABLE2. place', 'scoreboard: ' + t.log);
+  assert(t.log === 'snap,end,clear,menu:over,xp' && t.els.result.innerHTML === '2. placeTABLE', 'scoreboard: ' + t.log);
   assert(!t.ctx.overHeld && t.els.pPause.hidden && t.ctx.state === 'menu', 'no menu was open');
   assert(t.els.play.textContent === 'Play online' && !t.els.play.disabled && t.els.roomNote.hidden, 'no room: play online');
   t = run({room: 'host'});
@@ -121,7 +121,7 @@ function testOnlineEnd() {
   t = run({menu: true, settings: true});
   assert(t.log === 'snap,end,clear' && t.ctx.overLater, 'in Quick settings: wait until you go back');
   t.ctx.overLater(true);
-  assert(t.ctx.overHeld && t.els.result.innerHTML === 'TABLE2. place', 'then the scoreboard is there');
+  assert(t.ctx.overHeld && t.els.result.innerHTML === '2. placeTABLE', 'then the scoreboard is there');
   t = run({state: 'photo'});
   assert(t.log === '' && t.ctx.photoOver, 'photo mode: wait until it closes');
   assert(/run === mpRun && window\.__mpOn\) bc\.netFx\.over\(won, draw\)/.test(mp), 'client asks for the scoreboard');
