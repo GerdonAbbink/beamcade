@@ -51,6 +51,6 @@ fs.rmSync(out, {recursive: true, force: true}); fs.mkdirSync(path.join(out, 'map
 fs.writeFileSync(path.join(out, 'index.html'), html);
 fs.writeFileSync(path.join(out, 'phone-menu.html'), applyPhoneMenu(html));
 fs.copyFileSync(path.join(root, 'icon-192.png'), path.join(out, 'icon-192.png'));
-fs.copyFileSync(path.join(root, 'lowpoly.js'), path.join(out, 'lowpoly.js')); fs.copyFileSync(path.join(here, 'lab-maps.js'), path.join(out, 'lab-maps.js')); fs.copyFileSync(path.join(here, 'body.html'), path.join(out, 'body.html'));
+for (const f of ['lowpoly.js', 'device.js']) fs.copyFileSync(path.join(root, f), path.join(out, f)); fs.copyFileSync(path.join(here, 'lab-maps.js'), path.join(out, 'lab-maps.js')); fs.copyFileSync(path.join(here, 'body.html'), path.join(out, 'body.html'));
 for (const dir of [path.join(root, 'maps'), path.join(here, 'maps')]) if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir)) fs.copyFileSync(path.join(dir, f), path.join(out, 'maps', f));
 console.log('test lab made in', out, 'with', names.join(', '));

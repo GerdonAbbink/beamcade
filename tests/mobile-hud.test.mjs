@@ -20,8 +20,8 @@ assert(/left:\s*auto/.test(pause) && /bottom:\s*auto/.test(pause), '#bPause left
 assert(!/body\.lefty[^{]*#bPause/.test(css), 'no body.lefty #bPause flip');
 assert(/if \(id === 'bPause'\) \{ pause\(\); continue; \}/.test(html), 'pause touch handler');
 
-assert(/body\.touch #board\{right:calc\(68px \+ env\(safe-area-inset-right\)\)\}/.test(css), 'touch board clears pause');
-assert(/@media \(pointer:coarse\)\{[\s\S]*?#bPause\{width:48px;height:48px\}[\s\S]*?body\.touch #board\{right:calc\(72px \+ env\(safe-area-inset-right\)\)\}/.test(css), 'coarse board clears 48px pause');
+assert(/:is\(body\.touch,body\.pads\) #board\{right:calc\(68px \+ env\(safe-area-inset-right\)\)\}/.test(css), 'touch board clears pause');
+assert(/:where\(\.tap\) #bPause\{width:48px;height:48px\}[\s\S]*?:where\(\.tap\) :is\(body\.touch,body\.pads\) #board\{right:calc\(72px \+ env\(safe-area-inset-right\)\)\}/.test(css), 'coarse board clears 48px pause');
 
 function overlap(vw, pauseW, boardRight, boardW = 140) {
   const pauseLeft = vw - 12 - pauseW, pauseRight = vw - 12;
