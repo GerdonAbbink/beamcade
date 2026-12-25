@@ -21,7 +21,7 @@ for (let a = 0; a < 9; a++) assert(!!bigEvent(a, 0, 180, 90) === a in EVENTS, 'm
 
 // every event in the table has its look and a voice clip on the page
 for (const k of new Set(Object.values(EVENTS))) assert(new RegExp(`const EVFX = \\{[\\s\\S]*?\\n  ${k}: \\{`).test(html), k + ' has a look');
-assert(html.includes("'Lights out': 'lights', 'Lights on': 'lightson'") && html.includes('"lightson":"') && html.includes('"lights":"') && html.includes("'Boxes incoming': 'boxes'") && html.includes('"boxes":"'), 'voice clips');
+assert(html.includes("'Lights out': 'lights', 'Lights on': 'lightson'") && html.includes('"lightson":"') && html.includes('"lights":"') && html.includes("'Boxes incoming': 'boxes'") && html.includes('"boxes":"') && html.includes("'Helicopter incoming': 'helicopter'") && html.includes('"helicopter":"'), 'voice clips');
 
 // everyone's flashlight is on in the dark, and nobody can turn it off
 assert(!/bLight|KeyF|torchOn/.test(html), 'no button, no key');

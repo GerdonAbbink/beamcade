@@ -64,7 +64,7 @@ function testGondola() {
   const spots = l => l.map(([g]) => { const c = g.boundingBox.getCenter(new THREE.Vector3()); return [c.x, c.y, c.z]; }), key = p => p.map(n => (Math.round(n * 1e3) / 1e3 || 0).toFixed(3)).join();
   const here = new Set(spots([...m.hull, ...m.glow]).map(key));
   for (const [x, y, z] of spots([...m.hull, ...m.glow])) assert(here.has(key([-x, y, -z])), 'gondola halves differ at ' + key([x, y, z]));
-  game.build(0); assert(game.movers.length === 1 && game.movers[0].visual && game.movers[0].mesh.children.length === 2, 'the gondola must be the moving platform, in 2 draw calls');
+  game.build(0); assert(game.movers.length === 4 && game.movers.slice(1).every(m => m.heli) && game.movers[0].visual && game.movers[0].mesh.children.length === 2, 'the gondola must be the moving platform, in 2 draw calls');
 }
 
 function testEdgeAndSkyline() {
@@ -98,11 +98,11 @@ function testFacing() {
 }
 
 function testBudget() {
-  // one mesh each: solid models, lamps, tar patches, fans, and two for the gondola
+  // one mesh each: solid models, lamps, tar patches, fans, and two for the gondola. The helicopter only shows during its event
   let most = 0, calls = 0;
   for (let i = 0; i < 20; i++) {
     game.build(0); let tris = 0; calls = 0;
-    game.world.traverse(o => { if (!o.isMesh || !o.geometry.attributes.color) return; calls++; tris += o.geometry.attributes.position.count / 3 * (o.isInstancedMesh ? o.count : 1); });
+    game.world.traverseVisible(o => { if (!o.isMesh || !o.geometry.attributes.color) return; calls++; tris += o.geometry.attributes.position.count / 3 * (o.isInstancedMesh ? o.count : 1); });
     most = Math.max(most, tris);
   }
   console.log('  model draw calls', calls, 'most triangles', most);
