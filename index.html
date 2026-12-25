@@ -738,9 +738,9 @@ h1 span{color:var(--c)}
 #mpNote{font-size:12px;color:var(--l);padding:8px 12px;border-radius:6px;background:rgba(217,255,0,.1);border:1px solid var(--l)}
 .lobby{padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 /* training dialog */
-:is(#trainDlg,#roundDlg,#peopleDlg){zoom:var(--z,1);box-sizing:border-box;width:min(620px,calc(100vw - 32px));max-height:calc(100dvh / var(--z,1) - 16px);overflow:auto;margin:auto;padding:20px;border:1px solid var(--c);border-radius:var(--bevel);background:#0b0b1c;color:var(--ink);box-shadow:0 0 40px rgba(0,240,255,.25)}
-:is(#trainDlg,#roundDlg,#peopleDlg)::backdrop{background:#04040bd0}
-:is(#trainDlg,#roundDlg,#peopleDlg) h2{margin:0;text-align:center}
+:is(#trainDlg,#roundDlg,#peopleDlg,#tutDlg){zoom:var(--z,1);box-sizing:border-box;width:min(620px,calc(100vw - 32px));max-height:calc(100dvh / var(--z,1) - 16px);overflow:auto;margin:auto;padding:20px;border:1px solid var(--c);border-radius:var(--bevel);background:#0b0b1c;color:var(--ink);box-shadow:0 0 40px rgba(0,240,255,.25)}
+:is(#trainDlg,#roundDlg,#peopleDlg,#tutDlg)::backdrop{background:#04040bd0}
+:is(#trainDlg,#roundDlg,#peopleDlg,#tutDlg) h2{margin:0;text-align:center}
 #trainDlg h3{margin:14px 0 8px;font-size:14px;color:var(--c)}
 #trainTypes button{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;border-color:#ffffff2e;background:#12122acc;font-family:inherit}
 #trainTypes .ic{width:32px;height:32px;grid-row:span 2}
@@ -749,8 +749,8 @@ h1 span{color:var(--c)}
 #trainTypes button.on .ic,#trainTypes button.on b{color:var(--c)}
 #dlgTrainDiff{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 #dlgTrainDiff button{min-height:44px}
-:is(#trainDlg,#roundDlg,#peopleDlg) .dlgbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
-:is(#trainDlg,#roundDlg,#peopleDlg) .dlgbtns .btn{margin:0;width:100%}
+:is(#trainDlg,#roundDlg,#peopleDlg,#tutDlg) .dlgbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+:is(#trainDlg,#roundDlg,#peopleDlg,#tutDlg) .dlgbtns .btn{margin:0;width:100%}
 @media (max-height:519px){#trainDlg{padding:12px 16px}#trainDlg h2{display:none}#trainDlg h3{margin:8px 0 6px}#trainDlg h3:first-of-type{margin-top:0}#trainDlg .dlgbtns{margin-top:12px}}
 /* next round dialog of the host */
 #roundWho{margin:4px 0 0;text-align:center}
@@ -776,6 +776,23 @@ h1 span{color:var(--c)}
 #custRoom:not([hidden]){display:contents}
 @media (max-width:559px){#roundRows .row{grid-template-columns:minmax(0,1fr);gap:4px}}
 #roomNote{grid-column:1/-1;margin:0;text-align:center;font-size:13px;color:var(--muted)}#roomNote[hidden]{display:none}
+/* tutorial: a card on top says what to do, Exit stands left of the settings button (on phones left of pause) */
+#tutCard{position:fixed;z-index:3;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);box-sizing:border-box;width:min(560px,calc(100vw - 480px));padding:10px 16px 12px;border:1px solid var(--c);border-radius:12px;background:#0b0b1ce0;text-align:center;pointer-events:none}
+#tutCard small{display:block;font-size:14px;color:var(--c)}#tutCard b{display:block;font-size:24px;line-height:1.2}#tutCard em{font-style:normal;color:var(--l)}
+#tutCard span{display:block;margin-top:4px;font-size:17px;line-height:1.35}#tutCard .tutclick{color:var(--l)}
+#tutCard kbd{display:inline-block;padding:0 7px;border:1px solid #ffffff66;border-radius:5px;background:#ffffff1a;font:inherit;font-weight:700}
+#tutBar{position:fixed;z-index:4;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;gap:10px}
+#tutBar button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:48px;height:48px;padding:0 14px;border:1px solid #ffffff66;border-radius:10px;background:#0b0b1ce0;color:var(--ink);font:inherit;font-size:16px;font-weight:700;white-space:nowrap;cursor:pointer}
+#tutBar #tutSet{padding:0}
+body.pads #tutBar{right:calc(70px + env(safe-area-inset-right))}body.pads #tutBar :is(#tutSet,.keycap){display:none}
+:is(#tutCard,#tutBar,#tutArrow)[hidden],body:has(#menu:not([hidden])) :is(#tutCard,#tutBar,#tutArrow),body:has(#photobar:not([hidden])) :is(#tutCard,#tutBar,#tutArrow){display:none}
+body.tut :is(#top,#sty){display:none!important}body.tut #ann{top:29%}
+#tutArrow{position:fixed;z-index:3;top:46%;right:28%;font-size:52px;line-height:1;color:var(--l);text-shadow:0 0 16px var(--l);pointer-events:none}#tutArrow.l{right:auto;left:28%;transform:scaleX(-1)}
+body.nogun :is(#bFire,#xh,#dot){display:none!important}
+#tutDlg p{margin:12px 0 0;text-align:center;font-size:17px}
+@media (max-height:519px){#tutCard{left:calc(78px + env(safe-area-inset-left));right:calc(196px + env(safe-area-inset-right));width:auto;max-width:520px;margin:0 auto;transform:none;padding:6px 12px 8px}#tutCard small{font-size:12px}#tutCard b{font-size:17px}#tutCard span{margin-top:2px;font-size:14px;line-height:1.3}#tutBar button{font-size:14px;padding:0 12px}}
+@keyframes tutkey{50%{box-shadow:0 0 0 6px #ffffff40,0 0 26px currentColor}}
+body:is([data-tut="1"],[data-tut="6"],[data-tut="7"]) #bJump,body:is([data-tut="2"],[data-tut="5"]) #bFire,body[data-tut="8"] #bDash{animation:tutkey 1.1s infinite}
 /* pixel range: you only look and shoot, so no walk, jump or dash controls */
 body.pixels #bJump,body.pixels #bDash,body.pixels #stick,body.pixels #dashbar,body.pixels #dashlbl,body.pixels #dring{display:none!important}
 body.nodash #bDash,body.nodash #dashbar,body.nodash #dashlbl,body.nodash #dring{display:none!important}
@@ -1923,6 +1940,9 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
   <div id="zw" hidden>Get back inside the zone!</div>
 </div>
 
+<div id="tutCard" role="status" hidden></div>
+<div id="tutArrow" aria-hidden="true" hidden>➤</div>
+<div id="tutBar" hidden><button type="button" id="tutExit">Exit tutorial <span class="keycap">Backspace</span></button><button type="button" id="tutSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
 <div id="photolayer" hidden></div>
 <div id="touch" hidden>
   <div id="stick"><i></i></div>
@@ -1943,7 +1963,7 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
     <h2 id="trainTitle">Training</h2>
     <h3>What do you want to train?</h3>
     <div class="pick" id="trainTypes" role="radiogroup" aria-label="Training type"></div>
-    <h3>How hard?</h3>
+    <h3 id="trainHard">How hard?</h3>
     <div class="seg trainDiffSeg" id="dlgTrainDiff"><button type="button" data-td="0">Easy</button><button type="button" data-td="1" class="on">Medium</button><button type="button" data-td="2">Hard</button></div>
     <div class="dlgbtns"><button type="button" class="btn alt" id="trainBack">Back</button><button type="button" class="btn" id="trainStart">Start</button></div>
   </dialog>
@@ -1958,6 +1978,11 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
     <div class="seg" id="roundTabs" role="tablist" aria-label="Round settings"></div>
     <div id="roundRows"></div>
     <div class="dlgbtns"><button type="button" class="btn alt" id="roundBack">Back</button><button type="button" class="btn" id="roundStart">Start round</button></div>
+  </dialog>
+  <dialog id="tutDlg" aria-labelledby="tutTitle">
+    <h2 id="tutTitle">You are ready</h2>
+    <p>You can walk, jump, dash, shoot and rail jump. You find the tutorial again under Training.</p>
+    <div class="dlgbtns"><button type="button" class="btn alt" id="tutHome">Main menu</button><button type="button" class="btn" id="tutPlay">Play a match</button></div>
   </dialog>
   <header id="bcChrome">
     <div class="brand"><span class="dot"></span><span class="word">BEAMCADE</span></div>
@@ -8466,7 +8491,7 @@ const bots = ents.filter(e => e.bot);
 bots.forEach(b => { const c = new THREE.Mesh(new THREE.ConeGeometry(1.6, 10, 16, 1, true).rotateX(Math.PI / 2).translate(0, 0, -5.2), new THREE.MeshBasicMaterial({color: 0xfff2d8, transparent: true, opacity: .07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide})); c.position.y = 1.55; c.visible = false; b.mesh.add(c); b.cone = c; });
 bots.forEach(b => { b.shieldMesh = new THREE.Mesh(); b.shieldMesh.position.y = .95; b.shieldMesh.visible = false; b.mesh.add(b.shieldMesh); }); // gets its bubble in the spawn look part
 let mode = 0;
-const TM = () => mode === 1 || mode === 2, LS = () => mode === 3, SOLO = () => mode >= 5, TRAINING = () => mode === 6 || mode === 7;
+const TM = () => mode === 1 || mode === 2, LS = () => mode === 3, SOLO = () => mode >= 5, TRAINING = () => mode >= 6;
 const zoneOn = () => !(window.__mpOn && roomRules) || roomRules.zone; // the host can turn the closing zone off
 const LIVES = 3, livesMax = () => window.__mpOn && roomRules ? roomRules.lives : LIVES;
 const TEAMC = [0, 0x22f0ff, 0xff3355, 0xc6ff3d, 0xff9a2e], TEAMN = ['', 'Cyan', 'Red', 'Lime', 'Orange'];
@@ -8666,7 +8691,7 @@ function spawnShape(m, t) {
 }
 function spawnFx(e) {
   const s = e.sp, x = e.pos.x, y = e.pos.y, z = e.pos.z;
-  if (mode === 7 && e === player) { s.t = 9; s.on = true; return; } // pixel range: straight behind your eyes, so you can read the screen
+  if (mode >= 7 && e === player) { s.t = 9; s.on = true; return; } // pixel range and tutorial: straight behind your eyes, so you can read the screen
   s.t = 0; s.on = true;
   if (e === player) {
     s.side = null;
@@ -9049,6 +9074,7 @@ function fire(sh, dir) {
     if (s < hs) { hs = s; hit = e; }
   }
   if (mode === 6 && sh === player && state === 'play') { const th = trainShot(o, dir, hs); if (th < hs) { hs = th; hit = null; } }
+  if (mode === 8 && sh === player && state === 'play') hs = Math.min(hs, tutShot(o, dir, hs, rad));
   const end = scFireEnd.copy(o).addScaledVector(dir, hs);
   if (mode === 7 && sh === player && state === 'play') pixShot(o, dir);
   shotFx(sh, o, dir, end, hs, hit);
@@ -9846,7 +9872,7 @@ function setTrainDiffUI() {
   if ($('roundRow')) $('roundRow').hidden = SOLO();
   if ($('ptrainRow')) $('ptrainRow').hidden = mode !== 6;
   const pdiffRow = $('pdiff') && $('pdiff').closest('.row'); if (pdiffRow) pdiffRow.hidden = TRAINING();
-  if ($('pauseNote')) $('pauseNote').textContent = mode === 6 ? 'Training difficulty updates live.' : mode === 7 ? 'Restart to begin again.' : 'Bot skill applies when you restart the round.';
+  if ($('pauseNote')) $('pauseNote').textContent = mode === 6 ? 'Training difficulty updates live.' : mode >= 7 ? 'Restart to begin again.' : 'Bot skill applies when you restart the round.';
   if (typeof drawCustSum === 'function') drawCustSum();
   if (typeof drawQuick === 'function') drawQuick();
 }
@@ -9977,6 +10003,220 @@ function pixCard() {
   return `<h2>Pixel range · ${TRAIN_DIFFN[trainDiff]}</h2><div class="pixcard">${box('SCORE', s.toLocaleString(), best, 'var(--l)')}${box('ACCURACY', pixAcc() + '%', `${pix.hits} of ${pix.shots} shots hit`, 'var(--c)')}${box('MISSED PIXELS', pix.missed, `${pix.hits} pixels hit`, 'var(--p)')}</div><p>${pix.hits ? `Average hit time ${(pix.react / pix.hits).toFixed(2)} s · ` : ''}${NOPAY}</p>`;
 }
 function bindTrainDiff(id) { const el = $(id); if (!el) return; el.addEventListener('click', e => { const b = e.target.closest('[data-td]'); if (!b) return; setTrainDiff(+b.dataset.td); }); }
+// ---------- tutorial ----------
+// Mode 8: a small course for new players, one skill per part. Walk, jump, shoot, moving targets, a bot on patrol, rail jumps, and rooftops where the ground puts you back.
+// It has its own map (tutRoom) like the pixel range. Offline only, and it pays nothing. New players start here (tutFirst), others find it in the Training dialog.
+const TROOF = 9.4, TLEDGE = 3.6, TUTKEY = 'beamcade-tut';
+// parts of the map: [x0, z0, x1, z1]. You may be in the parts up to the one of your step, see TUT_STEPS.room
+const TUT_ROOMS = [[-40, 4, -26, 40], [-40, -10, -26, 4], [-40, -40, -13, -10], [-13, -40, 13, -10], [13, -40, 40, -10], [10, -10, 40, 40]];
+const TUT_ROOFS = [[31, -5.5, 39, 3], [31, 7.5, 39, 16], [31, 25, 39, 35], [12, 25, 22, 35]]; // jump, jump, jump and dash, jump and dash
+// rings = spots to reach: [x, y, z, how close]. hits = targets to shoot
+const TUT_STEPS = [
+  {name: 'Walk and look', room: 1, rings: [[-29.5, 0, 28, 3], [-36, 0, 20, 3.4], [-29.5, 0, 12, 3], [-33, 0, 5.5, 6.5]],
+    pc: 'Walk with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> and look around with the mouse. Follow the rings.', tap: 'Slide your {move} thumb to walk. Drag your {aim} thumb to look around. Follow the rings.'},
+  {name: 'Jump', room: 2, rings: [[-33, 0, -8.5, 6.5]], pc: 'Press <kbd>Space</kbd> to jump over the two blocks.', tap: 'Press <kbd>JUMP</kbd> to jump over the two blocks.'},
+  {name: 'Shoot', room: 2, hits: 3, kind: 'still', pc: 'You have the beam gun now. Put the crosshair on a target and click.', tap: 'You have the beam gun now. Put the crosshair on a target, then tap the screen or press <kbd>FIRE</kbd>. A quick tap shoots, a drag only turns.'},
+  {name: 'Moving targets', room: 2, hits: 3, kind: 'move', pc: 'The beam is instant, so aim right at the target. After a shot, wait until the crosshair has filled up again.', tap: 'The beam is instant, so aim right at the target. After a shot, wait until the crosshair has filled up again.'},
+  {name: 'Bot on patrol', room: 3, hits: 2, kind: 'bot', go: [-13, 0, -25], pc: 'Go through the open gate. This bot only walks its round and never shoots. Hit it twice.', tap: 'Go through the open gate. This bot only walks its round and never shoots. Hit it twice.'},
+  {name: 'Rail jump', room: 4, rings: [[27, TLEDGE, -25, 7.5]], pc: 'Walk up to the ledge, look straight down and shoot the floor. The beam pushes you up. Keep <kbd>W</kbd> pressed to land on top.', tap: 'Walk up to the ledge, look straight down and shoot the floor. The beam pushes you up. Keep walking to land on top.'},
+  {name: 'High rail jump', room: 4, rings: [[35, TROOF, -22, 13]], pc: 'Look straight down, then press <kbd>Space</kbd> and click at the same time. That goes almost twice as high.', tap: 'Look straight down, tap to shoot and press <kbd>JUMP</kbd> right after it. That goes almost twice as high.'},
+  {name: 'Rooftops', room: 5, rings: [[35, TROOF, -1.2, 7], [35, TROOF, 11.7, 7]], pc: 'Run and jump from roof to roof. Touch the ground and you go back to your last roof.', tap: 'Run and jump from roof to roof. Touch the ground and you go back to your last roof.'},
+  {name: 'Jump and dash', room: 5, rings: [[35, TROOF, 30, 8], [17, TROOF, 30, 8]], pc: 'These gaps are too wide for a jump. Run, jump, and press <kbd>Shift</kbd> in the air to dash.', tap: 'These gaps are too wide for a jump. Run, jump, and press <kbd>DASH</kbd> in the air.'}
+];
+const TUT_START = [-33, 0, 37], TUTHELP = 40; // seconds at a ledge before a helper step comes
+const TUT_ROUND = [[-7, -33], [7, -33], [7, -17], [-7, -17]]; // where the bot walks
+const tut = {on: false, step: 0, idx: 0, hits: 0, t: 0, falls: 0, gun: false, cp: null, tg: [], gates: [], help: 0, end: 0, bot: null, group: null, ring: null, first: false};
+const tutStep = () => TUT_STEPS[Math.min(tut.step, TUT_STEPS.length - 1)];
+// which part of the map a spot is in, 99 = outside the course
+function tutPart(x, z) { const i = TUT_ROOMS.findIndex(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d); return i < 0 ? 99 : i; }
+function tutRoom() {
+  disposeWorld(); evReset(); world.clear();
+  [items, movers, towers, boxes, ramps, floaters, portals, pads, spawns, waypoints, rampEnds, towerTops, vents, jets, belts].forEach(a => { a.length = 0; }); ventFx = fanFx = jetFx = jetFan = null;
+  hill = ambient = wx = null; hills = []; signMeshes = []; weather = 'clear'; tut.on = true; tut.gates = [];
+  boxes.push({min: [-42, -2, -42], max: [42, 0, 42]});
+  const BG = 0x0a0820, C = 0x22f0ff, P = 0xff2bd6, L = 0xc6ff3d, Y = 0xffd166, wall = 0x4a3f94, block = 0x6a55cc;
+  scene.background.set(BG); scene.fog.color.set(BG); scene.fog.near = 50; scene.fog.far = 130;
+  solidMat = new THREE.MeshLambertMaterial({color: 0x2c2358});
+  world.add(new THREE.HemisphereLight(0xe4deff, 0x5a4a99, 1.05));
+  const sun = new THREE.DirectionalLight(0xffffff, .45); sun.position.set(-12, 30, 18); world.add(sun);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(84, 84), new THREE.MeshLambertMaterial({color: 0x2a2358})); floor.rotation.x = -Math.PI / 2; world.add(floor);
+  const grid = new THREE.GridHelper(80, 40, 0x7a68e0, 0x5446a8); grid.position.y = .03; world.add(grid);
+  const wallX = (x, z0, z1, h, col, y = 0) => addBox(x, (z0 + z1) / 2, 1, z1 - z0, y, h, col, wall), wallZ = (z, x0, x1, h, col) => addBox((x0 + x1) / 2, z, x1 - x0, 1, 0, h, col, wall);
+  // 1 and 2: a winding path, then two blocks to jump over
+  wallZ(39.9, -40, -26, 5, C); wallX(-39.9, -40, 40, 5, C); wallX(-26.5, -10, 40, 5, C);
+  wallZ(28, -39.4, -32.5, 4, C); wallZ(20, -33, -27, 4, C); wallZ(12, -39.4, -32.5, 4, C);
+  for (const z of [0, -4.8]) addBox(-33.2, z, 12.4, 1, 0, 1, L, block);
+  // 3 and 4: shooting room, and the yard of the bot
+  wallZ(-39.9, -40, 40, 6, P); wallZ(-10, -26, 13.5, 5, P);
+  for (const [x, col] of [[-13, L], [13, L]]) {
+    wallX(x, -39.4, -28.5, 5, P); wallX(x, -21.5, -10.5, 5, P);
+    const m = addBox(x, -25, .4, 7, 0, 5, col, new THREE.MeshBasicMaterial({color: col, transparent: true, opacity: .28, depthWrite: false, side: THREE.DoubleSide}));
+    tut.gates.push({m, line: world.children[world.children.length - 1], b: boxes[boxes.length - 1], open: false});
+  }
+  addBox(0, -25, 4, 4, 0, 1.2, P, block);
+  // 5: two ledges, the second one only fits a jump and a shot together
+  wallZ(-31, 13.5, 31, 5, Y); wallZ(-19, 13.5, 31, 5, Y);
+  addBox(27, -25, 8, 11, 0, TLEDGE, Y, block);
+  // 6: rooftops, the first one is the second ledge
+  const win = tutWindows(), roof = ([x0, z0, x1, z1], col) => {
+    const w = x1 - x0, d = z1 - z0, x = (x0 + x1) / 2, z = (z0 + z1) / 2;
+    addBox(x, z, w, d, 0, TROOF - .5, null, new THREE.MeshLambertMaterial({color: 0x6f63b8, map: win, emissive: 0xffffff, emissiveMap: win, emissiveIntensity: .5}));
+    addBox(x, z, w, d, TROOF - .5, .5, col, block);
+  };
+  roof([31, -31, 39, -10], Y); TUT_ROOFS.forEach((r, i) => roof(r, i < 2 ? C : P));
+  wallX(39.9, -40, 40, 12, C); addBox(35, 35.4, 8, .8, TROOF, 3, P, wall); addBox(11.6, 30, .8, 10, TROOF, 3, L, wall); // these stop you after a fast dash
+  const red = new THREE.Mesh(new THREE.PlaneGeometry(30, 50), new THREE.MeshBasicMaterial({color: 0xff2b5a, transparent: true, opacity: .2, depthWrite: false})); red.rotation.x = -Math.PI / 2; red.position.set(25, .06, 15); world.add(red);
+  // buildings outside the course, only to look at
+  for (const [x, z, w, d, h] of [[-18, 30, 9, 12, 7], [-19, 13, 8, 10, 12], [-18, -2, 9, 9, 6], [-5, 24, 9, 9, 14], [-6, 6, 10, 12, 8], [4, 34, 8, 8, 10], [5, -3, 8, 9, 12], [5, 14, 7, 9, 6], [22, 8, 9, 9, 5], [18, -14.5, 7, 6, 7]])
+    boxMesh(x, z, w, d, 0, h, 0x4b3d99, new THREE.MeshLambertMaterial({color: 0x4a4088, map: win, emissive: 0xffffff, emissiveMap: win, emissiveIntensity: .35}));
+  // the ring with a light beam: go here
+  tut.ring = new THREE.Group();
+  const rm = new THREE.MeshBasicMaterial({color: L}), hoop = new THREE.Mesh(new THREE.TorusGeometry(1.5, .1, 8, 40), rm); hoop.position.y = 1.7;
+  const ray = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, 30, 10, 1, true), new THREE.MeshBasicMaterial({color: L, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, fog: false})); ray.position.y = 15;
+  tut.ring.add(hoop, ray); tut.ring.userData.hoop = hoop; world.add(tut.ring);
+  tut.group = new THREE.Group(); world.add(tut.group);
+  spawns.push([TUT_START[0], TUT_START[2], TUT_START[1]]);
+}
+function tutWindows() {
+  const t = canvasTex(128, 128, (g, w) => {
+    g.fillStyle = '#1a1438'; g.fillRect(0, 0, w, w);
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.fillStyle = (x * 7 + y * 5 + x * y) % 4 ? '#2a2158' : (x + y) % 3 ? '#8fdcff' : '#ffc6f2'; g.fillRect(x * 16 + 4, y * 16 + 4, 8, 9); }
+  });
+  return t;
+}
+// put the player on a spot, looking at the next one
+function tutPut(p, to) {
+  const e = player; e.pos.set(p[0], p[1], p[2]); e.prevPos.copy(e.pos); e.vel.set(0, 0, 0); e.pitch = e.prevPitch = 0;
+  e.yaw = e.prevYaw = to ? Math.atan2(p[0] - to[0], p[2] - to[2]) : 0; e.jumpT = e.railT = 0; e.dashCd = 0; e.ground = true; stepCamReset();
+}
+function tutClear() {
+  document.body.classList.remove('tut', 'nogun'); $('tutBar').hidden = $('tutCard').hidden = $('tutArrow').hidden = true; delete document.body.dataset.tut;
+  tut.tg = []; if (tut.bot) tut.bot.alive = tut.bot.mesh.visible = false;
+}
+function tutReset() {
+  tutClear();
+  if (mode !== 8) return;
+  document.body.classList.add('tut', 'nogun'); $('tutBar').hidden = $('tutCard').hidden = false;
+  tut.falls = 0; tut.gun = false; tut.help = 0; tut.end = 0; tut.cp = TUT_START;
+  for (const g of tut.gates) if (g.open) tutGate(g, false);
+  player.prot = player.lock = player.still = 0; tutPut(TUT_START, [TUT_START[0], 0, 0]); tutGo(0);
+}
+function tutGate(g, open) {
+  if (!g || g.open === open) return;
+  g.open = open; g.m.visible = g.line.visible = !open;
+  if (open) { boxes.splice(boxes.indexOf(g.b), 1); tone(300, 900, .35, 'triangle', .14); } else boxes.push(g.b);
+}
+function tutGo(n) {
+  tut.step = n; tut.idx = tut.hits = tut.t = 0;
+  if (n >= TUT_STEPS.length) { tut.end = 2; tut.ring.visible = false; sfx.win(); announce('Tutorial done', 'g'); drawTut(); return; }
+  const s = TUT_STEPS[n];
+  if (n >= 2 && !tut.gun) { tut.gun = true; document.body.classList.remove('nogun'); }
+  if (n > 3) tutGate(tut.gates[0], true);
+  if (n > 4) tutGate(tut.gates[1], true);
+  tut.group.clear(); tut.tg = [];
+  if (s.kind === 'still') [[-34.5, 1.8, -34], [-26, 3.4, -36], [-18, 1.8, -34]].forEach(p => tutTarget(p, 0));
+  if (s.kind === 'move') [[-33, 1.7, -35, 1], [-26, 3.9, -36, 1.5], [-20, 2.6, -33, 2]].forEach(p => tutTarget(p, p[3]));
+  if (s.kind === 'bot') tutBot();
+  drawTut(); document.body.dataset.tut = n;
+}
+function tutTarget([x, y, z], spd) {
+  const col = spd ? 0xff2bd6 : 0xffd166, m = new THREE.Mesh(new THREE.SphereGeometry(.8, 18, 14), new THREE.MeshBasicMaterial({color: col}));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.2, .07, 6, 28), new THREE.MeshBasicMaterial({color: 0xffffff})); m.add(ring);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: col, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false})); glow.scale.set(3.6, 3.6, 1); m.add(glow);
+  m.position.set(x, y, z); tut.group.add(m); tut.tg.push({m, x, spd, ph: 0, col});
+}
+// the bot is not one of the match bots: it only walks its round, so a hit on it counts for no kill, badge or challenge
+function tutBot() {
+  let b = tut.bot;
+  if (!b) { b = tut.bot = ent('Patrol', 0xff2bd6, true); b.mesh = botMesh('Patrol', 0xff2bd6); b.team = 0; b.walk = {on: false}; }
+  b.pos.set(TUT_ROUND[0][0], 0, TUT_ROUND[0][1]); b.to = 1; b.yaw = -Math.PI / 2; b.wait = b.respT = 0; b.alive = b.mesh.visible = true; b.walk.on = false;
+}
+function tutBotTick(dt) {
+  const b = tut.bot; if (!b || tutStep().kind !== 'bot') return;
+  if (!b.alive) { if (tut.hits < tutStep().hits && (b.respT -= dt) <= 0) { b.alive = b.mesh.visible = true; b.walk.on = false; spawnRing(b.pos.x, 0, b.pos.z, b.color); } return; }
+  const [x, z] = TUT_ROUND[b.to], dx = x - b.pos.x, dz = z - b.pos.z, d = Math.hypot(dx, dz), want = Math.atan2(-dx, -dz);
+  if (d < .1) { b.to = (b.to + 1) % TUT_ROUND.length; b.wait = .5; }
+  else {
+    b.yaw += Math.max(-5 * dt, Math.min(5 * dt, angDiff(want, b.yaw)));
+    if ((b.wait -= dt) <= 0) { const s = Math.min(d, 4 * dt); b.pos.x += dx / d * s; b.pos.z += dz / d * s; }
+  }
+  b.mesh.position.copy(b.pos); b.mesh.rotation.y = b.yaw;
+  stepTick(b.walk, b.pos.x, 0, b.pos.z, true, () => true, 0, 0, dt); poseTick(b.mesh.userData.pose, b.walk, b.yaw, true, dt);
+}
+// how far your shot goes before it hits a target or the bot, Infinity = missed them all
+function tutShot(o, dir, far, rad) {
+  if (tut.end) return Infinity;
+  if ((tut.step === 5 || tut.step === 6) && dir.y > -.96) announce(dir.y < 0 ? 'Look further down' : 'Look down at the floor', 's'); // a slanted shot throws you back
+  let best = far, hit = null; const b = tut.bot, wide = touch ? .3 : .15;
+  for (const t of tut.tg) {
+    const oc = scTrainOc.copy(t.m.position).sub(o), along = oc.dot(dir); if (along < 0) continue;
+    const d2 = oc.lengthSq() - along * along, rr = (.8 + wide) ** 2; if (d2 > rr) continue;
+    const s = along - Math.sqrt(rr - d2); if (s < best) { best = s; hit = t; }
+  }
+  if (b && b.alive) { const s = rayEnt(o, dir, b, best, rad); if (s < best) { best = s; hit = b; } }
+  if (!hit) return Infinity;
+  const p = hit === b ? scTrainOc.set(b.pos.x, b.pos.y + 1, b.pos.z) : hit.m.position;
+  burst(p, hit === b ? b.color : hit.col, 50, 8); burst(p, 0xffffff, 20, 5); sfx.kill();
+  $('hit').classList.remove('on'); void $('hit').offsetWidth; $('hit').classList.add('on');
+  if (hit === b) { b.alive = b.mesh.visible = false; b.respT = 1.5; } else { tut.group.remove(hit.m); tut.tg.splice(tut.tg.indexOf(hit), 1); }
+  tut.hits++; player.hits++; drawTut();
+  if (tut.hits >= tutStep().hits) tutNext();
+  return best;
+}
+function tutNext() { const i = tut.step; sfx.ann(); tutGo(i + 1); if (tut.step < TUT_STEPS.length) announce('Nice', 's'); }
+function tutBack(text) { tut.falls++; tutPut(tut.cp, tutTo() || [tut.cp[0], 0, tut.cp[2] - 5]); tone(500, 160, .3, 'sine', .14); $('ann').innerHTML = ''; announce(text, 's'); spawnRing(tut.cp[0], tut.cp[1], tut.cp[2], player.base); }
+// the spot the ring stands on now, null = none
+function tutTo() { const s = tutStep(); return s.rings ? s.rings[Math.min(tut.idx, s.rings.length - 1)] : s.go && tutPart(player.pos.x - 1, player.pos.z) < s.room ? s.go : null; }
+function updTut(dt) {
+  if (mode !== 8 || state !== 'play') return;
+  musicStart(); // a first visit starts without a click, so without sound
+  if (!tut.gun) { player.lock = .1; fireBuf = 0; firePressed = false; }
+  for (const t of tut.tg) { t.ph += dt * t.spd; t.m.position.x = t.x + Math.sin(t.ph) * (t.spd ? 4 : 0); t.m.children[0].lookAt(camera.position); }
+  tutBotTick(dt);
+  if (tut.end) { $('tutArrow').hidden = true; if ((tut.end -= dt) <= 0) tutDone(); return; }
+  const s = tutStep(), p = player.pos, to = tutTo();
+  tut.t += dt;
+  tut.ring.visible = !!to; if (to) { tut.ring.position.set(to[0], to[1], to[2]); tut.ring.userData.hoop.rotation.y = gt * 1.5; }
+  const side = to ? angDiff(Math.atan2(p.x - to[0], p.z - to[2]), player.yaw) : 0, ar = $('tutArrow'); // the ring is out of view: point to it
+  ar.hidden = Math.abs(side) < .7; ar.classList.toggle('l', side > 0);
+  if (tut.step >= 7 && player.ground && p.y < TROOF - 1) return tutBack('Back to your last roof');
+  if (tutPart(p.x, p.z) > s.room) return tutBack('This way first');
+  if (s.rings) for (let i = s.rings.length - 1; i >= tut.idx; i--) { // a later ring counts for the ones before it too
+    const [x, y, z, r] = s.rings[i];
+    if (Math.hypot(p.x - x, p.z - z) > r || Math.abs(p.y - y) > (y ? .3 : 2.5) || y && !player.ground) continue;
+    tut.cp = [x, y, z]; tut.idx = i + 1; tone(700, 1400, .12, 'triangle', .14); burst(scBurst.set(p.x, p.y + 1, p.z), 0xc6ff3d, 24, 5); drawTut();
+    if (tut.idx >= s.rings.length) tutNext();
+    break;
+  }
+  if ((tut.step === 5 || tut.step === 6) && tut.help < tut.step && tut.t > TUTHELP) { // too hard: a step comes that makes it easier
+    const low = tut.step === 5, x = low ? 21.9 : 29.9; tut.help = tut.step;
+    addBox(x, -25, 2.2, 3, low ? 0 : TLEDGE, low ? 1.9 : 2.9, 0xc6ff3d, 0x6a55cc);
+    if (Math.abs(p.x - x) < 1.7 && Math.abs(p.z + 25) < 2.1) tutPut([x - 3.5, low ? 0 : TLEDGE, -25], [35, 0, -25]);
+    announce('Here is a step to help you', 's');
+  }
+}
+function drawTut() {
+  const n = TUT_STEPS.length, s = tutStep(), done = tut.step >= n, of = s.hits || s.rings.length, at = s.hits ? tut.hits : tut.idx;
+  const text = (touch ? s.tap : s.pc).replace('{move}', lefty ? 'right' : 'left').replace('{aim}', lefty ? 'left' : 'right');
+  $('tutCard').innerHTML = done ? '<b>All steps done</b><span>You are ready for a real match.</span>'
+    : `<small>Step ${tut.step + 1} of ${n}</small><b>${s.name}${of > 1 ? ` <em>${at} / ${of}</em>` : ''}</b><span>${text}</span>${!touch && !locked && tut.step === 0 ? '<span class="tutclick">Click the game to use your mouse.</span>' : ''}`;
+}
+const tutSeen = () => { try { localStorage.setItem(TUTKEY, '1'); } catch (e) {} };
+function tutExit() { if (mode === 8 && (state === 'play' || state === 'paused')) $('exitMatch').click(); }
+function tutDone() { tutExit(); $('tutDlg').showModal(); $('tutPlay').focus(); }
+$('tutExit').addEventListener('click', tutExit);
+$('tutSet').addEventListener('click', pause);
+$('tutHome').addEventListener('click', () => $('tutDlg').close());
+$('tutPlay').addEventListener('click', () => { $('tutDlg').close(); initAudio(); if (window.bcEnterFs) window.bcEnterFs(); quickPlay(0); });
+document.addEventListener('pointerlockchange', () => { if (mode === 8 && state === 'play') drawTut(); });
+// Someone who never played starts in the tutorial, not in the menu. A phone held upright first gets the "turn your phone" screen.
+function tutFirst() {
+  let old = true; try { old = !!localStorage.getItem(TUTKEY); } catch (e) {}
+  if (old || mh.length || rk.lvl > 1 || rk.xp > 0 || bank > 0 || state !== 'menu') return;
+  const up = matchMedia('(orientation: portrait)');
+  const go = () => { if (BCDev.tap && up.matches || state !== 'menu' || $('menu').hidden) return; up.onchange = null; tut.first = true; quickStart(8); tut.first = false; };
+  up.onchange = go; go();
+}
 // ---------- rail race ----------
 const race = {cps: [], idx: 0, t: 0, group: new THREE.Group(), rec: [], recT: 0, ghost: null};
 scene.add(race.group);
@@ -10571,6 +10811,7 @@ addEventListener('keydown', e => {
   if (state !== 'play' && state !== 'photo') return;
   keys[e.code] = true;
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') dashReq = true;
+  if (e.code === 'Backspace' && mode === 8 && state === 'play') { e.preventDefault(); tutExit(); return; }
   if (['Space', 'ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
 });
 addEventListener('keyup', e => {
@@ -10645,7 +10886,7 @@ BCDev.onHand(h => {
   dragMode = touch; // before the mouse is let go, or that would pause the match
   if (touch && document.pointerLockElement) document.exitPointerLock();
   if (!$('hud').hidden && $('menu').hidden) drawPads();
-  drawHelp(); drawPhotoHint();
+  drawHelp(); drawPhotoHint(); if (mode === 8 && state === 'play') drawTut();
 });
 function lookStart(t, e) { lookId = t.identifier; lx = tapX = t.clientX; ly = tapY = t.clientY; tapT = e.timeStamp; tapOk = true; }
 const moveSide = x => lefty ? x > innerWidth * .55 : x < innerWidth * .45; // the stick side
@@ -10702,7 +10943,7 @@ function noShot(why) {
 }
 function aimAssist(dir) {
   const o = eyeOf(player, scAimO); o.y -= camStep.y; let best = null, ba = .045;
-  for (const e of ents) {
+  for (const e of mode === 8 && tut.bot ? [tut.bot] : ents) {
     if (e === player || !e.alive || !foe(player, e)) continue;
     scAimT.set(e.pos.x, e.pos.y + 1, e.pos.z).sub(o);
     const d = scAimT.length(); scAimT.divideScalar(d);
@@ -10734,11 +10975,11 @@ function resetMatch() {
   setTeams(TM());
   ents.forEach(e => { e.score = e.style = e.deaths = e.streak = e.multi = 0; e.killer = null; e.lastKill = -9; e.alive = false; e.inMatch = !(TM() && e.team === 0) && !(SOLO() && e !== player) && !(e.bot && !activeBot(e)); e.hillT = 0; e.out = false; e.lives = livesMax(); e.flag = null; e.zoneT = 0; e.outAt = 0; if (e.mesh) e.mesh.visible = false; });
   ents.filter(e => e.inMatch).forEach(spawn);
-  caps[1] = caps[2] = 0; resetFlags(true); hillOwner = null; resetHillCap(); if (hills.length) placeHill(hills[0]); hillMoveT = HILLMOVE; trainReset(); pixReset(); $('spec').hidden = true; $('board').hidden = SOLO();
+  caps[1] = caps[2] = 0; resetFlags(true); hillOwner = null; resetHillCap(); if (hills.length) placeHill(hills[0]); hillMoveT = HILLMOVE; trainReset(); pixReset(); tutReset(); $('spec').hidden = true; $('board').hidden = SOLO();
   itemAnn.boot = 1.2; itemAnn.kinds = []; itemAnn.rare = false; itemAnn.last = -99; lastTauntAt = -99;
   items.forEach(it => rollItem(it, true, it.kind)); itemAnn.kinds = items.map(it => it.kind).filter(Boolean); buildRace();
-  $('goal').textContent = ['First to ' + maxScore() + ' frags', 'First team to ' + maxScore() + ' frags', 'First team to ' + maxScore() + ' flag captures', livesMax() + (livesMax() === 1 ? ' life' : ' lives') + ' each' + (zoneOn() ? ', the zone shrinks' : ''), 'King of the hill: first to ' + maxScore(), 'Rail race', 'Training · ' + TRAIN_DIFFN[trainDiff] + ': hit the targets', 'Pixel range · ' + TRAIN_DIFFN[trainDiff] + ': shoot the lit pixels'][mode];
-  timeLeft = mode === 6 ? TRAIN : mode === 7 ? PIXTIME : roundLen; endT = 0; drawBoard();
+  $('goal').textContent = ['First to ' + maxScore() + ' frags', 'First team to ' + maxScore() + ' frags', 'First team to ' + maxScore() + ' flag captures', livesMax() + (livesMax() === 1 ? ' life' : ' lives') + ' each' + (zoneOn() ? ', the zone shrinks' : ''), 'King of the hill: first to ' + maxScore(), 'Rail race', 'Training · ' + TRAIN_DIFFN[trainDiff] + ': hit the targets', 'Pixel range · ' + TRAIN_DIFFN[trainDiff] + ': shoot the lit pixels', 'Tutorial'][mode];
+  timeLeft = mode === 6 ? TRAIN : mode === 7 ? PIXTIME : roundLen; if (mode === 8) timeLeft = 1e9; /* no clock */ endT = 0; drawBoard();
   $('feed').innerHTML = ''; $('ann').innerHTML = '';
   if (typeof cdClear === 'function') cdClear();
   if (typeof resetSimClock === 'function') resetSimClock();
@@ -10777,6 +11018,7 @@ function cdShow(txt, go) {
 }
 function cdStart() {
   cdClear();
+  if (mode === 8) return; // the tutorial starts at once
   if (mode === 7) { cdOn = true; cdLeft = PIXREADY; pixScreen('READY'); sfx.cd(); return; } // the big screen does this countdown
   cdOn = true; cdLeft = 5; cdShown = 5;
   cdShow('5');
@@ -10809,7 +11051,7 @@ document.querySelector('#menu .card').addEventListener('click', e => {
   const n = e.target.closest('[data-p]'); if (n) { backTo = n.dataset.from || null; panel(n.dataset.p); return; }
   if (e.target.closest('.back')) { const t = backTo; backTo = null; if (hostCust) { hostCust = false; drawHostCustUI(); panel(t || 'pMulti'); return; } panel(t || 'pMain'); }
 });
-const MODES = [['Free-for-all', 'Everyone for themselves'], ['Team battle', 'Teams fight, bots fill the seats'], ['Capture flag', 'Bring their flag to your tower'], ['Last standing', '3 lives, the zone shrinks'], ['King of the hill', 'Stand alone 3s to capture, then hold to score'], ['Rail race', 'Rings and rail jumps, beams can\'t kill'], ['Training range', 'Hit moving or dashing targets in 60 seconds'], ['Pixel range', 'Stand still, shoot the pixels that light up']], TRAINS = [6, 7]; // TRAINS: the trainings the dialog offers. A new training is a new mode, its number goes here
+const MODES = [['Free-for-all', 'Everyone for themselves'], ['Team battle', 'Teams fight, bots fill the seats'], ['Capture flag', 'Bring their flag to your tower'], ['Last standing', '3 lives, the zone shrinks'], ['King of the hill', 'Stand alone 3s to capture, then hold to score'], ['Rail race', 'Rings and rail jumps, beams can\'t kill'], ['Training range', 'Hit moving or dashing targets in 60 seconds'], ['Pixel range', 'Stand still, shoot the pixels that light up'], ['Tutorial', 'Learn to move, shoot, rail jump and dash']], TRAINS = [6, 7, 8]; // TRAINS: the trainings the dialog offers. A new training is a new mode, its number goes here
 // Phone layout (sideways phones): side bar, one tap to play, mode tiles, Customize in 3 steps. Same query as the CSS block "phone layout".
 const PHONE = matchMedia('(max-height:519px) and (min-width:680px)');
 const phoneUI = () => PHONE.matches;
@@ -10821,8 +11063,9 @@ const MODE_ICONS = ['<circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 1
   '<path d="M4 6l7 6-7 6zM13 6l7 6-7 6z"/>',
   '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
   '<rect x="2" y="3" width="20" height="14" rx="1"/><path d="M8 21h8M12 17v4M6 7h3v3H6zM14 10h3v3h-3z"/>',
+  '<path d="M12 4L1.5 9 12 14l10.5-5zM6 11.5V17c3 2.6 9 2.6 12 0v-5.5M22.5 9v6"/>',
   '<path d="M8.5 8.5a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.2-1.5 2.3M12 18v.1"/><circle cx="12" cy="12" r="10"/>'];
-const modeIcon = i => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MODE_ICONS[i < 0 ? 8 : i]}</svg>`;
+const modeIcon = i => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MODE_ICONS[i < 0 ? MODE_ICONS.length - 1 : i]}</svg>`;
 let qmode = 0; // the mode picked for quick play, -1 is Surprise
 // the pickers show one Training button (6), the dialog asks which one
 const PICKS = MODES.map(([n, d], i) => i === 6 ? [i, 'Training', 'Practice your aim, pick a type and a level'] : [i, n, d]).filter(([i]) => i === 6 || !TRAINS.includes(i));
@@ -10888,6 +11131,7 @@ bindTrainDiff('ptrainDiff'); bindTrainDiff('dlgTrainDiff');
 let trainType = 6, trainGo = null;
 function drawTrainTypes() {
   $('trainTypes').innerHTML = TRAINS.map(i => `<button type="button" role="radio" aria-checked="${i === trainType}" data-tt="${i}"${i === trainType ? ' class="on"' : ''}>${modeIcon(i)}<b>${MODES[i][0]}</b><span>${MODES[i][1]}</span></button>`).join('');
+  $('trainHard').hidden = $('dlgTrainDiff').hidden = trainType === 8; // the tutorial has one level
 }
 function trainAsk(go) { trainGo = go; drawTrainTypes(); setTrainDiffUI(); if (!$('trainDlg').open) $('trainDlg').showModal(); $('trainStart').focus(); }
 // Customize and a rematch use your own picks. The menus only know Training (6), so keep that one aside and put it back after the match
@@ -11109,9 +11353,9 @@ function menuBots() {
     else if (!e.alive) e.respT = Math.min(e.respT || .5, .5);
   });
 }
-function startMatch() { if (window.__mpWait) window.__mpLeave(); /* your own game: out of the room */ if (typeof endXpStop === 'function') endXpStop(); night = rollNight(nightPick); if (mode === 7) night = false; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(mode !== 7); if (mode === 7) RECHARGE = PIXCHARGE; if (mode === 5) RECHARGE = .5; if (mode === 6) RECHARGE = .7; if (mode === 7) pixRoom(); else { buildArena(); setWeather(); } evLive = Math.random() < EVCHANCE; facLine.rush = pressPlan('normal', evLive && EVENTS[arena] === 'boxes' && mode < 5 ? eventStart(roundLen) : null); resetMatch(); state = 'play'; hideMenu(); syncViewport({resetFov: true}); capturePlay(); musicStart();
+function startMatch() { if (window.__mpWait) window.__mpLeave(); /* your own game: out of the room */ if (typeof endXpStop === 'function') endXpStop(); night = rollNight(nightPick); if (mode >= 7) night = false; if (night) setTimeout(() => announce('Night battle', 'g'), 900); applyMut(mode < 7); if (mode === 7) RECHARGE = PIXCHARGE; if (mode === 5) RECHARGE = .5; if (mode === 6 || mode === 8) RECHARGE = .7; tut.on = false; if (mode === 7) pixRoom(); else if (mode === 8) tutRoom(); else { buildArena(); setWeather(); } evLive = Math.random() < EVCHANCE; facLine.rush = pressPlan('normal', evLive && EVENTS[arena] === 'boxes' && mode < 5 ? eventStart(roundLen) : null); resetMatch(); state = 'play'; hideMenu(); syncViewport({resetFov: true}); if (tut.first) dragMode = true; /* no click yet, so the browser would refuse the mouse */ else capturePlay(); musicStart();
   // the voice reads out today's mutator, night and weather as the match starts; Fight waits for GO
-  if (mode !== 7) say([mutLive ? mut[0] : '', night ? 'Night battle' : '', {rain: 'Rain', fog: 'Thick fog', storm: 'Thunderstorm', snow: 'Snow', wind: 'Strong wind'}[weather] || ''].filter(Boolean).join('. '), true);
+  if (mode < 7) say([mutLive ? mut[0] : '', night ? 'Night battle' : '', {rain: 'Rain', fog: 'Thick fog', storm: 'Thunderstorm', snow: 'Snow', wind: 'Strong wind'}[weather] || ''].filter(Boolean).join('. '), true);
   cdStart(); }
 // ---------- photo mode ----------
 let pyaw = 0, ppitch = 0;
@@ -11202,9 +11446,9 @@ function resultHTML(title) {
 // put away everything that belongs to the match
 function clearMatch() {
   setTeams(false); resetFlags(false); zoneR = 999; $('zw').hidden = true; $('spec').hidden = true; $('board').hidden = false; race.group.clear(); race.cps = []; ghostMesh.visible = false; trainClear();
-  restoreCust();
+  restoreCust(); tutClear();
   document.body.classList.remove('pixels');
-  if (pix.on) { pix.on = false; night = nightPick === 'night'; buildArena(); setWeather(true); } // a real map behind the menu again
+  if (pix.on || tut.on) { pix.on = tut.on = false; night = nightPick === 'night'; buildArena(); setWeather(true); } // a real map behind the menu again
   menuBots(); player.inMatch = false; player.alive = false;
 }
 function endMatch() {
@@ -11352,6 +11596,7 @@ $('roundStart').addEventListener('click', () => {
 function dropHeld() { overHeld = false; $('menu').classList.remove('held'); $('pPause').hidden = true; }
 // leave the match without results
 $('exitMatch').addEventListener('click', () => {
+  if (mode === 8) tutSeen();
   if (window.__mpLeave) window.__mpLeave();
   window.__mpMenu = false;
   cdClear(); musicStop(); applyMut(false); endT = 0; weather = 'clear';
@@ -13127,7 +13372,7 @@ function sim(dt) {
       wx.gust = .6 + .4 * Math.sin(gt * .7) + .25 * Math.sin(gt * 2.3);
       for (const e of ents) if (e.alive && !e.ground && e.ventT !== gt) { e.vel.x += wx.dir.x * 5 * wx.gust * dt; e.vel.z += wx.dir.z * 5 * wx.gust * dt; }
     }
-    updFlags(dt); updZone(dt); updItems(dt); updRare(dt); updNuke(dt); updHill(dt); updRace(dt); updTrain(dt); updPix(dt);
+    updFlags(dt); updZone(dt); updItems(dt); updRare(dt); updNuke(dt); updHill(dt); updRace(dt); updTrain(dt); updPix(dt); updTut(dt);
   } else {
     for (const e of ents) { e.vel.set(0, 0, 0); e.inp.fwd = 0; e.inp.side = 0; e.inp.jump = false; e.inp.dash = false; }
   }
@@ -13251,7 +13496,7 @@ function frame(now) {
     if (player.ground) bob += sp * dt * 1.1;
     vm.position.set(vmBase.x + Math.cos(bob) * .008 * Math.min(1, sp / 9), vmBase.y + Math.abs(Math.sin(bob)) * .012 * Math.min(1, sp / 9) - kick * .02 - gunRaise() * .35, vmBase.z + kick * .09);
     vm.rotation.x = kick * .25 - gunRaise() * .9;
-    vm.visible = player.alive && !spawnOut();
+    vm.visible = player.alive && !spawnOut() && (mode !== 8 || tut.gun);
     const ch = player.charge;
     updCharm(dt);
     coils.forEach((c, i) => c.material.color.copy(ch >= (i + 1) / 4 ? coilOn : coilDim));
@@ -13469,6 +13714,7 @@ function pauseBadgeText(online, over) { return over ? 'Match over' : online ? 'T
 function drawPause() {
   const acc = player.shots ? Math.round(player.hits / player.shots * 100) : 0;
   $('pauseStats').innerHTML = `<div><b style="color:var(--c)">${player.score} / ${player.deaths}</b><small>FRAGS / DEATHS</small></div><div><b style="color:var(--l)">${acc}%</b><small>ACCURACY</small></div><div><b style="color:var(--p)">${player.style}</b><small>STYLE PTS</small></div>`;
+  if (mode === 8) $('pauseStats').innerHTML = `<div><b style="color:var(--c)">${Math.min(tut.step + 1, TUT_STEPS.length)} / ${TUT_STEPS.length}</b><small>STEP</small></div><div><b style="color:var(--l)">${acc}%</b><small>ACCURACY</small></div><div><b style="color:var(--p)">${tut.falls}</b><small>TIMES BACK</small></div>`;
   for (const b of $('pdiff').children) b.classList.toggle('on', +b.dataset.d === diff);
   setTrainDiffUI();
   const online = !!window.__mpOn;
@@ -13670,7 +13916,7 @@ kill = function (v, k, dist, head) {
 };
 
 addEventListener('keydown', e => {
-  if ($('trainDlg').open || $('roundDlg').open || $('peopleDlg').open) return; // their own buttons get the keys
+  if ($('trainDlg').open || $('roundDlg').open || $('peopleDlg').open || $('tutDlg').open) return; // their own buttons get the keys
   if (!$('menu').hidden && $('pMain') && !$('pMain').hidden && state === 'menu' && !overHeld) {
     if (e.code === 'Space') { e.preventDefault(); $('play').click(); }
     const map = {Digit1: 'pMulti', Digit2: 'pWeek', Digit3: 'pShop', Digit4: 'pProfile', Digit5: 'pScore', Digit6: 'pSettings'};
@@ -13737,11 +13983,12 @@ night = nightPick === 'night'; buildArena(); setWeather(true);
 menuBots();
 resetSimClock();
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
+tutFirst();
 requestAnimationFrame(frame);
 requestAnimationFrame(() => requestAnimationFrame(() => window.__bootDone && window.__bootDone()));
 // online the host picks day or night for the whole room (Random is rolled once, by the host). Rooms made by Quick play are day, but the lights event can start one at night (matchEvent in sim.js)
 function applyMatchLook(seed) { setWeather(false, seed); if (night) setTimeout(() => { if (state === 'play' && isDark()) { announce('Night battle', 'g'); say('Night battle', true); } }, 1200); } // not for who joins after it turned to day
-window.__bc = {get rfx() { return lk.rfx | 0; }, poseTick, tiltEnt, paintEnt, facLine, pix, ents, player, updSteps, stepCam, stepLag, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, set roomMax(v) { roomMax = v; }, set roomLen(v) { roomLen = v; }, set roomRules(v) { roomRules = v; }, set evLive(v) { evLive = v; }, get evFlip() { return evFlip; }, get evPhase() { return evPhase; }, get maxScore() { return maxScore(); }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, addFeed, netFx, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, get touch() { return touch; }, get fb() { return fb; }, fbName, syncVisualMovers};
+window.__bc = {get rfx() { return lk.rfx | 0; }, poseTick, tiltEnt, paintEnt, facLine, pix, tut, ents, player, updSteps, stepCam, stepLag, flags, caps, bots, get state() { return state; }, set state(v) { state = v; }, startMatch, syncViewport, sim, fire, dirOf, keys, FIXED_DT, get mode() { return mode; }, set mode(v) { mode = v; }, get diff() { return diff; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; }, set roomMax(v) { roomMax = v; }, set roomLen(v) { roomLen = v; }, set roomRules(v) { roomRules = v; }, set evLive(v) { evLive = v; }, get evFlip() { return evFlip; }, get evPhase() { return evPhase; }, get maxScore() { return maxScore(); }, get cdOn() { return cdOn; }, get cdLeft() { return cdLeft; }, cdClear, pause, get hill() { return hill; }, get hillOwner() { return hillOwner; }, koth() { return {owner: hillOwner, cap: hillCap, capper: hillCapper, contested: hillContested, need: HILLCAP, on: hill ? ents.filter(e => e.inMatch && onHill(e)).map(e => e.name) : []}; }, trainInfo: () => ({diff: trainDiff, hits: train.hits, shots: train.shots, n: train.tg.length, dashes: train.dashN, fx: train.fx.length, pos: train.tg.map(t => [t.m.position.x, t.m.position.y, t.m.position.z, t.r, t.dashLeft, t.wind])}), endMatch, addXP, weekAdd, playEndXp, endXpStop, get rk() { return rk; }, get wk() { return wk; }, get lastXP() { return lastXP; }, get lastWkGain() { return lastWkGain; }, get lastRankGain() { return lastRankGain; }, get lastEndPre() { return lastEndPre; }, wkNeed, wkCum, wkTierOf, WK_TOTAL, get arena() { return arena; }, set arena(v) { arena = Math.max(0, Math.min(ANAMES.length - 1, v | 0)); }, get weather() { return weather; }, get night() { return night; }, set night(v) { night = !!v; }, get wxPick() { return wxPick; }, set wxPick(v) { wxPick = v; }, ANAMES, MAPS, mapIndoor, buildArena, setWeather, applyMatchLook, buildRace, mapBits() { return {towers: towers.length, ramps: ramps.length, pads: pads.length, portals: portals.length, floaters: floaters.length, movers: movers.length, items: items.length, spawns: spawns.length, waypoints: waypoints.length, boxes: boxes.length, hill: !!hill, hills: hills.length, towerHs: towers.map(t => t.h), looks: towers.filter(t => t.look).length, diag: towers.diag && towers.diag.slice(), flags: [flags[1].home.toArray(), flags[2].home.toArray()], mover: movers[0] ? {w: movers[0].w, d: movers[0].d, h: movers[0].h} : null, rareSpot: rareSpotV ? {x: rareSpotV.x, y: rareSpotV.y, z: rareSpotV.z} : null, itemSpots: items.map(it => ({x: it.x, y: it.y, z: it.z}))}; }, buildArenaFromSim, hideMenu, showMenu, resetMatch, spawn, drawBoard, addBeam, addFeed, netFx, capturePlay, musicStart, initAudio, panel, $, joy: () => joy, jumpHeld: () => jumpHeld, firePressed: () => firePressed, setFirePressed: v => { firePressed = v; }, dashReq: () => dashReq, setDashReq: v => { dashReq = v; }, get touch() { return touch; }, get fb() { return fb; }, fbName, syncVisualMovers};
 }
 </script>
 <script type="module" src="./mp-client.js"></script>
