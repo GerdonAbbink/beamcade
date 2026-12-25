@@ -490,6 +490,7 @@ PLANS[7] = rnd => {
   });
   p.pads.push([0, 11, 0, -1, 15, 7, 0], [0, -11, 0, 1, 15, 7, 0]);
   for (const s of [1, -1]) p.open.push([s * 9, s * 6, 3.2], [s * 6, s * 9, 3.2], [s * 9, s * -6, 3.2], [s * 6, s * -9, 3.2]);
+  for (const s of [1, -1]) p.boxes.push([s * 33, s * 14, 5, 6, 0, 2.4], [s * 29.4, s * 14, 2.2, 2.2, 0, 1.2]); // a toaster with a step, on the open side of the floor. Its slices: TOAST
   // in front of the fridge and the freezer nothing stands: the ice cubes come out there, and the door swings round from (31, 38) to (31, 27), with room for a player beside it
   for (let x = 18; x <= 33; x += 2.5) for (let z = 25; z <= 38; z += 2.6) if (x > 31 || Math.hypot(x - 31, z - 38.4) < 13.5) for (const s of [1, -1]) p.open.push([s * x, s * z, 2]);
   const first = rnd() < .5 ? 0 : 1, both = rnd() < .6;
@@ -601,6 +602,28 @@ function pressShy(t, rush, x, y, z) {
   for (let k = 0; k <= 1.2; k += .2) if (pressTop(t + k, rush) - PRESS.h < (onBox ? BOX.w : 0) + 2.2) return z > -.6 ? 1 : -1;
   return 0;
 }
+// the toasters of the Kitchen: every TOAST.gap seconds, all match long, both slices of each toaster shoot up out of their slots and fall back in. Who stands on one is thrown up with it.
+// Not a big event (G): it comes in every match, also next to one. All by the match clock, so it is the same for everyone. This block must be the same in index.html and sim.js (tests/toast.test.mjs)
+// w, d, h = size of a slice, rest = its top while it waits, high = how far it flies up, gap = seconds from pop to pop, heat = seconds the wires glow before one, at = the middle of each slot
+const TOAST = {w: 3.6, d: 1.2, h: 2.6, rest: 2.9, high: 10, gap: 20, heat: 4, at: [[33, 12.4], [33, 15.6], [-33, -12.4], [-33, -15.6]]};
+// how far the slices are up at time t of the match, and their speed v. The first pop is one gap after the start. g = gravity: with less of it they fly slower, just as high
+function toastAt(t, g) {
+  if (t < TOAST.gap) return {up: 0, v: 0};
+  const s = t % TOAST.gap, v = Math.sqrt(2 * g * TOAST.high), up = v * s - g * s * s / 2;
+  return up > 0 ? {up, v: v - g * s} : {up: 0, v: 0};
+}
+// a flying slice b with speed v against someone at x, y, z (feet). Going up it throws up who is on top: {y, vy}, a bit faster than the slice, so you fly loose from it.
+// Falling, it moves who is under it out of the way: {z}. Else null
+function toastHit(b, v, x, y, z) {
+  if (!v || x <= b.min[0] - RAD || x >= b.max[0] + RAD) return null;
+  const mid = (b.min[2] + b.max[2]) / 2, side = z < mid ? -1 : 1, deep = TOAST.d / 2 + RAD - side * (z - mid);
+  if (deep <= 0) return null;
+  if (v > 0) return y > b.max[1] - .8 && y < b.max[1] + .08 ? {y: b.max[1], vy: v + 1} : null;
+  const room = b.min[1] - y - HGT;
+  if (y > b.max[1] - .6 || room > 4) return null;
+  return {z: z + side * (room > 0 ? Math.min(deep + .001, .12) : deep + .001)};
+}
+// end of toasters
 const COVER_WALLS = [[-14, 24, 0], [14, -24, 0], [24, 14, 1], [-24, -14, 1]], COVER_PILLARS = [[16, 0], [-16, 0], [0, 16], [0, -16]];
 const COVER = [
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.5, 9], keep: [[11, 0, 3]], lane: {w: 6, d: 6, y: 5.5, at: a => [-8, Math.sin(a) * 28]}},
@@ -696,9 +719,9 @@ function iceLanes(arena, seed, map) {
   // far ones go first, so a later cube never has to pass one that lies there
   ICE.size.forEach(([w, h], k) => {
     const half = w / 2, q = half + ICE.room;
-    for (let n = 0; n < 900; n++) { // first out in the open near the stove, then anywhere, then shorter
-      const x0 = 20 + half + rnd() * (8.4 - w), z0 = 42.4, x1 = Math.round((rnd() * 40 - 4) * 4) / 4, z1 = Math.round((7.5 + rnd() * (n < 400 ? 15 : 25)) * 4) / 4, L = Math.hypot(x1 - x0, z1 - z0);
-      if (L < [24, 17, 12, 8][k] - (n < 700 ? 0 : 5) || L > last) continue;
+    for (let n = 0; n < 2400; n++) { // first out in the open near the stove, then anywhere, then shorter
+      const x0 = 20 + half + rnd() * (8.4 - w), z0 = 42.4, x1 = Math.round((rnd() * 40 - 4) * 4) / 4, z1 = Math.round((7.5 + rnd() * (n < 800 ? 15 : 25)) * 4) / 4, L = Math.hypot(x1 - x0, z1 - z0);
+      if (L < [24, 17, 12, 8][k] - (n < 1500 ? 0 : 6) || L > last) continue;
       const ok = m => {
         if (!stay(m * x1, m * z1, half, h)) return false;
         for (let i = 0, N = Math.ceil(L * 2); i <= N; i++) if (!clear(m * (x0 + (x1 - x0) * i / N), m * (z0 + (z1 - z0) * i / N), q)) return false;
@@ -860,7 +883,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   const addPad = (x, z, dx, dz, vy, push) => { pads.push({x, z, dx, dz, vy, push}); };
   const addPortal = (x, z, nx, nz, y) => { portals.push({x, y, z, nx, nz}); };
   const addFloat = (x, z, w, d, top) => { addBox(x, z, w, d, top - .5, .5); floaters.push({x, z, top}); };
-  const line = {rush: null}; // the Factory: {from, to} on the match clock makes the press fast, with box also boxes, see boxRush()
+  const line = {rush: null, toast: false, g: G}; // the Factory: {from, to} on the match clock makes the press fast, with box also boxes, see boxRush(). The Kitchen: toast = the toasters run (in a match), g = gravity
   const ice = {start: null, lanes: [], ang: 0}; // the Kitchen: when the fridge opens (match clock, null = never) and where the ice cubes slide, see iceLanes()
   const addMover = (w, d, h, fn) => {
     const cur = fn(0);
@@ -1087,6 +1110,11 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     for (const [x, z, w, d] of walls) addBox(x, z, w, d, 0, 1.6);
     for (const [x, z] of crates) addBox(x, z, 2, 2, 0, 2);
     addMover(5, 5, .5, t => ({x: Math.sin(t * .35) * 12, y: 6.2, z: 0}));
+    // the slices in the toasters
+    if (plan) for (const [x, z] of TOAST.at) {
+      addMover(TOAST.w, TOAST.d, TOAST.h, t => ({x, y: TOAST.rest + (line.toast ? toastAt(t, line.g).up : 0), z}));
+      movers[movers.length - 1].toast = true;
+    }
     // the ice cubes of the fridge event wait far below the floor
     if (mode !== 5) ICE.size.forEach(([w, h], k) => { for (const i of [2 * k, 2 * k + 1]) { addMover(w, w, h, t => iceAt(ice.start == null ? null : ice.lanes[i], i, t - ice.start)); movers[movers.length - 1].ice = true; } });
     if (mode !== 5) for (const m of [1, -1]) for (const open of [false, true]) addMover(open ? FDOOR.d : FDOOR.w, open ? FDOOR.w : FDOOR.d, FDOOR.h, t => doorMove(m, open, ice.start == null ? null : t - ice.start));
@@ -2024,6 +2052,7 @@ export function createMatch(opts = {}) {
   // lights off, by the event or because the match started at night: bots see as far as in an offline night match
   const event = matchEvent(arena, mode, seed, rules.night, rules);
   if (map.line) map.line.rush = pressPlan(rules.press, event.k === 'boxes' ? eventStart(matchLen) : null);
+  if (map.line) { map.line.toast = true; map.line.g = tune.g; }
   if (event.k === 'fridge') { map.ice.start = eventStart(matchLen); map.ice.lanes = iceLanes(arena, seed, map); map.waypoints = map.waypoints.filter(p => iceFree(map.ice.lanes, p)); }
   const darkSight = () => { const ev = event.k === 'lights' && bigEvent(event.k, mode, matchLen, timeLeft), flip = !!ev && ev.on; return event.night !== flip ? DARKSEE : Infinity; };
   const inFog = (e, b) => Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) > Math.min(sight, darkSight()) && !hunts(e, b);
@@ -2140,6 +2169,13 @@ export function createMatch(opts = {}) {
       }
       m.b.min[0] = p.x - m.w / 2; m.b.max[0] = p.x + m.w / 2; m.b.min[2] = p.z - m.d / 2; m.b.max[2] = p.z + m.d / 2; m.b.min[1] = p.y - m.h; m.b.max[1] = p.y;
       m.last.x = p.x; m.last.y = p.y; m.last.z = p.z;
+      if (m.toast && map.line.toast) {
+        const {v} = toastAt(gt, map.line.g);
+        if (v) for (const e of ents) if (e.alive) {
+          const q = toastHit(m.b, v, e.x, e.y, e.z);
+          if (q && q.vy) { e.y = q.y; e.vy = Math.max(e.vy, q.vy); e.ground = false; } else if (q) e.z = q.z;
+        }
+      }
       if (m.box && p.y > 0) for (const e of ents) if (e.alive) { const z = boxPush(m.b, e.x, e.y, e.z); if (z !== null) e.z = z; }
       if (m.ice && p.y > 0) for (const e of ents) if (e.alive) { const q = icePush(m.b, dx, dz, e.x, e.y, e.z); if (q) { e.x = q.x; e.z = q.z; } }
       if (m.press) for (const e of ents) if (e.alive) {

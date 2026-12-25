@@ -126,7 +126,7 @@ function testBudget() {
   for (const seed of seeds) {
     let tris = 0, calls = 0;
     for (const top of build(seed).meshes) top.traverseVisible(o => { if (!o.isMesh) return; calls++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); });
-    assert(tris < 20000 && calls < 16, `seed ${seed}: ${tris} triangles in ${calls} meshes`);
+    assert(tris < 20000 && calls < 18, `seed ${seed}: ${tris} triangles in ${calls} meshes`);
   }
 }
 

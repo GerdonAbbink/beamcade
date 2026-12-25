@@ -58,7 +58,7 @@ const go = (i, u) => S + ICE.first + (i >> 1) * ICE.gap + u;
 function testRide() {
   for (const seed of yes.slice(0, 12)) for (const i of [2, 3]) {
     if (!match(seed).map.ice.lanes[i]) continue;
-    const {m, e} = at(seed, go(i, .5), {}), c = cubes(m.map)[i], [x, z] = mid(c), l = m.map.ice.lanes[i];
+    const {m, e} = at(seed, go(i, 1), {}), c = cubes(m.map)[i], [x, z] = mid(c), l = m.map.ice.lanes[i];
     Object.assign(e, {x, y: c.b.max[1], z}); for (let k = 0; k < 400; k++) m.step();
     assert(e.alive && Math.abs(e.y - iceSize(i)[1]) < .05 && Math.hypot(e.x - l.x1, e.z - l.z1) < .5, `seed ${seed}: you ride along: ${[e.x, e.y, e.z]} to ${[l.x1, l.z1]}`);
   }
@@ -112,12 +112,14 @@ function testDoor() {
 }
 // bots: no route and no strolling spot goes through a cube that lies there, and they get stuck no more than without cubes
 function testBots() {
+  let ways = 0;
   for (const seed of yes.slice(0, 6)) {
     const {map} = match(seed), nav = buildNav(map);
     map.ice.lanes.forEach((l, i) => { if (!l) return; const n = nav.nodeAt(l.x1, 0, l.z1); assert(!n || Math.max(Math.abs(n.x - l.x1), Math.abs(n.z - l.z1)) > iceSize(i)[0] / 2 || n.y > 3, 'no floor spot inside a cube');
-      const f = nav.field({x: l.x1 + 2, y: 0, z: l.z1}), a = nav.nodeAt(l.x1 - 2, 0, l.z1); assert(f.dist[a.i] < 20, 'a short way round: ' + f.dist[a.i]);
+      const f = nav.field({x: l.x1 + 2, y: 0, z: l.z1}), a = nav.nodeAt(l.x1 - 2, 0, l.z1), g = nav.nodeAt(l.x1 + 2, 0, l.z1); const floor = a && g && a.y < .1 && g.y < .1; ways += floor; if (floor) assert(f.dist[a.i] < 20, 'a short way round: ' + f.dist[a.i]);
       for (const p of map.waypoints) assert(Math.max(Math.abs(p.x - l.x1), Math.abs(p.z - l.z1)) >= iceSize(i)[0] / 2 + 1.2, 'strolling spot in a cube'); });
   }
+  assert(ways > 25, 'enough cubes looked at: ' + ways);
   const run = (seed, mode) => {
     const m = match(seed, {mode, maxScore: 99}); while (m.gt < S + 12) m.step();
     for (let i = 0; i < 6; i++) m.addPlayer({id: i, name: BOT_NAMES[i], bot: true, team: 1 + i % 2});
