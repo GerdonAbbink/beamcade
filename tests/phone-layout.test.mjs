@@ -49,8 +49,8 @@ g.train(7); assert(g.started.pop() === 7, 'then it starts the picked training');
 g.pick(5); assert(g.nodes.qdiff.hidden && g.nodes.qroundRow.hidden, 'Rail race has no bot or round choice');
 g.pick(-1); for (let i = 0; i < 200; i++) g.quickGo();
 assert(g.started.slice(1).every(m => m >= 0 && m <= 5) && g.asked === 1 && new Set(g.started).size === 6, 'Surprise starts any mode but training');
-g = game(false); assert((g.nodes.modePick.innerHTML.match(/data-mode/g) || []).length === 7, 'other screens: no Surprise');
-g.pick(3); assert(g.started[0] === 3, 'other screens: a tile starts at once');
+g = game(false); assert((g.nodes.modePick.innerHTML.match(/data-mode/g) || []).length === 8, 'other screens: Surprise too');
+g.pick(3); assert(!g.started.length && g.qmode === 3, 'other screens: a tile only picks'); g.go(); assert(g.started[0] === 3, 'other screens: Play starts it');
 for (const bad of [99, -5, 'x', 1.5, 7]) assert(game(true, bad).qmode === 0, 'bad saved mode falls back');
 
 // shop: a category with more parts gets one tab and one group per part, the rest gets none; every merged part has a tab
