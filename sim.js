@@ -490,6 +490,7 @@ PLANS[7] = rnd => {
   });
   p.pads.push([0, 11, 0, -1, 15, 7, 0], [0, -11, 0, 1, 15, 7, 0]);
   for (const s of [1, -1]) p.open.push([s * 9, s * 6, 3.2], [s * 6, s * 9, 3.2], [s * 9, s * -6, 3.2], [s * 6, s * -9, 3.2]);
+  for (const s of [1, -1]) p.boxes.push([s * 33, s * 14, 5, 6, 0, 2.4], [s * 29.4, s * 14, 2.2, 2.2, 0, 1.2]); // a toaster with a step, on the open side of the floor. Its slices: TOAST
   const first = rnd() < .5 ? 0 : 1, both = rnd() < .6;
   for (const k of [0, 1]) {
     if (k === first || both) {
@@ -656,6 +657,28 @@ function heliWind(h, x, y, z, vx, vz, ground) {
   const nx = r > .01 ? dx / r : 0, nz = r > .01 ? dz / r : 1, a = (ground ? 110 : 30) * k * Math.max(0, 1 - (vx * nx + vz * nz) / 14);
   return a <= 0 || ground && a < STOP * FRIC ? null : [a * nx, a * nz]; // too weak to beat friction: stand still instead of creeping
 }
+// the toasters of the Kitchen: every TOAST.gap seconds, all match long, both slices of each toaster shoot up out of their slots and fall back in. Who stands on one is thrown up with it.
+// Not a big event (G): it comes in every match, also next to one. All by the match clock, so it is the same for everyone. This block must be the same in index.html and sim.js (tests/toast.test.mjs)
+// w, d, h = size of a slice, rest = its top while it waits, high = how far it flies up, gap = seconds from pop to pop, heat = seconds the wires glow before one, at = the middle of each slot
+const TOAST = {w: 3.6, d: 1.2, h: 2.6, rest: 2.9, high: 10, gap: 20, heat: 4, at: [[33, 12.4], [33, 15.6], [-33, -12.4], [-33, -15.6]]};
+// how far the slices are up at time t of the match, and their speed v. The first pop is one gap after the start. g = gravity: with less of it they fly slower, just as high
+function toastAt(t, g) {
+  if (t < TOAST.gap) return {up: 0, v: 0};
+  const s = t % TOAST.gap, v = Math.sqrt(2 * g * TOAST.high), up = v * s - g * s * s / 2;
+  return up > 0 ? {up, v: v - g * s} : {up: 0, v: 0};
+}
+// a flying slice b with speed v against someone at x, y, z (feet). Going up it throws up who is on top: {y, vy}, a bit faster than the slice, so you fly loose from it.
+// Falling, it moves who is under it out of the way: {z}. Else null
+function toastHit(b, v, x, y, z) {
+  if (!v || x <= b.min[0] - RAD || x >= b.max[0] + RAD) return null;
+  const mid = (b.min[2] + b.max[2]) / 2, side = z < mid ? -1 : 1, deep = TOAST.d / 2 + RAD - side * (z - mid);
+  if (deep <= 0) return null;
+  if (v > 0) return y > b.max[1] - .8 && y < b.max[1] + .08 ? {y: b.max[1], vy: v + 1} : null;
+  const room = b.min[1] - y - HGT;
+  if (y > b.max[1] - .6 || room > 4) return null;
+  return {z: z + side * (room > 0 ? Math.min(deep + .001, .12) : deep + .001)};
+}
+// end of toasters
 const COVER_WALLS = [[-14, 24, 0], [14, -24, 0], [24, 14, 1], [-24, -14, 1]], COVER_PILLARS = [[16, 0], [-16, 0], [0, 16], [0, -16]];
 const COVER = [
   {mid: [-9.2, 9.2, 6], wall: [8, 1.2, 1.6], pillar: [2.5, 9], keep: [[11, 0, 3]], lane: {w: 6, d: 6, y: 5.5, at: a => [-8, Math.sin(a) * 28]}},
@@ -830,7 +853,7 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
   const addPortal = (x, z, nx, nz, y) => { portals.push({x, y, z, nx, nz}); };
   const addFloat = (x, z, w, d, top) => { addBox(x, z, w, d, top - .5, .5); floaters.push({x, z, top}); };
   const heli = arena === 3 && mode < 5 ? {start: null, now: null} : null; // the Rooftops: start = second of the match clock at which its event begins, now = where the helicopter is, see heliAt()
-  const line = {rush: null}; // the Factory: {from, to} on the match clock makes the press fast, with box also boxes, see boxRush()
+  const line = {rush: null, toast: false, g: G}; // the Factory: {from, to} on the match clock makes the press fast, with box also boxes, see boxRush(). The Kitchen: toast = the toasters run (in a match), g = gravity
   const addMover = (w, d, h, fn) => {
     const cur = fn(0);
     const b = {min: [cur.x - w / 2, cur.y - h, cur.z - d / 2], max: [cur.x + w / 2, cur.y, cur.z + d / 2]};
@@ -1056,6 +1079,11 @@ export function buildMap({seed = 1, arena = 0, mode = 0} = {}) {
     for (const [x, z, w, d] of walls) addBox(x, z, w, d, 0, 1.6);
     for (const [x, z] of crates) addBox(x, z, 2, 2, 0, 2);
     addMover(5, 5, .5, t => ({x: Math.sin(t * .35) * 12, y: 6.2, z: 0}));
+    // the slices in the toasters
+    if (plan) for (const [x, z] of TOAST.at) {
+      addMover(TOAST.w, TOAST.d, TOAST.h, t => ({x, y: TOAST.rest + (line.toast ? toastAt(t, line.g).up : 0), z}));
+      movers[movers.length - 1].toast = true;
+    }
     spawns.push([0, 0, 2.5]);
     hill = {x: 0, z: 0, w: 12, d: 12, top: 2.5, ap: {x: 11, y: 0, z: 0}};
   } else if (arena === 8) {
@@ -1626,24 +1654,30 @@ export function fogSight(arena, seed) {
 
 // big events: with some luck, and at most once a match, the map does one big thing. Everything follows from the match clock, so everyone online has it at the same moment,
 // also who joins late. A new event: add its map here, and in index.html what it looks like (EVFX). This block must be the same in index.html and sim.js (tests/big-events.test.mjs).
-const EVENTS = {1: 'lights', 3: 'helicopter', 8: 'boxes'}, EVWARN = 5, EVLEN = {lights: Infinity, helicopter: HELI.gone, boxes: 25}; // map number: event. Seconds of warning, and how long each event lasts (Infinity = till the match ends)
+const EVENTS = {1: ['lights'], 3: ['helicopter'], 8: ['boxes']}, EVWARN = 5, EVLEN = {lights: Infinity, helicopter: HELI.gone, boxes: 25}; // map number: its events, a match gets one of them at most. Seconds of warning, and how long each event lasts (Infinity = till the match ends)
 const EVCHANCE = .5; // about one match in two has its event
 const DARKSEE = 61.6; // lights off: how far bots see, as in a night match
 const eventStart = len => len >= 150 ? 80 : 15; // between the rare power-ups and before the zone shrinks
-// null, or {k: which event, t: seconds since it began (below 0 = warning), on}
-function bigEvent(arena, mode, len, timeLeft) {
-  const k = EVENTS[arena], t = len - timeLeft - eventStart(len);
+// which event this match gets, '' = none: first the luck, then one of the map's events, each as likely. rnd = the dice, rules = what the host chose for the room.
+// The boxes need the press, so without it they stay away
+function pickEvent(arena, mode, rnd, rules = {}) {
+  const luck = rnd() < EVCHANCE, can = (EVENTS[arena] || []).filter(k => !(k === 'boxes' && rules.press === 'off'));
+  if (mode >= 5 || !can.length || rules.event === 'off' || !(luck || rules.event === 'always')) return '';
+  return can.length > 1 ? can[Math.floor(rnd() * can.length)] : can[0];
+}
+// k = the event of this match, from pickEvent. Gives null, or {k, t: seconds since it began (below 0 = warning), on}
+function bigEvent(k, mode, len, timeLeft) {
+  const t = len - timeLeft - eventStart(len);
   return k && mode < 5 && t >= -EVWARN && t < EVLEN[k] ? {k, t, on: t >= 0} : null;
 }
 // end of big events
-// online the match seed decides, so it is the same for everyone: live = this match has its event, night = it starts at night and turns to day (online matches are day otherwise)
-// pick = the host chose day (false) or night (true), and that wins. rules.event = by chance, always or off. The boxes need the press, so without it they stay away
+// online the match seed decides, so it is the same for everyone: k = the event of this match ('' = none), live = there is one, night = it starts at night and turns to day
+// (online matches are day otherwise). pick = the host chose day (false) or night (true), and that wins. rules.event = by chance, always or off
 export function matchEvent(arena, mode, seed, pick, rules = {}) {
-  const rnd = mulberry32((seed ^ 0x2b1e7e47) >>> 0), k = EVENTS[arena], luck = rnd() < EVCHANCE;
-  const live = !!k && mode < 5 && (luck || rules.event === 'always') && rules.event !== 'off' && !(k === 'boxes' && rules.press === 'off');
-  return {live, night: pick == null ? live && EVENTS[arena] === 'lights' && rnd() < .5 : pick};
+  const rnd = mulberry32((seed ^ 0x2b1e7e47) >>> 0), k = pickEvent(arena, mode, rnd, rules);
+  return {k, live: !!k, night: pick == null ? k === 'lights' && rnd() < .5 : pick};
 }
-export {bigEvent, eventStart, EVENTS, EVCHANCE, EVWARN, EVLEN, DARKSEE};
+export {bigEvent, pickEvent, eventStart, EVENTS, EVCHANCE, EVWARN, EVLEN, DARKSEE};
 
 // King of the hill online: which of the count spots is the hill after n moves. From the match seed, so every screen knows it without asking
 export function hillAt(seed, n, count) {
@@ -1982,9 +2016,10 @@ export function createMatch(opts = {}) {
   const hunts = (e, b) => !!b.rare && b.rare.k === 'hunt' && Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) < HUNTSEE;
   // lights off, by the event or because the match started at night: bots see as far as in an offline night match
   const event = matchEvent(arena, mode, seed, rules.night, rules);
-  if (map.line) map.line.rush = pressPlan(rules.press, event.live ? eventStart(matchLen) : null);
-  if (map.heli) map.heli.start = event.live ? eventStart(matchLen) : null;
-  const darkSight = () => { const ev = event.live && bigEvent(arena, mode, matchLen, timeLeft), flip = !!ev && ev.on && ev.k === 'lights'; return event.night !== flip ? DARKSEE : Infinity; };
+  if (map.line) map.line.rush = pressPlan(rules.press, event.k === 'boxes' ? eventStart(matchLen) : null);
+  if (map.line) { map.line.toast = true; map.line.g = tune.g; }
+  if (map.heli) map.heli.start = event.k === 'helicopter' ? eventStart(matchLen) : null;
+  const darkSight = () => { const ev = event.k === 'lights' && bigEvent(event.k, mode, matchLen, timeLeft), flip = !!ev && ev.on; return event.night !== flip ? DARKSEE : Infinity; };
   const inFog = (e, b) => Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) > Math.min(sight, darkSight()) && !hunts(e, b);
 
   function botThink(b, dt) {
@@ -2099,6 +2134,13 @@ export function createMatch(opts = {}) {
       }
       m.b.min[0] = p.x - m.w / 2; m.b.max[0] = p.x + m.w / 2; m.b.min[2] = p.z - m.d / 2; m.b.max[2] = p.z + m.d / 2; m.b.min[1] = p.y - m.h; m.b.max[1] = p.y;
       m.last.x = p.x; m.last.y = p.y; m.last.z = p.z;
+      if (m.toast && map.line.toast) {
+        const {v} = toastAt(gt, map.line.g);
+        if (v) for (const e of ents) if (e.alive) {
+          const q = toastHit(m.b, v, e.x, e.y, e.z);
+          if (q && q.vy) { e.y = q.y; e.vy = Math.max(e.vy, q.vy); e.ground = false; } else if (q) e.z = q.z;
+        }
+      }
       if (m.box && p.y > 0) for (const e of ents) if (e.alive) { const z = boxPush(m.b, e.x, e.y, e.z); if (z !== null) e.z = z; }
       if (m.press) for (const e of ents) if (e.alive) {
         const q = pressOn(m.b, e.x, e.y, e.z, boxUnder(map.movers, e.x, e.y, e.z)); e.pressed = !!(q && q.dead);

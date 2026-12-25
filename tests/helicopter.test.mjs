@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import {buildMap, createMatch, matchEvent, eventStart, rayWorld, BOT_NAMES, HGT, RAD} from '../sim.js';
 
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
-const R = 3, seedsOf = (live, n) => { const l = []; for (let s = 1; l.length < n; s++) if (matchEvent(R, 0, s).live === live) l.push(s); return l; }, SEEDS = seedsOf(true, 6), yes = SEEDS[0], no = seedsOf(false, 1)[0];
+const R = 3, seedsOf = (live, n) => { const l = []; for (let s = 1; l.length < n; s++) if ((matchEvent(R, 0, s).k === 'helicopter') === live) l.push(s); return l; }, SEEDS = seedsOf(true, 6), yes = SEEDS[0], no = seedsOf(false, 1)[0];
 const match = (seed, opts = {}) => createMatch({seed, arena: R, mode: 0, ...opts});
 const DOWN = 3.5, UP = 11, BACK = 36, DROP = 37, GONE = 42, PAD = 3, FLY = 12.5;
 // run to t seconds after the event began with nobody in (or the match could end first), then add one player at a spot
@@ -114,7 +114,7 @@ function testPage() {
   const read = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'), html = read('index.html'), sim = read('sim.js');
   const cut = s => { const a = s.indexOf('const HELI = {'); return s.slice(a, s.indexOf('const COVER_WALLS', a)); };
   assert(cut(html).length > 4000 && cut(html) === cut(sim), 'the rules are the same in index.html and sim.js');
-  assert(html.includes("heli.start = evLive && EVENTS[arena] === 'helicopter' && mode < 5 ? eventStart(roundLen) : null;"), 'offline: the same start as sim.js');
+  assert(html.includes("heli.start = evLive === 'helicopter' ? eventStart(roundLen) : null;"), 'offline: the same start as sim.js');
   assert(html.includes('heli.now = simMap && simMap.heli ? simMap.heli.now : null;'), 'online the model follows the rules');
 }
 

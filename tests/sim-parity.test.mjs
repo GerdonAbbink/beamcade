@@ -20,7 +20,7 @@ function testMapSeed() {
   for (const arena of [0, 1, 2, 3, 4, 5, 6, 7, 8]) {
     const m = buildMap({seed: 7, arena, mode: 0});
     assert(m.boxes.length > 5 && m.spawns.length > 4 && m.pads.length >= 4, 'arena ' + arena + ' has geometry');
-    assert(m.movers.length === (arena === 8 ? 10 : arena === 3 ? 4 : 1), 'arena ' + arena + ' has a mover');
+    assert(m.movers.length === (arena === 8 ? 10 : arena === 7 ? 5 : arena === 3 ? 4 : 1), 'arena ' + arena + ' has a mover');
   }
   const dock = buildMap({seed: 7, arena: 4, mode: 0});
   const neon = buildMap({seed: 7, arena: 0, mode: 0});
