@@ -726,6 +726,7 @@ h1 span{color:var(--c)}
   background:#0b0618aa;border:1px solid #ffffff14;border-radius:8px
 }
 #mpLobbies .lobby b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mpLobbies .lobby b small{margin-left:8px;font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--c)}
 #mpLobbies .lobby .lmode{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #mpLobbies .lobby .ln{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--l);text-align:right}
 #mpLobbies .lobby .btn{flex:none;min-height:32px;min-width:64px;padding:4px 10px;font-size:12px;justify-self:end}
@@ -2186,7 +2187,7 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
           <div class="mpdetail">
             <div class="mpact">
               <button class="btn" id="mpHost">Host Room</button>
-              <input id="lobbyCode" type="text" maxlength="12" placeholder="BEAM-XXXX" aria-label="Room key">
+              <input id="lobbyCode" type="text" maxlength="12" placeholder="XXXX" aria-label="Room key">
               <button class="btn alt" id="mpJoin">Join Room</button>
             </div>
             <p id="mpCodeShow" hidden title="Copy room code"></p>
@@ -14847,15 +14848,16 @@ function drawMpLobby() {
   if ($('mpLobbyCount')) { $('mpLobbyCount').hidden = !lobbies.length; $('mpLobbyCount').textContent = lobbies.length + ' live'; }
   if ($('mpLobbyState')) { const busy = !!window.__mpLobbyBusy; $('mpLobbyState').textContent = busy ? 'Refreshing…' : 'Ready'; $('mpLobbyState').classList.toggle('busy', busy); }
   if (box) {
+    const id = r => hideRoomKey || !window.__mpRoomId ? '' : ` <small>${esc(window.__mpRoomId(r.code))}</small>`;
     box.innerHTML = lobbies.map(r => {
       const n = (r.players | 0) + '/' + (r.maxPlayers == null ? 8 : r.maxPlayers | 0);
       const md = MODE_SHORT[r.mode | 0] || 'Free-for-all';
-      return `<div class="lobby"><b>${esc(r.map || 'Neon')}</b><span class="lmode">${esc(md)}</span><span class="ln">${n}</span><button type="button" class="btn alt" data-joinlobby="${esc(r.code || '')}">Join</button></div>`;
+      return `<div class="lobby"><b>${esc(r.map || 'Neon')}${id(r)}</b><span class="lmode">${esc(md)}</span><span class="ln">${n}</span><button type="button" class="btn alt" data-joinlobby="${esc(r.code || '')}">Join</button></div>`;
     }).join('');
     // the room you were in when its host left, then the always-open rooms. A press makes it a real room
     const back = window.__mpBack && window.__mpBack(), on = back && !lobbies.some(r => r.code === back.code);
     openRows = [...(on ? [{...back, on}] : []), ...(window.__mpOpenRows ? window.__mpOpenRows(lobbies) : []).filter(r => !on || r.code !== back.code)];
-    const rows = openRows.map((r, i) => `<div class="lobby"><b>${esc(r.map)}</b><span class="lmode">${esc(MODE_SHORT[r.mode] || '')}</span><span class="ln">Open</span><button type="button" class="btn${r.on ? '' : ' alt'}" data-openroom="${i}">${r.on ? 'Keep playing' : 'Play'}</button></div>`);
+    const rows = openRows.map((r, i) => `<div class="lobby"><b>${esc(r.map)}${id(r)}</b><span class="lmode">${esc(MODE_SHORT[r.mode] || '')}</span><span class="ln">Open</span><button type="button" class="btn${r.on ? '' : ' alt'}" data-openroom="${i}">${r.on ? 'Keep playing' : 'Play'}</button></div>`);
     box.innerHTML = (on ? rows.shift() : '') + box.innerHTML + rows.join('');
   }
   if (emptyL) emptyL.hidden = lobbies.length + openRows.length > 0;

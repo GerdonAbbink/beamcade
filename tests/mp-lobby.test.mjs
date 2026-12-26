@@ -137,7 +137,7 @@ function testLobbyUi() {
   assert(multi, 'pMulti block');
   assert(/grid-template-columns:\s*2fr 1fr 1fr/.test(html), '1/2 + 1/4 + 1/4 grid');
   assert(/id="mpHost"/.test(multi) && /Host Room/.test(multi), 'host');
-  assert(/id="lobbyCode"/.test(multi) && /BEAM-XXXX/.test(multi), 'room key');
+  assert(/id="lobbyCode"/.test(multi) && /placeholder="XXXX"/.test(multi), 'room key');
   assert(/id="mpJoin"/.test(multi) && /Join Room/.test(multi), 'join');
   assert(!/id="mpRecent/.test(html), 'no recent rooms row');
   assert(/id="mpPlayer"/.test(multi) && /id="mpLoadout"/.test(multi) && /Loadout/.test(multi), 'player/loadout');
@@ -153,7 +153,7 @@ function testLobbyUi() {
   assert(/saveMpStats/.test(mp) && /loadMpStats/.test(mp), 'stats wired');
   assert(/r\.isPublic === true/.test(html), 'lobby list hides private');
   assert(/isPublic: pub/.test(mp) && /isPublic === true/.test(mp), 'client sends public only when selected');
-  assert(/beamcade-v120/.test(sw), 'sw bumped');
+  assert(/beamcade-v121/.test(sw), 'sw bumped');
   assert(/class RoomDO/.test(worker) && /no host/.test(signal) && /\/lobbies/.test(worker), 'worker handshake + lobbies');
 }
 
