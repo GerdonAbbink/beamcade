@@ -18,12 +18,14 @@ export const PUBLIC_STUN = [
 const CODE_ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 export function normalizeRoomCode(code) {
-  return String(code || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 16);
+  return String(code || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 16).replace(/^(?:BEAM-?)?([A-Z0-9]{4})$/, 'BEAM-$1');
 }
+// Players see and type only the 4 characters. Between the games the code keeps its BEAM- in front
+export const roomId = code => String(code || '').replace(/^BEAM-(?=[A-Z0-9]{4}$)/, '');
 
-export function makeRoomCode() {
+export function makeRoomCode(rnd = Math.random) {
   let s = '';
-  for (let i = 0; i < 4; i++) s += CODE_ALPH[Math.floor(Math.random() * CODE_ALPH.length)];
+  for (let i = 0; i < 4; i++) s += CODE_ALPH[Math.floor(rnd() * CODE_ALPH.length)];
   return 'BEAM-' + s;
 }
 
@@ -77,16 +79,16 @@ export function pickOpenLobby(list) {
 const hasSeat = r => !!(r && r.code && r.isPublic === true && (r.players | 0) < (r.maxPlayers == null ? 8 : r.maxPlayers | 0));
 
 // Always-open rooms: rows in the public list that become a real room when someone presses one.
-// The code names only the mode, so everybody who presses that mode meets, whatever map the room is on by now.
-// Modes change every day (UTC), maps are random and change every 10 minutes. Nothing runs until someone presses.
+// Always one Free-for-all, one Team battle and one Capture flag. Everybody gets the same rows, so who presses the same one meets:
+// the room IDs are random and new every day (UTC), the maps are random and new every 10 minutes. Nothing runs until someone presses.
 export const OPEN_ROOMS = 3;
 export const OPEN_WAIT = 15; // seconds between two rounds
-const OPEN_MODES = [1, 2, 4, 3]; // the first row is always Free-for-all, the other two take turns
+const OPEN_MODES = [0, 1, 2];
 export function openRooms(now = Date.now()) {
-  const day = Math.floor(now / 86400000), rnd = mulberry32(Math.floor(now / 600000)), maps = MAP_NAMES.map((n, i) => i);
-  return [0, OPEN_MODES[day % 4], OPEN_MODES[(day + 1) % 4]].map(mode => {
+  const id = mulberry32(Math.floor(now / 86400000)), rnd = mulberry32(Math.floor(now / 600000)), maps = MAP_NAMES.map((n, i) => i);
+  return OPEN_MODES.map(mode => {
     const arena = maps.splice(Math.floor(rnd() * maps.length), 1)[0];
-    return {code: 'OPEN-' + mode, arena, mode, map: mapNameOf(arena)};
+    return {code: makeRoomCode(id), arena, mode, map: mapNameOf(arena)};
   });
 }
 
@@ -97,11 +99,11 @@ export function fillRooms(lobbies, rooms = openRooms()) {
     .slice(0, Math.max(0, OPEN_ROOMS - rows.filter(hasSeat).length));
 }
 
-// How such a room is played: full of bots, a player takes a bot's seat. auto = the next round starts by itself, on a random map
+// How such a room is played: full of Easy bots, a player takes a bot's seat. auto = the next round starts by itself, on a random map
 export function openRoomOpts(room) {
   const team = room.mode === 1 || room.mode === 2, auto = room.auto !== false;
   return {code: room.code, arena: room.arena, mode: room.mode, botCount: MAX_PLAYERS - 1, isPublic: true, auto, nextMap: auto ? 'random' : 'same', matchLen: room.matchLen, maxScore: room.maxScore,
-    rules: {...(team ? {teams: 2, size: MAX_PLAYERS / 2} : {}), ...room.rules}};
+    rules: {diff: 0, ...(team ? {teams: 2, size: MAX_PLAYERS / 2} : {}), ...room.rules}};
 }
 
 export async function fetchLobbies(httpBase) {

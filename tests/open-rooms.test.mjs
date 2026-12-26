@@ -1,5 +1,5 @@
 // Always-open rooms: the public list is never empty, and people who press the same row meet in one room.
-import {openRooms, fillRooms, openRoomOpts, pickOpenLobby, normalizeRoomCode, mapNameOf, HostMatch, P2PHost, MAP_NAMES, OPEN_ROOMS, OPEN_WAIT} from '../p2p.js';
+import {openRooms, fillRooms, openRoomOpts, pickOpenLobby, normalizeRoomCode, mapNameOf, HostMatch, P2PHost, MAP_NAMES, OPEN_ROOMS, OPEN_WAIT, roomId} from '../p2p.js';
 import {RoomHub} from '../cf-worker/src/signal.js';
 
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
@@ -10,12 +10,13 @@ function testRows() {
   const maps = new Set();
   for (let d = 20000; d < 20040; d++) {
     const rows = openRooms(d * DAY);
-    assert(rows.length === OPEN_ROOMS && rows[0].mode === 0, 'three rows, the first is Free-for-all');
-    assert(new Set(rows.map(r => r.arena)).size === 3 && new Set(rows.map(r => r.mode)).size === 3, 'all different');
-    assert(rows.every(r => r.mode >= 0 && r.mode <= 4 && r.map === mapNameOf(r.arena) && normalizeRoomCode(r.code) === r.code), 'modes, names and codes');
+    assert(rows.length === OPEN_ROOMS && rows.map(r => r.mode).join() === '0,1,2', 'always Free-for-all, Team battle and Capture flag');
+    assert(new Set(rows.map(r => r.arena)).size === 3 && new Set(rows.map(r => r.code)).size === 3, 'all different');
+    assert(rows.every(r => /^BEAM-[A-HJ-NP-Z2-9]{4}$/.test(r.code) && r.map === mapNameOf(r.arena) && normalizeRoomCode(r.code) === r.code), 'modes, names and codes');
     assert(JSON.stringify(rows) === JSON.stringify(openRooms(d * DAY + 599999)), 'the same for everybody');
     const later = openRooms(d * DAY + DAY - 1);
     assert(later.every((r, i) => r.code === rows[i].code && r.mode === rows[i].mode), 'the code stays all day, whatever the map');
+    assert(openRooms((d + 1) * DAY)[0].code !== rows[0].code, 'new IDs the next day');
     rows.forEach(r => maps.add(r.arena));
   }
   assert(maps.size === MAP_NAMES.length, 'every map gets its turn');
@@ -36,7 +37,7 @@ function testOpts() {
   const m = o => new HostMatch({...o, maxBots: o.botCount});
   const g = m(team);
   const bots = x => x.names().filter(n => n && n.bot).length;
-  assert(bots(g) === 7 && g.rules.size === 4 && g.rules.night === true, 'full: 4 against 4');
+  assert(bots(g) === 7 && g.rules.size === 4 && g.rules.diff === 0 && g.rules.night === true, 'full: 4 against 4');
   g.addGuest('x', 'Bea');
   assert(bots(g) === 6 && g.humanCount() === 2, 'a new player takes a bot seat');
   const f = m(ffa);
@@ -57,6 +58,12 @@ function testSamePress() {
   assert(msg('b2', 'guest').t === 'welcome', 'then joins');
   hub.leave('a'); hub.attach({id: 'c'});
   assert(msg('c', 'host').t === 'welcome', 'after the host left the code works again');
+}
+
+function testShortCode() {
+  for (const c of ['7k2p', ' 7K2P ', 'beam-7k2p', 'BEAM7K2P']) assert(normalizeRoomCode(c) === 'BEAM-7K2P', 'join with ' + c);
+  assert(normalizeRoomCode('PUBLIC-1') === 'PUBLIC-1' && normalizeRoomCode('BEAM-7K2') === 'BEAM-7K2' && normalizeRoomCode('') === '', 'other codes stay');
+  assert(roomId('BEAM-7K2P') === '7K2P' && roomId('BEAM-7K2') === 'BEAM-7K2' && roomId('') === '', 'players see 4 characters');
 }
 
 async function testCountdown() {
@@ -80,7 +87,7 @@ async function testCountdown() {
 }
 
 let failed = 0;
-const tests = [['rows', testRows], ['fill', testFill], ['opts', testOpts], ['same-press', testSamePress], ['countdown', testCountdown]];
+const tests = [['rows', testRows], ['fill', testFill], ['opts', testOpts], ['same-press', testSamePress], ['countdown', testCountdown], ['short-code', testShortCode]];
 for (const [name, fn] of tests) {
   try { await fn(); console.log('ok  ' + name); }
   catch (e) { failed++; console.error('fail  ' + name + ': ' + e.stack); }

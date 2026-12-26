@@ -6,7 +6,7 @@ import {
   P2PHost, P2PGuest, defaultP2pUrl, makeRoomCode, normalizeRoomCode,
   PUBLIC_ROOM_CODE, rememberRecentRoom, loadRecentRooms, loadMpStats, saveMpStats,
   applyMpKill, applyMpMatchEnd, mpWon, mpDraw, mpMatchXp, nextQuickPlayAction,
-  fetchLobbies, pickOpenLobby, nextArena, mapNameOf, MAP_NAMES, openRooms, fillRooms, openRoomOpts
+  fetchLobbies, pickOpenLobby, nextArena, mapNameOf, MAP_NAMES, openRooms, fillRooms, openRoomOpts, roomId
 } from './p2p.js';
 import {
   RECON_EASE_MS, lerpYaw, lerpPitch, reconDist, shouldHardSnap, easeRecon,
@@ -50,11 +50,11 @@ function hostArena() {
 }
 
 function showRoomCode(code, role, opt) {
-  window.__mpCode = code || '';
+  window.__mpCode = roomId(code);
   const el = document.getElementById('mpCodeShow');
   if (el) {
     el.hidden = !code;
-    el.textContent = code || '';
+    el.textContent = window.__mpCode;
   }
   if (code && role) {
     const pub = !!(opt && opt.isPublic === true);
@@ -916,7 +916,7 @@ async function joinP2p(code) {
   if (wasRemoved(code)) throw new Error('the host removed you from this room');
   const guest = new P2PGuest({workerUrl: base, code, name: playerName(), rfx: playerRfx()});
   bindTransport(guest);
-  note('Joining ' + code + '…');
+  note('Joining ' + roomId(code) + '…');
   const wait = armHello(12000);
   wait.catch(() => {}); // start can fail first
   try { await guest.start(); await wait; }
@@ -951,7 +951,7 @@ async function hostP2p(opt = {}) {
     if (snap.timeLeft != null) bc.timeLeft = snap.timeLeft;
   });
   showRoomCode(code);
-  note('Hosting ' + code + (hostSess.bots ? '' : ' · no bots') + ' — share this code');
+  note('Hosting ' + roomId(code) + (hostSess.bots ? '' : ' · no bots') + ' — share this code');
   if (opt.deferWelcome) {
     const wait = armHello(12000);
     await hostSess.start();
@@ -1005,6 +1005,7 @@ window.__mpOpen = async function (room) {
   catch (e) { note('Could not open the room: ' + e.message); }
   finally { opening = false; }
 };
+window.__mpRoomId = roomId;
 window.__mpOpenRows = lobbies => netMode() === 'p2p' ? fillRooms(lobbies) : [];
 
 // The host of a public room left: for two minutes the others can go on in the same room. The first one to press is the new host
