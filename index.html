@@ -11362,42 +11362,52 @@ const vmBase = new V(.24, -.24, -.5);
 let lefty = false; // Settings, Gun hand: gun on the left; on phones the stick and the buttons swap sides too
 window.vmFit = () => { const p = camera.aspect < 1; vmBase.set((p ? .12 : .24) * (lefty ? -1 : 1), p ? -.25 : -.24, p ? -.62 : -.5); vm.scale.setScalar(p ? .36 : small ? .55 : .7); vm.position.copy(vmBase); };
 vmFit();
-const vmStd = new THREE.Group(); // the smooth gun shape, for every gun but Pixel, which hides it and shows its own
-// ---------- smooth ray gun: the Pixel gun's shape with round parts ----------
+const vmStd = new THREE.Group(); // the squared gun shape, for every gun but Pixel, which hides it and shows its own
+// ---------- squared ray gun: the Pixel gun's blocky shape, with soft edges in place of cubes ----------
 // The shop preview draws its side view from the same numbers, so change the gun here only.
-// Each piece: [part, axis, roundness, smooth, rows]. A row is [place, high, low, half width]: along the barrel (z; high and low are up and down from the barrel line) or down the grip (y; high and low are back and front)
-const GUNBODY = [[.268, .03, -.03, .028], [.25, .058, -.055, .05], [.2, .084, -.074, .068], [.1, .095, -.088, .075], [0, .092, -.09, .075], [-.1, .08, -.078, .068], [-.165, .062, -.061, .056], [-.2, .046, -.046, .046]];
-const ringRows = (z, r, d, w) => [0, 1, 2, 3, 4].map(i => { const a = i / 4 * Math.PI, q = r - d + d * Math.sin(a) * 2; return [z + w * Math.cos(a), q, -q, q]; });
+// Each piece: [part, axis, corner radius, rows]. A row is [place, high, low, half width]: along the barrel (z; high and low are up and down from the barrel line) or down the grip (y; high and low are back and front)
+const GUNBODY = [[.272, .05, -.05, .045], [.262, .06, -.06, .055], [.225, .084, -.09, .075], [-.125, .084, -.09, .075], [-.185, .058, -.06, .054], [-.2, .05, -.052, .046]], GUNEDGE = .02;
+// a block from z0 to z1 with cut-off edges
+const gunBlock = (z0, z1, hi, lo, w, b) => [[z0, hi - b, lo + b, w - b], [z0 - b, hi, lo, w], [z1 + b, hi, lo, w], [z1, hi - b, lo + b, w - b]];
 const GUNSHAPE = [
-  ['trim', 'z', 2.2, true, [[.19, .07, .05, .01], [.165, .112, .05, .022], [.06, .13, .05, .028], [-.05, .116, .05, .023], [-.15, .064, .04, .008]]], // top fin
-  ['grip', 'y', 2.6, true, [[-.05, .175, .06, .03], [-.1, .185, .09, .035], [-.15, .2, .112, .034], [-.2, .217, .13, .036], [-.225, .222, .134, .036]]],
-  ['trim', 'y', 2.6, false, [[-.214, .222, .13, .036], [-.219, .23, .124, .042], [-.24, .235, .128, .043], [-.247, .228, .135, .036]]], // foot of the grip
-  ['trim', 'z', 2, false, [[-.18, .053, -.053, .053], [-.2, .052, -.052, .052], [-.235, .042, -.042, .042], [-.268, .037, -.037, .037], [-.272, .06, -.06, .06], [-.278, .067, -.067, .067], [-.3, .067, -.067, .067], [-.306, .06, -.06, .06], [-.31, .03, -.03, .03]]], // nozzle and collar
-  ['accent', 'z', 2, false, [[-.3, .024, -.024, .024], [-.58, .024, -.024, .024]]], // barrel
-  ['trim', 'z', 2, false, [[-.552, .026, -.026, .026], [-.556, .042, -.042, .042], [-.57, .056, -.056, .056], [-.595, .067, -.067, .067], [-.625, .077, -.077, .077], [-.648, .083, -.083, .083], [-.657, .081, -.081, .081], [-.66, .074, -.074, .074], [-.66, .05, -.05, .05], [-.645, .048, -.048, .048]]], // muzzle bell
-  ['shell', 'z', 2.5, true, GUNBODY],
-  ['accent', 'z', 2, false, ringRows(-.182, .056, .005, .011)],
-  ['accent', 'z', 2, false, ringRows(-.605, .074, .006, .009)],
-  ['trim', 'z', 2.5, false, [[.242, .06, -.057, .053], [.24, .069, -.065, .06], [.222, .082, -.074, .069], [.205, .088, -.079, .073], [.2, .081, -.071, .066]]], // tail band
-  ['accent', 'z', 2, true, [[.297, .004, -.004, .004], [.292, .022, -.022, .022], [.278, .035, -.035, .035], [.258, .04, -.04, .04], [.245, .036, -.036, .036]]], // tail light
-  ['accent', 'z', 2, true, [[.158, .124, .114, .005], [.15, .139, .104, .017], [.13, .147, .1, .022], [.11, .141, .104, .017], [.102, .128, .116, .005]]] // sight
+  ['trim', 'z', .012, [[.2, .09, .05, .024], [.182, .122, .05, .034], [-.02, .122, .05, .034], [-.13, .08, .05, .03], [-.14, .07, .05, .026]]], // top block
+  ['grip', 'y', .014, [[-.06, .165, .07, .034], [-.13, .185, .098, .034], [-.2, .215, .126, .034], [-.222, .222, .132, .034]]],
+  ['trim', 'y', .014, [[-.208, .222, .124, .034], [-.214, .23, .118, .041], [-.244, .238, .124, .041], [-.25, .23, .132, .034]]], // foot of the grip
+  ['trim', 'y', .004, [[-.08, -.028, -.042, .012], [-.136, -.028, -.042, .012]]], // trigger guard: front, then bottom
+  ['trim', 'z', .004, [[.1, -.122, -.136, .012], [-.042, -.122, -.136, .012]]],
+  ['accent', 'y', .004, [[-.08, .045, .028, .008], [-.115, .034, .02, .008]]], // trigger
+  ['trim', 'z', .012, [[-.18, .05, -.05, .05], [-.262, .042, -.042, .042], [-.268, .062, -.062, .062], [-.274, .068, -.068, .068], [-.304, .068, -.068, .068], [-.31, .06, -.06, .06]]], // nozzle and collar
+  ['accent', 'z', .008, [[-.3, .024, -.024, .024], [-.58, .024, -.024, .024]]], // barrel
+  ['trim', 'z', .014, [[-.553, .05, -.05, .05], [-.572, .076, -.076, .076], [-.652, .076, -.076, .076], [-.66, .068, -.068, .068]]], // muzzle block
+  ['shell', 'z', GUNEDGE, GUNBODY],
+  ['accent', 'z', .016, gunBlock(-.176, -.198, .064, -.066, .06, .005)], // front band
+  ['accent', 'z', .015, gunBlock(-.594, -.618, .081, -.081, .081, .004)], // muzzle band
+  ['trim', 'z', .022, gunBlock(.222, .176, .09, -.096, .081, .005)], // tail band
+  ['accent', 'z', .012, gunBlock(.3, .264, .038, -.038, .036, .007)], // tail light
+  ['accent', 'z', .01, gunBlock(.166, .118, .148, .1, .022, .007)] // sight
 ];
-const GUNPANEL = {z0: .165, z1: -.13, y: -.002, h: .03, dots: [.115, .066, .017, -.032, -.081], r: .0125}, GUNGUARD = {z: .012, y: -.082, r: .042, t: .0065};
-// more rows in between, so curves look round
-function gunRows(st, smooth) {
-  if (!smooth) return st;
-  const o = [];
-  for (let i = 0; i < st.length - 1; i++) for (let k = 0; k < 3; k++) {
-    const a = st[Math.max(0, i - 1)], b = st[i], c = st[i + 1], d = st[Math.min(st.length - 1, i + 2)], t = k / 3;
-    o.push(b.map((v, q) => v + .5 * t * (c[q] - a[q] + t * (2 * a[q] - 5 * v + 4 * c[q] - d[q] + t * (3 * (v - c[q]) + d[q] - a[q])))));
+const GUNRING = gunBlock(.012, -.012, .064, -.064, .064, .004); // charge ring
+const GUNPANEL = {z0: .155, z1: -.115, y: -.004, h: .034, c: .012, dots: [.115, .067, .019, -.029, -.077], r: .0125, dc: .004};
+// soften the bends: every corner in the rows becomes a small curve
+function gunRows(st) {
+  const o = [st[0]], mix = (a, b, t) => a.map((v, q) => v + (b[q] - v) * t), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[3] - b[3]) || 1;
+  for (let i = 1; i < st.length - 1; i++) {
+    const p = st[i], a = mix(p, st[i - 1], Math.min(.4, .008 / far(p, st[i - 1]))), b = mix(p, st[i + 1], Math.min(.4, .008 / far(p, st[i + 1])));
+    o.push(a, mix(mix(a, b, .5), p, .5), b);
   }
   o.push(st[st.length - 1]); return o;
+}
+// outline of a square with round corners, as [across, up] from -1 to 1 half sizes; the flat sides stay flat
+function gunRect(w, h, r) {
+  const o = [], n = 3; r = Math.min(r, w * .9, h * .9);
+  for (const [sx, sy, a0] of [[1, 1, 0], [1, -1, 1], [-1, -1, 2], [-1, 1, 3]]) for (let k = 0; k <= n; k++) { const a = (a0 + k / n) * Math.PI / 2; o.push([sx * (w - r) + r * Math.sin(a), sy * (h - r) + r * Math.cos(a)]); }
+  o.push(o[0]); return o;
 }
 // half width of the body at z and height y
 function gunSide(z, y) {
   const B = GUNBODY; let i = 0; while (i < B.length - 2 && z < B[i + 1][0]) i++;
-  const t = (z - B[i][0]) / (B[i + 1][0] - B[i][0]), [, hi, lo, w] = B[i].map((v, q) => v + (B[i + 1][q] - v) * t), n = Math.abs((y - (hi + lo) / 2) / ((hi - lo) / 2));
-  return w * Math.pow(Math.max(0, 1 - Math.pow(n, 2.5)), 1 / 2.5);
+  const t = (z - B[i][0]) / (B[i + 1][0] - B[i][0]), [, hi, lo, w] = B[i].map((v, q) => v + (B[i + 1][q] - v) * t), e = Math.max(0, GUNEDGE - (hi - y), GUNEDGE - (y - lo));
+  return w - GUNEDGE + Math.sqrt(Math.max(0, GUNEDGE * GUNEDGE - e * e));
 }
 function gunGeos() {
   const parts = {}, bag = k => parts[k] || (parts[k] = {P: [], N: [], U: [], C: [], I: []}), v1 = new V(), v2 = new V(), v3 = new V();
@@ -11412,35 +11422,29 @@ function gunGeos() {
     for (const p of pts) b.P.push(p); for (const p of uv) b.U.push(p); for (const i of idx) b.I.push(i + o);
     for (let i = 0; i < n.count; i++) { const c = .86 + .3 * n.getY(i) + (n.getY(i) < 0 ? .12 * n.getY(i) : 0); b.N.push(n.getX(i), n.getY(i), n.getZ(i)); b.C.push(c, c, c); } // light top, darker belly, like the Pixel gun
   };
-  for (const [part, ax, pw, smooth, st] of GUNSHAPE) {
-    const R = gunRows(st, smooth), S = part === 'shell' ? 28 : part === 'accent' && !smooth ? 16 : 22, P = [], U = [], I = [], cp = v => Math.sign(v) * Math.pow(Math.abs(v), 2 / pw);
+  for (const [part, ax, r, st] of [...GUNSHAPE, ['ring', 'z', .016, GUNRING]]) {
+    const R = gunRows(st), P = [], U = [], I = []; let S = 0;
     const at = (s, m, x) => ax === 'z' ? [x, .03 + m, s] : [x, .03 + s, m];
-    for (const [s, hi, lo, w] of R) for (let j = 0; j <= S; j++) { const a = j / S * Math.PI * 2; P.push(...at(s, (hi + lo) / 2 + (hi - lo) / 2 * cp(Math.cos(a)), w * cp(Math.sin(a)))); U.push(s / .18, j / S * 3); }
+    for (const [s, hi, lo, w] of R) {
+      const q = gunRect(w, (hi - lo) / 2, r), len = [0]; S = q.length - 1;
+      for (let j = 1; j <= S; j++) len.push(len[j - 1] + Math.hypot(q[j][0] - q[j - 1][0], q[j][1] - q[j - 1][1]));
+      q.forEach(([x, y], j) => { P.push(...at(s, (hi + lo) / 2 + y, x)); U.push(s / .18, len[j] / len[S] * 3); });
+    }
     for (let i = 0; i < R.length - 1; i++) for (let j = 0; j < S; j++) { const a = i * (S + 1) + j, b = a + S + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
     for (const e of [0, R.length - 1]) { const c = P.length / 3, [s, hi, lo] = R[e]; P.push(...at(s, (hi + lo) / 2, 0)); U.push(s / .18, 0); for (let j = 0; j < S; j++) e ? I.push(c, e * (S + 1) + j + 1, e * (S + 1) + j) : I.push(c, j, j + 1); }
     put(part, P, U, I, S);
   }
-  // pills that lie on the side of the body: the dark panel and its lights. Their edge sinks into the body
-  const pill = (part, za, zb, y, h, up, n, m) => {
-    const r = h;
+  // plates that lie on the side of the body: the dark panel and its lights. Their edge sinks into the body
+  const plate = (part, za, zb, y, h, c0, up, n, m) => {
     for (const sd of [-1, 1]) {
-      const P = [], U = [], I = [], row = (z, k) => { const dz = Math.max(0, z - (za - r), (zb + r) - z), q = Math.sqrt(Math.max(0, r * r - dz * dz)); return k * q; };
+      const P = [], U = [], I = [], row = (z, k) => { const dz = Math.max(0, z - (za - c0), (zb + c0) - z); return k * (h - c0 + Math.sqrt(Math.max(0, c0 * c0 - dz * dz))); };
       for (let i = 0; i <= n; i++) { const c = (1 - Math.cos(i / n * Math.PI)) / 2, z = za + (zb - za) * c; for (let j = 0; j <= m; j++) { const yy = y + row(z, j / m * 2 - 1), e = i === 0 || i === n || j === 0 || j === m; P.push(sd * (gunSide(z, yy) + (e ? -.003 : up)), .03 + yy, z); U.push(0, 0); } }
       for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * (m + 1) + j, b = a + m + 1; sd > 0 ? I.push(a, b, a + 1, a + 1, b, b + 1) : I.push(a, a + 1, b, a + 1, b + 1, b); }
       put(part, P, U, I, 0);
     }
   };
-  const G = GUNPANEL; pill('trim', G.z0, G.z1, G.y, G.h, .003, 18, 4);
-  for (const z of G.dots) pill('light', z + G.r, z - G.r, G.y, G.r, .0065, 8, 4);
-  // trigger guard and trigger
-  const q = GUNGUARD, tube = (part, r, a0, a1, t, cz, cy, n) => {
-    const P = [], U = [], I = [], S = 8;
-    for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; for (let j = 0; j <= S; j++) { const b = j / S * Math.PI * 2, rr = r + t * Math.cos(b); P.push(t * Math.sin(b), .03 + cy + rr * Math.sin(a), cz + rr * Math.cos(a)); U.push(0, 0); } }
-    for (let i = 0; i < n; i++) for (let j = 0; j < S; j++) { const a = i * (S + 1) + j, b = a + S + 1; I.push(a, b, a + 1, a + 1, b, b + 1); }
-    put(part, P, U, I, S);
-  };
-  tube('trim', q.r, -Math.PI, 0, q.t, q.z, q.y, 16);
-  tube('accent', .035, -.9, .6, .005, q.z - .02, q.y - .005, 6);
+  const G = GUNPANEL; plate('trim', G.z0, G.z1, G.y, G.h, G.c, .003, 16, 4);
+  for (const z of G.dots) plate('light', z + G.r, z - G.r, G.y, G.r, G.dc, .0065, 8, 4);
   const out = {};
   for (const k in parts) { const b = parts[k], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.C, 3)); g.setIndex(b.I); out[k] = g; }
   return out;
@@ -11449,8 +11453,8 @@ function gunGeos() {
 const GUNK = 66 / .96, gunX = z => (.3 - z) * GUNK;
 let gunPaths = null;
 function gunPath() {
-  return gunPaths || (gunPaths = GUNSHAPE.map(([part, ax, , smooth, st]) => {
-    const R = gunRows(st, smooth), p = new Path2D(), pts = [...R.map(r => [r[0], r[1]]), ...R.slice().reverse().map(r => [r[0], r[2]])];
+  return gunPaths || (gunPaths = GUNSHAPE.map(([part, ax, , st]) => {
+    const R = gunRows(st), p = new Path2D(), pts = [...R.map(r => [r[0], r[1]]), ...R.slice().reverse().map(r => [r[0], r[2]])];
     pts.forEach(([s, m], i) => { const x = ax === 'z' ? gunX(s) : gunX(m), y = ax === 'z' ? -m * GUNK : -s * GUNK; i ? p.lineTo(x, y) : p.moveTo(x, y); }); p.closePath();
     return [part, p];
   }));
@@ -11462,19 +11466,19 @@ const GUNTONE = {
   Toxic: [0x0c140a, 0x39ff6a, 0x2c4a22], Crimson: [0x140306, 0xff1a3a, 0x5a0c14], Plasma: [0x0a0418, 0xb44dff, 0x2c1450], Glass: [0x5d8fa8, 0xeafaff, 0xd8f4ff],
   Lava: [0x140804, 0xff7a10, 0x3a1608], Circuit: [0x04100a, 'beam', 0x0e2a1c], Galaxy: [0x080420, 0xff5ae0, 0x2a1466]};
 const gunTone = (n, i, beam) => { const c = (GUNTONE[n] || GUNTONE.Standard)[i]; return c === 'beam' ? beam : c; };
-const gunSkin = {trim: null, accent: null, grip: null, light: new THREE.MeshBasicMaterial({color: 0x22f0ff})}, gunMesh = {}, gunPre = [];
+const gunSkin = {trim: null, accent: null, grip: null, light: new THREE.MeshBasicMaterial({color: 0x22f0ff})}, gunMesh = {}, gunPre = []; let ringGeo;
 {
   for (const k of ['trim', 'accent', 'grip']) gunSkin[k] = gunGloss(new THREE.MeshPhongMaterial({specular: 0, vertexColors: true, emissiveIntensity: .4}));
   const G = gunGeos(), hide = gunMat.clone(); hide.onBeforeCompile = gunMat.onBeforeCompile; hide.colorWrite = false; hide.transparent = true;
+  ringGeo = G.ring.translate(0, -.03, 0); delete G.ring;
   for (const k in G) { gunMesh[k] = new THREE.Mesh(G[k], gunSkin[k] || gunMat); vmStd.add(gunMesh[k]); }
   for (const k of ['shell', 'grip']) { const m = new THREE.Mesh(G[k], hide); m.visible = false; gunPre.push(m); vmStd.add(m); }
   vm.add(vmStd);
 }
 const coils = [], coilSize = i => 1.2 - i * .1; // the rings get smaller toward the muzzle
-const ringGeo = new THREE.TorusGeometry(.053, .0125, 8, 24);
-{ // bright on the outside, darker on the sides, so the four rings do not melt together
-  const p = ringGeo.attributes.position, C = [];
-  for (let i = 0; i < p.count; i++) { const q = Math.min(1, .45 + .9 * Math.max(0, (Math.hypot(p.getX(i), p.getY(i)) - .053) / .0125)); C.push(q, q, q); }
+{ // bright on the outside, darker on the front and back, so the four rings do not melt together
+  const N = ringGeo.attributes.normal, C = [];
+  for (let i = 0; i < N.count; i++) { const q = 1 - .6 * Math.pow(Math.abs(N.getZ(i)), 2); C.push(q, q, q); }
   ringGeo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
 }
 for (let i = 0; i < 4; i++) {
@@ -13992,14 +13996,12 @@ function drawPrev(cv, L, only, t, clear) {
       g.drawImage(pixPic(css(bcol)), 0, -(PIXROW + .5) * u, 66, PIXART.length * u); g.imageSmoothingEnabled = sm; g.shadowBlur = 0;
       PIXCOIL.forEach((c, i) => { g.fillStyle = lit > i ? css(bcol) : '#1a2a40'; g.fillRect(c * u, -2.5 * u, u, 5 * u); }); g.fillStyle = css(bcol); g.fillRect(66, -1.5 * u, 1.2, 3 * u);
     } else {
-    const skin = g.fillStyle, glow = g.shadowBlur, clear = gk === 'glass', all = gunPath(), body = all.findIndex(q => q[0] === 'shell'), tone = i => css(gunTone(gs[0], i, bcol)), G = GUNPANEL, q = GUNGUARD;
+    const skin = g.fillStyle, glow = g.shadowBlur, clear = gk === 'glass', all = gunPath(), body = all.findIndex(q => q[0] === 'shell'), tone = i => css(gunTone(gs[0], i, bcol)), G = GUNPANEL;
     // light on top, dark below, over everything drawn inside path p
     const shade = p => { g.save(); g.shadowBlur = 0; g.clip(p); const l = g.createLinearGradient(0, -8, 0, 17); l.addColorStop(0, 'rgba(255,255,255,.4)'); l.addColorStop(.28, 'rgba(255,255,255,0)'); l.addColorStop(.45, 'rgba(0,0,0,.12)'); l.addColorStop(.6, 'rgba(0,0,0,.35)'); g.fillStyle = l; g.fill(p); g.restore(); };
     const piece = ([k, p]) => { g.fillStyle = k === 'shell' || clear && k === 'grip' ? skin : tone({trim: 0, accent: 1, grip: 2}[k]); g.fill(p); if (!clear || k !== 'grip' && k !== 'shell') shade(p); };
     g.save();
     if (clear) for (const [k, p] of all) if (k === 'shell' || k === 'grip') { const o = new Path2D(); o.rect(-20, -40, 120, 90); o.addPath(p); g.clip(o, 'evenodd'); } // see-through: draw nothing behind the clear parts
-    g.strokeStyle = tone(0); g.lineWidth = q.t * 2 * GUNK; g.beginPath(); g.arc(gunX(q.z), -q.y * GUNK, q.r * GUNK, 0, Math.PI); g.stroke();
-    g.strokeStyle = tone(1); g.lineWidth = .7; g.beginPath(); g.arc(gunX(q.z - .02), (-q.y + .005) * GUNK, .035 * GUNK, Math.PI - .6, Math.PI + .9); g.stroke();
     all.slice(0, body).forEach(o => { if (!(clear && o[0] === 'grip')) piece(o); });
     g.restore();
     g.fillStyle = skin; g.shadowBlur = glow;
@@ -14008,11 +14010,11 @@ function drawPrev(cv, L, only, t, clear) {
     if (T && T.glow && gk !== 'galaxy') { g.shadowBlur = 0; g.globalCompositeOperation = 'lighter'; g.globalAlpha = gk === 'circuit' ? .35 + .65 * ((t % 1.6) / 1.6) : .8 + .2 * Math.sin(t * 2.2); g.fillStyle = pat(gk === 'circuit' ? tintC(T.glow, bcol) : T.glow, 0, gk === 'lava' ? -t * 5 : 0); shape(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
     g.shadowBlur = 0; shade(all[body][1]);
     if (clear) { g.strokeStyle = 'rgba(230,250,255,.8)'; g.lineWidth = .6; g.stroke(all[body][1]); }
-    const pill = (a, b, r) => { g.beginPath(); g.arc(a + r, -G.y * GUNK, r, Math.PI / 2, Math.PI * 1.5); g.arc(b - r, -G.y * GUNK, r, -Math.PI / 2, Math.PI / 2); g.fill(); };
-    g.fillStyle = tone(0); pill(gunX(G.z0), gunX(G.z1), G.h * GUNK);
-    g.globalAlpha = pulse; g.fillStyle = css(bcol); for (const z of G.dots) pill(gunX(z) - G.r * GUNK, gunX(z) + G.r * GUNK, G.r * GUNK); g.globalAlpha = 1;
+    const plate = (za, zb, h, r) => { const x = gunX(za), y = (-G.y - h) * GUNK, w = (za - zb) * GUNK, t = h * 2 * GUNK; r *= GUNK; g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + t, r); g.arcTo(x + w, y + t, x, y + t, r); g.arcTo(x, y + t, x, y, r); g.arcTo(x, y, x + w, y, r); g.fill(); };
+    g.fillStyle = tone(0); plate(G.z0, G.z1, G.h, G.c);
+    g.globalAlpha = pulse; g.fillStyle = css(bcol); for (const z of G.dots) plate(z + G.r, z - G.r, G.r, G.dc); g.globalAlpha = 1;
     all.slice(body + 1).forEach(piece);
-    g.fillStyle = css(bcol); for (let i = 0; i < 4; i++) { const r = .067 * coilSize(i) * GUNK; g.beginPath(); g.ellipse(gunX(-.345 - i * .06), 0, 1.05, r, 0, 0, 7); g.fill(); } g.fillRect(66, -3.5, 1.2, 7);
+    g.fillStyle = css(bcol); for (let i = 0; i < 4; i++) { const r = GUNRING[1][1] * coilSize(i) * GUNK; g.fillRect(gunX(-.345 - i * .06) - .9, -r, 1.8, r * 2); } g.fillRect(66, -3.5, 1.2, 7);
     }
     if (L.charm && CHARMS[L.charm]) { const a = Math.sin(t * 3.1) * .4 + Math.sin(t * 7.3) * .05; g.save(); g.translate(26, 6); g.rotate(a); g.strokeStyle = '#9a9ab0'; g.lineWidth = .8; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 9); g.stroke(); g.translate(0, 14); g.rotate(-a * .5); drawCharm2(g, CHARMS[L.charm][0], css(bcol), t); g.restore(); }
     g.restore();

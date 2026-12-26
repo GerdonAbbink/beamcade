@@ -1,4 +1,4 @@
-// Smooth ray gun: the shape of every gun but Pixel. Same tip and size as before, faces outward, light enough for phones, and see-through guns show only their outside.
+// Squared ray gun with soft edges: the shape of every gun but Pixel. Same tip and size as before, faces outward, light enough for phones, and see-through guns show only their outside.
 import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
@@ -31,7 +31,7 @@ for (const k in geos) {
 assert(Math.abs(box.min.z + .66) < .002 && box.max.z < .31, 'muzzle ends just behind the tip, where the beam starts');
 assert(box.max.x <= .085 && box.min.x >= -.085, 'as slim as the old gun');
 assert(tris < 6500, 'light enough for phones: ' + tris);
-for (const [, , , smooth, st] of GUNSHAPE) for (const r of gunRows(st, smooth)) assert(r[1] >= r[2] - 1e-9 && r[3] > 0, 'no piece turns inside out');
+for (const [, , , st] of GUNSHAPE) for (const r of gunRows(st)) assert(r[1] >= r[2] - 1e-9 && r[3] > 0, 'no piece turns inside out');
 
 // see-through guns, with stand-ins for the real parts
 const {mk, run} = new Function(part('function gunClear', 'const PIXS') + `
