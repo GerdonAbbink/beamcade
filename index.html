@@ -661,8 +661,9 @@ h1 span{color:var(--c)}
   display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;align-items:stretch
 }
 #pMulti .mpact .btn,#pMulti #lobbyCode{
-  width:100%;min-height:48px;margin:0;padding:8px 10px;font-size:14px
+  width:100%;min-height:80px;margin:0;padding:8px 10px;font-size:20px
 }
+#pMulti #lobbyCode{font-size:28px}
 #lobbyCode{
   background:var(--bgDeep);color:var(--l);border:1px solid var(--border);border-radius:6px;
   padding:10px 12px;font-weight:800;letter-spacing:.08em;min-height:48px;width:100%;text-transform:uppercase;text-align:center
@@ -674,16 +675,6 @@ h1 span{color:var(--c)}
 #pMulti .mprow > small{
   flex:none;font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--c);text-transform:uppercase;min-width:92px
 }
-#pMulti .mprow .grow{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-#mpPlayerRow{display:flex;align-items:stretch;gap:8px}
-#mpPlayerRow #mpPlayer{flex:1 1 auto;min-width:0}
-#mpPlayerName{font-weight:800;color:var(--namec,#fff)}
-#mpPlayerTitle{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--c);text-transform:uppercase}
-#mpLoadChip{
-  display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:999px;
-  border:1px solid #ffffff22;background:#0b0618;font-size:12px
-}
-#mpLoadChip i{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
 #mpQuick{
   width:100%;min-height:44px
 }
@@ -695,7 +686,6 @@ h1 span{color:var(--c)}
 #mpStats small{font-size:9px;color:var(--muted);letter-spacing:.08em}
 #pMulti #mpCodeShow{margin:0;font-weight:800;letter-spacing:.08em;color:var(--l);cursor:pointer}
 #pMulti.panel.framed:not([hidden]){display:flex;flex-direction:column;min-height:0}
-#pMulti #mpLoadout{flex:none;margin:0;min-height:40px;padding:6px 20px}
 #pMulti #mpQuick{flex:1 1 auto}
 #mpQuickActs{display:flex;gap:6px;flex:1 1 auto;min-width:0}
 #mpRefresh{flex:none;min-height:40px;padding:6px 12px}
@@ -1005,11 +995,11 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
     display:flex;flex-direction:column;gap:4px;flex:1 1 auto;min-height:0;overflow:hidden
   }
   #pMulti .mpact{gap:6px}
-  #pMulti .mpact .btn,#pMulti #lobbyCode{min-height:40px;font-size:12px;padding:4px 8px}
+  #pMulti .mpact .btn,#pMulti #lobbyCode{min-height:72px;font-size:17px;padding:4px 8px}
+  #pMulti #lobbyCode{font-size:24px}
   #pMulti .mprow{min-height:36px;padding:4px 8px;gap:6px}
   #pMulti .mprow > small{min-width:64px;font-size:9px}
-  #mpPlayerRow{gap:6px}
-  #pMulti #mpLoadout,#pMulti #mpQuick,#pMulti #mpRefresh{min-height:32px;padding:4px 10px;font-size:12px}
+  #pMulti #mpQuick,#pMulti #mpRefresh{min-height:32px;padding:4px 10px;font-size:12px}
   #mpPublicCard{padding:6px 8px;gap:4px}
   #mpPublicCard .mp-pub-hd{gap:6px}
   #mpLobbyCount,#mpLobbyState{font-size:10px}
@@ -1024,7 +1014,9 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
 }
 @media (max-height:400px) and (min-width:680px){
   #pMulti .mprow{min-height:32px;padding:3px 6px}
-  #pMulti .mpact .btn,#pMulti #lobbyCode{min-height:36px}
+}
+@media (max-height:360px) and (min-width:680px){
+  #pMulti .mpact .btn,#pMulti #lobbyCode{min-height:56px}
 }
 /* Play screen (#pMain) only: landscape phones keep a 2-column hero with full context and no scroll */
 @media (max-height:519px) and (min-width:680px){
@@ -2191,17 +2183,6 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
               <button class="btn alt" id="mpJoin">Join Room</button>
             </div>
             <p id="mpCodeShow" hidden title="Copy room code"></p>
-            <div id="mpPlayerRow">
-              <div class="mprow" id="mpPlayer">
-                <small>Player</small>
-                <div class="grow">
-                  <b id="mpPlayerName">Player</b>
-                  <span id="mpPlayerTitle" hidden></span>
-                  <span id="mpLoadChip"><i id="mpBeamDot"></i><span id="mpLoadText">Cyan · Standard</span></span>
-                </div>
-              </div>
-              <button type="button" class="btn alt" id="mpLoadout" data-p="pShop" data-from="pMulti">Loadout</button>
-            </div>
             <div class="mprow" id="mpPublicCard">
               <div class="mp-pub-hd">
                 <small>Public Lobbies</small>
@@ -14828,13 +14809,6 @@ function drawMulti() {
 }
 let openRows = [];
 function drawMpLobby() {
-  if ($('mpPlayerName')) { $('mpPlayerName').textContent = (typeof fbName === 'function' ? fbName() : 'Player') || 'Player'; $('mpPlayerName').style.color = nameCss() || ''; }
-  if ($('mpPlayerTitle')) { const t = titleOf(); $('mpPlayerTitle').hidden = !t; $('mpPlayerTitle').textContent = t; }
-  const beam = BEAMS[lk.beam] || BEAMS[0];
-  const gun = GUNS[lk.gun] || GUNS[0];
-  const bfx = BFX[lk.bfx] || BFX[0];
-  if ($('mpBeamDot')) { $('mpBeamDot').style.background = hex(beam[1]); $('mpBeamDot').style.color = hex(beam[1]); }
-  if ($('mpLoadText')) $('mpLoadText').textContent = beam[0] + ' · ' + bfx[0] + ' · ' + gun[0];
   let stats = {wins: 0, kills: 0, deaths: 0, bestStreak: 0};
   try { stats = Object.assign(stats, JSON.parse(localStorage.getItem('beamcade-mp-stats') || 'null') || {}); } catch (e) {}
   const kd = !(stats.deaths | 0) ? (stats.kills | 0).toFixed(2) : ((stats.kills | 0) / (stats.deaths | 0)).toFixed(2);
