@@ -9895,6 +9895,7 @@ const netFx = {
   },
   // a new always-open room starts with random weather and night, not with what you picked for your last room. Gives the night of round one
   freshRoom() { roomWx = roomNight = 'random'; return rollNight(roomNight); },
+  autoRound() { autoRound(); },
   roomGone(text) {
     if (overOnline) drawOver(text || true);
     if (!$('pScore').hidden) drawLastScore();
@@ -12506,34 +12507,36 @@ function endOnline(won, draw) {
 // The big button after a match. In a room the host picks the next round and the others wait for that (G, 2026-12-23)
 function againBtn(b) {
   const w = window.__mpWait;
-  b.disabled = w === 'guest';
+  const n = w && window.__mpNextIn ? window.__mpNextIn() : null;
+  b.disabled = w === 'guest' || n != null;
+  if (n != null) { b.textContent = nextText(n); return; }
   b.textContent = w === 'host' ? 'One more round' : w === 'guest' ? 'Waiting for host' : overOnline && window.__mpBack && window.__mpBack() ? 'Keep playing' : overOnline ? 'Play online' : 'Again';
 }
 function drawOver(gone) {
   againBtn($('play'));
   $('roomNote').textContent = gone ? (gone === true ? (window.__mpBack && window.__mpBack() ? 'The host left. Press Keep playing to go on with the others.' : 'The host left, so the room is closed.') : gone) : 'The next round starts by itself when the host is ready.';
   $('roomNote').hidden = !gone && window.__mpWait !== 'guest';
-  if (window.__mpWait === 'host' && window.__mpRoom && window.__mpRoom().auto) autoRound();
+  if (window.__mpNextIn && window.__mpNextIn() != null) autoRound();
 }
-// Always-open room: strangers do not wait for a host who looks at the scoreboard. When someone is waiting, the next round starts by
-// itself. With the dialog open the host gets longer to pick. Not while the page is hidden: the match would stand still for everyone.
-const AUTO_WAIT = 15, AUTO_PICK = 45;
-let autoT = 0, autoN = 0;
+// Always-open room: nobody waits for the host. The button counts down for everyone (G, 2026-12-26) and the host's page starts the round.
+// Not while that page is hidden: the match would stand still for everyone.
+let autoT = 0;
 function autoRound() {
-  clearInterval(autoT); autoN = 0;
-  autoT = setInterval(() => {
-    const r = window.__mpWait === 'host' && window.__mpRoom();
-    if (!r || !r.auto) { clearInterval(autoT); return; }
-    const open = $('roundDlg').open;
-    if (!r.guests) autoN = 0; else if (!document.hidden) autoN++;
-    if (!open) autoN = Math.min(autoN, AUTO_WAIT);
-    const left = (open ? AUTO_PICK : AUTO_WAIT) - autoN, text = 'The next round starts by itself in ' + left;
-    if (r.guests && left <= 0) { clearInterval(autoT); if (!open) rnd = roundOf(r); startRound(); return; }
-    if (overOnline) { $('roomNote').hidden = !r.guests; $('roomNote').textContent = text; }
-    if (open) { drawRoundWho(r); if (r.guests) $('roundWho').textContent += '. ' + text; }
-  }, 1000);
+  clearInterval(autoT);
+  autoT = setInterval(autoTick, 250);
+  autoTick();
 }
+function autoTick() {
+  const n = window.__mpNextIn();
+  if (n == null) { clearInterval(autoT); return; }
+  if (overOnline) { $('roomNote').hidden = true; againBtn($('play')); if ($('scoreRematch')) againBtn($('scoreRematch')); }
+  else if (window.__mpWait === 'guest') $('mpNote').textContent = 'You are in. ' + nextText(n);
+  if (n > 0 || window.__mpWait !== 'host' || document.hidden) return;
+  clearInterval(autoT); rnd = roundOf(window.__mpRoom()); startRound();
+}
+const nextText = n => n ? 'Next round in ' + n : 'Next round starts';
 function againOnline() {
+  if (window.__mpNextIn && window.__mpNextIn() != null) return;
   if (window.__mpWait === 'host') { roundAsk(); return; }
   const back = !window.__mpWait && window.__mpBack && window.__mpBack();
   showMenu('menu'); panel('pMulti');

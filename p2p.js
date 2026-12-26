@@ -1,5 +1,5 @@
 // BeamCade player-hosted WebRTC P2P. Host runs sim.js; guests predict/reconcile.
-import {createMatch, MAX_PLAYERS, TICK_HZ, SNAP_HZ, TICK_DT, BOT_NAMES, MATCH, clampRoundLen, clampMaxScore, cleanRules} from './sim.js';
+import {createMatch, MAX_PLAYERS, TICK_HZ, SNAP_HZ, TICK_DT, BOT_NAMES, MATCH, clampRoundLen, clampMaxScore, cleanRules, mulberry32} from './sim.js';
 import {
   encodeSnapshotShared, patchSnapshotClient, encodeInput, decode, toArrayBuffer,
   C_INPUT, C_PING
@@ -77,14 +77,16 @@ export function pickOpenLobby(list) {
 const hasSeat = r => !!(r && r.code && r.isPublic === true && (r.players | 0) < (r.maxPlayers == null ? 8 : r.maxPlayers | 0));
 
 // Always-open rooms: rows in the public list that become a real room when someone presses one.
-// Everybody gets the same three on the same day (UTC), so people who press the same row meet. Nothing runs until then.
+// The code names only the mode, so everybody who presses that mode meets, whatever map the room is on by now.
+// Modes change every day (UTC), maps are random and change every 10 minutes. Nothing runs until someone presses.
 export const OPEN_ROOMS = 3;
+export const OPEN_WAIT = 15; // seconds between two rounds
 const OPEN_MODES = [1, 2, 4, 3]; // the first row is always Free-for-all, the other two take turns
 export function openRooms(now = Date.now()) {
-  const day = Math.floor(now / 86400000), n = MAP_NAMES.length;
-  return [0, OPEN_MODES[day % 4], OPEN_MODES[(day + 1) % 4]].map((mode, i) => {
-    const arena = (day + i * Math.floor(n / OPEN_ROOMS)) % n;
-    return {code: 'OPEN-' + arena + '-' + mode, arena, mode, map: mapNameOf(arena)};
+  const day = Math.floor(now / 86400000), rnd = mulberry32(Math.floor(now / 600000)), maps = MAP_NAMES.map((n, i) => i);
+  return [0, OPEN_MODES[day % 4], OPEN_MODES[(day + 1) % 4]].map(mode => {
+    const arena = maps.splice(Math.floor(rnd() * maps.length), 1)[0];
+    return {code: 'OPEN-' + mode, arena, mode, map: mapNameOf(arena)};
   });
 }
 
@@ -95,11 +97,11 @@ export function fillRooms(lobbies, rooms = openRooms()) {
     .slice(0, Math.max(0, OPEN_ROOMS - rows.filter(hasSeat).length));
 }
 
-// How such a room is played: 5 bots, or 3 against 3 in the team modes. auto = the next round starts by itself
+// How such a room is played: full of bots, a player takes a bot's seat. auto = the next round starts by itself, on a random map
 export function openRoomOpts(room) {
-  const team = room.mode === 1 || room.mode === 2;
-  return {code: room.code, arena: room.arena, mode: room.mode, botCount: 5, isPublic: true, auto: true, matchLen: room.matchLen, maxScore: room.maxScore,
-    rules: {...(team ? {teams: 2, size: 3} : {}), ...room.rules}};
+  const team = room.mode === 1 || room.mode === 2, auto = room.auto !== false;
+  return {code: room.code, arena: room.arena, mode: room.mode, botCount: MAX_PLAYERS - 1, isPublic: true, auto, nextMap: auto ? 'random' : 'same', matchLen: room.matchLen, maxScore: room.maxScore,
+    rules: {...(team ? {teams: 2, size: MAX_PLAYERS / 2} : {}), ...room.rules}};
 }
 
 export async function fetchLobbies(httpBase) {
@@ -464,7 +466,8 @@ export class HostMatch {
       matchLen: this.matchLen,
       maxScore: this.maxScore,
       rules: this.rules,
-      isPublic: extra.isPublic === true
+      isPublic: extra.isPublic === true,
+      auto: extra.auto === true
     };
   }
 }
@@ -535,6 +538,9 @@ export class P2PHost extends Emitter {
   endRound() {
     this.resting = true;
     this._sendMeta();
+    if (!this.auto) return;
+    this.nextAt = Date.now() + OPEN_WAIT * 1000;
+    for (const peer of this.peers.values()) if (peer.welcomed) this._sendEvents(peer, {t: 'next', left: OPEN_WAIT});
   }
 
   // Same room, same players, new match
@@ -584,7 +590,7 @@ export class P2PHost extends Emitter {
   _emitHostWelcome() {
     if (this._gameWelcomed) return;
     this._gameWelcomed = true;
-    this.emit('welcome', this.game.welcomeFor(this.game.seats[0], {code: this.code, playerId: 'host', isPublic: this.isPublic === true}));
+    this.emit('welcome', this.game.welcomeFor(this.game.seats[0], {code: this.code, playerId: 'host', isPublic: this.isPublic === true, auto: this.auto}));
     this.emit('match', {seed: this.seed, arena: this.arena, mode: this.mode, code: this.code, slot: 0, names: this.game.names()});
   }
 
@@ -681,8 +687,8 @@ export class P2PHost extends Emitter {
     if (peer.welcomed || !this.peers.has(peer.id)) return;
     peer.welcomed = true;
     peer.lastPong = Date.now();
-    if (this.resting) { this._sendEvents(peer, {t: 'wait', code: this.code}); return; }
-    const w = this.game.welcomeFor(peer.seat, {code: this.code, playerId: peer.id, isPublic: this.isPublic === true});
+    if (this.resting) { this._sendEvents(peer, {t: 'wait', code: this.code, ...(this.auto ? {left: Math.max(0, (this.nextAt - Date.now()) / 1000)} : {})}); return; }
+    const w = this.game.welcomeFor(peer.seat, {code: this.code, playerId: peer.id, isPublic: this.isPublic === true, auto: this.auto});
     this._sendEvents(peer, w);
     this._sendEvents(peer, {t: 'match', seed: this.seed, arena: this.arena, mode: this.mode, code: this.code, slot: peer.seat.id, names: this.game.names()});
   }
@@ -988,6 +994,7 @@ export class P2PGuest extends Emitter {
       this._startHb();
       return;
     }
+    if (msg.t === 'next') { this.emit('next', msg); return; }
     if (msg.t === 'removed') { this._hostGone = true; this.leave(); this.emit('removed', msg); return; }
     if (msg.t === 'match') { this.emit('match', msg); return; }
     if (msg.t === 'event') { this.emit('event', msg); return; }

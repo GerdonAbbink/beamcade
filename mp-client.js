@@ -187,6 +187,13 @@ function privateBotsOn() {
   return true;
 }
 
+// Always-open room between two rounds: when the next one starts. The host has the clock, guests get the seconds that are left
+let nextAt = 0;
+const nextIn = m => { nextAt = m && Number.isFinite(m.left) ? Date.now() + m.left * 1000 : 0; };
+window.__mpNextIn = () => {
+  const at = window.__mpWait === 'host' ? hostSess && hostSess.auto && hostSess.nextAt : window.__mpWait === 'guest' && nextAt;
+  return at ? Math.max(0, Math.ceil((at - Date.now()) / 1000)) : null;
+};
 function bindTransport(t) {
   transport = t;
   t.on('status', s => {
@@ -230,8 +237,8 @@ function bindTransport(t) {
     remoteMesh.clear();
     resetFeel();
     window.__mpWait = '';
-    backRoom = null;
-    pubRoom = !hostSess && w.isPublic === true && w.code ? {code: w.code, arena: w.arena, mode: w.mode, map: mapNameOf(w.arena), matchLen: w.matchLen, maxScore: w.maxScore, rules} : null;
+    backRoom = null; nextAt = 0;
+    pubRoom = !hostSess && w.isPublic === true && w.code ? {code: w.code, arena: w.arena, mode: w.mode, map: mapNameOf(w.arena), matchLen: w.matchLen, maxScore: w.maxScore, rules, auto: w.auto === true} : null;
     window.__mpMenu = false; // it can still be open: photo mode at the end of the last round
     bc.netFx.roundStart();
     window.__mpOn = true;
@@ -250,11 +257,14 @@ function bindTransport(t) {
     else if (window.__mpWait) hostGone(text);
     else if (!mpRun.ended) dropGuestToLobby(text);
   });
-  t.on('wait', () => {
+  t.on('wait', m => {
     if (helloWait) helloWait.ok();
     window.__mpWait = 'guest';
     note('You are in. Waiting for host to start the next round.');
+    nextIn(m);
+    if (nextAt) bc.netFx.autoRound();
   });
+  t.on('next', m => { nextIn(m); if (window.__mpWait === 'guest') bc.netFx.autoRound(); });
   t.on('match', info => {
     names = {};
     (info.names || []).forEach(n => { if (n) { names[n.id] = n; const e = entOf(n.id); if (e) e.rfx = n.rfx | 0; } });
@@ -818,6 +828,7 @@ function keepRoom() { if (pubRoom) backRoom = {...pubRoom, at: Date.now()}; }
 function hostGone(text) {
   window.__mpLeave();
   if (!text) keepRoom();
+  if (backRoom && backRoom.auto) { backRoom.arena = nextArena(backRoom.arena, 'random', MAP_NAMES.length); backRoom.map = mapNameOf(backRoom.arena); } // that round was over: another map
   note(text || 'Host left — room closed');
   bc.netFx.roomGone(text);
 }
