@@ -6,7 +6,7 @@ import {
   P2PHost, P2PGuest, defaultP2pUrl, makeRoomCode, normalizeRoomCode,
   PUBLIC_ROOM_CODE, rememberRecentRoom, loadRecentRooms, loadMpStats, saveMpStats,
   applyMpKill, applyMpMatchEnd, mpWon, mpDraw, mpMatchXp, nextQuickPlayAction,
-  fetchLobbies, pickOpenLobby, nextArena, mapNameOf, MAP_NAMES
+  fetchLobbies, pickOpenLobby, nextArena, mapNameOf, MAP_NAMES, openRooms, fillRooms, openRoomOpts
 } from './p2p.js';
 import {
   RECON_EASE_MS, lerpYaw, lerpPitch, reconDist, shouldHardSnap, easeRecon,
@@ -230,6 +230,8 @@ function bindTransport(t) {
     remoteMesh.clear();
     resetFeel();
     window.__mpWait = '';
+    backRoom = null;
+    pubRoom = !hostSess && w.isPublic === true && w.code ? {code: w.code, arena: w.arena, mode: w.mode, map: mapNameOf(w.arena), matchLen: w.matchLen, maxScore: w.maxScore, rules} : null;
     window.__mpMenu = false; // it can still be open: photo mode at the end of the last round
     bc.netFx.roundStart();
     window.__mpOn = true;
@@ -802,17 +804,20 @@ const wasRemoved = code => removedRooms().some(r => r.code === normalizeRoomCode
 
 function dropGuestToLobby(text) {
   window.__mpLeave();
+  if (!text) keepRoom();
   try { if (bc.cdClear) bc.cdClear(); } catch (e) {}
   try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
   try { bc.state = 'menu'; } catch (e) {}
   try { if (bc.showMenu) bc.showMenu('menu'); } catch (e) {}
   try { if (bc.panel) bc.panel('pMulti'); } catch (e) {}
-  note(text || 'Host left — room closed');
+  note(text || (backRoom ? 'The host left. Press Keep playing to go on with the others.' : 'Host left — room closed'));
 }
+function keepRoom() { if (pubRoom) backRoom = {...pubRoom, at: Date.now()}; }
 
 // The host left while you waited for the next round: the scoreboard stays, the button goes back to Play online
 function hostGone(text) {
   window.__mpLeave();
+  if (!text) keepRoom();
   note(text || 'Host left — room closed');
   bc.netFx.roomGone(text);
 }
@@ -841,9 +846,9 @@ window.__mpEnd = function () {
 // The settings of this round (or the one that just ended), and who else is in the room
 window.__mpRoom = function () {
   if (!hostSess) return null;
-  const {mode, arena, maxBots, matchLen, maxScore, rules, isPublic, seed, maxPlayers, closed, nextMap} = hostSess;
+  const {mode, arena, maxBots, matchLen, maxScore, rules, isPublic, seed, maxPlayers, closed, nextMap, auto} = hostSess;
   const people = [...hostSess.peers.values()].map(p => ({id: p.id, name: p.seat.name === 'Player' ? 'Player ' + (p.seat.id + 1) : p.seat.name}));
-  return {mode, arena, botCount: maxBots, matchLen, maxScore, rules, isPublic, seed, maxPlayers, closed, nextMap, people, guests: people.length};
+  return {mode, arena, botCount: maxBots, matchLen, maxScore, rules, isPublic, seed, maxPlayers, closed, nextMap, auto, people, guests: people.length};
 };
 // Host: send a player out, and close or open the door
 window.__mpKick = id => !!hostSess && hostSess.kick(id);
@@ -855,8 +860,8 @@ window.__mpNext = async function (opt = {}) {
   if (!hostSess) return;
   if (hostSess.connected) { hostSess.nextRound({...opt, maxBots: opt.botCount}); return; }
   // the line to the room was lost while you waited: open it again under the same code
-  const {code, isPublic, closed} = hostSess;
-  try { await hostP2p({...opt, code, isPublic, closed}); }
+  const {code, isPublic, closed, auto} = hostSess;
+  try { await hostP2p({...opt, code, isPublic, closed, auto}); }
   catch (e) { window.__mpLeave(); bc.showMenu('menu'); bc.panel('pMulti'); note('Host failed: ' + e.message); }
 };
 
@@ -922,7 +927,7 @@ async function hostP2p(opt = {}) {
     workerUrl: base, code, name: playerName(), rfx: playerRfx(), mode, arena, bots, maxBots: botCount, seed: opt.seed,
     deferWelcome: !!opt.deferWelcome, isPublic: opt.isPublic === true, map: opt.map || mapNameOf(arena),
     matchLen: clampRoundLen(opt.matchLen == null ? MATCH : opt.matchLen), maxScore: opt.maxScore, rules: opt.rules,
-    maxPlayers: opt.maxPlayers, closed: opt.closed, nextMap: opt.nextMap
+    maxPlayers: opt.maxPlayers, closed: opt.closed, nextMap: opt.nextMap, auto: opt.auto
   });
   bindTransport(hostSess);
   hostSess.on('snapshot-host', snap => {
@@ -962,35 +967,50 @@ async function refreshLobbies() {
 window.__mpRefreshLobbies = refreshLobbies;
 window.__mpRecentRooms = function () { return loadRecentRooms(); };
 
+// Press an always-open room: be its host, or join the player who was faster. No seat there: an own room with the same map and mode
+async function playOpen(room) {
+  const night = bc.netFx.freshRoom(), opt = openRoomOpts({...room, rules: room.rules || {night}});
+  const host = async code => {
+    try { await hostP2p({...opt, code, deferWelcome: true}); return ''; }
+    catch (e) {
+      try { if (hostSess) hostSess.leave(); } catch (er) {}
+      hostSess = null;
+      transport = net;
+      if (nextQuickPlayAction('host', e.message) !== 'rejoin') throw e;
+      return 'taken';
+    }
+  };
+  if (!wasRemoved(room.code)) {
+    if (!await host(room.code)) return;
+    try { await joinP2p(room.code); return; } catch (e) {} // full, or the host just left
+  }
+  if (await host(makeRoomCode())) throw new Error('try again');
+}
+let opening = false; // one press at a time
+window.__mpOpen = async function (room) {
+  if (opening || !room) return;
+  opening = true;
+  try { await playOpen(room); }
+  catch (e) { note('Could not open the room: ' + e.message); }
+  finally { opening = false; }
+};
+window.__mpOpenRows = lobbies => netMode() === 'p2p' ? fillRooms(lobbies) : [];
+
+// The host of a public room left: for two minutes the others can go on in the same room. The first one to press is the new host
+const BACK_MS = 120000;
+let pubRoom = null, backRoom = null;
+window.__mpBack = () => backRoom && Date.now() - backRoom.at < BACK_MS ? backRoom : null;
+
 window.__mpQuick = async function () {
   if (netMode() === 'p2p') {
     try {
       const lobbies = await refreshLobbies();
       const open = pickOpenLobby(lobbies.filter(r => !wasRemoved(r.code)));
       if (open && open.code) {
-        try {
-          await joinP2p(open.code);
-          return;
-        } catch (e) {
-          try { if (transport && transport.leave) transport.leave(); } catch (er) {}
-        }
+        try { await joinP2p(open.code); return; }
+        catch (e) {} // full or gone by now: play in an open room
       }
-      const code = makeRoomCode();
-      try {
-        await hostP2p({code, arena: 0, mode: 0, botCount: 4, bots: true, isPublic: true, deferWelcome: true});
-        return;
-      } catch (e) {
-        const act = nextQuickPlayAction('host', e.message);
-        try { if (hostSess) hostSess.leave(); } catch (er) {}
-        hostSess = null;
-        if (act === 'rejoin') {
-          await joinP2p(code);
-          return;
-        }
-        const again = pickOpenLobby((await refreshLobbies()).filter(r => !wasRemoved(r.code)));
-        if (again && again.code) { await joinP2p(again.code); return; }
-        note('Quick Play failed: ' + e.message);
-      }
+      await playOpen(openRooms()[0]);
     } catch (e) { note('Quick Play failed: ' + e.message); }
     return;
   }

@@ -72,7 +72,34 @@ export function mapNameOf(arena) {
 
 export function pickOpenLobby(list) {
   const rows = Array.isArray(list) ? list : [];
-  return rows.find(r => r && r.code && r.isPublic === true && (r.players | 0) < (r.maxPlayers == null ? 8 : r.maxPlayers | 0)) || null;
+  return rows.filter(hasSeat).sort((a, b) => (b.players | 0) - (a.players | 0))[0] || null; // the room with the most people
+}
+const hasSeat = r => !!(r && r.code && r.isPublic === true && (r.players | 0) < (r.maxPlayers == null ? 8 : r.maxPlayers | 0));
+
+// Always-open rooms: rows in the public list that become a real room when someone presses one.
+// Everybody gets the same three on the same day (UTC), so people who press the same row meet. Nothing runs until then.
+export const OPEN_ROOMS = 3;
+const OPEN_MODES = [1, 2, 4, 3]; // the first row is always Free-for-all, the other two take turns
+export function openRooms(now = Date.now()) {
+  const day = Math.floor(now / 86400000), n = MAP_NAMES.length;
+  return [0, OPEN_MODES[day % 4], OPEN_MODES[(day + 1) % 4]].map((mode, i) => {
+    const arena = (day + i * Math.floor(n / OPEN_ROOMS)) % n;
+    return {code: 'OPEN-' + arena + '-' + mode, arena, mode, map: mapNameOf(arena)};
+  });
+}
+
+// The open rows that fill the list up to three. Not the ones that are a real room already
+export function fillRooms(lobbies, rooms = openRooms()) {
+  const rows = Array.isArray(lobbies) ? lobbies : [];
+  return rooms.filter(o => !rows.some(r => r.code === o.code || hasSeat(r) && r.map === o.map && (r.mode | 0) === o.mode))
+    .slice(0, Math.max(0, OPEN_ROOMS - rows.filter(hasSeat).length));
+}
+
+// How such a room is played: 5 bots, or 3 against 3 in the team modes. auto = the next round starts by itself
+export function openRoomOpts(room) {
+  const team = room.mode === 1 || room.mode === 2;
+  return {code: room.code, arena: room.arena, mode: room.mode, botCount: 5, isPublic: true, auto: true, matchLen: room.matchLen, maxScore: room.maxScore,
+    rules: {...(team ? {teams: 2, size: 3} : {}), ...room.rules}};
 }
 
 export async function fetchLobbies(httpBase) {
@@ -482,6 +509,7 @@ export class P2PHost extends Emitter {
     this.deferWelcome = !!opt.deferWelcome;
     this._gameWelcomed = false;
     this.isPublic = opt.isPublic === true;
+    this.auto = opt.auto === true; // always-open room: the next round starts by itself
     this.resting = false; // between two rounds
   }
 
