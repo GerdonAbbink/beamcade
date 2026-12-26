@@ -151,7 +151,7 @@ function testDesktopGateAndCache() {
   const desktop = {nav: {userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', maxTouchPoints: 0, platform: 'Win32'}, matchMedia: q => q.indexOf('fine') >= 0};
   assert(ctx.bcWantAutoFs(desktop) === false, 'desktop no auto fs');
   assert(/fullscreenchange', resize\)/.test(html) && /webkitfullscreenchange', resize\)/.test(html), 'fullscreenchange still resizes');
-  assert(/beamcade-v119/.test(sw), 'sw v119');
+  assert(/beamcade-v120/.test(sw), 'sw v120');
 }
 
 const tests = [

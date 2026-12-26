@@ -149,11 +149,11 @@ function testLobbyUi() {
   assert(/id="mpWins"/.test(multi) && /id="mpKills"/.test(multi) && /K\/D/.test(multi) && /BEST STREAK/.test(multi), 'record strip');
   assert(!/P2P|Cloudflare|Signaling Worker URL/.test(multi), 'no technical labels');
   assert(/beamcade-recent-rooms/.test(mp) || /rememberRecentRoom/.test(mp), 'recent persist wired');
-  assert(/fetchLobbies/.test(mp) && /pickOpenLobby/.test(mp) && /isPublic: true/.test(mp), 'quick play lobby flow');
+  assert(/fetchLobbies/.test(mp) && /pickOpenLobby/.test(mp) && /playOpen\(openRooms\(\)\[0\]\)/.test(mp), 'quick play lobby flow');
   assert(/saveMpStats/.test(mp) && /loadMpStats/.test(mp), 'stats wired');
   assert(/r\.isPublic === true/.test(html), 'lobby list hides private');
   assert(/isPublic: pub/.test(mp) && /isPublic === true/.test(mp), 'client sends public only when selected');
-  assert(/beamcade-v119/.test(sw), 'sw bumped');
+  assert(/beamcade-v120/.test(sw), 'sw bumped');
   assert(/class RoomDO/.test(worker) && /no host/.test(signal) && /\/lobbies/.test(worker), 'worker handshake + lobbies');
 }
 

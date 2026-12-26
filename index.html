@@ -1012,7 +1012,7 @@ body.pixels #ann{top:64%}body.pixels #ann .a.s{font-size:20px}
   #mpPublicCard{padding:6px 8px;gap:4px}
   #mpPublicCard .mp-pub-hd{gap:6px}
   #mpLobbyCount,#mpLobbyState{font-size:10px}
-  #mpLobbies{max-height:84px}
+  #mpLobbies{max-height:102px}
   #mpLobbies:empty{display:none}
   #mpLobbies .lobby{padding:3px 6px;min-height:28px;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr) 44px auto;gap:6px}
   #mpLobbies .lobby .btn{min-height:26px;min-width:52px;padding:2px 8px;font-size:11px}
@@ -9893,6 +9893,9 @@ const netFx = {
     overLater = photoOver = null; dropHeld();
     $('photobar').hidden = $('photolayer').hidden = $('shot').hidden = true;
   },
+  // a new always-open room starts with random weather and night, not with what you picked for your last room. Gives the night of round one
+  freshRoom() { roomWx = roomNight = 'random'; return rollNight(roomNight); },
+  autoRound() { autoRound(); },
   roomGone(text) {
     if (overOnline) drawOver(text || true);
     if (!$('pScore').hidden) drawLastScore();
@@ -12504,17 +12507,40 @@ function endOnline(won, draw) {
 // The big button after a match. In a room the host picks the next round and the others wait for that (G, 2026-12-23)
 function againBtn(b) {
   const w = window.__mpWait;
-  b.disabled = w === 'guest';
-  b.textContent = w === 'host' ? 'One more round' : w === 'guest' ? 'Waiting for host' : overOnline ? 'Play online' : 'Again';
+  const n = w && window.__mpNextIn ? window.__mpNextIn() : null;
+  b.disabled = w === 'guest' || n != null;
+  if (n != null) { b.textContent = nextText(n); return; }
+  b.textContent = w === 'host' ? 'One more round' : w === 'guest' ? 'Waiting for host' : overOnline && window.__mpBack && window.__mpBack() ? 'Keep playing' : overOnline ? 'Play online' : 'Again';
 }
 function drawOver(gone) {
   againBtn($('play'));
-  $('roomNote').textContent = gone ? (gone === true ? 'The host left, so the room is closed.' : gone) : 'The next round starts by itself when the host is ready.';
+  $('roomNote').textContent = gone ? (gone === true ? (window.__mpBack && window.__mpBack() ? 'The host left. Press Keep playing to go on with the others.' : 'The host left, so the room is closed.') : gone) : 'The next round starts by itself when the host is ready.';
   $('roomNote').hidden = !gone && window.__mpWait !== 'guest';
+  if (window.__mpNextIn && window.__mpNextIn() != null) autoRound();
 }
+// Always-open room: nobody waits for the host. The button counts down for everyone (G, 2026-12-26) and the host's page starts the round.
+// Not while that page is hidden: the match would stand still for everyone.
+let autoT = 0;
+function autoRound() {
+  clearInterval(autoT);
+  autoT = setInterval(autoTick, 250);
+  autoTick();
+}
+function autoTick() {
+  const n = window.__mpNextIn();
+  if (n == null) { clearInterval(autoT); return; }
+  if (overOnline) { $('roomNote').hidden = true; againBtn($('play')); if ($('scoreRematch')) againBtn($('scoreRematch')); }
+  else if (window.__mpWait === 'guest') $('mpNote').textContent = 'You are in. ' + nextText(n);
+  if (n > 0 || window.__mpWait !== 'host' || document.hidden) return;
+  clearInterval(autoT); rnd = roundOf(window.__mpRoom()); startRound();
+}
+const nextText = n => n ? 'Next round in ' + n : 'Next round starts';
 function againOnline() {
-  if (window.__mpWait === 'host') roundAsk();
-  else { showMenu('menu'); panel('pMulti'); }
+  if (window.__mpNextIn && window.__mpNextIn() != null) return;
+  if (window.__mpWait === 'host') { roundAsk(); return; }
+  const back = !window.__mpWait && window.__mpBack && window.__mpBack();
+  showMenu('menu'); panel('pMulti');
+  if (back) window.__mpOpen(back);
 }
 // ---------- next round dialog ----------
 // Only for the host. It starts with the settings of the last round and leaves your own Customize picks alone.
@@ -12525,10 +12551,12 @@ function pickNext(r, how) {
   return nextPick.arena;
 }
 function drawRoundWho(r) { $('roundWho').textContent = r.guests ? r.guests + (r.guests === 1 ? ' player is' : ' players are') + ' waiting for you' : 'Nobody else is in the room now'; }
+// the settings of the last round, with the next map
+function roundOf(r) { return {mode: r.mode, arena: pickNext(r, r.nextMap), cap: r.maxPlayers, next: r.nextMap, bots: r.botCount, len: r.matchLen, wx: roomWx, night: roomNight, diff: r.rules.diff, theme: r.rules.theme || theme, teams: r.rules.teams, size: r.rules.size || tsize, adv: advClean(r.rules), pub: r.isPublic, tab: 'round', max: {[r.mode]: r.maxScore}}; }
 function roundAsk() {
   const r = window.__mpRoom && window.__mpRoom(); if (!r) return;
   sureId = '';
-  rnd = {mode: r.mode, arena: pickNext(r, r.nextMap), cap: r.maxPlayers, next: r.nextMap, bots: r.botCount, len: r.matchLen, wx: roomWx, night: roomNight, diff: r.rules.diff, theme: r.rules.theme || theme, teams: r.rules.teams, size: r.rules.size || tsize, adv: advClean(r.rules), pub: r.isPublic, tab: 'round', max: {[r.mode]: r.maxScore}};
+  rnd = roundOf(r);
   drawRoundWho(r);
   drawRound();
   if (!$('roundDlg').open) $('roundDlg').showModal();
@@ -12561,10 +12589,11 @@ $('roundRows').addEventListener('click', e => {
   $('roundRows').querySelector(`[data-k="${k}"][data-v="${v}"]`).focus();
 });
 $('roundBack').addEventListener('click', () => $('roundDlg').close());
-$('roundStart').addEventListener('click', () => {
-  $('roundDlg').close(); initAudio(); if (window.bcEnterFs) window.bcEnterFs(); roomWx = rnd.wx; roomNight = rnd.night;
+$('roundStart').addEventListener('click', () => { $('roundDlg').close(); initAudio(); if (window.bcEnterFs) window.bcEnterFs(); startRound(); });
+function startRound() {
+  roomWx = rnd.wx; roomNight = rnd.night;
   window.__mpNext({maxPlayers: rnd.cap, nextMap: rnd.next, mode: rnd.mode, arena: rnd.arena, botCount: rnd.bots, bots: rnd.bots > 0, matchLen: rnd.len, maxScore: clampMaxScore(rnd.mode, rnd.max[rnd.mode]), seed: roomSeed(rnd.wx, rnd.arena), rules: {night: rollNight(rnd.night), diff: rnd.diff, theme: rnd.theme, teams: rnd.teams, size: rnd.size, ...(rnd.pub ? {} : advSend(rnd.adv))}});
-});
+}
 function dropHeld() { overHeld = false; $('menu').classList.remove('held'); $('pPause').hidden = true; }
 // leave the match without results
 $('exitMatch').addEventListener('click', () => {
@@ -14796,6 +14825,7 @@ function drawMulti() {
   drawMpLobby();
   if (typeof window.__mpRefreshLobbies === 'function') window.__mpRefreshLobbies();
 }
+let openRows = [];
 function drawMpLobby() {
   if ($('mpPlayerName')) { $('mpPlayerName').textContent = (typeof fbName === 'function' ? fbName() : 'Player') || 'Player'; $('mpPlayerName').style.color = nameCss() || ''; }
   if ($('mpPlayerTitle')) { const t = titleOf(); $('mpPlayerTitle').hidden = !t; $('mpPlayerTitle').textContent = t; }
@@ -14814,7 +14844,7 @@ function drawMpLobby() {
   const lobbies = (Array.isArray(window.__mpLobbies) ? window.__mpLobbies : []).filter(r => r && r.isPublic === true);
   const box = $('mpLobbies'), emptyL = $('mpLobbyEmpty');
   const MODE_SHORT = ['Free-for-all', 'Team battle', 'Capture flag', 'Last standing', 'King of the hill', 'Rail race', 'Training'];
-  if ($('mpLobbyCount')) $('mpLobbyCount').textContent = lobbies.length + ' live';
+  if ($('mpLobbyCount')) { $('mpLobbyCount').hidden = !lobbies.length; $('mpLobbyCount').textContent = lobbies.length + ' live'; }
   if ($('mpLobbyState')) { const busy = !!window.__mpLobbyBusy; $('mpLobbyState').textContent = busy ? 'Refreshing…' : 'Ready'; $('mpLobbyState').classList.toggle('busy', busy); }
   if (box) {
     box.innerHTML = lobbies.map(r => {
@@ -14822,8 +14852,13 @@ function drawMpLobby() {
       const md = MODE_SHORT[r.mode | 0] || 'Free-for-all';
       return `<div class="lobby"><b>${esc(r.map || 'Neon')}</b><span class="lmode">${esc(md)}</span><span class="ln">${n}</span><button type="button" class="btn alt" data-joinlobby="${esc(r.code || '')}">Join</button></div>`;
     }).join('');
+    // the room you were in when its host left, then the always-open rooms. A press makes it a real room
+    const back = window.__mpBack && window.__mpBack(), on = back && !lobbies.some(r => r.code === back.code);
+    openRows = [...(on ? [{...back, on}] : []), ...(window.__mpOpenRows ? window.__mpOpenRows(lobbies) : []).filter(r => !on || r.code !== back.code)];
+    const rows = openRows.map((r, i) => `<div class="lobby"><b>${esc(r.map)}</b><span class="lmode">${esc(MODE_SHORT[r.mode] || '')}</span><span class="ln">Open</span><button type="button" class="btn${r.on ? '' : ' alt'}" data-openroom="${i}">${r.on ? 'Keep playing' : 'Play'}</button></div>`);
+    box.innerHTML = (on ? rows.shift() : '') + box.innerHTML + rows.join('');
   }
-  if (emptyL) emptyL.hidden = lobbies.length > 0;
+  if (emptyL) emptyL.hidden = lobbies.length + openRows.length > 0;
 }
 window.__mpDrawLobby = drawMpLobby;
 $('mpHost') && $('mpHost').addEventListener('click', () => { initAudio(); if (window.bcEnterFs) window.bcEnterFs(); hostCust = true; hostPublic = false; backTo = 'pMulti'; custStep(1); panel('pCustom'); drawHostCustUI(); });
@@ -14831,10 +14866,11 @@ $('mpJoin') && $('mpJoin').addEventListener('click', () => { initAudio(); if (wi
 $('mpQuick') && $('mpQuick').addEventListener('click', () => { initAudio(); if (window.bcEnterFs) window.bcEnterFs(); if (window.__mpQuick) window.__mpQuick(); else { $('mpNote').hidden = false; $('mpNote').textContent = 'Multiplayer client still loading…'; } });
 $('mpRefresh') && $('mpRefresh').addEventListener('click', () => { if (window.__mpRefreshLobbies) window.__mpRefreshLobbies(); });
 $('mpLobbies') && $('mpLobbies').addEventListener('click', e => {
-  const b = e.target.closest('[data-joinlobby]'); if (!b) return;
+  const b = e.target.closest('[data-joinlobby],[data-openroom]'); if (!b) return;
   initAudio();
   if (window.bcEnterFs) window.bcEnterFs();
-  if (window.__mpJoinCode) window.__mpJoinCode(b.dataset.joinlobby);
+  if (b.dataset.openroom) window.__mpOpen(openRows[b.dataset.openroom]);
+  else if (window.__mpJoinCode) window.__mpJoinCode(b.dataset.joinlobby);
 });
 $('lobbyCode') && $('lobbyCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase(); });
 $('lobbyCode') && $('lobbyCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('mpJoin') && $('mpJoin').click(); } });
